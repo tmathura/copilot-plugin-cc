@@ -682,6 +682,39 @@ test("a second build keeps hand-written text and note lines, and refreshes gener
   assert.equal(parseEntry(read(root, ENTRY)).fields["What was checked"], NOT_RECORDED);
 });
 
+test("a fenced heading in a field is text, a subfolder of the records is skipped, and a stray raw copy is an error", () => {
+  const root = makeRoot();
+  const state = ONE();
+  assert.equal(runExport(root, state).code, 0);
+  const fenced = "Quoted:\n\n```markdown\n## Change\n```";
+  fs.writeFileSync(path.join(root, ENTRY), read(root, ENTRY).replace(/## Left open\n\n[^\n]*/, `## Left open\n\n${fenced}`));
+  assert.equal(parseEntry(read(root, ENTRY)).fields["Left open"], fenced);
+  assert.equal(runExport(root, state).code, 0);
+  assert.equal(parseEntry(read(root, ENTRY)).fields["Left open"], fenced);
+
+  // A record in a subfolder is no record of the list, and the build does not stop on it.
+  fs.mkdirSync(path.join(root, "docs/decisions/drafts"), { recursive: true });
+  fs.writeFileSync(path.join(root, "docs/decisions/drafts/0008-a-draft.md"), "# 0008. A draft\n");
+  assert.equal(runExport(root, state).code, 0);
+  assert.ok(!read(root, "docs/decisions/README.md").includes("0008"));
+
+  // A raw copy outside a YYYY/MM folder is named, not put in a month that does not exist.
+  fs.writeFileSync(path.join(root, "docs/history/github/issue-009.md"), read(root, "docs/history/github/2026/11/issue-001.md"));
+  assert.throws(() => build(root), /docs\/history\/github\/issue-009\.md: a raw copy that is not in a YYYY\/MM folder/);
+  assert.ok(!exists(root, "docs/history/issue-0/README.md"));
+});
+
+test("a find in a release is placed by the number of the release, so two releases on one commit stay apart", () => {
+  const root = makeRoot();
+  const finds = path.join(makeTempDir(), "finds.json");
+  const state = { ...ONE(), releases: [release("v0.1.0", { id: 71, body: `Mail ${EMAIL}` }), release("v0.2.0", { id: 72, body: `Mail ${EMAIL}` })] };
+  assert.equal(runExport(root, state, { finds }).code, 0);
+  assert.deepEqual(
+    JSON.parse(fs.readFileSync(finds, "utf8")).map((find) => find.place).sort(),
+    [`${URL}/releases (the release with GitHub's number 71)`, `${URL}/releases (the release with GitHub's number 72)`]
+  );
+});
+
 test("planning notes come from the repo's folders, else from the issue's plan comparison", () => {
   for (const [folder, issueBody, want] of [
     [".specify/specs/001-some-feature", "", /\[`\.specify\/specs\/001-some-feature\/`\]\(\.\.\/\.\.\/\.\.\/\.\.\/\.specify\/specs\/001-some-feature\)/],
@@ -793,6 +826,26 @@ test("an item that GitHub no longer has keeps its raw copy, marked gone, and is 
     JSON.parse(fs.readFileSync(finds, "utf8")).map((find) => [find.kind, find.place, find.line]).sort(),
     [["GitHub token", `${URL}/issues/5`, 4], ["GitHub token", `the kept copy ${broken}`, 5]]
   );
+  assert.deepEqual(snapshot(root), withSecret);
+
+  // A kept copy that cannot be read, after the secret: the finds are still reported, and exit 4
+  // wins. The log names the file, not the error text of the system, which holds the full path.
+  const readFileSync = fs.readFileSync;
+  fs.readFileSync = (target, ...rest) => {
+    if (String(target).replace(/\\/g, "/").endsWith(second)) {
+      throw Object.assign(new Error(`EACCES: permission denied, open '${target}'`), { code: "EACCES" });
+    }
+    return readFileSync(target, ...rest);
+  };
+  let unreadable;
+  try {
+    unreadable = runExport(root, gone, { finds: path.join(makeTempDir(), "finds.json") });
+  } finally {
+    fs.readFileSync = readFileSync;
+  }
+  assert.equal(unreadable.code, 4, unreadable.log);
+  assert.ok(unreadable.log.includes(`${second}: cannot read the file (EACCES)`));
+  assert.ok(!unreadable.log.includes("permission denied"));
   assert.deepEqual(snapshot(root), withSecret);
   fs.rmSync(path.join(root, broken));
   fs.rmSync(path.join(root, second));
@@ -956,7 +1009,12 @@ test("each pattern kind is found, and the allowed forms are not", () => {
     ["home folder path", join("C:", "/Users/", "janedoe")],
     ["home folder path", join("/c/", "Users/", "janedoe", "/x")],
     ["home folder path", join("/home/", "janedoe", "/.config")],
-    ["home folder path", join("/Users/", "janedoe")]
+    ["home folder path", join("/Users/", "janedoe")],
+    // A path inside JSON text has doubled separators.
+    ["home folder path", join("C:", "\\\\Users\\\\", "janedoe", "\\\\work")],
+    ["bearer token", join("Authorization: Bear", "er ", "abcdefghijklmnop1234567890")],
+    // A person's address at GitHub is private; only GitHub's own addresses are allowed.
+    ["email address", join("jane.doe", "@github.com")]
   ];
   for (const [kind, value] of cases) {
     const finds = findSensitive(`before ${value} after`);
@@ -969,6 +1027,8 @@ test("each pattern kind is found, and the allowed forms are not", () => {
     "noreply@anthropic.com",
     "49699333+dependabot[bot]@users.noreply.github.com",
     "git@github.com:tmathura/copilot-plugin-cc.git",
+    "noreply@github.com",
+    "the Authorization: Bearer \$TOKEN header, and a Bearer token",
     "tests@example.com",
     "copilot@tmathura-copilot and actions/checkout@v7.0.1",
     "the secret: removing the text does not make it safe",
@@ -1516,6 +1576,27 @@ test("a move to a free path that stops at the rename is finished by the next run
   assert.deepEqual(check(root), []);
 });
 
+test("in a kept copy, a word in a heading is listed once, from the body, and a value that the script wrote stays", () => {
+  const out = makeTempDir();
+  const terms = path.join(out, "terms.txt");
+  const finds = path.join(out, "finds.json");
+  const root = makeRoot();
+  const state = { issues: [issue(1), issue(5, { body: "## About Acme\n\nText." })], pulls: [pull(2)] };
+  assert.equal(runExport(root, state).code, 0);
+  const kept = "docs/history/github/2026/11/issue-005.md";
+  // The word is also part of the URL, a value that the script wrote, not a person.
+  fs.writeFileSync(terms, "acme\ncopilot-plugin\n");
+  assert.equal(runExport(root, { ...state, issues: [issue(1)] }, { finds, terms }).code, 0);
+  const text = read(root, kept);
+  const blockEnd = text.split("\n").indexOf("---", 1) + 1;
+  const listed = JSON.parse(fs.readFileSync(finds, "utf8")).filter((find) => find.place === `${URL}/issues/5`);
+  assert.ok(listed.length > 0 && listed.every((find) => find.line > blockEnd), JSON.stringify(listed));
+  const top = parseTop(text);
+  assert.deepEqual(top.headings, ["About [removed: private term]"]);
+  assert.equal(top.url, `${URL}/issues/5`);
+  assert.equal(top.kind, "issue");
+});
+
 test("a private word that is added to the list later is also replaced in a kept copy", () => {
   const out = makeTempDir();
   const terms = path.join(out, "terms.txt");
@@ -1624,7 +1705,7 @@ test("a release tag that changes only in letter case leaves one copy, and a kept
   fs.writeFileSync(path.join(clash, copy), `${oldCopy}Token ${TOKEN}\n`);
   const clashFinds = path.join(makeTempDir(), "finds.json");
   assert.equal(runExport(clash, { ...ONE(), releases: [release("v1-rc1", { id: 2 })] }, { finds: clashFinds }).code, 4);
-  assert.deepEqual(JSON.parse(fs.readFileSync(clashFinds, "utf8")).map((find) => [find.kind, find.place]), [["GitHub token", RELEASE_PLACE]]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(clashFinds, "utf8")).map((find) => [find.kind, find.place]), [["GitHub token", `${URL}/releases (the release with GitHub's number 1)`]]);
   // The same for a copy on disk with a broken top block, which the export would write again.
   fs.writeFileSync(path.join(clash, copy), `---\nkind: "release"\nno value\n---\nToken ${TOKEN}\n`);
   assert.equal(runExport(clash, { ...ONE(), releases: [release("v1-rc1", { id: 2 })] }, { finds: clashFinds }).code, 4);
@@ -2164,7 +2245,7 @@ test("the build and check commands work from the command line, and an option fil
 });
 
 // ---------------------------------------------------------------------------------------------
-// The fixes of the port from claude-runway (#162)
+// The fixes of the port from claude-runway
 
 test("a version is set only when a merge raises it; a commit with no package.json has none", () => {
   assert.equal(raisedVersion(null, null), null);
@@ -2314,6 +2395,8 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n[removed: email address]\n\n## Change\n\nC.\n\nCloses #1"), { headings: ["Change"], body_text: true });
   assert.deepEqual(filled("## Testing\n\nT.\n\n## Review rounds\n\nCloses #1"), { headings: ["Testing"], body_text: false });
   assert.deepEqual(filled("_(empty)_"), { headings: [], body_text: false });
+  // A code block that holds only a marker has no real text: its fence lines do not count.
+  assert.deepEqual(filled("## Testing\n\n```text\n[removed: email address]\n```\n\n## Change\n\n~~~\nC.\n~~~\n"), { headings: ["Change"], body_text: true });
 
   const root = makeRoot();
   const state = ONE();
@@ -2471,7 +2554,7 @@ test("scan places and acknowledges a find as the export does, and reports skip w
 
 test("the history record of this repo is current, and #156 and #160 can be read with no network", () => {
   assert.deepEqual(check(ROOT), []);
-  // v1.0.26 was set by PR #157 of #156; its release run table is an entry of its own.
+  // The PR that set v1.0.26 has its release run table as an entry of its own.
   const run = parseTop(read(ROOT, "docs/history/2026/11/release-run-v1.0.26.md").replace(/\r\n/g, "\n"));
   assert.deepEqual([run.kind, run.pr, run.ticket], ["release-run", 157, 156]);
   assert.match(read(ROOT, "docs/history/2026/11/ticket-156.md"), /- State: released as v1\.0\.26 /);

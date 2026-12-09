@@ -57,8 +57,11 @@ sensitive text before each create or edit, because it becomes a commit that cann
 - The record of a new ticket is in three places that a command makes from the one text: the
   squash commit, the raw copy of the PR, and the entry that points to it.
 - Known limits, from the search:
-  - The setting is only a default. It applies when the merge sends no message, which is how
-    `gh pr merge --squash` is used here. A person who merges in the browser can edit the text.
+  - The setting is only a default: it gives the text of a merge that sends no message, such
+    as a merge by hand. A person who merges in the browser can edit the text. The workflow
+    sends the title and the body that it checked just before the merge (`--subject` and
+    `--body-file`, "Merge style" in `.claude/skills/workflow-common/REFERENCE.md`), so an edit
+    of the PR after that check cannot reach the squash commit.
     <https://github.blog/changelog/2022-08-23-new-options-for-controlling-the-default-commit-message-when-merging-a-pull-request/>
   - The commit holds the body as it is at the merge. Later edits of the PR, and its comments
     and review threads, are only in the raw copy.

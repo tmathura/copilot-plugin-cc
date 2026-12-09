@@ -40,7 +40,7 @@ test("the after-compaction hook names the files to read again and the rule for c
     "only when you ran it after this compaction, or when the summary quotes its output",
     "Do this before you go on with the current step",
     "1. Read again .claude/skills/workflow-common/REFERENCE.md, the files next to it that the step you are on names (REVIEW-LOOP.md, PR-REVIEW-LOOP.md, RELEASE.md, BUG-TRIAGE.md, EXPORT.md), the SKILL.md of the skill whose step you are on,",
-    "Under workflow-auto, it always includes .claude/skills/workflow-auto/SKILL.md, .claude/skills/workflow-manual/SKILL.md and .claude/skills/workflow-common/RELEASE.md.",
+    "Under workflow-auto, it always includes .claude/skills/workflow-auto/SKILL.md, .claude/skills/workflow-manual/SKILL.md, .claude/skills/workflow-common/RELEASE.md and .claude/skills/workflow-common/EXPORT.md.",
     "Before you run a check again, read the file that holds its rules: BUG-TRIAGE.md for a Spec Kit bug check, REVIEW-LOOP.md or PR-REVIEW-LOOP.md for a reviewer, EXPORT.md for a history command.",
     "(also npm run history -- check and scan, and export --export-base)",
     "run it again only in the export worktree of an open export PR, and only as the whole of EXPORT.md step 10",
