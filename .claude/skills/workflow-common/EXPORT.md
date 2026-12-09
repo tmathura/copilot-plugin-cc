@@ -139,7 +139,8 @@ refreshes it. Run every command from the main checkout unless a step names the e
     export deleted and marks each conflict as resolved. Then run the commands, read the staged
     diff, write the message file (the description `Merge origin/main`, as `workflow-commit`
     writes it) and run the checks of "Sensitive text" on it, commit with `git commit -F <file>`,
-    push, and do steps 9 and 10 again on the new head. A failed merge after the one retry that
+    check for `$WT_ROOT/history-hold.md` again (when it exists, take "A public secret"), push,
+    and do steps 9 and 10 again on the new head. A failed merge after the one retry that
     point 1 of `workflow-manual` Step 9 gives is a failed export; it never makes the merged ticket
     Not done.
 12. **Clean up:** `ExitWorktree` (`keep`), the "Cleanup" commands of `workflow-branch` for the

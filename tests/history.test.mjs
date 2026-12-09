@@ -1652,6 +1652,20 @@ test("in a kept copy, a word in a heading is listed once, from the body, and a s
   assert.equal(named.code, 4, named.log);
   assert.deepEqual(snapshot(root), namedBefore);
 
+  // A hand-added line with only a private word (here in its key) stops the export too: the
+  // line is named by its number, never by its text, and no file is written.
+  fs.writeFileSync(terms, "acme\njanedoe\n");
+  for (const added of ['janedoe_note: "x"', 'title: "Second title"']) {
+    fs.writeFileSync(path.join(root, kept), text.replace(/^kind: /m, `${added}\nkind: `));
+    const handBefore = snapshot(root);
+    const hand = runExport(root, { ...state, issues: [issue(1)] }, { finds, terms });
+    assert.equal(hand.code, 2, hand.log);
+    assert.match(hand.log, /issue-005\.md: line \d+ of the top block was not written by this script/);
+    assert.ok(!hand.log.includes("janedoe"));
+    assert.deepEqual(snapshot(root), handBefore);
+  }
+  fs.writeFileSync(terms, "acme\n");
+
   // Also inside an object value, and no file is written.
   fs.writeFileSync(path.join(root, kept), text.replace(/^kind: /m, `note: {"inner": ["${TOKEN}"]}\nkind: `));
   const before = snapshot(root);
