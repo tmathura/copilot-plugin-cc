@@ -315,9 +315,10 @@ To merge:
    scratchpad file, and show it only after `scan --place <PR url> --public true` (with
    `--acknowledged` when the list exists) and a read, because it prints the live title. A secret
    in it takes "A public secret" at once, and the run does not go on to point 3: read the state
-   with `gh pr view <n> --json state` to pick the case of its step 3 (`MERGED` is a merged
-   ticket with no export PR yet; then leave the worktree with `ExitWorktree` (`keep`), and points
-   4 to 8 wait for the owner). A new private detail in it goes on the list, and the run
+   with `gh pr view <n> --json state` to pick the case of its step 3. For a ticket PR, `MERGED`
+   is a merged ticket with no export PR yet: leave the worktree with `ExitWorktree` (`keep`),
+   and points 4 to 8 wait for the owner. For an export PR, `EXPORT.md` step 11 says what its
+   state takes. A new private detail in it goes on the list, and the run
    goes on.
 3. Whatever exit code point 2 gave, check that `gh pr view <n> --json state,mergeable,mergeStateStatus`
    shows `MERGED`. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date and ask again.

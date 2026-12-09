@@ -371,6 +371,40 @@ export const OWN_KEYS = new Set(
   ).split(" ")
 );
 
+// The values this script writes: text, a number, a flag, nothing, or a list of those.
+const plainValue = (value) => (Array.isArray(value) ? value.every(plainValue) : value === null || typeof value !== "object");
+const stringsOf = (value) => {
+  if (typeof value === "string") {
+    return [value];
+  }
+  return value !== null && typeof value === "object" ? Object.values(value).flatMap(stringsOf) : [];
+};
+
+// The lines of a top block that this script does not write: a key added by hand, a value that
+// is not plain, or a key given a second time. Each with its line number and decoded strings.
+function handLines(text) {
+  const lines = text.split("\n");
+  const end = lines.indexOf("---", 1);
+  const seen = new Set();
+  const hand = [];
+  for (let index = 1; index < end; index += 1) {
+    const match = /^([a-z_]+): (.*)$/.exec(lines[index]);
+    let parsed;
+    try {
+      parsed = match ? JSON.parse(match[2]) : undefined;
+    } catch {
+      parsed = undefined;
+    }
+    if (!match || !OWN_KEYS.has(match[1]) || parsed === undefined || !plainValue(parsed) || seen.has(match[1])) {
+      hand.push({ line: index + 1, strings: stringsOf(parsed) });
+    }
+    if (match) {
+      seen.add(match[1]);
+    }
+  }
+  return hand;
+}
+
 function scanFile(input, terms) {
   const text = input.replace(/\r\n/g, "\n");
   const lines = text.split("\n");
@@ -378,14 +412,8 @@ function scanFile(input, terms) {
   if (end === -1) {
     return findSensitive(text, terms).map(({ kind, line }) => ({ kind, line }));
   }
-  const strings = (value) => {
-    if (typeof value === "string") {
-      return [value];
-    }
-    return value !== null && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
-  };
-  // The values this script writes: text, a number, a flag, nothing, or a list of those.
-  const plain = (value) => (Array.isArray(value) ? value.every(plain) : value === null || typeof value !== "object");
+  const strings = stringsOf;
+  const plain = plainValue;
   const finds = [];
   for (let index = 1; index < end; index += 1) {
     const match = /^([a-z_]+): (.*)$/.exec(lines[index]);
@@ -1281,7 +1309,7 @@ export function computeBuild(root) {
   const stamp =
     [...raw, ...runs]
       .flatMap((item) => [item.created_at, item.closed_at, item.merged_at, item.published_at, item.date])
-      .filter(Boolean)
+      .filter((value) => typeof value === "string" && value !== "")
       .sort()
       .pop() ?? "";
   // A hand edit can take the publish time away; the time the release was made stands in.
@@ -1811,24 +1839,16 @@ export function exportHistory({
           ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, scrubValue(item, line)]))
           : value;
       };
-      // Every line is checked as `check` reads it. A heading is also in the body, where its find
-      // is listed, so here it is only replaced. A value that this script wrote is checked by its
-      // strings. Any other line was written by a person: it is checked whole, with its key name,
-      // and a line with a find keeps only its cleaned text.
-      const plainValue = (value) => (Array.isArray(value) ? value.every(plainValue) : value === null || typeof value !== "object");
+      // Every value is checked. A heading is also in the body, where its find is listed, so here
+      // it is only replaced. A kept copy with a line that this script does not write stops before
+      // this point (`handLines`).
       const values = Object.fromEntries(
-        Object.entries(top).map(([key, value]) => {
-          const line = keyLine.get(key) ?? null;
-          if (key === "headings" && Array.isArray(value)) {
-            return [key, value.map((item) => (typeof item === "string" ? scrub(item) : item))];
-          }
-          if (OWN_KEYS.has(key) && plainValue(value)) {
-            return [key, scrubValue(value, line)];
-          }
-          const whole = `${key}: ${JSON.stringify(value)}`;
-          const cleaned = replace(whole, { line });
-          return [key, cleaned === whole ? scrubValue(value, line) : cleaned];
-        })
+        Object.entries(top).map(([key, value]) => [
+          key,
+          key === "headings" && Array.isArray(value)
+            ? value.map((item) => (typeof item === "string" ? scrub(item) : item))
+            : scrubValue(value, keyLine.get(key) ?? null)
+        ])
       );
       const below = lines.slice(end + 1);
       const [first, last] = Array.isArray(top.body_lines) ? top.body_lines : [];
@@ -1993,9 +2013,19 @@ export function exportHistory({
         moved.push(file);
         return;
       }
+      // A kept copy is written again from its parsed block, so a line that this script does not
+      // write would be changed or lost. Its text is checked as `check` reads it (a secret gives
+      // exit 4), and the export stops on it. The message names only the line: a key can hold the
+      // private word.
+      const hand = handLines(text);
+      if (hand.length > 0) {
+        clean(text, keptPlace(file, top), { at: 1 });
+        hand.forEach(({ line, strings }) => strings.forEach((value) => clean(value, keptPlace(file, top), { line })));
+        throw new Failure(2, `${file}: line ${hand.map(({ line }) => line).join(", ")} of the top block was not written by this script; move its text below the block, or remove it`);
+      }
       // A kept release whose tag holds a word that is on the list now: as for a live release.
       if (top.kind === "release" && typeof top.tag !== "string") {
-        listed(text); // as for a broken top block: a secret in it gives exit 4
+        clean(text, keptPlace(file, top), { at: 1 }); // a secret in it gives exit 4
         throw new Failure(2, `${file}: the top block of a release has no \`tag\``);
       }
       // A find in a kept copy is new since the copy was written (a new pattern, a new word). It
