@@ -104,19 +104,19 @@ export const PATTERNS = [
   },
   // The token of an `Authorization: Bearer` header. A bare `token` name is no pattern: code
   // names a variable that way.
-  { kind: "bearer token", group: "secret", re: /\bBearer\s+[A-Za-z0-9._~+/-]{16,}=*/g },
+  { kind: "bearer token", group: "secret", re: /\bBearer[ \t]+[A-Za-z0-9._~+/-]{16,}=*/gi },
   { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
   { kind: "phone number", group: "private", re: /(?<![\w+])\+\d[\d ().-]{7,}\d/g },
   {
     kind: "home folder path",
     group: "private",
     // A separator can be doubled, as in a path inside JSON text or a log.
-    re: /(?<![\w.])(?:[A-Za-z]:[\\/]+|\/[a-z]\/|\/)(?:Users|home)[\\/]+[^\\/\s"'`<>:|*?()[\]{},;]+/g
+    re: /(?<![\w.])(?:[A-Za-z]:[\\/]+|[\\/]+[a-z][\\/]+|[\\/]+)(?:Users|home)[\\/]+[^\\/\s"'`<>:|*?()[\]{},;]+/g
   }
 ];
 
 // GitHub's own addresses, not a person's address at GitHub.
-const ALLOWED_EMAIL = /@(?:users\.noreply\.github\.com|example\.(?:com|org|net))$|^(?:noreply|git)@github\.com$|^noreply@anthropic\.com$/i;
+const ALLOWED_EMAIL = /@(?:users\.noreply\.github\.com|example\.(?:com|org|net))$|^(?:noreply|git|actions?)@github\.com$|^noreply@anthropic\.com$/i;
 const GENERIC_HOME = /[\\/](?:runner|runneradmin|you|user|username|name|me|public|default|shared)$/i;
 
 function allowed(kind, value) {
@@ -303,7 +303,7 @@ export const headings = (text) => sections(text).slice(1).map((section) => secti
 // writes or the `Closes #<n>` footer of a PR body.
 const realLine = (line) =>
   !/^\s*Closes #\d+\s*$/i.test(line) &&
-  !/^ {0,3}(`{3,}|~{3,})[^`]*$/.test(line) &&
+  !/^ {0,3}(?:`{3,}[^`]*|~{3,}.*)$/.test(line) &&
   line.replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "").trim() !== "";
 
 // The sections that hold real text, and whether the text outside the sections that other entry
@@ -369,8 +369,6 @@ export const OWN_KEYS = new Set(
     "headings body_text body_lines version_set release_runs tag name draft prerelease published_at target tag_commit version pr ticket date gone"
   ).split(" ")
 );
-// The keys whose values people write on GitHub: the export cleans these, and no other.
-const WRITTEN_KEYS = new Set(["title", "labels", "author", "head", "base", "name", "target", "tag"]);
 
 function scanFile(input, terms) {
   const text = input.replace(/\r\n/g, "\n");
@@ -934,6 +932,7 @@ const KNOWN_NAMES = [
 ];
 // The build error for a release run entry outside a month folder; `check` looks for it.
 const STRAY_RUN = "a release run entry that is not in a YYYY/MM folder";
+const STRAY_RAW = "a raw copy that is not in a YYYY/MM folder";
 const ENTRY_NAME = /^\d{4}\/\d{2}\/(?:ticket|pr)-\d{3,}\.md$/;
 const GENERATED_FIELD = /^See (?:`## [^`]+`(?: and `## [^`]+`)? in|the text of) \[PR #\d+\]\([^)\s]*\)\.$/;
 
@@ -953,12 +952,15 @@ export function parseEntry(text) {
   if (parts.map((part) => part.name).join("|") !== wanted.join("|")) {
     throw new Error(`the fields are not ${wanted.map((name) => `"${name}"`).join(", ")} in this order`);
   }
+  // Only blank lines and the space at the end are taken away: the indent of the first line is
+  // part of the text (an indented fence line is no fence).
+  const fieldText = (from) => from.lines.join("\n").replace(/^(?:[ \t]*\n)+/, "").trimEnd();
   const values = {};
   for (const part of parts) {
     // A blank field holds no fact: it is a gap.
-    values[part.name] = part.lines.join("\n").trim() || NOT_RECORDED;
+    values[part.name] = fieldText(part).trim() === "" ? NOT_RECORDED : fieldText(part);
   }
-  return { notes: notes.lines.join("\n").trim(), fields: values };
+  return { notes: fieldText(notes), fields: values };
 }
 
 // The number of the PR that an entry is for, from its header.
@@ -1176,7 +1178,7 @@ export function computeBuild(root) {
   for (const item of raw) {
     const key = /^(\d{4}\/\d{2})\/[^/]+$/.exec(item.file.slice(RAW.length + 1))?.[1];
     if (key === undefined) {
-      errors.push(`${item.file}: a raw copy that is not in a YYYY/MM folder of ${RAW}`);
+      errors.push(`${item.file}: ${STRAY_RAW} of ${RAW}`);
     } else {
       inMonth(key).raw.push(item);
     }
@@ -1541,7 +1543,7 @@ export function check(root, { terms = [], exportBase = null, gitShow = null, cha
   for (const file of historyFiles) {
     const name = file.slice(HISTORY.length + 1);
     // A release run entry outside a month folder has its own message already.
-    if (!KNOWN_NAMES.some((re) => re.test(name)) && !errors.some((error) => error.startsWith(`${file}: ${STRAY_RUN}`))) {
+    if (!KNOWN_NAMES.some((re) => re.test(name)) && !errors.some((error) => error.startsWith(`${file}: ${STRAY_RUN}`) || error.startsWith(`${file}: ${STRAY_RAW}`))) {
       problems.push(`${file}: a file name that the history folder does not use`);
     }
   }
@@ -1798,16 +1800,14 @@ export function exportHistory({
         }
         return Array.isArray(value) ? value.map((item) => scrubValue(item, line)) : value;
       };
-      // Only the values that people write are checked, as for a live item. A heading is also in
+      // Every value is checked, as `check` checks every value of the block. A heading is also in
       // the body, where its find is listed, so here it is only replaced.
       const values = Object.fromEntries(
         Object.entries(top).map(([key, value]) => [
           key,
           key === "headings" && Array.isArray(value)
             ? value.map((item) => (typeof item === "string" ? scrub(item) : item))
-            : WRITTEN_KEYS.has(key)
-              ? scrubValue(value, keyLine.get(key) ?? null)
-              : value
+            : scrubValue(value, keyLine.get(key) ?? null)
         ])
       );
       const below = lines.slice(end + 1);
@@ -1999,8 +1999,12 @@ export function exportHistory({
       const failure = failureOf(() => {
         try {
           eachCandidate(file);
+          // The build would stop on it after the write; stop here, before any file is written.
+          if (isRawCopy(file) && !/^\d{4}\/\d{2}\/[^/]+$/.test(file.slice(RAW.length + 1))) {
+            throw new Failure(2, `${file}: ${STRAY_RAW} of ${RAW}`);
+          }
         } catch (error) {
-          throw error instanceof Failure || typeof error?.code !== "string" ? error : new Failure(2, `${file}: cannot read the file (${error.code})`);
+          throw error instanceof Failure || !/^E[A-Z0-9]+$/.test(error?.code ?? "") ? error : new Failure(2, `${file}: cannot read the file (${error.code})`);
         }
       });
       if (failure !== null) {
