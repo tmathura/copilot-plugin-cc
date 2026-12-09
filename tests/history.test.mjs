@@ -1052,6 +1052,9 @@ test("each pattern kind is found, and the allowed forms are not", () => {
     ["home folder path", join("C:", "\\\\Users\\\\", "janedoe", "\\\\work")],
     ["bearer token", join("Authorization: Bear", "er ", "abcdefghijklmnop1234567890")],
     ["bearer token", join("authorization: bear", "er ", "abcdefghijklmnop1234567890")],
+    ["bearer token", join('{"authorization": "bear', "er ", 'abcdefghijklmnop1234567890"}')],
+    ["bearer token", join("headers: { authorization: 'bear", "er ", "abcdefghijklmnop1234567890' }")],
+    ["bearer token", join("AUTHORIZATION: bear", "er ", "abcdefghijklmnop1234567890")],
     ["home folder path", join("/c/", "/Users//", "janedoe", "/x")],
     // A person's address at GitHub is private; only GitHub's own addresses are allowed.
     ["email address", join("jane.doe", "@github.com")]
@@ -1642,6 +1645,13 @@ test("in a kept copy, a word in a heading is listed once, from the body, and a s
   assert.equal(result.code, 4, result.log);
   assert.ok(!result.log.includes(TOKEN));
 
+  // A hand-added line is checked with its key name, as `check` reads it.
+  fs.writeFileSync(path.join(root, kept), text.replace(/^kind: /m, `${["pass", "word"].join("")}: "hunter2hunter2xx"\nkind: `));
+  const namedBefore = snapshot(root);
+  const named = runExport(root, { ...state, issues: [issue(1)] }, { finds, terms });
+  assert.equal(named.code, 4, named.log);
+  assert.deepEqual(snapshot(root), namedBefore);
+
   // Also inside an object value, and no file is written.
   fs.writeFileSync(path.join(root, kept), text.replace(/^kind: /m, `note: {"inner": ["${TOKEN}"]}\nkind: `));
   const before = snapshot(root);
@@ -1976,6 +1986,11 @@ test("a bracket placeholder is no secret, and two files for one PR at other path
   const noTag = runExport(damaged, ONE());
   assert.equal(noTag.code, 2);
   assert.match(noTag.log, /release-v1\.0\.md: the top block of a release has no `tag`/);
+  // A secret in that copy still gives exit 4.
+  fs.writeFileSync(path.join(damaged, noTagFile), `${read(damaged, noTagFile)}\n${TOKEN}\n`);
+  const noTagSecret = runExport(damaged, ONE());
+  assert.equal(noTagSecret.code, 4, noTagSecret.log);
+  fs.writeFileSync(path.join(damaged, noTagFile), read(damaged, noTagFile).replace(`\n${TOKEN}\n`, ""));
 
   const root = makeRoot();
   const state = ONE();
