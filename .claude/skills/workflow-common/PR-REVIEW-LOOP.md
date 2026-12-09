@@ -68,6 +68,8 @@ Each round:
    4 to 6: reply and resolve (step 7), update the PR body with `gh pr edit <n> --body-file "<file>"`
    (nothing to push), and check the loop's end rule below. The body keeps every rejected finding
    ("PR body" in `REFERENCE.md`), and is checked for sensitive text and skip words before the edit.
+   The live title and body are checked first too ("Sensitive text" in `EXPORT.md`): a new find
+   in them stops the edit.
 4. **Run a Codex and Copilot round on the fixes** (`REVIEW-LOOP.md`) with `--scope working-tree` and the findings as the focus.
    Check its findings too. If you fix any of them, run the commands from "Commands" in `REFERENCE.md` again.
 5. **Review the diff:** Read "Code review round" in `REVIEW-LOOP.md` before this step. `code-review` on the working diff, with the list of rejected findings
