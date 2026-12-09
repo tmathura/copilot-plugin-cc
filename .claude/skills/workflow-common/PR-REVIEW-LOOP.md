@@ -9,7 +9,7 @@ reviewer is one row here and one entry in `poll-reviews.mjs`; to add a reviewer,
 export PR runs this loop with the changes in `EXPORT.md` step 9.
 
 **Sensitive text** (`EXPORT.md`, read before steps 2, 3 and 7). Each review, thread and comment
-that step 2 reads is checked with `scan --place <its url>` before you read it. A secret in any of
+that step 2 reads is checked with `scan --place <its url> --public true` before you read it. A secret in any of
 them takes "A public secret" at once, with no reply on it; a private detail goes on the finds
 list. A reply or comment never quotes sensitive text from a finding. A find whose key is in
 `$WT_ROOT/history-acknowledged.json` is listed and holds nothing. A value still in a live title

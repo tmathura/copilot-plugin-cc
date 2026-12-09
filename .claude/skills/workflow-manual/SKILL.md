@@ -235,7 +235,7 @@ rejected finding of both loops from its three sources, and **State** says what i
 A draft PR needs a check, because bot reviewers skip drafts and Step 9 needs a PR that is not a
 draft. Read `isDraft` with `gh pr view <n> --json isDraft`, and the comments from all pages with
 `gh api --paginate repos/tmathura/copilot-plugin-cc/issues/<n>/comments --jq '.[] | {login: .user.login, created_at, html_url, body}'`
-(`gh pr view` gives only the first 100). Check the comments with `scan --place <html_url>` before
+(`gh pr view` gives only the first 100). Check the comments with `scan --place <html_url> --public true` before
 you read them ("Sensitive text" in `EXPORT.md`).
 
 - Look only at the comments `workflow-auto: made draft` and `workflow-auto: resumed` that the

@@ -102,16 +102,21 @@ export const PATTERNS = [
     group: "secret",
     re: /(?<![A-Za-z0-9])(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*["']?[^\s"'`<>${}[\]()|,;]{8,}/gi
   },
+  // The token of an `Authorization: Bearer` header. A bare `token` name is no pattern: code
+  // names a variable that way.
+  { kind: "bearer token", group: "secret", re: /\bBearer\s+[A-Za-z0-9._~+/-]{16,}=*/g },
   { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
   { kind: "phone number", group: "private", re: /(?<![\w+])\+\d[\d ().-]{7,}\d/g },
   {
     kind: "home folder path",
     group: "private",
-    re: /(?<![\w.])(?:[A-Za-z]:[\\/]|\/[a-z]\/|\/)(?:Users|home)[\\/][^\\/\s"'`<>:|*?()[\]{},;]+/g
+    // A separator can be doubled, as in a path inside JSON text or a log.
+    re: /(?<![\w.])(?:[A-Za-z]:[\\/]+|\/[a-z]\/|\/)(?:Users|home)[\\/]+[^\\/\s"'`<>:|*?()[\]{},;]+/g
   }
 ];
 
-const ALLOWED_EMAIL = /@(?:users\.noreply\.github\.com|github\.com|example\.(?:com|org|net))$|^noreply@anthropic\.com$/i;
+// GitHub's own addresses, not a person's address at GitHub.
+const ALLOWED_EMAIL = /@(?:users\.noreply\.github\.com|example\.(?:com|org|net))$|^(?:noreply|git)@github\.com$|^noreply@anthropic\.com$/i;
 const GENERIC_HOME = /[\\/](?:runner|runneradmin|you|user|username|name|me|public|default|shared)$/i;
 
 function allowed(kind, value) {
@@ -294,10 +299,11 @@ function sections(text) {
 
 export const headings = (text) => sections(text).slice(1).map((section) => section.name);
 
-// A line with real text: not blank, and not only markers that this script writes or the
-// `Closes #<n>` footer of a PR body.
+// A line with real text: not blank, not a code fence line, and not only markers that this script
+// writes or the `Closes #<n>` footer of a PR body.
 const realLine = (line) =>
   !/^\s*Closes #\d+\s*$/i.test(line) &&
+  !/^ {0,3}(`{3,}|~{3,})[^`]*$/.test(line) &&
   line.replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "").trim() !== "";
 
 // The sections that hold real text, and whether the text outside the sections that other entry
@@ -363,6 +369,8 @@ export const OWN_KEYS = new Set(
     "headings body_text body_lines version_set release_runs tag name draft prerelease published_at target tag_commit version pr ticket date gone"
   ).split(" ")
 );
+// The keys whose values people write on GitHub: the export cleans these, and no other.
+const WRITTEN_KEYS = new Set(["title", "labels", "author", "head", "base", "name", "target", "tag"]);
 
 function scanFile(input, terms) {
   const text = input.replace(/\r\n/g, "\n");
@@ -836,7 +844,7 @@ export function renderRaw(data, clean, refused = []) {
 
   for (const release of data.releases) {
     // The place of a find in a release does not use the release URL, because that URL holds the tag.
-    const place = releasePlace(release.created_at);
+    const place = releasePlace(release.id, release.created_at);
     const tag = release.tag;
     // A draft is seen only by people with push access. All its text is checked as text that is
     // not public, except a tag that GitHub already has; it gets no copy, and its tag (empty, or
@@ -891,7 +899,10 @@ export function renderRaw(data, clean, refused = []) {
   return files;
 }
 
-const releasePlace = (createdAt) => `https://github.com/${REPO}/releases (the release that was created at ${createdAt})`;
+// GitHub gives a release the date of its commit as `created_at`, so two releases on one commit
+// share it: the number of the release names it, when there is one.
+const releasePlace = (id, createdAt) =>
+  `https://github.com/${REPO}/releases (${id == null ? `the release that was created at ${createdAt}` : `the release with GitHub's number ${id}`})`;
 
 // The newest release run table on a merged PR, for the version that this PR set. Only the
 // owner's comments count. A table for another version, or on a PR that set no version, is no
@@ -936,19 +947,18 @@ export function parseEntry(text) {
   if (header === -1 || fields === -1 || fields < header) {
     throw new Error("a marker line is missing");
   }
-  const rest = lines.slice(fields + 1);
-  const starts = rest.map((line, index) => (/^## /.test(line) ? index : -1)).filter((index) => index !== -1);
-  const names = starts.map((index) => rest[index].slice(3).trim());
+  // A `##` line inside a code fence of a field is text of that field, not a heading.
+  const [notes, ...parts] = sections(lines.slice(fields + 1).join("\n"));
   const wanted = FIELDS.map(([name]) => name);
-  if (names.join("|") !== wanted.join("|")) {
+  if (parts.map((part) => part.name).join("|") !== wanted.join("|")) {
     throw new Error(`the fields are not ${wanted.map((name) => `"${name}"`).join(", ")} in this order`);
   }
   const values = {};
-  starts.forEach((start, index) => {
+  for (const part of parts) {
     // A blank field holds no fact: it is a gap.
-    values[names[index]] = rest.slice(start + 1, starts[index + 1] ?? rest.length).join("\n").trim() || NOT_RECORDED;
-  });
-  return { notes: rest.slice(0, starts[0]).join("\n").trim(), fields: values };
+    values[part.name] = part.lines.join("\n").trim() || NOT_RECORDED;
+  }
+  return { notes: notes.lines.join("\n").trim(), fields: values };
 }
 
 // The number of the PR that an entry is for, from its header.
@@ -968,8 +978,8 @@ function generatedField(sections, pull, pullFile, entryFile, wholeText) {
   return wholeText && pull.body_text === true ? `See the text of ${target}.` : NOT_RECORDED;
 }
 
-// Tickets #6 to #12 were planned in the shared port spec, and #31 recorded its manual run there
-// only: the folder does not carry their numbers.
+// The first tickets of the port were planned in the shared port spec, and one ticket recorded its
+// manual run there only: the folder does not carry their numbers, so the list below names them.
 const SHARED_SPEC = ".specify/specs/005-copilot-plugin-port";
 const IN_SHARED_SPEC = new Set([6, 7, 8, 9, 10, 11, 12, 31]);
 
@@ -1163,7 +1173,14 @@ export function computeBuild(root) {
       inMonth(key).runs.push(run);
     }
   }
-  raw.forEach((item) => inMonth(item.file.slice(RAW.length + 1, RAW.length + 8)).raw.push(item));
+  for (const item of raw) {
+    const key = /^(\d{4}\/\d{2})\/[^/]+$/.exec(item.file.slice(RAW.length + 1))?.[1];
+    if (key === undefined) {
+      errors.push(`${item.file}: a raw copy that is not in a YYYY/MM folder of ${RAW}`);
+    } else {
+      inMonth(key).raw.push(item);
+    }
+  }
   const plain = (text) => text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
   for (const [key, group] of months) {
     const file = `${HISTORY}/${key}/README.md`;
@@ -1199,7 +1216,8 @@ export function computeBuild(root) {
   for (const full of listFiles(path.join(root, DECISIONS))) {
     const name = path.posix.basename(full);
     const match = /^(\d{4})-.+\.md$/.exec(name);
-    if (match) {
+    // A record is a file of the folder itself; a subfolder holds no record.
+    if (match && path.posix.dirname(posix(path.relative(root, full))) === DECISIONS) {
       const text = read(`${DECISIONS}/${name}`);
       const status = /^- Status: (.+)$/m.exec(text)?.[1] ?? "no status line";
       decisions.push({
@@ -1780,7 +1798,18 @@ export function exportHistory({
         }
         return Array.isArray(value) ? value.map((item) => scrubValue(item, line)) : value;
       };
-      const values = Object.fromEntries(Object.entries(top).map(([key, value]) => [key, scrubValue(value, keyLine.get(key) ?? null)]));
+      // Only the values that people write are checked, as for a live item. A heading is also in
+      // the body, where its find is listed, so here it is only replaced.
+      const values = Object.fromEntries(
+        Object.entries(top).map(([key, value]) => [
+          key,
+          key === "headings" && Array.isArray(value)
+            ? value.map((item) => (typeof item === "string" ? scrub(item) : item))
+            : WRITTEN_KEYS.has(key)
+              ? scrubValue(value, keyLine.get(key) ?? null)
+              : value
+        ])
+      );
       const below = lines.slice(end + 1);
       const [first, last] = Array.isArray(top.body_lines) ? top.body_lines : [];
       if (!(Number.isInteger(first) && Number.isInteger(last) && first >= 2 && last >= first && last < below.length)) {
@@ -1800,7 +1829,7 @@ export function exportHistory({
     // the value (a release tag). A file with no readable top block is named by its cleaned path.
     const keptPlace = (file, top) => {
       if (top?.kind === "release") {
-        return releasePlace(top.created_at);
+        return releasePlace(top.id, top.created_at);
       }
       return typeof top?.url === "string" ? top.url : `the kept copy ${scrub(file)}`;
     };
@@ -1965,7 +1994,15 @@ export function exportHistory({
     // Each failure is named in the log as it happens, so one run names every file to repair.
     let loopFailure = null;
     for (const file of candidates) {
-      const failure = failureOf(() => eachCandidate(file));
+      // A read error of the system is a failure of this file too, so the finds before it are
+      // still reported. The message names the file only: the system's text holds the full path.
+      const failure = failureOf(() => {
+        try {
+          eachCandidate(file);
+        } catch (error) {
+          throw error instanceof Failure || typeof error?.code !== "string" ? error : new Failure(2, `${file}: cannot read the file (${error.code})`);
+        }
+      });
       if (failure !== null) {
         log(failure.message);
         loopFailure ??= failure;

@@ -15,8 +15,8 @@ round, for example, passes its findings and their outcomes as the body.
 
 `--allow-empty` as the first word, before the description, marks a review round commit with no
 change (`REVIEW-LOOP.md` "Code review round"). Then `git status --porcelain` must print nothing: if
-any file is staged, changed or new, stop and report it. Skip steps 3 and 4, and commit with
-`--allow-empty` in step 7.
+any file is staged, changed or new, stop and report it. Skip steps 3, 4 and 5, and commit with
+`--allow-empty` in step 8.
 
 ## Steps
 
@@ -36,8 +36,8 @@ any file is staged, changed or new, stop and report it. Skip steps 3 and 4, and 
    - Otherwise ask: **Stage tracked changes with `git add -u` (Recommended)** / **Pick files** /
      **Stop**.
    - If there is nothing to commit at all, say so and stop.
-
-   **Check what is staged for sensitive text.** No secret and no private detail may reach a
+5. **Check what is staged for sensitive text,** for every commit: also when the files were staged
+   before this skill ran, so step 4 staged nothing. No secret and no private detail may reach a
    commit in any file, so do the two checks of "Sensitive text" in `EXPORT.md` now, after the
    staging, on each staged text file. A file is text by its content, not by `.gitattributes`,
    so `review.html` is checked too. The checks read the files on disk, and the commit takes the
@@ -58,17 +58,17 @@ any file is staged, changed or new, stop and report it. Skip steps 3 and 4, and 
    changed), and both checks again. A find in `review.html` is fixed in the files it is built
    from, and the page is built again. For a find in test data that is no real value, build the
    text from parts in the test, as `tests/history.test.mjs` does, then check again.
-5. **Write the message.**
+6. **Write the message.**
    - Subject: `[#<n>] <Imperative description>` (see "Naming" in REFERENCE.md). If no description was
      passed, write one from the staged diff.
    - Body: the text after `--`, wrapped at 72 characters. It is optional.
    - Trailer: from "Naming" in REFERENCE.md.
-6. **Ask only if you wrote the description yourself.** Show the message and ask: **Commit
+7. **Ask only if you wrote the description yourself.** Show the message and ask: **Commit
    (Recommended)** / **Edit the subject** / **Stop**. A description that was passed in needs no
    question.
-7. **Commit.** Write the message to `<scratchpad>/commit-msg.txt` with the file tool, not with a
+8. **Commit.** Write the message to `<scratchpad>/commit-msg.txt` with the file tool, not with a
    shell heredoc (a body line that is exactly the heredoc's end word would cut the message).
-   Before you show it (step 6) or commit, run both checks on that file, with
+   Before you show it (step 7) or commit, run both checks on that file, with
    `scan --merge-message` (GitHub also reads skip words in a PR's head commit). A find is
    replaced in the file, and the file is checked again. Commit from that same file:
 
@@ -83,6 +83,6 @@ any file is staged, changed or new, stop and report it. Skip steps 3 and 4, and 
    Then run `git commit -F "<scratchpad>/commit-msg.txt"`, or with `--allow-empty`, run
    `git commit --allow-empty -F "<scratchpad>/commit-msg.txt"`.
 
-8. **Check** with `git status` and `git log -1 --oneline`. Report the hash and the subject.
+9. **Check** with `git status` and `git log -1 --oneline`. Report the hash and the subject.
 
 Do not push. `workflow-pr` pushes.
