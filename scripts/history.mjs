@@ -103,9 +103,9 @@ export const PATTERNS = [
     re: /(?<![A-Za-z0-9])(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*["']?[^\s"'`<>${}[\]()|,;]{8,}/gi
   },
   // The token of an `Authorization: Bearer` header. A bare `token` name is no pattern: code
-  // names a variable that way. A lowercase `bearer` counts only in a header, as in prose it is a
-  // plain word.
-  { kind: "bearer token", group: "secret", re: /(?:\bBearer|\bBEARER|\b[Aa]uthorization:[ \t]*bearer)[ \t]+[A-Za-z0-9._~+/-]{16,}=*/g },
+  // names a variable that way. A lowercase `bearer` counts only after an `authorization` name,
+  // as in prose it is a plain word.
+  { kind: "bearer token", group: "secret", re: /(?:\bBearer|\bBEARER|\b(?:[Aa]uthorization|AUTHORIZATION)["']?[ \t]*[:=][ \t]*["']?bearer)[ \t]+[A-Za-z0-9._~+/-]{16,}=*/g },
   { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
   { kind: "phone number", group: "private", re: /(?<![\w+])\+\d[\d ().-]{7,}\d/g },
   {
@@ -1284,8 +1284,8 @@ export function computeBuild(root) {
       .filter(Boolean)
       .sort()
       .pop() ?? "";
-  // A hand-edited kept copy can lose its publish time; the time it was made stands in.
-  const published = (item) => item.published_at ?? item.created_at ?? "";
+  // A hand edit can take the publish time away; the time the release was made stands in.
+  const published = (item) => (typeof item.published_at === "string" ? item.published_at : typeof item.created_at === "string" ? item.created_at : "");
   const lastRelease = releases
     .filter((item) => live(item) && !item.draft)
     .sort((a, b) => (published(a) < published(b) ? -1 : 1))
@@ -1811,15 +1811,24 @@ export function exportHistory({
           ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, scrubValue(item, line)]))
           : value;
       };
-      // Every value is checked, as `check` checks every value of the block. A heading is also in
-      // the body, where its find is listed, so here it is only replaced.
+      // Every line is checked as `check` reads it. A heading is also in the body, where its find
+      // is listed, so here it is only replaced. A value that this script wrote is checked by its
+      // strings. Any other line was written by a person: it is checked whole, with its key name,
+      // and a line with a find keeps only its cleaned text.
+      const plainValue = (value) => (Array.isArray(value) ? value.every(plainValue) : value === null || typeof value !== "object");
       const values = Object.fromEntries(
-        Object.entries(top).map(([key, value]) => [
-          key,
-          key === "headings" && Array.isArray(value)
-            ? value.map((item) => (typeof item === "string" ? scrub(item) : item))
-            : scrubValue(value, keyLine.get(key) ?? null)
-        ])
+        Object.entries(top).map(([key, value]) => {
+          const line = keyLine.get(key) ?? null;
+          if (key === "headings" && Array.isArray(value)) {
+            return [key, value.map((item) => (typeof item === "string" ? scrub(item) : item))];
+          }
+          if (OWN_KEYS.has(key) && plainValue(value)) {
+            return [key, scrubValue(value, line)];
+          }
+          const whole = `${key}: ${JSON.stringify(value)}`;
+          const cleaned = replace(whole, { line });
+          return [key, cleaned === whole ? scrubValue(value, line) : cleaned];
+        })
       );
       const below = lines.slice(end + 1);
       const [first, last] = Array.isArray(top.body_lines) ? top.body_lines : [];
@@ -1986,6 +1995,7 @@ export function exportHistory({
       }
       // A kept release whose tag holds a word that is on the list now: as for a live release.
       if (top.kind === "release" && typeof top.tag !== "string") {
+        listed(text); // as for a broken top block: a secret in it gives exit 4
         throw new Failure(2, `${file}: the top block of a release has no \`tag\``);
       }
       // A find in a kept copy is new since the copy was written (a new pattern, a new word). It
