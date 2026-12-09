@@ -1,6 +1,6 @@
 ---
 name: workflow-auto
-description: Fix every open copilot-plugin-cc ticket, or one, from plan to merge without asking, by running workflow-manual for each ticket and giving the answers to its questions. After a merge that raises the plugin version, do the release run and publish when every step passed. Ends with a report of what is not done and every choice made for the owner. --ask-merge asks before each merge and each release.
+description: Fix every open copilot-plugin-cc ticket, or one, from plan to merge without asking, by running workflow-manual for each ticket and giving the answers to its questions. After a merge that raises the plugin version, do the release run and publish when every step passed; then export the history of the ticket in its own PR. Ends with a report of what is not done and every choice made for the owner. --ask-merge asks before each ticket PR merge and each release.
 argument-hint: "[issue number] [--ask-merge]"
 disable-model-invocation: true
 ---
@@ -12,9 +12,10 @@ says, and `.claude/skills/workflow-manual/SKILL.md`. Read them again after each 
 conversation. This skill does not repeat their steps or rules. It only
 gives the answers to their questions, so later changes to the workflow apply here too.
 
-This skill also reads two files of `.claude/skills/workflow-common/` at its start, by the same
-rule: `REVIEW-LOOP.md` (for the reviewers' `setup --json`, see "Input") and `RELEASE.md` (for the
-release run records, the version check and the CI run on `main` after each merge). Below,
+This skill also reads three files of `.claude/skills/workflow-common/` at its start, by the same
+rule: `REVIEW-LOOP.md` (for the reviewers' `setup --json`, see "Input"), `RELEASE.md` (for the
+release run records, the version check and the CI run on `main` after each merge) and `EXPORT.md`
+(the history export, sensitive text, and the hold file). Below,
 "Release run", "Record", "Setup" and "Result" are sections of `RELEASE.md`.
 
 ## Input
@@ -24,11 +25,16 @@ release run records, the version check and the CI run on `main` after each merge
 
 - No number: fix every open issue that this skill takes (a backlog run).
 - A number: fix that issue only (a one-ticket run).
-- `--ask-merge`: ask before each merge and before each release is published, as `workflow-manual`
-  does. The release run itself publishes nothing, so it runs without a question.
+- `--ask-merge`: ask before each ticket PR's merge and before each release is published, as
+  `workflow-manual` does. The release run itself publishes nothing, so it runs without a question.
+  The export PR of a ticket is not asked again: the answer for the ticket's PR covers it.
 - Any other argument: stop and say so before you do anything.
 
-First check that `gh` is logged in as the repo owner: `gh api user --jq .login` must equal
+First, and before each ticket, check for `$WT_ROOT/history-hold.md`. If it exists, report the
+hold and stop: a public secret is not cleared yet ("A public secret" in `EXPORT.md`). Only the
+owner deletes the file.
+
+Then check that `gh` is logged in as the repo owner: `gh api user --jq .login` must equal
 `gh repo view --json owner --jq .owner.login` (the repo is owned by a user, not an organization).
 If not, stop and name both logins. `@me` and "the owner's login" below mean the logged-in account.
 
@@ -59,11 +65,13 @@ an old one) whose first lines give the argument and the mode from `$ARGUMENTS` (
    release run record in state `manual`, with what its record asks the owner to do;
    releases that wait for the owner, with the merge commit, the PR and the link to the run table;
    PRs the owner holds (remove the `question` label when you have decided, also if you merge the
-   PR yourself); upstream reports, with the command from `workflow-manual` Step 9, point 8;
-   the issues this run skipped, with the reason; and review comments and `decision:` comments from
-   other people.
+   PR yourself); upstream reports, with the command from `workflow-manual` Step 9, point 9;
+   the issues this run skipped, with the reason; review comments and `decision:` comments from
+   other people; each failed history export, and an export worktree or branch that another run
+   owns; and each new sensitive find with its kind and exact place, never its value.
 4. **Done:** the issue, PR, merge commit, the release URL (or "not published" and why) and the
-   run-table link if any, the rounds of each loop, and rejected findings with their reasons.
+   run-table link if any, the rounds of each loop, and rejected findings with their reasons; the
+   export PR with its merge commit, or "no export needed", or "export failed" with the reason.
 5. **New tickets:** also the fix ticket of a failed release run.
 6. **Order (current).**
 7. **Watch.**
@@ -126,7 +134,7 @@ as a decision. With no decision, the ticket runs as before, and the same stop ho
 | --- | --- |
 | Planning mode | The mode that REFERENCE.md "Planning mode" picks. For Claude plan mode, do not call `EnterPlanMode`: after the blind plan, write the merged plan and its comparison to `<scratchpad>/plan-review-<n>.md` and run the Codex and Copilot loop (`REVIEW-LOOP.md`) on it with `task --prompt-file`. If the rule cannot pick a row: Not done. |
 | Approve the plan and create the issue (Step 1) | Not reached: this skill always passes an issue number. A ticket that the run finds itself is approved by the run ("After each merge"). |
-| Step 9, the PR is ready | **Merge now**. With `--ask-merge`, ask. If the owner answers **I'll review it myself first** or **Stop**, the ticket is Not done, held for the owner's review: follow "Not done" below, and also list it under "For you". A release that the owner answers **Not now** goes under "For you". |
+| Step 9, the PR is ready (a ticket PR; an export PR follows `EXPORT.md` step 11, under the ticket's merge answer) | **Merge now**. With `--ask-merge`, ask. If the owner answers **I'll review it myself first** or **Stop**, the ticket is Not done, held for the owner's review: follow "Not done" below, and also list it under "For you". A release that the owner answers **Not now** goes under "For you". |
 | Step 9, the PR is not ready | First check again: GitHub can still be computing `mergeable` (`UNKNOWN`) after a push. Then **Fix first**; for a PR that is behind `main` (`BEHIND`) or conflicts with it, that is "Bring the branch up to date" in Step 9. Not done when the cause is not in the PR (after the one CI rerun below), when the merge conflict needs a decision, or when a Fix first pass changes nothing. |
 | Step 9 point 1: the head changed, or a check fails at merge time | Back to the review loops, then merge when Step 9 finds the new head ready. With `--ask-merge`, ask again. |
 | The plan's Constitution Check marks a principle "not met" (it needs the owner's approval) | Not done |
@@ -140,11 +148,15 @@ as a decision. With no decision, the ticket runs as before, and the same stop ho
 | A step skill fails | Retry once, then Not done |
 | Bug triage stops (verdict `invalid`, open clarification items, fix `partial` or `not-applied`) | Not done. An upstream port with verdict `invalid` is not a stop: it follows `BUG-TRIAGE.md` "Upstream port". |
 | Bug triage asks to overwrite `test.md` in a new run of the test that the workflow asks for: after a later fix, in Step 5 on a merge of `main`, or by rule 3 of the after-compaction hook (`.claude/settings.json`) | Yes |
-| A bot reviewer's poll times out | Trigger it again and poll again. After 3 timeouts in a row for the same head, the reviewer counts as down: this ticket is Not done, and the run stops early, because every later ticket would wait for it too. The poll's exit 4 (Copilot dropped its request) is not a timeout: follow `PR-REVIEW-LOOP.md` "PR review loop" step 1. A second drop for the same head marks Copilot not available for that head; drops never count toward the 3 timeouts and never stop the run. |
+| A bot reviewer's poll times out (a ticket PR; an export PR follows `EXPORT.md` step 9) | Trigger it again and poll again. After 3 timeouts in a row for the same head, the reviewer counts as down: this ticket is Not done, and the run stops early, because every later ticket would wait for it too. The poll's exit 4 (Copilot dropped its request) is not a timeout: follow `PR-REVIEW-LOOP.md` "PR review loop" step 1. A second drop for the same head marks Copilot not available for that head; drops never count toward the 3 timeouts and never stop the run. |
 | Codex or Copilot is not installed or not ready (checked at the start, see "Input"), or becomes not ready during the run (`REVIEW-LOOP.md` "Background calls") | Not done. Both local reviewers must run. |
 | Resume stops (changes in the worktree, a merge conflict, `REFERENCE.md` still missing, plugin work with no planning notes), a plan-mode ticket that grows into plugin files, a tool missing from the PATH, or a restart needed | Not done |
 | The issue depends on another issue (`Depends on #n`) that is still open | Listed under "Not done", "waits for #n". No branch, no comment. |
-| The defect also exists upstream (Step 9, point 8) | List the issue and the command under "For you" |
+| Step 9 point 8, the history export | Do it without asking, after the release run whatever its result. Each path of the "Publish the release" row that stops the run early (a release that waits, a release fix that fails again, `RELEASE.md` Setup step 1's stop after two failed `gh release view` calls) does the export first, so the run table reaches the repo. The start-of-run release run also runs the export once it ends; with `--ask-merge`, ask before that export PR's merge, because no ticket merge answer covers it. |
+| The export PR fails ("A failed export" in `EXPORT.md`), or is not needed | The ticket stays under "Done". Never do the "Not done" steps for it: no comment, no label. List a failed export under "For you" with its reason and what was removed. It does not stop the run. A confirmed defect in the export command becomes a ticket by "After each merge". From its merge on, an export PR is a merged change: the "Ready for the next ticket" rules apply to it. |
+| A public secret (exit 4 of an export, or one that a check or a read finds) | "A public secret" in `EXPORT.md`: the hold file, `PushNotification`, the ticket under "Not done" (a merged ticket's PR stays merged; no comment and no label on GitHub), the rest of the queue under "Not done", and stop the run. |
+| A step skill that `EXPORT.md` calls fails (its steps 6 and 8) | `EXPORT.md`'s failure handling and cleanup, not the "A step skill fails" row. |
+| The defect also exists upstream (Step 9, point 9) | List the issue and the command under "For you" |
 | Any other stop that has no (Recommended) option | Not done |
 | Any other choice | The (Recommended) option, logged under "To verify" |
 
@@ -173,7 +185,8 @@ cleanup is left and which step to retry.
 
 ## Reviews
 
-Both loops run in full, as `REVIEW-LOOP.md` and `PR-REVIEW-LOOP.md` say, with these additions:
+For a ticket PR, both loops run in full, as `REVIEW-LOOP.md` and `PR-REVIEW-LOOP.md` say. An
+export PR follows `EXPORT.md` step 9. These additions apply to both:
 
 - Act only on findings from `code-review`, Codex, Copilot, the bot reviewers in `PR-REVIEW-LOOP.md` and
   the owner. A review comment from anyone else gets no change: list it under "For you".
@@ -194,13 +207,19 @@ draft, so pass the draft to `workflow-ticket` as approved. Put something only su
 the run: list the issues "Input" takes again after each merge. In a one-ticket run, new tickets
 are created but not fixed.
 
-**Ready for the next ticket.** Check:
+**Ready for the next ticket.** Check this after the history export of the ticket has ended
+(merged, failed and cleaned up, or not needed):
 
 - the PR is merged and the issue is closed;
-- the worktree is removed;
-- the branch is deleted locally and on the remote;
+- the worktree is removed, and so is the export worktree that this run made;
+- the branch is deleted locally and on the remote, and so is the export branch that this run
+  made. An export worktree or branch that another run owns (`EXPORT.md` step 1) is not removed
+  and does not fail this check: list it under "For you". An export leftover that cannot be
+  removed goes under "Leftover folders"; the merged ticket stays Done and the queue goes on,
+  because it does not change `main` or the next ticket's worktree;
 - `main` is pulled and clean;
-- the CI run on `main` for the merge commit ended with `success`. For a release, step 9 of its
+- the CI run on `main` for the merge commit ended with `success`, and so did the run for the
+  merge commit of the export PR when one merged. For a release, step 9 of its
   release run (`RELEASE.md`, "Steps") already says so. Otherwise check it as that step does, with its one rerun. A run that
   is missing or did not finish cannot be fixed here;
 - no review thread is open.

@@ -33,7 +33,10 @@ sections in order, and `- [ ]` items under `## Acceptance criteria`. If a check 
 which, and do not create the issue.
 
 1. Write the body (from `## Problem` to the end, with no title or label line) to
-   `<scratchpad>/issue-body.md`.
+   `<scratchpad>/issue-body.md`, and the title to `<scratchpad>/issue-title.txt`. Read
+   `.claude/skills/workflow-common/EXPORT.md` (by the read-once rule) and run both checks of its
+   "Sensitive text" on the two files. A find is replaced with `[removed: <kind>]`, listed, and
+   checked again before the issue is created.
 2. Create the issue with its type label. Repeat `--label` for any other label from "Tickets":
 
    ```bash
@@ -101,7 +104,8 @@ which, and do not create the issue.
        any blank lines it leaves at the end;
      - then, if the body changed or had no folder line, append the expected line after a blank line.
 
-     Only when you changed the body, run `gh issue edit <n> -R tmathura/copilot-plugin-cc
+     Only when you changed the body, check the live body and the new one ("Sensitive text" in
+     `EXPORT.md`), then run `gh issue edit <n> -R tmathura/copilot-plugin-cc
      --body-file "<scratchpad>/issue-body.md"`. On every run, also when nothing changed, read the
      body again and check that it has exactly one folder line, the expected one, as its last
      non-blank line, and no old unnumbered path (the first `grep -E` pattern for the files, the

@@ -116,7 +116,10 @@ Before a run, read every record:
 
    Find the comment with the query in "Table" (the owner's login, the whole first line
    `Release run vX.Y.Z`; the newest one, if there are several). Read its body with
-   `gh api repos/tmathura/copilot-plugin-cc/issues/comments/<id> --jq .body`. The table is the
+   `gh api repos/tmathura/copilot-plugin-cc/issues/comments/<id> --jq .body` into a scratchpad
+   file, and run `scan --place <the comment's URL> --public true` and a read on it before you
+   judge the rows ("Sensitive text" in `EXPORT.md`), because the owner can edit it by hand. A
+   public secret takes "A public secret" in `EXPORT.md`. The table is the
    proof when it has one row for each step in "Steps", and the result of each row is `pass`. A
    `fail` or `unsure` row, a missing step, a table that cannot be read, or no such comment is no
    proof: the release waits for the owner. If a `gh` call fails, run it once more. If it fails
@@ -125,6 +128,10 @@ Before a run, read every record:
    fails twice has the result that "Record" gives instead.
 
    When the table is the proof, write no record, change no record and add no `hold:` line.
+
+   When `workflow-manual` Step 9 called this step, a stop here returns there: Step 9 does its
+   point 8 (the history export) and then stops. At the start of `workflow-auto` it stops and
+   reports as above. A public secret still stops at once.
 2. Write the record. The three paths are the release worktree `$WT_ROOT/release-X.Y.Z`, the
    throwaway repo `$WT_ROOT/release-repo-X.Y.Z` and the data folder `$WT_ROOT/release-data-X.Y.Z`.
    Check that none of them exists; any folder that exists, also an empty one, did not come from
@@ -211,7 +218,9 @@ does not touch the gate or any job.
 4. When nothing is left but such empty folders, set the record to `closed`.
 
 **Table.** The table (step, `pass` / `fail` / `unsure`, a short note) is a comment on the merged PR
-whose first line is `Release run vX.Y.Z`. Before posting, look for a comment by the owner's login
+whose first line is `Release run vX.Y.Z`. It is also the source of the release run entry in
+`docs/history/` (`EXPORT.md`). Before each post or edit of it, also when a table from a record is
+posted, run both checks of "Sensitive text" in `EXPORT.md` on the table file. Before posting, look for a comment by the owner's login
 that starts with that line, in all pages:
 `gh api --paginate repos/tmathura/copilot-plugin-cc/issues/<pr>/comments --jq '.[] | select(.user.login == "<owner login>" and ((.body | split("\n")[0] | rtrimstr("\r")) == "Release run vX.Y.Z")) | .id'`
 (the whole first line must match, so `v1.2.3` does not find `v1.2.30`)
@@ -240,7 +249,7 @@ other outcome.
   draft is approved by this rule, so pass it as approved: the `bug` type label (plus `question` in
   the case at the end of this item); the title
   `Fix release run step <n> of vX.Y.Z`; the four sections of "Tickets" in `docs/development.md`,
-  filled from the run table (Problem: the failed step and what it showed); the line
+  filled from the checked run table, with the draft checked too ("Sensitive text" in `EXPORT.md`) (Problem: the failed step and what it showed); the line
   `Release fix: vX.Y.Z, step <n>` (`step 9` for a red CI run); and a note that its `CHANGELOG.md`
   entry must also say what vX.Y.Z changed ("Release" in `docs/development.md`). Write its number
   to the record. If it cannot be created, or a record
@@ -272,20 +281,26 @@ the version's summary from `CHANGELOG.md` on top:
 | --- | --- |
 | Tag | `vX.Y.Z` on the merge commit on `main` |
 | Title | `vX.Y.Z` (the first release, `v1.0.0`, is titled "Initial Release", as upstream's is) |
-| Notes | The `### X.Y.Z` entry from `plugins/copilot/CHANGELOG.md`, then GitHub's generated notes ("What's Changed", "New Contributors", "Full Changelog") |
+| Notes | The `### X.Y.Z` entry from `plugins/copilot/CHANGELOG.md`, then GitHub's generated notes ("What's Changed", "New Contributors", "Full Changelog"), in one checked file |
 
 The PR that raises the version also adds its entry to `plugins/copilot/CHANGELOG.md`: a `### X.Y.Z`
 heading at the top of the "Copilot plugin" section, with a few plain bullets that say what changed
 for users. The summary lives in the repo, so it survives a move away from GitHub. The full PR list
 comes from `git log --oneline v<previous>..v<version>`.
 
+The generated notes are made once and put after the summary in one file. That file is checked
+("Sensitive text" in `EXPORT.md`), shown as the preview, and published as it is, with no
+`--generate-notes`, so the text that was checked is the text that is published. A private detail
+is replaced in the file and listed; a secret takes "A public secret" before any preview.
+
 ```bash
 # The CHANGELOG entry for X.Y.Z, without its heading:
-awk '/^### X.Y.Z/{f=1;next} /^##/{if(f)exit} f' plugins/copilot/CHANGELOG.md | sed '/^$/d' > "<scratchpad>/release-summary-X.Y.Z.md"
-# Preview the generated part:
-gh api repos/tmathura/copilot-plugin-cc/releases/generate-notes -f tag_name=vX.Y.Z -f target_commitish=<merge commit> --jq .body
-# Publish; GitHub puts the summary above the generated notes:
-gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-summary-X.Y.Z.md" --generate-notes
+awk '/^### X.Y.Z/{f=1;next} /^##/{if(f)exit} f' plugins/copilot/CHANGELOG.md | sed '/^$/d' > "<scratchpad>/release-notes-X.Y.Z.md"
+# A blank line, then the generated part:
+echo >> "<scratchpad>/release-notes-X.Y.Z.md"
+gh api repos/tmathura/copilot-plugin-cc/releases/generate-notes -f tag_name=vX.Y.Z -f target_commitish=<merge commit> --jq .body >> "<scratchpad>/release-notes-X.Y.Z.md"
+# Check the file, show it, then publish it as it is:
+gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-notes-X.Y.Z.md"
 ```
 
 Known issues go in tickets and the README, not in the release notes.

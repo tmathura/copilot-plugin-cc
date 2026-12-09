@@ -1,0 +1,310 @@
+# workflow: history export and sensitive text
+
+Ported from the "History export" section of tmathura/claude-runway's `REFERENCE.md` (#162).
+"Reading these files" in `REFERENCE.md` says when to read this file. In this file, "Naming",
+"Worktrees", "Commands" and "Commit and push rules" are sections of `REFERENCE.md`; "PR review
+loop" is in `PR-REVIEW-LOOP.md`; "step 9 of the release run" is in `RELEASE.md`.
+
+## History export
+
+The repo keeps its own history in `docs/history/` and `docs/decisions/`. What each file is, and
+who writes it, is in "History" in the repo's `docs/development.md`. This section is the last
+step of a ticket: the export PR. It is the one case in which a ticket has a second branch and
+PR, and the constitution names its limits ("Development workflow").
+
+**When.** After the ticket's PR is merged and its cleanup is done (`workflow-manual` Step 9,
+points 4 to 6), and after its release run and its release if it is a release, whatever the result
+of that run. A release that waits for the owner, or a failed release run, still gets its export,
+so that the run table reaches the repo; the entry then says "not released", and a later export
+refreshes it. Run every command from the main checkout unless a step names the export worktree.
+
+**Rules.**
+
+- The branch, the worktree, the commit subject and the PR title are in "Naming". They carry the
+  ticket's own issue number.
+- The export PR holds only files that `npm run history -- export` wrote. Never edit a file in
+  the export worktree by hand. A fix to the command, or to a page it builds, is a hand-written
+  change: it needs its own ticket.
+- It has no plan, no blind plan and no Codex and Copilot rounds. CI must pass, and the bot
+  reviewers still review it ("PR review loop"). The PR body says which loops did not run and
+  why, as the constitution asks.
+- The merge answer of the ticket covers it ("Commit and push rules"). Do not ask again. The one
+  exception: an export that `workflow-auto` runs at its start for a recovered release run, under
+  `--ask-merge`, asks once before its merge, because no ticket merge answer covers it.
+- An export PR is not exported itself; the command leaves it out. It knows an export PR by its
+  branch, its title, its files, its head repo (this repo) and its base (`main`). It still reads
+  and checks the text of an export PR, so a secret posted on one later stops the export. Its
+  record is its squash commit.
+- The command reads all items each time, so a ticket whose export failed, or that was merged by
+  hand, is picked up by the next export.
+- If the export PR cannot be made or merged, the ticket is still done. Report it. The one
+  exception is a public secret: "A public secret" below.
+- The files of an export do not count toward the 3-file limit of `workflow-manual` Step 4.
+
+**Steps.**
+
+1. **Make the worktree.** If the file `$WT_ROOT/history-hold.md` exists, make no export: a
+   public secret is not cleared yet ("A public secret"). Report the hold, and leave the export for
+   a run after the owner deleted the file. Otherwise run `git -C "$MAIN" fetch origin`. Then look
+   at the remote first: when `git -C "$MAIN" ls-remote --heads origin "export/<n>-history"`
+   prints a line, the branch belongs to another run. Create nothing, delete nothing, report it,
+   and leave the export for the next run. Only when it prints nothing, run
+   `git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" origin/main`.
+   That command fails when the folder or the local branch exists. Then they belong to another
+   run too: create nothing, delete nothing, report it, and leave the export for the next run.
+   The export worktree gets no `.env` copy.
+2. **Install and enter:** `npm ci --include=dev --prefix "<worktree path>"`, then enter the
+   worktree ("Worktrees").
+3. **Export:**
+
+   ```bash
+   npm run history -- export --finds "<scratchpad>/export-finds-<n>-3-<k>.json"
+   ```
+
+   `<k>` counts the runs of this step, so each run has its own finds file. Add
+   `--terms "$WT_ROOT/history-terms.txt"` and
+   `--acknowledged "$WT_ROOT/history-acknowledged.json"` for each of the two files that exists
+   ("Sensitive text", below). Right after the command returns, also on a failure, add its finds
+   to the list of the run ("Sensitive text"). Handle the exit code:
+   - 0: go on. If it wrote the `--finds` file, see "Sensitive text".
+   - 4: a secret is public, on GitHub or in a kept copy, and no history file was written: "A
+     public secret".
+   - any other code: the export failed (below).
+4. **Look at the result.** `git status --porcelain`: when it is empty, there is nothing to
+   export. Leave the worktree, remove it and the branch (as in the failure rule), and report "no
+   export needed". When a path outside `docs/history/` and `docs/decisions/README.md` changed,
+   the export failed.
+5. **Test.** Run the commands from "Commands". A failure is a failed export; it is not fixed
+   here.
+6. **Commit** with `workflow-commit`, the description `Export the history of #<n>` and the file
+   list `docs/history` and `docs/decisions/README.md`. Its checks before the commit
+   ("Sensitive text") read the staged diff.
+7. **Push.** The first push uses a command that creates the remote branch only when the remote
+   has none. Git then creates the branch or rejects the push in one step, so the push can never
+   overwrite a branch of another run:
+
+   ```bash
+   git push --force-with-lease=refs/heads/export/<n>-history: -u origin HEAD
+   ```
+
+   A rejected push is a failed export, and the remote branch is not this run's. When step 10
+   sends the export through steps 5 to 9 again, this step is a plain `git push`. Before each
+   push, check for `$WT_ROOT/history-hold.md`: when it exists, take "A public secret".
+8. **Open the PR** with `workflow-pr`. It writes the export PR body (below), and finds an open
+   export PR by `gh pr list --head export/<n>-history --base main --state open`, so the closed
+   PR of a failed attempt is never edited.
+9. **Run the PR review loop** ("PR review loop"), with these changes:
+   - A finding on wording that a raw copy under `docs/history/github/`, or the table in a release
+     run entry, holds as its source holds it (a typo in an issue comment) is rejected by rule,
+     with the reason "the text is a copy of GitHub".
+   - A confirmed finding on a defect that the export made (in the command, a page, an entry
+     header or field, or a raw copy that differs from its source) is a failed export (below).
+     Create the ticket for the fix with `workflow-ticket` (under `workflow-auto`, "After each
+     merge" approves the draft; otherwise the owner approves it, as for any new ticket), and name
+     it in the report. Never fix it by hand on the export branch.
+   - A finding that the copied text holds a secret or a private detail is checked. When it is
+     true, nothing of it may merge, and no reply or comment names the find, its kind or its
+     place. A private detail: the export failed (below); the comment that closes the PR says only
+     "The export is stopped. The owner is told why."; tell the owner, and add the word to
+     `$WT_ROOT/history-terms.txt`, so that the next export replaces it. A secret: "A public
+     secret".
+   - Steps 4 and 5 of the loop (the Codex and Copilot round, `code-review`) do not run, because
+     no file is changed by hand.
+   - A reviewer that the loop marks not available (Copilot after two dropped requests) is named
+     in the PR body and does not fail the export. A poll that times out twice fails the export.
+     It never starts the "Not done" steps of `workflow-auto` for the ticket, which is merged.
+10. **Prove that the branch holds only generated changes,** just before the merge:
+
+    ```bash
+    npm run history -- export --finds "<scratchpad>/export-finds-<n>-10-<k>.json" --export-base origin/main
+    ```
+
+    with the same `--terms` and `--acknowledged` options as in step 3, and its finds added to the
+    list of the run. It must end with exit 0, and `git status --porcelain` must then be empty. If
+    GitHub changed in the meantime, the status is not empty: do steps 5 to 9 again for the new
+    files. Exit 4 is "A public secret"; exit 5, and any other code, is a failed export. Then
+    write the body's Testing line about this step ("The export PR body"), with the checks of
+    "Sensitive text" on the body.
+11. **Merge** by the readiness checks and the merge points 1 to 3 of `workflow-manual` Step 9,
+    with no question (see "Rules" for the one exception). The readiness checks for an export PR
+    leave out the Codex and Copilot loop: the bot reviewers' loop ended, CI passed, the state
+    checks pass, and step 10 passed on the head. The merge uses the checked title and body, as
+    `workflow-manual` Step 9 says. Check for `$WT_ROOT/history-hold.md` right before the merge:
+    when it exists, take "A public secret". When the branch is behind `main` or conflicts with
+    it: run `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`
+    (`git merge --no-commit --no-ff origin/main`), take `main`'s side for each conflicted file
+    (`git checkout --theirs -- <file>`; for a file that `main` deleted, `git rm -- <file>`), run
+    the export again (step 3), and stage its result with
+    `git add -- docs/history docs/decisions/README.md`, which also stages the files that the
+    export deleted and marks each conflict as resolved. Then run the commands, read the staged
+    diff, write the message file (the description `Merge origin/main`, as `workflow-commit`
+    writes it) and run the checks of "Sensitive text" on it, commit with `git commit -F <file>`,
+    push, and do steps 9 and 10 again on the new head. A failed merge after the one retry that
+    point 1 of `workflow-manual` Step 9 gives is a failed export; it never makes the merged ticket
+    Not done.
+12. **Clean up:** `ExitWorktree` (`keep`), the "Cleanup" commands of `workflow-branch` for the
+    export worktree and branch (its worktree may be removed with `--force`, because it holds only
+    command output), then `git -C "$MAIN" pull --ff-only origin main`. Check that the CI run on
+    `main` for the export's merge commit ended with `success`, as step 9 of the release run does,
+    with its one rerun.
+
+From the merge on, the export PR is a merged change like any other. A failed pull or a red CI
+run on `main` follows the after-merge rules of `workflow-manual` and `workflow-auto`, not the
+failure rule below.
+
+**A failed export** (any step before the merge). Leave the worktree with `ExitWorktree`
+(`keep`). Then remove only what a command of this run created, with no question about work that
+was never pushed (the files are all generated, so nothing is lost):
+
+- the worktree and the local branch, only when this run's `git worktree add` in step 1
+  succeeded: `git -C "$MAIN" worktree remove --force "$WT_ROOT/export-<n>-history"` and
+  `git -C "$MAIN" branch -D "export/<n>-history"`;
+- the remote branch, only when this run's push in step 7 succeeded;
+- the PR, only when this run opened it: comment the reason (checked as "Sensitive text" says),
+  then `gh pr close <pr> --delete-branch`. For a pushed branch with no PR:
+  `git push origin --delete "export/<n>-history"`.
+
+What this run did not create is left alone and reported. Report the failure and its reason
+(`workflow-manual`: the Step 9 report; `workflow-auto`: "For you"). The ticket stays done, and
+the next export makes the files again.
+
+`gh pr merge` and `gh pr close` print the live title, which can change after the check. Send
+their output (stdout and stderr) to a scratchpad file, check the state with
+`gh pr view <pr> --json state`, and show the file only after `scan` and a read. A secret there
+takes "A public secret" for the merged ticket. The export PR's state picks the cleanup: `OPEN`
+takes the steps for an open export PR (with its close); `CLOSED` or `MERGED` takes only the
+steps that are left (the export worktree, the local branch, and for `CLOSED` a check that the
+remote branch is gone).
+
+**The export PR body.** `workflow-pr` writes it in this shape, with no other section:
+
+```markdown
+## Problem
+The history of #<n> and of each item that changed since the last export is only on GitHub.
+
+## Change
+The files that `npm run history -- export` wrote: <counts: raw copies, entries, release run
+entries>, and the pages it builds. No file was changed by hand.
+
+## Testing
+The commands that ran with their results. `npm run history -- export --export-base origin/main`
+ended with exit 0 and changed nothing. Sensitive text: <count of new finds by kind, "reported to
+the owner">, or "no new finds".
+
+## Review rounds
+This is an export PR. It holds only files that a command wrote, so it has no plan, no blind
+plan and no Codex and Copilot rounds (constitution, "Development workflow").
+PR review: <n> rounds, <state> (per reviewer). Rejected findings: <reviewer: finding: reason>.
+
+Refs #<n>
+```
+
+It has `Refs #<n>`, not `Closes`: the issue is closed already. The Testing line about
+`--export-base` is written after step 10 ran, by a body edit before the merge.
+
+## Sensitive text
+
+The repo is public and git keeps each commit for good. So no secret and no private detail may
+reach a commit: not in a raw copy, an entry, a decision record, a built page, a commit message or
+a PR body. What counts as a secret and as a private detail is in the constitution and in
+"History" in `docs/development.md`.
+
+- **Two checks.** The pattern check: `npm run history -- scan <file>...` (exit 1 on a find; it
+  prints the kind, the file and the line, never the value). Add
+  `--terms "$WT_ROOT/history-terms.txt"` when that file exists, and `--merge-message` for a
+  commit message, a PR title or a PR body: it also reports the words that make GitHub skip CI
+  (`[skip ci]` and the like). And a read of the text, because a plain password matches no
+  pattern. `npm run history -- check` runs the pattern check on all of `docs/history/` and
+  `docs/decisions/`, and `npm test` runs `check`.
+- **Where the checks run.**
+  - Before each commit: each staged text file (a file is text by its content, not by
+    `.gitattributes`, so `review.html` is checked too), the staged path names
+    (`git -c core.quotePath=false diff --cached --name-only`, written to a scratchpad file) and
+    the message file. A find in `review.html` is fixed in the files it is built from, and the
+    page is built again.
+  - Before each text that the run writes to GitHub: an issue body or comment, a PR title, body
+    or comment, a review reply, the release notes file, and the release run table. Before an
+    edit, the live text is checked too.
+  - Before the merge: the live PR title and body, after the last body edit. The merge passes
+    that checked text: `--subject '<title> (#<pr>)'` and `--body-file <file>`.
+  - Each read of GitHub text (a review, a thread, a comment, a release run table): write the
+    text to a scratchpad file with `gh ... --jq`, and run
+    `scan --place <its URL> --public true` on it, with `--acknowledged` when the list exists.
+  - Before a reviewer starts (a blind plan, a plan review, `task --prompt-file`, a working-tree
+    or branch review): the prompt file, the focus text, and for a working-tree review the diff
+    and the untracked files. Codex and Copilot are outside services. A transcript or a memory
+    file is never put in a prompt.
+- **A find.** In text that is not on GitHub yet (a new body, a prompt, a staged file, a commit
+  message): replace the value with `[removed: <kind>]`, put the find on the list, and check
+  again before the write, the commit or the call. A redaction in a staged file also runs the
+  Commands again (and `npm run history -- build` when a record file changed). A skip word is
+  reworded. In live text on GitHub: a public secret takes "A public secret" before any edit; a
+  private detail goes on the list as public, and no edit is made: the ticket waits for the owner
+  (an export PR: a failed export).
+- **Never print a found value:** not in chat, a commit message, a PR, an issue or a log. Say
+  only its kind and where it is.
+- **In an export,** the command checks the text before it writes. A private detail is replaced
+  by `[removed: <kind>]` and the export goes on. A secret that is public and not acknowledged
+  stops the export with exit 4, before any history file is written, because removing the text
+  does not make it safe. Text that only its author sees (a draft release, a pending review or
+  review comment) is checked too, and never copied: its finds have `public: false` and stop
+  nothing. A find in a kept copy (an item that GitHub no longer has) is handled the same way; its
+  place is the item's source on GitHub and the line in the file, and its secret is public in the
+  history of `main`.
+- **`--finds`** names a file outside the repo. The command writes there each find that is new:
+  its kind, its place, its line in a kept copy, the SHA-256 of its value and `public`, never the
+  value. `scan --place ... --finds <path>` writes the same form. Each run gets its own path, and
+  right after each run returns, its finds are added to one list for the whole run,
+  `<scratchpad>/sensitive-finds.md`, with kind, exact place and whether it is public.
+- **Tell the owner about every new find,** with its kind and exact place, in chat. The full list
+  goes to the owner at the end. The PR and the issue get only the count by kind and the words
+  "reported to the owner", because the place would point to a value that may still work. Do not
+  edit or delete the issue, PR or comment that holds a find; the owner decides that.
+- **`$WT_ROOT/history-acknowledged.json`** is the list of the finds that the owner was told
+  about (the same form as the `--finds` file; git ignores the folder). After you told the owner,
+  add the new finds of a private detail to it. Add a secret only after the owner answered that
+  it is revoked. A find is acknowledged only when its kind, its place, its SHA-256 and its
+  `public` field are all in the list, so a new value in the same place is a new find, and a find
+  that was not public is new once it is public. A find on the list is reported and holds no
+  ticket again; this holds for every read of GitHub text, as in the export.
+- **`$WT_ROOT/history-terms.txt`** is a list of private words on this machine, one on each line:
+  a user name, a machine name, an employer, a customer, another project. The repo cannot hold
+  this list. The export replaces each word with `[removed: private term]`, and `scan` and `check`
+  find it. Add a word that only a read found, so that a later export cannot bring it back. A
+  machine without the list copies the word again, so say in the report that the lasting fix is
+  an edit of the text on GitHub, which is the owner's step.
+- **A push that GitHub's push protection refuses** stops the run: "Commit and push rules".
+
+### A public secret
+
+Exit 4 of an export, a public secret that a read or a review finds, one in the output of
+`gh pr merge` or `gh pr close`, or one that the one-time audit finds (#162). In this order:
+
+1. Write `$WT_ROOT/history-hold.md` with the date and the kind of the find, never its value or
+   its place. While it exists, no export runs, and `workflow-manual` and `workflow-auto` stop at
+   their start and before each ticket.
+2. Tell the owner at once, in chat and with a notification if the session can send one. Post
+   nothing about it on GitHub.
+3. The ticket:
+   - **A merged ticket** (the find came in its export): its PR stays merged. When the export PR
+     is open: `ExitWorktree` (`keep`), remove the export worktree (`--force`) and local branch
+     (`-D`) from `$MAIN`, then from `$MAIN` comment only "The export is stopped. The owner is
+     told why." and run `gh pr close <pr> --delete-branch`, and check with
+     `git ls-remote --heads origin "export/<n>-history"` that the remote branch is gone (else
+     `git push origin --delete "export/<n>-history"`). With no export PR yet, remove what the
+     run made, as for a failed export, with no comment.
+   - **A ticket PR that is not merged yet:** post no comment or reply, make no edit, label,
+     draft change or merge, and keep the PR, branch and worktree (`ExitWorktree` with `keep`).
+4. List the ticket under "Not done" (`workflow-auto`: without its "Not done" steps 2, 3 and 5,
+   and with the rest of the queue; `workflow-manual`: the Step 9 report), and stop the run.
+   Name the ticket by its number and link. Give a title only after `scan` and a read of that
+   title, with each find replaced by `[removed: <kind>]`, because the find can be in the title.
+
+Only the owner deletes the hold file: after the secret is revoked and, when the text is on GitHub
+or in a kept copy, after the text is gone from there or the export no longer stops on it (the
+find is in `history-acknowledged.json`). For a secret that is only in the git history, the
+revocation is enough. A secret that only a read found matches no pattern, so the acknowledged
+list cannot clear it: its hold clears after the revocation and either the text is gone from its
+source or a new pattern finds it. `workflow-manual` goes on past a hold only when the owner
+confirms that the secret is revoked and that the current ticket clears the hold, for example by
+adding a pattern; `workflow-auto` never goes on.

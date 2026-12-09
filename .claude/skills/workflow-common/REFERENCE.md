@@ -14,8 +14,9 @@ in `.claude/skills/workflow-common/`:
 | File | Holds | Read at |
 | --- | --- | --- |
 | `REVIEW-LOOP.md` | "Codex and Copilot review loop", "Background calls", "Code review round" | The start of `workflow-auto` (it finds the reviewers and runs `setup --json`); the blind plan; the plan review; `workflow-manual` Step 7; the PR review loop (the CodeRabbit wait, steps 4 and 5, the end rule); a release run ("Background calls") |
-| `PR-REVIEW-LOOP.md` | "PR review loop", "Bot reviewers" | `workflow-manual` Step 8b |
-| `RELEASE.md` | "Release run", "Publishing" | `workflow-manual` Step 4 of a release ticket (the `CHANGELOG.md` entry), Step 9 point 7 of a release, and Step 9 point 8 when a release run record exists; `workflow-auto` wherever it handles the release run records (its start, before each ticket, after each release run, after a summary, before the stop) and after each merge (step 9, the CI run) |
+| `PR-REVIEW-LOOP.md` | "PR review loop", "Bot reviewers" | `workflow-manual` Step 8b; `EXPORT.md` step 9 |
+| `RELEASE.md` | "Release run", "Publishing" | `workflow-manual` Step 4 of a release ticket (the `CHANGELOG.md` entry), Step 9 point 7 of a release, and Step 9 point 9 when a release run record exists; `workflow-auto` wherever it handles the release run records (its start, before each ticket, after each release run, after a summary, before the stop) and after each merge (step 9, the CI run); `EXPORT.md` step 12 (the CI run on the export's merge commit) |
+| `EXPORT.md` | "History export", "Sensitive text", "A public secret" | The start of `workflow-manual` and `workflow-auto` and before each ticket (the hold file); `workflow-manual` "Input", Resume, Step 9 (the check of the live title and body before the merge, "Bring the branch up to date" point 4, point 8 the export); `workflow-commit`; `workflow-pr`; `workflow-ticket`; "Blind plan" and "Planning mode" below (an issue edit); `REVIEW-LOOP.md` before each reviewer call; `PR-REVIEW-LOOP.md` steps 2, 3 and 7; `RELEASE.md` "Table" and "Table as proof"; `workflow-auto` where it runs the export or posts to GitHub |
 | `BUG-TRIAGE.md` | "Bug triage" | Before bug triage is offered or used: the planning mode question of a ticket that touches the plugin (`workflow-manual` Step 1, or the start of Step 4 for an issue that exists), and Steps 4, 5, 6, 7 and 8b of a bug triage ticket; `workflow-commit` when bug notes are committed; a bug check that the after-compaction hook runs again |
 
 1. **Read once.** Read this file and each file in the table only if this session has not read it
@@ -41,7 +42,7 @@ in `.claude/skills/workflow-common/`:
 | Repo | `tmathura/copilot-plugin-cc` on GitHub |
 | Remote | `origin` = `https://github.com/tmathura/copilot-plugin-cc.git` |
 | Default branch | `main` |
-| Merge style | squash: `gh pr merge --squash --delete-branch`. The repo settings and the ruleset allow no other merge method, and GitHub deletes the head branch after a merge. |
+| Merge style | squash: `gh pr merge --squash --delete-branch`. The repo settings and the ruleset allow no other merge method, and GitHub deletes the head branch after a merge. The squash commit is the PR title and the PR body: the repo settings are `squash_merge_commit_title=PR_TITLE` and `squash_merge_commit_message=PR_BODY`, for a merge by hand. The workflow passes the text it checked: `--subject '<title> (#<pr>)'` (the subject that GitHub's default gives) and `--body-file <file>`, with `--match-head-commit` (`workflow-manual` Step 9). See "PR body" for what the body must hold. |
 | PR template | none; use "PR body" below |
 | Branch rules | Changes to `main` go through a PR. No force-push to `main`, and no deleting it. 0 approvals needed. Bot reviewers (see `PR-REVIEW-LOOP.md`) review each push. A PR merges only when the CI jobs `CI (ubuntu-latest)`, `CI (macos-latest)` and `CI (windows-latest)` passed, CodeQL found no error alert and no security alert of high or critical level, every review thread is resolved, and its branch has the latest `main` (ruleset "Protect main + Copilot review"). |
 | CI | `.github/workflows/pull-request-ci.yml`, on each PR and on each push to `main`, so each merge commit gets its own run |
@@ -101,13 +102,18 @@ WT_ROOT="$MAIN/.claude/worktrees"                                               
 | Commit subject | `[#<n>] Imperative description`, 72 characters at most, no full stop at the end | `[#12] Poll for the Copilot review` |
 | Commit trailer | a blank line, then the `Co-Authored-By:` line that Claude Code gives for this session. Leave it out if there is none. Do not write a model name from memory. | |
 | PR title | the commit subject format, for the whole change | `[#12] Poll for the Copilot review` |
+| Export branch | `export/<n>-history`, with the ticket's own number (`EXPORT.md`) | `export/12-history` |
+| Export worktree | `$WT_ROOT/export-<n>-history` | `.claude/worktrees/export-12-history` |
+| Export commit subject and PR title | `[#<n>] Export the history of #<n>`, exactly | `[#12] Export the history of #12` |
 
 ## Worktrees
 
 - Each ticket gets one worktree under `$WT_ROOT`, inside the main checkout. Claude Code enters a
-  worktree there without asking; it always asks for a worktree outside `.claude/worktrees/`.
+  worktree there without asking; it always asks for a worktree outside `.claude/worktrees/`. The
+  one second worktree a ticket may have is its export worktree (`EXPORT.md`), after its merge.
 - The main checkout stays on `main`. Do not edit it for a ticket.
-- If `.env` exists in the main checkout, copy it into each new worktree. Copy nothing else.
+- If `.env` exists in the main checkout, copy it into each new ticket worktree (not the export
+  worktree). Copy nothing else.
 - Enter a worktree with `EnterWorktree`. Set `path` exactly as `git worktree list --porcelain` prints
   it after `worktree `. That form works on every OS (on Windows `C:/...`, not `/c/...`).
 - If the session is in another worktree, call `ExitWorktree` with `action: "keep"` first.
@@ -123,6 +129,7 @@ WT_ROOT="$MAIN/.claude/worktrees"                                               
 | Format | none configured yet |
 | Test | `npm test` and `npm run check-version` |
 | Validate | `claude plugin validate .` (skip with a note if `claude` is not on the PATH) |
+| History | `npm run history -- <export\|build\|check\|scan>`: not part of this order. `EXPORT.md` says when each one runs; `npm test` runs `check` |
 
 Run them in this order, so the install comes first, each time, when `package-lock.json` exists. It
 runs with no check for an existing `node_modules/`, because such a check can be wrong (a partial
@@ -165,7 +172,8 @@ the file test in "Is this ticket a release?" below.
   `Bug notes: .specify/bugs/NNN-<slug>/`. When you plan in Step 1, `workflow-ticket` adds it.
   When you plan in the worktree for an issue that already exists, add it yourself: append it to the
   body from `gh issue view <n> -R tmathura/copilot-plugin-cc --json body --jq .body` in a scratchpad
-  file, then `gh issue edit <n> -R tmathura/copilot-plugin-cc --body-file <file>`.
+  file, then `gh issue edit <n> -R tmathura/copilot-plugin-cc --body-file <file>`. Check the live
+  body and the new one first ("Sensitive text" in `EXPORT.md`).
 - On resume, plugin work with no `.specify/bugs/NNN-<slug>/` or `.specify/specs/NNN-<name>/` in the branch: stop
   and ask. A plan-mode ticket that grows into plugin files: stop and ask.
 - **Spec flow:** pass the folder: `/speckit-specify SPECIFY_FEATURE_DIRECTORY=.specify/specs/NNN-<name>
@@ -184,11 +192,24 @@ the file test in "Is this ticket a release?" below.
   Step 9 release question. The one exception: starting `workflow-auto` without `--ask-merge` gives
   permission to merge each PR that Step 9 finds ready, and to publish each release whose release
   run allows publishing.
+- The permission for a ticket covers its export PR too (`EXPORT.md`): its commit, push and PR,
+  and its merge once the owner answered **Merge now** for the ticket's own PR (or
+  `workflow-auto` runs without `--ask-merge`). There is no second merge question.
 - Never commit or push on `main`.
 - Never `git add .` or `git add -A`. Stage files by name, or use `git add -u`.
 - If a hook fails, fix the cause and make a new commit. Never use `--no-verify`. Never `--amend` after
   a failed commit.
-- Never force-push unless the user asks. Commits are never amended, so plain pushes work.
+- Before each commit, run the checks of "Sensitive text" in `EXPORT.md` on the staged files, the
+  staged path names and the message file. `workflow-commit` does this; so does each direct
+  `git commit -F` ("Bring the branch up to date", `EXPORT.md` step 11).
+- Never force-push unless the user asks. Commits are never amended, so plain pushes work. One
+  use of a force option is allowed, because it cannot overwrite anything: the first push of an
+  export branch, which creates the branch only when the remote has none (`EXPORT.md` step 7).
+- A push that GitHub's push protection refuses stops the run. Report it. Never retry it and never
+  bypass it. This comes before the other failure rules (also `workflow-auto`'s "retry once" for
+  a step skill), for every push: `workflow-pr`, `EXPORT.md` steps 7 and 11, and "Bring the branch
+  up to date". When the secret is also in a public source, take "A public secret" in
+  `EXPORT.md`.
 
 ## Questions to the user
 
@@ -302,8 +323,10 @@ per ticket, in every planning mode.
 
    Put nothing from Claude's plan or reasoning in it. When the task uses files outside the repo,
    paste their text into the prompt file, because the reviewers' sandbox reads only the repo. Do
-   the same in a plan review prompt file. An issue that already has a `## Plan comparison` was
-   planned before: do not run the blind plan again.
+   the same in a plan review prompt file. Never paste a session transcript or a memory file:
+   reviewers get only the entries and records written from them. Check the prompt file before
+   the call ("Sensitive text" in `EXPORT.md`). An issue that already has a `## Plan comparison`
+   was planned before: do not run the blind plan again.
 2. Start each ready reviewer with `exec node "$CODEX" task --prompt-file "<file>"` (`$CODEX` and the
    Copilot script as in "Codex and Copilot review loop" in `REVIEW-LOOP.md`; "Background calls" there), then plan while
    they run. `task` without `--write` is read-only, and it starts a fresh thread, so it cannot see
@@ -320,9 +343,10 @@ per ticket, in every planning mode.
    finding ("Checking review findings").
 4. The comparison goes in the issue body as a `## Plan comparison` section. In Step 1 it is part of
    the ticket draft, and `workflow-ticket` puts the folder line after it. For an issue that exists,
-   edit the body as for the folder line ("Planning mode"), but put the section above the folder
-   line, so the folder line stays last. There it survives a resume, and `workflow-pr` copies it into
-   the PR body.
+   edit the body as for the folder line ("Planning mode"), with its checks, but put the section
+   above the folder line, so the folder line stays last. There it survives a resume, and
+   `workflow-pr` copies it into the PR body. The history export keeps it ("History" in
+   `docs/development.md`).
 
 ## Release
 
@@ -359,21 +383,46 @@ What was wrong, with evidence (error text, issue link, failing case).
 What changed and why. Name any change to a contract, schema, CLI flag or infrastructure.
 
 ## Testing
-What ran locally (commands and results), and what CI covers. Say so if nothing could run.
+What was checked, how and by whom: the commands that ran locally with their results, what CI
+covers, what the owner tried. Then "Not checked:" with each thing that was not. Say so if nothing
+could run.
 
 ## Plan comparison
-The issue's `## Plan comparison` section, copied.
+The issue's `## Plan comparison` section, copied. Then one line for each option dropped after
+planning (in the work or a review round), with its reason, or "No option was dropped after
+planning."
 
 ## Review rounds
 Review round (`code-review`, Codex, Copilot): <n> rounds, last result <result per reviewer>. Rejected findings: <reviewer: finding: reason>.
-PR review: <n> rounds, <state> (per reviewer).
+PR review: <n> rounds, <state> (per reviewer). Rejected findings: <reviewer: finding: reason>.
+
+## State
+Where the work stands, and what is left open: a finding left for its own ticket, a known limit,
+the next useful step. "Nothing is left open." if that is so.
 
 Closes #<n>
 ```
 
-- Leave out **Plan comparison** when the issue has none (a ticket planned before the blind plan
-  existed).
+The squash commit on `main` is this body ("Merge style" in "Repo"), and the history entry of the
+ticket points to its sections (`EXPORT.md`). So the body is the one record of the ticket:
+
+- Keep the headings as they are above. The history export finds a section by its heading.
+- Keep facts apart from what is only expected. "The build passed" is not "the owner tried it",
+  and "CI covers it" is not "it ran". A check that did not run goes under "Not checked:".
+- **Review rounds** holds each rejected finding of both loops, with its reviewer and its reason.
+  After the merge the branch commits are gone, so a finding that is only in a commit message is
+  lost. The findings have three sources, and a rewrite of the body reads all three and drops
+  none: `collect-rejected.mjs` (the round commits of `workflow-manual` Step 7), the bodies of the
+  PR review loop commits on the branch (`git log origin/main..HEAD`), and the present PR body
+  (a PR review round that only rejects makes no commit, so only the body holds its findings).
+- A ticket whose issue has no `## Plan comparison` (planned before the blind plan existed) still
+  gets the section, with only the line about dropped options. The entry's "Options dropped" field
+  points to it.
 - Leave out **Review rounds** until there is something to report.
 - Do not add a "Generated with Claude Code" footer.
 - Each push to an open PR rewrites the body so it describes the branch as it is now. Never add a
   change log to it.
+- **Check for sensitive text and skip words** before each `gh pr create` and each `gh pr edit` of
+  a title or body, also the direct edits in "PR review loop", because the text becomes a commit
+  that cannot be removed without rewriting `main`. Run both checks of "Sensitive text" in
+  `EXPORT.md` on the title and the body file, with `scan --merge-message`.

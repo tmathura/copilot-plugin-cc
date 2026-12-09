@@ -6,14 +6,15 @@ argument-hint: "[draft]"
 
 # workflow: pr
 
-First read the repo's `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files" says: once, and again after each summary of the conversation or change of checkout. Follow its "Commit and push rules".
+First read the repo's `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files" says: once, and again after each summary of the conversation or change of checkout. Follow its "Commit and push rules". Read `.claude/skills/workflow-common/EXPORT.md` too, by the same rule.
 
 ## Checks
 
 Stop and report if one of these fails:
 
 1. `git remote get-url origin` is the remote in REFERENCE.md.
-2. `git branch --show-current` is not `main` and matches `<type>/<n>-<slug>`. Take `<n>` from it.
+2. `git branch --show-current` is not `main` and matches `<type>/<n>-<slug>`, or the export branch
+   `export/<n>-history` (`EXPORT.md`). Take `<n>` from it.
 3. `gh auth status` shows a login, and `gh api repos/tmathura/copilot-plugin-cc --jq .permissions.push`
    prints `true`.
 4. `git status --porcelain` is empty. If not, run `workflow-commit` first.
@@ -22,16 +23,28 @@ Stop and report if one of these fails:
 ## Push
 
 Run `git push -u origin HEAD`. If the push is rejected, stop and report. Do not rebase or force.
+A push that GitHub's push protection refuses stops the run ("Commit and push rules"). The first
+push of an export branch is `EXPORT.md` step 7, not this one.
 
 ## Body
 
 1. Read `git log origin/main..HEAD` (subjects and bodies), `git diff origin/main...HEAD --stat`, the
    diff, and the issue (`gh issue view <n>`).
-2. Write the body to `<scratchpad>/pr-body-<n>.md` in the "PR body" shape from REFERENCE.md.
+2. Write the body to `<scratchpad>/pr-body-<n>.md` in the "PR body" shape from REFERENCE.md:
+   the issue's `## Plan comparison` with the options dropped after planning, every rejected
+   finding of both loops from its three sources, `## Testing` with "Not checked:", and
+   `## State`. An export PR uses the shape of "The export PR body" in `EXPORT.md`.
+3. Write the title to `<scratchpad>/pr-title-<n>.txt`. Run both checks of "Sensitive text" in
+   `EXPORT.md` on the title and body files, with `scan --merge-message`. For an edit, check the
+   live title and body too. A find or a skip word is handled as "Sensitive text" says before the
+   create or edit.
 
 ## Create or update
 
-Look for a PR: `gh pr view --json number,state,url,isDraft`.
+Look for a PR: `gh pr view --json number,state,url,isDraft`. For an export branch, look with
+`gh pr list --head export/<n>-history --base main --state open --json number,url,headRepository`
+(and this repo as the head repo), because `gh pr view` can return the closed PR of a failed
+attempt; with no open PR, create a new one.
 
 **No PR yet:**
 
@@ -40,6 +53,9 @@ gh pr create --base main --head "<branch>" \
   --title '[#<n>] <Imperative description of the whole change>' \
   --body-file "<scratchpad>/pr-body-<n>.md"
 ```
+
+For an export PR, the title is exactly `[#<n>] Export the history of #<n>` ("Naming"): the export
+command knows an export PR by it.
 
 Add `--draft` only when `$ARGUMENTS` says `draft` or the user asked for it. Bot reviewers do not review
 drafts, so tell the user the review loop starts when the PR is marked ready.

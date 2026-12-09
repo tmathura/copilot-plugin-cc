@@ -7,11 +7,22 @@ This file only gives directions. The rules live in the files below.
 
 ## Read first
 
+- [docs/history/current-state.md](docs/history/current-state.md): read this page first. It says
+  where the work stands: the last release, the last merged changes, what is open. It is built
+  from GitHub at the last export, so it can be behind `main`. Before you act on it, do the
+  check in "Is the page behind `main`?" in [docs/development.md](docs/development.md): two
+  commands tell whether the page has the last merged change. When it is behind, take the
+  facts from git and GitHub, not from the page, as that text says. The check sees merged
+  changes only, so that text also says when to ask GitHub anyway. Also check the files that
+  the page links to.
 - [Constitution](.specify/memory/constitution.md): the project rules. It wins over every other doc.
 - [docs/conventions.md](docs/conventions.md): how to write code, tests, docs and commands.
-- [docs/development.md](docs/development.md): the ticket workflow, Spec Kit, upstream sync and
-  release. While a feature is being built, keep its spec folder in step with the code, as
+- [docs/development.md](docs/development.md): the ticket workflow, the history record, Spec Kit,
+  upstream sync and release. While a feature is being built, keep its spec folder in step with the code, as
   "Keeping the spec current" there says.
+- [docs/decisions/](docs/decisions/README.md): the decisions that no ticket records, one file
+  each. When you make such a decision or drop an idea, add a record ("History" in
+  `docs/development.md`).
 
 ## Layout
 
@@ -21,9 +32,13 @@ plugins/copilot/                  the plugin; scripts/copilot-companion.mjs is t
                                   scripts/lib has the shared modules and the Copilot adapter; also
                                   commands, agents, skills, hooks, prompts and schemas
 scripts/bump-version.mjs          sets and checks the version in every manifest
+scripts/history.mjs               exports GitHub to docs/history, builds its pages, checks them
 tests/                            node --test suites, helpers and the fake copilot CLI
 UPSTREAM.md                       last upstream commit checked, and the status of later changes
 docs/                             architecture, configuration, operations, conventions, workflow
+docs/history/                     the history of each change: entries by month, raw copies of
+                                  GitHub under github/, built pages (do not edit by hand)
+docs/decisions/                   decision records, one file each
 .specify/                         Spec Kit: constitution, templates, scripts, the bug extension, bug notes
 .specify/specs/                   the spec folders; 005-copilot-plugin-port is the port spec:
                                   transport decision, call-site map, plan, tasks
@@ -41,6 +56,8 @@ docs/                             architecture, configuration, operations, conve
 | Type check | `npm run build` |
 | Check versions | `npm run check-version` |
 | Validate plugin | `claude plugin validate .` |
+| Build the history pages | `npm run history -- build` |
+| Check the history record | `npm run history -- check` |
 
 ## Shared settings
 
