@@ -217,6 +217,8 @@ the file test in "Is this ticket a release?" below.
   `(Recommended)`.
 - Step skills act as soon as they are invoked. Do not add "proceed?" questions inside them.
 - If a step skill fails, show the error and ask: **Retry (Recommended)** / **Skip** / **Abort**.
+  A step skill that `EXPORT.md` calls follows `EXPORT.md`'s failure rules instead, with no
+  question.
 
 ## Checking review findings
 

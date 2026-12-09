@@ -225,7 +225,11 @@ that starts with that line, in all pages:
 `gh api --paginate repos/tmathura/copilot-plugin-cc/issues/<pr>/comments --jq '.[] | select(.user.login == "<owner login>" and ((.body | split("\n")[0] | rtrimstr("\r")) == "Release run vX.Y.Z")) | .id'`
 (the whole first line must match, so `v1.2.3` does not find `v1.2.30`)
 (the `id` is the number the edit needs). If there are several, use the newest (the last id). If
-there is one, edit it
+there is one, first check its live text: write it to a scratchpad file with
+`gh api repos/tmathura/copilot-plugin-cc/issues/comments/<id> --jq .body`, and run
+`scan --place <its html_url> --public true` and a read on it ("Sensitive text" in `EXPORT.md`).
+A secret in it takes "A public secret". A private detail in it is not edited: keep the table in
+the record, and the release waits for the owner. Otherwise edit it
 (`gh api -X PATCH repos/tmathura/copilot-plugin-cc/issues/comments/<id> -F body=@<file>`);
 otherwise post it with `gh pr comment <pr> --body-file <file>`. Then mark it posted in the record.
 If the post fails, or the comment cannot be found, keep the table in the record ("Result" says

@@ -692,16 +692,32 @@ test("a fenced heading in a field is text, a subfolder of the records is skipped
   assert.equal(runExport(root, state).code, 0);
   assert.equal(parseEntry(read(root, ENTRY)).fields["Left open"], fenced);
 
+  // An indented fence line is code, not a fence: its indent stays over two builds.
+  const indented = "    ```\n    ## Change";
+  fs.writeFileSync(path.join(root, ENTRY), read(root, ENTRY).replace(/## Left open\n\n[\s\S]*$/, `## Left open\n\n${indented}\n`));
+  assert.equal(parseEntry(read(root, ENTRY)).fields["Left open"], indented);
+  assert.equal(runExport(root, state).code, 0);
+  assert.equal(runExport(root, state).code, 0);
+  assert.equal(parseEntry(read(root, ENTRY)).fields["Left open"], indented);
+
   // A record in a subfolder is no record of the list, and the build does not stop on it.
   fs.mkdirSync(path.join(root, "docs/decisions/drafts"), { recursive: true });
   fs.writeFileSync(path.join(root, "docs/decisions/drafts/0008-a-draft.md"), "# 0008. A draft\n");
   assert.equal(runExport(root, state).code, 0);
   assert.ok(!read(root, "docs/decisions/README.md").includes("0008"));
 
-  // A raw copy outside a YYYY/MM folder is named, not put in a month that does not exist.
-  fs.writeFileSync(path.join(root, "docs/history/github/issue-009.md"), read(root, "docs/history/github/2026/11/issue-001.md"));
+  // A raw copy outside a YYYY/MM folder is named once, not put in a month that does not exist,
+  // and the export stops on it before it writes a file.
+  const stray = "docs/history/github/issue-009.md";
+  fs.writeFileSync(path.join(root, stray), read(root, "docs/history/github/2026/11/issue-001.md"));
   assert.throws(() => build(root), /docs\/history\/github\/issue-009\.md: a raw copy that is not in a YYYY\/MM folder/);
   assert.ok(!exists(root, "docs/history/issue-0/README.md"));
+  assert.equal(check(root).filter((problem) => problem.startsWith(`${stray}:`)).length, 1);
+  const before = snapshot(root);
+  const result = runExport(root, state);
+  assert.equal(result.code, 2);
+  assert.match(result.log, /issue-009\.md: a raw copy that is not in a YYYY\/MM folder/);
+  assert.deepEqual(snapshot(root), before);
 });
 
 test("a find in a release is placed by the number of the release, so two releases on one commit stay apart", () => {
@@ -1013,6 +1029,8 @@ test("each pattern kind is found, and the allowed forms are not", () => {
     // A path inside JSON text has doubled separators.
     ["home folder path", join("C:", "\\\\Users\\\\", "janedoe", "\\\\work")],
     ["bearer token", join("Authorization: Bear", "er ", "abcdefghijklmnop1234567890")],
+    ["bearer token", join("authorization: bear", "er ", "abcdefghijklmnop1234567890")],
+    ["home folder path", join("/c/", "/Users//", "janedoe", "/x")],
     // A person's address at GitHub is private; only GitHub's own addresses are allowed.
     ["email address", join("jane.doe", "@github.com")]
   ];
@@ -1028,6 +1046,8 @@ test("each pattern kind is found, and the allowed forms are not", () => {
     "49699333+dependabot[bot]@users.noreply.github.com",
     "git@github.com:tmathura/copilot-plugin-cc.git",
     "noreply@github.com",
+    "git config user.email action@github.com",
+    "the Bearer\nauthentication/authorization-header text",
     "the Authorization: Bearer \$TOKEN header, and a Bearer token",
     "tests@example.com",
     "copilot@tmathura-copilot and actions/checkout@v7.0.1",
@@ -1576,7 +1596,7 @@ test("a move to a free path that stops at the rename is finished by the next run
   assert.deepEqual(check(root), []);
 });
 
-test("in a kept copy, a word in a heading is listed once, from the body, and a value that the script wrote stays", () => {
+test("in a kept copy, a word in a heading is listed once, from the body, and a secret in any value of the block is found", () => {
   const out = makeTempDir();
   const terms = path.join(out, "terms.txt");
   const finds = path.join(out, "finds.json");
@@ -1584,8 +1604,7 @@ test("in a kept copy, a word in a heading is listed once, from the body, and a v
   const state = { issues: [issue(1), issue(5, { body: "## About Acme\n\nText." })], pulls: [pull(2)] };
   assert.equal(runExport(root, state).code, 0);
   const kept = "docs/history/github/2026/11/issue-005.md";
-  // The word is also part of the URL, a value that the script wrote, not a person.
-  fs.writeFileSync(terms, "acme\ncopilot-plugin\n");
+  fs.writeFileSync(terms, "acme\n");
   assert.equal(runExport(root, { ...state, issues: [issue(1)] }, { finds, terms }).code, 0);
   const text = read(root, kept);
   const blockEnd = text.split("\n").indexOf("---", 1) + 1;
@@ -1593,8 +1612,12 @@ test("in a kept copy, a word in a heading is listed once, from the body, and a v
   assert.ok(listed.length > 0 && listed.every((find) => find.line > blockEnd), JSON.stringify(listed));
   const top = parseTop(text);
   assert.deepEqual(top.headings, ["About [removed: private term]"]);
-  assert.equal(top.url, `${URL}/issues/5`);
-  assert.equal(top.kind, "issue");
+
+  // A key that a person added to the block holds a token: it is public in the history of `main`.
+  fs.writeFileSync(path.join(root, kept), text.replace(/^kind: /m, `note: "${TOKEN}"\nkind: `));
+  const result = runExport(root, { ...state, issues: [issue(1)] }, { finds, terms });
+  assert.equal(result.code, 4, result.log);
+  assert.ok(!result.log.includes(TOKEN));
 });
 
 test("a private word that is added to the list later is also replaced in a kept copy", () => {
@@ -2396,7 +2419,7 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\nT.\n\n## Review rounds\n\nCloses #1"), { headings: ["Testing"], body_text: false });
   assert.deepEqual(filled("_(empty)_"), { headings: [], body_text: false });
   // A code block that holds only a marker has no real text: its fence lines do not count.
-  assert.deepEqual(filled("## Testing\n\n```text\n[removed: email address]\n```\n\n## Change\n\n~~~\nC.\n~~~\n"), { headings: ["Change"], body_text: true });
+  assert.deepEqual(filled("## Testing\n\n```text\n[removed: email address]\n```\n\n## Notes\n\n~~~ `x`\n[removed: email address]\n~~~\n\n## Change\n\n~~~\nC.\n~~~\n"), { headings: ["Change"], body_text: true });
 
   const root = makeRoot();
   const state = ONE();

@@ -304,13 +304,13 @@ To merge:
    and ask again. Then, after the last body edit, read the live title and body into scratchpad
    files (`gh pr view <n> --json title,body --jq ...`) and run the checks of "Sensitive text" in
    `EXPORT.md` on the subject `<title> (#<n>)` and the body, with `scan --merge-message`. A skip
-   word or a new find is removed by a PR edit, checked again, and then merged. A private detail
-   that is already on GitHub is not edited: the ticket waits for the owner. A public secret takes
-   "A public secret".
+   word is removed by a PR edit, checked again, and then merged. This text is on GitHub already,
+   so a find in it is not edited and the PR is not merged: a private detail makes the ticket wait
+   for the owner (in an export PR, the export fails), and a secret takes "A public secret".
 2. Run `gh pr merge <n> --squash --delete-branch --match-head-commit <approved headRefOid> --subject '<title> (#<n>)' --body-file <checked body file>`.
    GitHub then refuses the merge if anything was pushed after the approval, and an edit made
-   after the check cannot reach the squash commit. Send its output to a scratchpad file, and show
-   it only after `scan` and a read, because it prints the live title.
+   after the check cannot reach the squash commit. Send its output and its errors (`2>&1`) to a
+   scratchpad file, and show it only after `scan` and a read, because it prints the live title.
 3. Whatever exit code point 2 gave, check that `gh pr view <n> --json state,mergeable,mergeStateStatus`
    shows `MERGED`. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date and ask again.
    Otherwise, if it is not `MERGED`, stop and report.
