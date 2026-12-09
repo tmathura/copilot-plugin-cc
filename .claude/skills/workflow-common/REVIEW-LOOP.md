@@ -36,6 +36,12 @@ node "$CODEX" task --prompt-file "<scratchpad>/plan-review.md"                  
 - If only one reviewer is ready, run the loop with that one. If neither is, skip the loop. (The
   code review round still runs `code-review` and the docs check, below.)
 - Branch scope reads commits only. Commit first.
+- Before each call, read `EXPORT.md` (by the read-once rule) and run both checks of its
+  "Sensitive text" on all the text the reviewer gets: the prompt file, the focus text, and for a
+  working-tree review the diff and the untracked files. Codex and Copilot are outside services. A
+  find is replaced where it is (in the prompt file or focus text, or in the file itself, as before
+  a commit), listed, and checked again before the call; a public secret takes "A public secret".
+  Never put a session transcript or a memory file in a prompt.
 - A plan-mode plan is outside the repo. Write the plan and the request into the prompt file.
 - The focus text names the agreed plan. It asks the reviewer to check that the work does what the
   plan says and nothing more, and to look for failure paths that have no test.

@@ -5,7 +5,15 @@ Moved out of `REFERENCE.md`. Its "Reading these files" section says when to read
 ## PR review loop
 
 Bot reviewers review a PR that is not a draft. Treat every reviewer's findings the same way. Each
-reviewer is one row here and one entry in `poll-reviews.mjs`; to add a reviewer, add both.
+reviewer is one row here and one entry in `poll-reviews.mjs`; to add a reviewer, add both. An
+export PR runs this loop with the changes in `EXPORT.md` step 9.
+
+**Sensitive text** (`EXPORT.md`, read before steps 2, 3 and 7). Each review, thread and comment
+that step 2 reads is checked with `scan --place <its url>` before you read it. A secret in any of
+them takes "A public secret" at once, with no reply on it; a private detail goes on the finds
+list. A reply or comment never quotes sensitive text from a finding. A find whose key is in
+`$WT_ROOT/history-acknowledged.json` is listed and holds nothing. A value still in a live title
+or body that would enter a squash commit is never merged: the owner removes it first.
 
 ### Bot reviewers
 
@@ -46,9 +54,9 @@ Each round:
    ```bash
    gh api graphql -F owner=tmathura -F repo=copilot-plugin-cc -F n=<pr> -f query='
      query($owner:String!,$repo:String!,$n:Int!){ repository(owner:$owner,name:$repo){ pullRequest(number:$n){
-       reviews(last:20){ nodes{ author{login} commit{oid} state body } }
+       reviews(last:20){ nodes{ author{login} commit{oid} state url body } }
        reviewThreads(first:100){ nodes{ id isResolved isOutdated path line
-         comments(first:50){ nodes{ databaseId author{login} body } } } } } } }'
+         comments(first:50){ nodes{ databaseId author{login} url body } } } } } } }'
    gh api repos/tmathura/copilot-plugin-cc/issues/<pr>/comments --jq '.[] | select(.user.type == "Bot")'
    ```
 
@@ -58,7 +66,8 @@ Each round:
 3. **Check the findings** (see "Checking review findings" in `REFERENCE.md`). Fix the confirmed ones by hand. Run the commands from
    "Commands" in `REFERENCE.md`. If nothing was changed (every finding was rejected, or there were none), skip steps
    4 to 6: reply and resolve (step 7), update the PR body with `gh pr edit <n> --body-file "<file>"`
-   (nothing to push), and check the loop's end rule below.
+   (nothing to push), and check the loop's end rule below. The body keeps every rejected finding
+   ("PR body" in `REFERENCE.md`), and is checked for sensitive text and skip words before the edit.
 4. **Run a Codex and Copilot round on the fixes** (`REVIEW-LOOP.md`) with `--scope working-tree` and the findings as the focus.
    Check its findings too. If you fix any of them, run the commands from "Commands" in `REFERENCE.md` again.
 5. **Review the diff:** Read "Code review round" in `REVIEW-LOOP.md` before this step. `code-review` on the working diff, with the list of rejected findings
@@ -69,7 +78,7 @@ Each round:
    remove the spec review page, where it applies ("Checking review findings" in `REFERENCE.md`).
 7. **Reply to every thread and resolve it.** Say what was done, or why the finding was rejected. Write
    the reply to a file and pass it with `-F body=@<file>`, because backticks in a quoted string run as
-   commands:
+   commands. Check the file for sensitive text first:
 
    ```bash
    gh api -X POST repos/tmathura/copilot-plugin-cc/pulls/<pr>/comments/<comment databaseId>/replies -F body=@"<file>"

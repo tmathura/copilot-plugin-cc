@@ -1,0 +1,46 @@
+---
+kind: "issue"
+number: 118
+title: "Leave a queued job unclaimed when its session is closed"
+state: "open"
+state_reason: null
+labels: ["bug"]
+author: "tmathura"
+created_at: "2026-10-21T09:13:10Z"
+closed_at: null
+url: "https://github.com/tmathura/copilot-plugin-cc/issues/118"
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+body_text: true
+body_lines: [10,31]
+---
+
+# Issue #118: Leave a queued job unclaimed when its session is closed
+
+Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this file.
+
+***
+
+**Body** by `tmathura`, 2026-10-21T09:13:10Z, https://github.com/tmathura/copilot-plugin-cc/issues/118
+
+## Problem
+
+`runClaimedTask` (`plugins/copilot/scripts/copilot-companion.mjs:994-1001`) turns a `queued` job into `running` without `assertSessionOpen`. `runTrackedJob` (`plugins/copilot/scripts/lib/tracked-jobs.mjs:209-210`) checks the session afterwards and refuses, so the job ends `failed` with "cancelled or removed before it started", instead of staying unclaimed. `docs/architecture.md:130` says a job of a closed session "is never claimed and never started".
+
+In practice the SessionEnd hook cancels the session's jobs first, so this shows only when that hook did not run (see also the ticket on git calls without a time limit in the SessionEnd hook). Found by code review on 2026-10-21, from the code.
+
+## Expected behaviour
+
+A worker never claims a job whose session is closed. The job stays `queued` until the hook or a cancel removes it, as the docs say.
+
+## Solution requirements
+
+- Plan with Spec Kit bug triage (it changes the plugin).
+- Call `assertSessionOpen(state, state.jobs[index].sessionId)` inside the claim mutate, before the status change.
+- A test: a queued job of a closed session is not claimed by the worker, and its status stays `queued`.
+- A change under `plugins/copilot/` is a patch release with its `CHANGELOG.md` entry.
+
+## Acceptance criteria
+
+- [ ] A worker started for a queued job of a closed session leaves the job `queued` and exits.
+- [ ] The behaviour in `docs/architecture.md:130` is true.
+- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.

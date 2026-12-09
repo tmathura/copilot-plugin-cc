@@ -1,0 +1,78 @@
+# History of 2026-10
+
+Built by `npm run history`. Do not edit.
+
+- 2026-10-07: [#1 Initialise Spec Kit with the Claude Code integration](ticket-001.md). Commit `886afee`, PR #2, merged, not a release.
+- 2026-10-08: [#3 Ratify the constitution and add lean project docs](ticket-003.md). Commit `7c67855`, PR #4, merged, not a release.
+- 2026-10-08: [#5 Choose the Copilot transport and map the Codex calls](ticket-005.md). Commit `4084591`, PR #13, merged, not a release.
+- 2026-10-08: [#6 Add the base layout, version check, CI and test setup](ticket-006.md). Commit `0a7233f`, PR #14, merged with version 0.1.0, not released.
+- 2026-10-08: [#7 Port the shared runtime modules](ticket-007.md). Commit `4029bcd`, PR #15, merged, not a release.
+- 2026-10-08: [#8 Add the Copilot adapter and /copilot:setup](ticket-008.md). Commit `5eb8ec8`, PR #19, merged, not a release.
+- 2026-10-09: [#9 Add /copilot:review and /copilot:adversarial-review](ticket-009.md). Commit `425aef9`, PR #20, merged, not a release.
+- 2026-10-09: [#10 Add /copilot:rescue and the background job commands](ticket-010.md). Commit `cf0edda`, PR #21, merged, not a release.
+- 2026-10-11: [#11 Add the Stop-hook review gate and session hooks](ticket-011.md). Commit `b8705ce`, PR #23, merged, not a release.
+- 2026-10-11: [#12 Release version 1.0.0](ticket-012.md). Commit `c7271ad`, PR #24, released as v1.0.0 (release, no release run table on the PR).
+- 2026-10-11: [#16 Decode quoted untracked file names in review context](ticket-016.md). Commit `ef019eb`, PR #27, released as v1.0.1 (release, no release run table on the PR).
+- 2026-10-11: [#31 Fix the quickstart wording and record the 2026-10-11 manual run](ticket-031.md). Commit `a43f41e`, PR #32, merged, not a release.
+- 2026-10-12: [#26 Make the workflow and release docs match how the owner works](ticket-026.md). Commit `343a8ee`, PR #36, merged, not a release.
+- 2026-10-12: [#33 Create the state lock with its owner already written](ticket-033.md). Commit `a1db422`, PR #37, released as v1.0.2 (release, no release run table on the PR).
+- 2026-10-12: [#17 Keep equals signs in long option values](ticket-017.md). Commit `19fbe3f`, PR #38, released as v1.0.3 (release, no release run table on the PR).
+- 2026-10-12: [#28 Keep the leading status column in the review context's Git Status](ticket-028.md). Commit `9bd07f0`, PR #39, released as v1.0.4 (release, no release run table on the PR).
+- 2026-10-12: [#18 Match an explicit result reference against all jobs first](ticket-018.md). Commit `839df3a`, PR #41, released as v1.0.5 (release, no release run table on the PR).
+- 2026-10-12: [#34 Get a verdict when a Copilot review ends without valid JSON](ticket-034.md). Commit `c2552e6`, PR #42, released as v1.0.6 (release, no release run table on the PR).
+- 2026-10-12: [#25 Do not report a failed cancel when taskkill names children that already exited](ticket-025.md). Commit `1e29b92`, PR #43, released as v1.0.7 (release, no release run table on the PR).
+- 2026-10-12: [#22 Show the /copilot:setup step when rescue cannot run Copilot](ticket-022.md). Commit `861853c`, PR #46, released as v1.0.8 (release, no release run table on the PR).
+- 2026-10-12: [#45 Name /copilot:setup when a Copilot run fails because there is no login](ticket-045.md). Commit `9bf0ce4`, PR #47, released as v1.0.9 (release, no release run table on the PR).
+- 2026-10-12: [#30 Skip headings and label lines when picking a job summary](ticket-030.md). Commit `7b12f53`, PR #48, released as v1.0.10 (release, no release run table on the PR).
+- 2026-10-12: [#40 Keep a trailing no-break space on the last file name of a large branch review](ticket-040.md). Commit `e7a6b80`, PR #49, released as v1.0.11 (release, no release run table on the PR).
+- 2026-10-12: [#44 Keep the pids of child processes that survive a cancel, so a retry can stop them](ticket-044.md). Commit `871329d`, PR #50, released as v1.0.12 (release, no release run table on the PR).
+- 2026-10-13: [#51 Upgrade Spec Kit to the v1.1.3 release](ticket-051.md). Commit `b86c089`, PR #52, merged, not a release.
+- 2026-10-13: [#53 Add the Spec Kit bug extension for bug tickets](ticket-053.md). Commit `78fa63d`, PR #54, merged, not a release.
+- 2026-10-13: [#55 Choose the planning mode by whether the change touches the plugin](ticket-055.md). Commit `d567dd4`, PR #56, merged, not a release.
+- 2026-10-13: [#57 Move the cpcc-workflow skills into the repo](ticket-057.md). Commit `980356a`, PR #58, merged, not a release.
+- 2026-10-13: [#59 Add Spec Kit bug notes for the bugs fixed before the bug extension](ticket-059.md). Commit `890ca46`, PR #62, merged, not a release.
+- 2026-10-13: [#64 Write down the ticket standard and make every issue follow it](ticket-064.md). Commit `d5c9d86`, PR #65, merged, not a release.
+- 2026-10-13: [#66 Rename the cpcc-workflow skills to workflow-*](ticket-066.md). Commit `b24da6c`, PR #67, merged, not a release.
+- 2026-10-13: [#68 Move the manual release run to after the merge](ticket-068.md). Commit `abd484c`, PR #70, merged, not a release.
+- 2026-10-14: [#69 Add a workflow-auto skill that fixes and releases tickets without stopping](ticket-069.md). Commit `c027134`, PR #71, merged, not a release.
+- 2026-10-14: [#73 Rename the workflow-start skill to workflow-manual](ticket-073.md). Commit `bc4f1ef`, PR #74, merged, not a release.
+- 2026-10-14: [#72 Make two timing tests pass reliably on Windows](ticket-072.md). Commit `28a38d6`, PR #75, released as v1.0.13 (release, release run).
+- 2026-10-14: [Release run v1.0.13](release-run-v1.0.13.md), PR #75.
+- 2026-10-14: [#76 Keep the SessionEnd hook inside its timeout when taskkill is slow](ticket-076.md). Commit `6d4e36b`, PR #77, released as v1.0.14 (release, release run).
+- 2026-10-14: [Release run v1.0.14](release-run-v1.0.14.md), PR #77.
+- 2026-10-14: [#63 Run CI on main after merge and require it before merge](ticket-063.md). Commit `8d592e0`, PR #79, merged, not a release.
+- 2026-10-15: [#81 Split the runtime tests into smaller files so the suite runs in parallel](ticket-081.md). Commit `cf49b3b`, PR #83, merged, not a release.
+- 2026-10-19: [#82 Add blind Codex and Copilot plans and run the code reviews in one round](ticket-082.md). Commit `e4c72ea`, PR #85, merged, not a release.
+- 2026-10-19: [#86 Judge review findings against the old behaviour and say when a repeat counts](ticket-086.md). Commit `01197a5`, PR #87, merged, not a release.
+- 2026-10-19: [#80 Set up the GitHub repo settings, Dependabot and community files](ticket-080.md). Commit `619f972`, PR #88, merged, not a release.
+- 2026-10-19: [#60 Install dev dependencies in a new ticket worktree](ticket-060.md). Commit `e4568d2`, PR #96, merged, not a release.
+- 2026-10-20: [#84 Keep a stopped gate job cancelled when its companion saves it as failed first](ticket-084.md). Commit `223b635`, PR #97, released as v1.0.15 (release, release run).
+- 2026-10-20: [Release run v1.0.15](release-run-v1.0.15.md), PR #97.
+- 2026-10-20: [#99 Leave no timer process running after a background call ends](ticket-099.md). Commit `60f6f3f`, PR #100, merged, not a release.
+- 2026-10-20: [#95 Stop code-review from raising new points on each review round fix](ticket-095.md). Commit `6233b5a`, PR #101, merged, not a release.
+- 2026-10-20: [#78 Read the review verdict when Copilot writes text before the JSON](ticket-078.md). Commit `2451028`, PR #102, released as v1.0.16 (release, release run).
+- 2026-10-20: [Release run v1.0.16](release-run-v1.0.16.md), PR #102.
+- 2026-10-20: [#93 Escape backslashes in status table cells](ticket-093.md). Commit `829d37f`, PR #104, released as v1.0.17 (release, release run).
+- 2026-10-20: [Release run v1.0.17](release-run-v1.0.17.md), PR #104.
+- 2026-10-21: [#105 Add the spec review page to the ticket workflow](ticket-105.md). Commit `960d3c1`, PR #106, merged, not a release.
+- 2026-10-26: [#108 Give Copilot reviews the whole diff of a large change](ticket-108.md). Commit `2309776`, PR #134, released as v1.0.18 (release, release run).
+- 2026-10-26: [Release run v1.0.18](release-run-v1.0.18.md), PR #134.
+- 2026-10-26: [#141 Read the workflow rules again after a summary and fail loudly on a malformed rejected entry](ticket-141.md). Commit `9279e55`, PR #142, merged, not a release.
+- 2026-10-26: [#140 Detect a dropped Copilot review request in the PR review loop](ticket-140.md). Commit `adfb5c2`, PR #143, merged, not a release.
+- 2026-10-26: [#107 Read Copilot JSON events that hold a line or paragraph separator](ticket-107.md). Commit `48df75f`, PR #144, released as v1.0.19 (release, release run).
+- 2026-10-27: [Release run v1.0.19](release-run-v1.0.19.md), PR #144.
+- 2026-10-27: [#117 Free a reclaim lock whose owner is dead](ticket-117.md). Commit `757e52b`, PR #145, released as v1.0.20 (release, release run).
+- 2026-10-27: [Release run v1.0.20](release-run-v1.0.20.md), PR #145.
+- 2026-10-27: [#112 Use the remote branch when the default branch has no local ref](ticket-112.md). Commit `802053c`, PR #146, released as v1.0.21 (release, release run).
+- 2026-10-27: [Release run v1.0.21](release-run-v1.0.21.md), PR #146.
+- 2026-10-27: [#122 Handle a review or comment with no user in poll-reviews](ticket-122.md). Commit `18527bc`, PR #147, merged, not a release.
+- 2026-10-27: [#110 Skip untracked files behind a directory junction on Windows](ticket-110.md). Commit `3f83602`, PR #148, released as v1.0.22 (release, release run).
+- 2026-10-27: [Release run v1.0.22](release-run-v1.0.22.md), PR #148.
+- 2026-10-27: [#126 Create the state folder with mode 0700 under CLAUDE_PLUGIN_DATA too](ticket-126.md). Commit `31863a9`, PR #150, merged with version 1.0.23, not released (release run).
+- 2026-10-27: [Release run v1.0.23](release-run-v1.0.23.md), PR #150.
+- 2026-10-27: [#151 Fix release run step 4 of v1.0.23](ticket-151.md). Commit `a4be247`, PR #152, released as v1.0.24 (release, release run).
+- 2026-10-27: [Release run v1.0.24](release-run-v1.0.24.md), PR #152.
+- 2026-10-28: [#149 Read no untracked file that git reaches only through a link](ticket-149.md). Commit `18421a3`, PR #154, released as v1.0.25 (release, release run).
+- 2026-10-28: [Release run v1.0.25](release-run-v1.0.25.md), PR #154.
+
+The raw copies of this month: [list](../../github/2026/10/README.md).

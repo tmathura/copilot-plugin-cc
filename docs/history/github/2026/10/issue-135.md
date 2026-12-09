@@ -1,0 +1,46 @@
+---
+kind: "issue"
+number: 135
+title: "Reject empty header values in the spec review page builder"
+state: "open"
+state_reason: null
+labels: ["bug"]
+author: "tmathura"
+created_at: "2026-10-21T20:26:25Z"
+closed_at: null
+url: "https://github.com/tmathura/copilot-plugin-cc/issues/135"
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+body_text: true
+body_lines: [10,31]
+---
+
+# Issue #135: Reject empty header values in the spec review page builder
+
+Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this file.
+
+***
+
+**Body** by `tmathura`, 2026-10-21T20:26:25Z, https://github.com/tmathura/copilot-plugin-cc/issues/135
+
+## Problem
+
+`.claude/skills/spec-review-page/build.py` takes `--ticket`, `--title`, `--snapshot` and `--date` as plain required strings (lines 214-217). A value that is empty or only white space is accepted and written as given. `--snapshot ' '` lands in the page's `spec-review-snapshot` meta as spaces, the hint "previous page snapshot: ..." prints the spaces, and the next build's "What moved" diff starts from a hash that does not exist.
+
+A copy of this builder in another of the owner's repos got this fix in its review rounds there (2026-10-21), so the two copies differ. Found while comparing them.
+
+## Expected behaviour
+
+Each of the four header values is stripped, and an empty result fails the build with argparse's usual error that names the option.
+
+## Solution requirements
+
+- Planning: Claude plan mode. No file under `plugins/copilot/` changes, so this is not a release.
+- Add one argparse `type` function that strips the value and raises `argparse.ArgumentTypeError` when nothing is left. Use it for the four options.
+- Add a test in `tests/spec-review-page.test.mjs` for `--snapshot ' '` and for `--title ''`.
+- Keep the template byte-identical; only the builder changes.
+
+## Acceptance criteria
+
+- [ ] `--snapshot ' '` fails with an error that names `--snapshot`, and no page is written.
+- [ ] A value with outer spaces is written trimmed.
+- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.

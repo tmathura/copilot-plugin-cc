@@ -1,0 +1,67 @@
+---
+kind: "issue"
+number: 165
+title: "Add badges and a note on AI use to the README"
+state: "open"
+state_reason: null
+labels: ["documentation"]
+author: "tmathura"
+created_at: "2026-11-15T20:07:45Z"
+closed_at: null
+url: "https://github.com/tmathura/copilot-plugin-cc/issues/165"
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+body_text: true
+body_lines: [10,52]
+---
+
+# Issue #165: Add badges and a note on AI use to the README
+
+Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this file.
+
+***
+
+**Body** by `tmathura`, 2026-11-15T20:07:45Z, https://github.com/tmathura/copilot-plugin-cc/issues/165
+
+## Problem
+
+`README.md` does not say that the code is written with AI help. The commits carry `Co-Authored-By: Claude` lines, and the ticket workflow (`.claude/skills/workflow-manual/SKILL.md`) has Claude Code write each change, Codex and Copilot review it, and the owner approve the plan and each merge. A reader of the README cannot see this, or how the work is checked.
+
+The README also has no badges. A reader must open other pages to see whether CI passes on `main`, what the latest release is, which licence applies and which Node.js version is needed.
+
+For comparison, https://github.com/coaxk/subarr puts a badge row under its intro, and then one quoted line: "Built with AI assistance from Claude. Code is open, every PR is human-reviewed. ..."
+
+## Expected behaviour
+
+Below the two intro paragraphs of `README.md`, and above `## What you get`:
+
+1. A badge row with these badges, in this order:
+   - CI: the status of `.github/workflows/pull-request-ci.yml` on `main`, linked to that workflow's runs.
+   - Release: the latest GitHub release, linked to the releases page.
+   - License: Apache-2.0, linked to `LICENSE`.
+   - Node: the `engines.node` value from `package.json`, linked to `#requirements`.
+2. One quoted note (`> ...`) on AI use. It says:
+   - the code is written with Claude Code;
+   - Codex and Copilot review each change;
+   - the owner approves the plan and each merge;
+   - CI runs the tests on Ubuntu, macOS and Windows;
+   - it links to `docs/development.md` for the workflow.
+
+## Solution requirements
+
+- Change `README.md` only.
+- Each badge reads its value live (GitHub Actions badge, shields.io `github/v/release`, `github/license`, and a dynamic JSON badge on `package.json` for Node). No value that needs an edit at a release or a version bump.
+- No badge for a number that goes out of date by hand, such as a test count or the minimum Copilot CLI version.
+- No badge for a service the repo does not use (coverage, npm, downloads, security scanners).
+- The note states only what the repo does today. It makes no claim about telemetry or security scans.
+- The note follows `docs/conventions.md` for wording, and is three sentences at most.
+- No new section heading. The README layout stays close to upstream.
+
+## Acceptance criteria
+
+- [ ] The README shows four badges (CI, release, license, Node) between the intro and `## What you get`.
+- [ ] Each badge renders on github.com and its link opens the right page.
+- [ ] The CI badge shows the status of the `main` branch.
+- [ ] The Node badge shows `>=22` and reads it from `package.json`.
+- [ ] One quoted note on AI use follows the badges and links to `docs/development.md`.
+- [ ] Each statement in the note matches `docs/development.md` and the workflow skills.
+- [ ] `npm test` and `claude plugin validate .` pass.
