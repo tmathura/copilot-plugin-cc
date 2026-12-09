@@ -303,14 +303,20 @@ To merge:
    it, go back to the review loops for the new head (for `BEHIND`: "Bring the branch up to date"),
    and ask again. Then, after the last body edit, read the live title and body into scratchpad
    files (`gh pr view <n> --json title,body --jq ...`) and run the checks of "Sensitive text" in
-   `EXPORT.md` on the subject `<title> (#<n>)` and the body, with `scan --merge-message`. A skip
-   word is removed by a PR edit, checked again, and then merged. This text is on GitHub already,
-   so a find in it is not edited and the PR is not merged: a private detail makes the ticket wait
-   for the owner (in an export PR, the export fails), and a secret takes "A public secret".
+   `EXPORT.md` on the subject `<title> (#<n>)` and the body, with `scan --merge-message
+   --place <PR url> --public true`, and `--acknowledged` when the list exists. A skip word is
+   removed by a PR edit, checked again, and then merged. This text is on GitHub already, so a new
+   find in it is not edited and the PR is not merged: a private detail makes the ticket wait for
+   the owner (in an export PR, the export fails), and a secret takes "A public secret". An
+   acknowledged find holds nothing.
 2. Run `gh pr merge <n> --squash --delete-branch --match-head-commit <approved headRefOid> --subject '<title> (#<n>)' --body-file <checked body file>`.
    GitHub then refuses the merge if anything was pushed after the approval, and an edit made
    after the check cannot reach the squash commit. Send its output and its errors (`2>&1`) to a
-   scratchpad file, and show it only after `scan` and a read, because it prints the live title.
+   scratchpad file, and show it only after `scan --place <PR url> --public true` (with
+   `--acknowledged` when the list exists) and a read, because it prints the live title. A secret
+   in it takes "A public secret" at once, and the run does not go on to point 3: its step 3 says
+   what a merged and an unmerged PR get. A new private detail in it goes on the list, and the run
+   goes on.
 3. Whatever exit code point 2 gave, check that `gh pr view <n> --json state,mergeable,mergeStateStatus`
    shows `MERGED`. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date and ask again.
    Otherwise, if it is not `MERGED`, stop and report.

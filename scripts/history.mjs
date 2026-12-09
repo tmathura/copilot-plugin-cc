@@ -103,8 +103,9 @@ export const PATTERNS = [
     re: /(?<![A-Za-z0-9])(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*["']?[^\s"'`<>${}[\]()|,;]{8,}/gi
   },
   // The token of an `Authorization: Bearer` header. A bare `token` name is no pattern: code
-  // names a variable that way.
-  { kind: "bearer token", group: "secret", re: /\bBearer[ \t]+[A-Za-z0-9._~+/-]{16,}=*/gi },
+  // names a variable that way. A lowercase `bearer` counts only in a header, as in prose it is a
+  // plain word.
+  { kind: "bearer token", group: "secret", re: /(?:\bBearer|\bBEARER|\b[Aa]uthorization:[ \t]*bearer)[ \t]+[A-Za-z0-9._~+/-]{16,}=*/g },
   { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
   { kind: "phone number", group: "private", re: /(?<![\w+])\+\d[\d ().-]{7,}\d/g },
   {
@@ -958,7 +959,9 @@ export function parseEntry(text) {
   const values = {};
   for (const part of parts) {
     // A blank field holds no fact: it is a gap.
-    values[part.name] = fieldText(part).trim() === "" ? NOT_RECORDED : fieldText(part);
+    // A generated value with an indent is still generated, so the build fills it again.
+    const bare = fieldText(part).trim();
+    values[part.name] = bare === "" ? NOT_RECORDED : isGenerated(bare) ? bare : fieldText(part);
   }
   return { notes: fieldText(notes), fields: values };
 }
@@ -1281,9 +1284,11 @@ export function computeBuild(root) {
       .filter(Boolean)
       .sort()
       .pop() ?? "";
+  // A hand-edited kept copy can lose its publish time; the time it was made stands in.
+  const published = (item) => item.published_at ?? item.created_at ?? "";
   const lastRelease = releases
     .filter((item) => live(item) && !item.draft)
-    .sort((a, b) => (a.published_at < b.published_at ? -1 : 1))
+    .sort((a, b) => (published(a) < published(b) ? -1 : 1))
     .pop();
   // The page fits on about one screen: the 10 newest open items, issues and PRs together. The
   // full lists are in open.md.
@@ -1301,7 +1306,7 @@ export function computeBuild(root) {
       "Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.",
       "",
       `- Newest event in the raw copies: ${stamp === "" ? "no export yet" : stamp}`,
-      `- Last release: ${lastRelease ? `${link(stateFile, lastRelease.file, lastRelease.tag)}, published ${day(lastRelease.published_at)}` : "none"}`,
+      `- Last release: ${lastRelease ? `${link(stateFile, lastRelease.file, lastRelease.tag)}, published ${day(published(lastRelease))}` : "none"}`,
       `- Decision records: ${decisions.length} (${link(stateFile, `${DECISIONS}/README.md`, "list")})`,
       `- Gaps in the record: ${gaps.length} (${link(stateFile, gapsFile, "list")})`,
       `- All entries by month: ${link(stateFile, `${HISTORY}/README.md`, "index")}`,
@@ -1798,7 +1803,13 @@ export function exportHistory({
         if (typeof value === "string") {
           return replace(value, { line });
         }
-        return Array.isArray(value) ? value.map((item) => scrubValue(item, line)) : value;
+        if (Array.isArray(value)) {
+          return value.map((item) => scrubValue(item, line));
+        }
+        // A person can write an object into the block; `check` reads its strings too.
+        return value !== null && typeof value === "object"
+          ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, scrubValue(item, line)]))
+          : value;
       };
       // Every value is checked, as `check` checks every value of the block. A heading is also in
       // the body, where its find is listed, so here it is only replaced.
@@ -1999,12 +2010,17 @@ export function exportHistory({
       const failure = failureOf(() => {
         try {
           eachCandidate(file);
-          // The build would stop on it after the write; stop here, before any file is written.
-          if (isRawCopy(file) && !/^\d{4}\/\d{2}\/[^/]+$/.test(file.slice(RAW.length + 1))) {
-            throw new Failure(2, `${file}: ${STRAY_RAW} of ${RAW}`);
+          // A kept file outside a month folder would be written, and then the build would stop on
+          // it: stop here, before any file is written. A copy of an item that GitHub still has is
+          // an old path, and it goes.
+          const inMonth = (folder) => /^\d{4}\/\d{2}\/[^/]+$/.test(file.slice(folder.length + 1));
+          const stray = isRawCopy(file) ? !inMonth(RAW) && `${STRAY_RAW} of ${RAW}` : isRunEntry(file) && !inMonth(HISTORY) && `${STRAY_RUN} of ${HISTORY}`;
+          if (stray && !moved.includes(file)) {
+            throw new Failure(2, `${file}: ${stray}`);
           }
         } catch (error) {
-          throw error instanceof Failure || !/^E[A-Z0-9]+$/.test(error?.code ?? "") ? error : new Failure(2, `${file}: cannot read the file (${error.code})`);
+          // Only an error of the system has a `syscall`; a bug in this script is not a read error.
+          throw error instanceof Failure || typeof error?.syscall !== "string" ? error : new Failure(2, `${file}: cannot read the file (${error.code})`);
         }
       });
       if (failure !== null) {

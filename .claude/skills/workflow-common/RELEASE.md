@@ -227,11 +227,13 @@ that starts with that line, in all pages:
 (the `id` is the number the edit needs). If there are several, use the newest (the last id). If
 there is one, first check its live text: write it to a scratchpad file with
 `gh api repos/tmathura/copilot-plugin-cc/issues/comments/<id> --jq .body`, and run
-`scan --place <its html_url> --public true` and a read on it ("Sensitive text" in `EXPORT.md`).
-A secret in it takes "A public secret". A private detail in it is not edited: keep the table in
-the record, and the release waits for the owner. Otherwise edit it
-(`gh api -X PATCH repos/tmathura/copilot-plugin-cc/issues/comments/<id> -F body=@<file>`);
-otherwise post it with `gh pr comment <pr> --body-file <file>`. Then mark it posted in the record.
+`scan --place https://github.com/tmathura/copilot-plugin-cc/pull/<pr>#issuecomment-<id> --public true`
+on it, with `--acknowledged` when the list exists, and a read ("Sensitive text" in `EXPORT.md`).
+A secret in it takes "A public secret". A private detail in it that is not acknowledged is not
+edited: keep the table in the record, and the release waits for the owner. When the check finds
+nothing new, edit it
+(`gh api -X PATCH repos/tmathura/copilot-plugin-cc/issues/comments/<id> -F body=@<file>`).
+If there is no such comment, post it with `gh pr comment <pr> --body-file <file>`. Then mark it posted in the record.
 If the post fails, or the comment cannot be found, keep the table in the record ("Result" says
 what follows).
 

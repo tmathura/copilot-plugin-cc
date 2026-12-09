@@ -692,6 +692,10 @@ test("a fenced heading in a field is text, a subfolder of the records is skipped
   assert.equal(runExport(root, state).code, 0);
   assert.equal(parseEntry(read(root, ENTRY)).fields["Left open"], fenced);
 
+  // An indented generated value is still generated.
+  fs.writeFileSync(path.join(root, ENTRY), read(root, ENTRY).replace(/## Left open\n\n[\s\S]*$/, `## Left open\n\n  ${NOT_RECORDED}\n`));
+  assert.equal(parseEntry(read(root, ENTRY)).fields["Left open"], NOT_RECORDED);
+
   // An indented fence line is code, not a fence: its indent stays over two builds.
   const indented = "    ```\n    ## Change";
   fs.writeFileSync(path.join(root, ENTRY), read(root, ENTRY).replace(/## Left open\n\n[\s\S]*$/, `## Left open\n\n${indented}\n`));
@@ -706,10 +710,19 @@ test("a fenced heading in a field is text, a subfolder of the records is skipped
   assert.equal(runExport(root, state).code, 0);
   assert.ok(!read(root, "docs/decisions/README.md").includes("0008"));
 
-  // A raw copy outside a YYYY/MM folder is named once, not put in a month that does not exist,
-  // and the export stops on it before it writes a file.
+  // A raw copy outside a YYYY/MM folder of an item that GitHub still has is an old path: it goes.
+  const old = "docs/history/github/issue-001.md";
+  fs.writeFileSync(path.join(root, old), read(root, "docs/history/github/2026/11/issue-001.md"));
+  assert.equal(runExport(root, state).code, 0);
+  assert.ok(!exists(root, old));
+
+  // One of an item that GitHub no longer has is named once, not put in a month that does not
+  // exist, and the export stops on it before it writes a file.
   const stray = "docs/history/github/issue-009.md";
-  fs.writeFileSync(path.join(root, stray), read(root, "docs/history/github/2026/11/issue-001.md"));
+  fs.writeFileSync(
+    path.join(root, stray),
+    read(root, "docs/history/github/2026/11/issue-001.md").replace(/^number: 1$/m, "number: 9").replace(/issues\/1"/, 'issues/9"')
+  );
   assert.throws(() => build(root), /docs\/history\/github\/issue-009\.md: a raw copy that is not in a YYYY\/MM folder/);
   assert.ok(!exists(root, "docs/history/issue-0/README.md"));
   assert.equal(check(root).filter((problem) => problem.startsWith(`${stray}:`)).length, 1);
@@ -718,6 +731,15 @@ test("a fenced heading in a field is text, a subfolder of the records is skipped
   assert.equal(result.code, 2);
   assert.match(result.log, /issue-009\.md: a raw copy that is not in a YYYY\/MM folder/);
   assert.deepEqual(snapshot(root), before);
+});
+
+test("a release copy with no publish time is dated by the time it was made", () => {
+  const root = makeRoot();
+  assert.equal(runExport(root, { ...ONE(), releases: [release("v0.1.0")] }).code, 0);
+  const copy = Object.keys(snapshot(root)).find((file) => /\/github\/.*release-/.test(file));
+  fs.writeFileSync(path.join(root, copy), read(root, copy).replace(/^published_at: .*$/m, "published_at: null"));
+  build(root);
+  assert.match(read(root, "docs/history/current-state.md"), /- Last release: .*v0\.1\.0.*, published \d{4}-\d{2}-\d{2}/);
 });
 
 test("a find in a release is placed by the number of the release, so two releases on one commit stay apart", () => {
@@ -849,7 +871,7 @@ test("an item that GitHub no longer has keeps its raw copy, marked gone, and is 
   const readFileSync = fs.readFileSync;
   fs.readFileSync = (target, ...rest) => {
     if (String(target).replace(/\\/g, "/").endsWith(second)) {
-      throw Object.assign(new Error(`EACCES: permission denied, open '${target}'`), { code: "EACCES" });
+      throw Object.assign(new Error(`EACCES: permission denied, open '${target}'`), { code: "EACCES", syscall: "open" });
     }
     return readFileSync(target, ...rest);
   };
@@ -1048,6 +1070,7 @@ test("each pattern kind is found, and the allowed forms are not", () => {
     "noreply@github.com",
     "git config user.email action@github.com",
     "the Bearer\nauthentication/authorization-header text",
+    "uses bearer authentication/authorization-header checks",
     "the Authorization: Bearer \$TOKEN header, and a Bearer token",
     "tests@example.com",
     "copilot@tmathura-copilot and actions/checkout@v7.0.1",
@@ -1618,6 +1641,13 @@ test("in a kept copy, a word in a heading is listed once, from the body, and a s
   const result = runExport(root, { ...state, issues: [issue(1)] }, { finds, terms });
   assert.equal(result.code, 4, result.log);
   assert.ok(!result.log.includes(TOKEN));
+
+  // Also inside an object value, and no file is written.
+  fs.writeFileSync(path.join(root, kept), text.replace(/^kind: /m, `note: {"inner": ["${TOKEN}"]}\nkind: `));
+  const before = snapshot(root);
+  const nested = runExport(root, { ...state, issues: [issue(1)] }, { finds, terms });
+  assert.equal(nested.code, 4, nested.log);
+  assert.deepEqual(snapshot(root), before);
 });
 
 test("a private word that is added to the list later is also replaced in a kept copy", () => {

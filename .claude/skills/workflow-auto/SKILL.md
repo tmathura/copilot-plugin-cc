@@ -172,7 +172,8 @@ For the ticket this run was working on:
 3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, on the PR
    if there is one, or else on the issue. The comment asks the owner to answer with a comment that
    starts `decision:` and then remove the label, and says that only the owner's comment counts.
-   Add the `question` label to the issue: later runs skip it until the owner removes the label
+   Check the comment file before you post it ("Sensitive text" in `EXPORT.md`): a reason can
+   hold a path or an error text. Add the `question` label to the issue: later runs skip it until the owner removes the label
    ("Tickets" in `docs/development.md`).
 4. If the session is in its worktree, leave it with `ExitWorktree` (`action: "keep"`), so the next
    ticket's commands run from the main checkout.
@@ -200,7 +201,8 @@ export PR follows `EXPORT.md` step 9. These additions apply to both:
 
 **New tickets.** Look at findings left for their own ticket, real problems outside the ticket's
 scope, CI failures the PR did not cause, and docs that no longer match. For each one, search open
-and closed issues for a duplicate. Add it to a related open ticket if one exists, or else draft a
+and closed issues for a duplicate. Add it to a related open ticket if one exists (check the new
+text, and the live issue text before an edit, as "Sensitive text" in `EXPORT.md` says), or else draft a
 ticket in the ticket standard and create it with `workflow-ticket`. This run approves its own
 draft, so pass the draft to `workflow-ticket` as approved. Put something only suspected under
 "Watch". In a backlog run, new tickets join the queue, and so do issues the owner opened during
