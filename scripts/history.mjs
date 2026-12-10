@@ -365,8 +365,9 @@ const HTML_BLOCK = /^ {0,3}<\/?(?:address|article|aside|base|basefont|blockquote
 // the section.
 const HEADING_ELEMENT = /<h([1-6])\b(?:[^"'>]|"[^"]*"|'[^']*')*>.*?<\/h\1\s*>/gi;
 const LINK_TITLE = /^[ \t]*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\))[ \t]*$/;
-const LINK_DESTINATION = /^[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
-const LINK_DEFINITION = /^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
+// A URL ends at a space or a tab only: `\S` would also stop at U+2028 and U+2029, which a URL can hold.
+const LINK_DESTINATION = /^[ \t]*(?:<[^>]*>|[^ \t]+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
+const LINK_DEFINITION = /^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|[^ \t]+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
 
 // With `levelOne` (for the text of a PR or an issue, not an entry), a level-one heading ends a
 // section too: the text under it is not that section's, so it starts a section with no name, as
@@ -572,8 +573,8 @@ function sections(text, { levelOne = false } = {}) {
     // URL on its own line, or alone on the line after them.
     const start = inTitle || fence !== null
       ? null
-      : (/^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|\S+)[ \t]+(["'(])(.*)$/s.exec(line) ??
-        (wasLabel ? /^[ \t]*(?:<[^>]*>|\S+)[ \t]+(["'(])(.*)$/s.exec(line) : null) ??
+      : (/^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|[^ \t]+)[ \t]+(["'(])(.*)$/s.exec(line) ??
+        (wasLabel ? /^[ \t]*(?:<[^>]*>|[^ \t]+)[ \t]+(["'(])(.*)$/s.exec(line) : null) ??
         (wasDefinition ? /^[ \t]*(["'(])(.*)$/s.exec(line) : null));
     const opens = start !== null && !closes(start[2], start[1] === "(" ? ")" : start[1]);
     if (opens) {
@@ -651,8 +652,8 @@ const realLine = (line) =>
     // A declaration, a processing instruction and CDATA show nothing either. A closing tag that
     // GitHub does not take as one (`</ div>`, `</>`) shows nothing in a raw HTML block; in a
     // paragraph or a list item GitHub shows it as text, so dropping it there is an accepted gap.
-    .replace(/<\?.*?\?>|<![A-Za-z[][^>]*>|<\/[^>]*>/g, "")
-    .replace(/<[!?/]?[A-Za-z].*$/, "")
+    .replace(/<\?.*?\?>|<![A-Za-z[][^>]*>|<\/[^>]*>/gs, "")
+    .replace(/<[!?/]?[A-Za-z].*$/s, "")
     .replace(/^[^<]*>/, "")
     .replace(/[*_`~\\\s]/g, "") !== "";
 
@@ -1319,9 +1320,28 @@ const KNOWN_NAMES = [
 const STRAY_RUN = "a release run entry that is not in a YYYY/MM folder";
 const STRAY_RAW = "a raw copy that is not in a YYYY/MM folder";
 const ENTRY_NAME = /^\d{4}\/\d{2}\/(?:ticket|pr)-\d{3,}\.md$/;
-const GENERATED_FIELD = /^See (?:`## [^`]+`(?: and `## [^`]+`)? in|the text of) \[PR #\d+\]\([^)\s]*\)\.$/;
+const GENERATED_FIELD = /^See (?:`## ([^`]+)`(?: and `## ([^`]+)`)? in|the text of) \[PR #(\d+)\]\([^)\s]*\)\.$/;
 
-export const isGenerated = (text) => text === NOT_RECORDED || GENERATED_FIELD.test(text);
+// Whether a field holds text that the build wrote. With the entry's PR and the field's name, only
+// a pointer that the build can write for that field counts: to the entry's own PR, to the field's
+// own sections (or to the whole text, for the first two fields). A person's citation of another
+// PR or section in the same form is hand-written text, which the build keeps.
+export const isGenerated = (text, pr = null, field = null) => {
+  if (text === NOT_RECORDED) {
+    return true;
+  }
+  const match = GENERATED_FIELD.exec(text);
+  if (match === null || pr === null) {
+    return match !== null;
+  }
+  const index = FIELDS.findIndex(([name]) => name === field);
+  const named = [match[1], match[2]].filter(Boolean);
+  return (
+    Number(match[3]) === pr &&
+    index !== -1 &&
+    (named.length === 0 ? index < 2 : named.every((name) => FIELDS[index][1].includes(name)))
+  );
+};
 
 // The parts of an entry file. Throws when a marker or a field is missing or out of order.
 export function parseEntry(text) {
@@ -1354,10 +1374,16 @@ export function parseEntry(text) {
   return { notes: fieldText(notes), fields: values };
 }
 
-// The number of the PR that an entry is for, from its header.
+// The number of the PR that an entry is for, from its header (between the two marker lines):
+// a `- PR:` line in a field is text, not the entry's PR. No such line, or two, gives null. With a
+// marker line gone, the whole file is read, so that the build names the missing marker.
 function entryPull(text) {
-  const match = /^- PR: \[#(\d+)\]/m.exec(text);
-  return match ? Number(match[1]) : null;
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const header = lines.indexOf(HEADER_MARK);
+  const fields = lines.indexOf(FIELDS_MARK);
+  const part = header === -1 || fields < header ? lines : lines.slice(header + 1, fields);
+  const found = part.map((line) => /^- PR: \[#(\d+)\]/.exec(line)).filter(Boolean);
+  return found.length === 1 ? Number(found[0][1]) : null;
 }
 
 // A field points to a section of the PR body only when that section holds text (`headings` of
@@ -1551,7 +1577,7 @@ export function computeBuild(root) {
     // stopped after it wrote the new path and before it removed the old one. Such a file holds
     // the same hand-written text. A file with other hand-written text is not removed on a
     // guess: a person keeps one.
-    const byHand = (entry) => JSON.stringify([entry.notes, FIELDS.map(([name]) => (isGenerated(entry.fields[name] ?? "") ? null : entry.fields[name]))]);
+    const byHand = (entry) => JSON.stringify([entry.notes, FIELDS.map(([name]) => (isGenerated(entry.fields[name] ?? "", pull.number, name) ? null : entry.fields[name]))]);
     const others = paths.filter((other) => other !== file);
     const differs = others.filter((other) => {
       try {
@@ -1568,7 +1594,7 @@ export function computeBuild(root) {
     const fields = FIELDS.map(([name, sections], index) => {
       const fresh = generatedField(sections, pull, pull.file, file, !match && index < 2);
       const kept = old.fields[name];
-      return [name, kept !== undefined && !isGenerated(kept) ? kept : fresh];
+      return [name, kept !== undefined && !isGenerated(kept, pull.number, name) ? kept : fresh];
     });
     files.set(
       file,
@@ -1976,10 +2002,10 @@ function deadLinks(root, file, input) {
   // reference definition (not a footnote, `[^1]:`). A `](` that neither form reads is reported,
   // so that no link is skipped unread.
   const title = String.raw`(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\((?:[^)\\\n]|\\.)*\))`;
-  const inline = new RegExp(String.raw`\]\([ \t]*(?:\n[ \t]*)?(?:<([^>\n]*)>|([^)\s]+))(?:[ \t]*(?:\n[ \t]*)?${title})?[ \t]*(?:\n[ \t]*)?\)`, "g");
+  const inline = new RegExp(String.raw`\]\([ \t]*(?:\n[ \t]*)?(?:<([^>\n]*)>|([^) \t\n]+))(?:[ \t]*(?:\n[ \t]*)?${title})?[ \t]*(?:\n[ \t]*)?\)`, "g");
   // A definition after a quote or list mark counts too.
   // Each space belongs to one part of the pattern, so a long row of marks cannot make it slow.
-  const reference = /^[ \t]*(?:(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*\[(?!\^)[^\]\n]+\]:[ \t]*(?:\n[ \t]*)?(?:<([^>\n]*)>|(\S+))/gm;
+  const reference = /^[ \t]*(?:(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*\[(?!\^)[^\]\n]+\]:[ \t]*(?:\n[ \t]*)?(?:<([^>\n]*)>|([^ \t\n]+))/gm;
   const inlines = [...text.matchAll(inline)];
   const read = new Set(inlines.map((match) => match.index));
   for (const open of text.matchAll(/\]\(/g)) {
@@ -2185,9 +2211,10 @@ export function check(root, { terms = [], exportBase = null, gitShow = null, cha
       if (head.notes !== (base?.notes ?? "")) {
         problems.push(`${file}: the note lines changed by hand`);
       }
+      const pr = entryPull(onDisk(file));
       for (const [name] of FIELDS) {
         const before = base?.fields[name];
-        const byHand = !isGenerated(head.fields[name]) || (before !== undefined && !isGenerated(before));
+        const byHand = !isGenerated(head.fields[name], pr, name) || (before !== undefined && !isGenerated(before, pr, name));
         // A field that a person completed must stay as it is: an export may not add, change or remove one.
         if (byHand && head.fields[name] !== before) {
           problems.push(`${file}: the field "${name}" changed by hand`);
