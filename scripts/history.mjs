@@ -275,7 +275,8 @@ const safeTag = (tag) => tag.replace(/[^\w.+-]/g, "-").toLowerCase();
 const TOP_FIELDS = {
   issue: { number: "number", title: "string", state: "string", labels: "list", created_at: "string", closed_at: "string?", url: "string", headings: "list" },
   pull: { number: "number", title: "string", state: "string", labels: "list", created_at: "string", closed_at: "string?", merged_at: "string?", merge_commit: "string?", url: "string", headings: "list" },
-  "release-run": { version: "string", pr: "number", date: "string", merge_commit: "string?" }
+  "release-run": { version: "string", pr: "number", date: "string", merge_commit: "string?" },
+  release: { tag: "string" }
 };
 const fieldIs = (value, type) =>
   type === "list" ? Array.isArray(value) && value.every((item) => typeof item === "string")
@@ -297,26 +298,23 @@ const namesItem = (file, top) => {
   return Number(/-(\d+)$/.exec(base)?.[1]) === top.number;
 };
 
-// Text from GitHub (a title) as plain text of a page: `](` or `]:` in it must not start a link
-// or a definition, which `check` would then follow. A backslash at the end must not escape the
-// `]` that closes the link around it.
-const literal = (text) => {
-  const out = text.split(/((?<!`)(`+)(?!`).*?(?<!`)\2(?!`))/).map((part, index) =>
-    // split() gives text, a code span and the backtick run of that span in turn: a span stays
-    // as it is, and its run, which the span holds already, is dropped.
-    index % 3 === 0 ? part.replace(/\]([(:])/g, "]\\$1") : index % 3 === 1 ? part : ""
-  ).join("");
-  return (/\\+$/.exec(out)?.[0].length ?? 0) % 2 === 1 ? `${out}\\` : out;
-};
+// Text from GitHub (a title) as plain text of a page. Each backslash and backtick is escaped, so
+// the title starts no code span and ends in no escape; `](` and `]:` are escaped, so it starts no
+// link or definition that `check` would then follow. GitHub shows the title as it is.
+const literal = (text) => text.replace(/[\\`]/g, "\\$&").replace(/\]([(:])/g, "]\\$1");
+
+// A hand-written link text: a backslash at its end must not escape the `]` that closes the link.
+const closeSafe = (text) => ((/\\+$/.exec(text)?.[0].length ?? 0) % 2 === 1 ? `${text}\\` : text);
 
 // A message for a log, cleaned: it can repeat text of a file, a key name or the error text of a
 // tool. A path is cleaned like any text, because a file name can hold the value (a release tag).
 // The finds come from the whole line, so no find is cut in two.
 const tidy = (line, terms) => redact(line, findSensitive(line, terms));
 
-function link(fromFile, toPath, text) {
+// With `code`, the text is a path that the script made, shown as code.
+function link(fromFile, toPath, text, { code = false } = {}) {
   const rel = posix(path.posix.relative(path.posix.dirname(fromFile), toPath));
-  return `[${literal(text)}](${rel})`;
+  return `[${code ? `\`${text}\`` : literal(text)}](${rel})`;
 }
 
 // The `##` sections of a Markdown text, outside code fences, each with its lines. The text
@@ -1389,8 +1387,8 @@ export function computeBuild(root) {
           if (bad !== undefined) {
             throw new Error(`the top block has no valid \`${bad[0]}\``);
           }
-          if (top.kind === "pull" && top.merged_at !== null && top.merge_commit === null) {
-            throw new Error("the top block of a merged PR has no `merge_commit`");
+          if (top.kind === "pull" && (top.state === "merged" || top.merged_at !== null) && (typeof top.merged_at !== "string" || typeof top.merge_commit !== "string")) {
+            throw new Error("the top block of a merged PR has no `merged_at` or no `merge_commit`");
           }
           found.push({ file, ...top });
         } catch (error) {
@@ -1461,7 +1459,7 @@ export function computeBuild(root) {
       const number = Number(match[1]);
       const folder = planningFolder(root, number);
       planning = folder
-        ? link(file, folder, `\`${folder}\``)
+        ? link(file, folder, folder, { code: true })
         : issue?.headings.includes("Plan comparison")
           ? `the \`## Plan comparison\` of ${link(file, issue.file, `issue #${number}`)}`
           : "none in the repo";
@@ -1646,7 +1644,7 @@ export function computeBuild(root) {
     `${DECISIONS}/README.md`,
     "# Decision records\n\nBuilt by `npm run history`. Do not edit. The rules for a record are in " +
       `${link(`${DECISIONS}/README.md`, "docs/development.md", "docs/development.md")} ("History").\n\n` +
-      `${decisions.map((d) => `- [${d.title}](${d.name}): ${d.status}, ${d.date}`).join("\n")}\n`
+      `${decisions.map((d) => `- [${closeSafe(d.title)}](${d.name}): ${d.status}, ${d.date}`).join("\n")}\n`
   );
 
   // The gap list.

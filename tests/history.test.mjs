@@ -300,14 +300,16 @@ test("a title with Markdown link text makes no link in the built pages", () => {
   assert.deepEqual(check(root), []);
   assert.match(read(root, "docs/history/open.md"), /Fix \[label\]\\\(missing\.md\) rendering\]\(/);
   // Nor does `]:` (a definition after the list mark), or a backslash at the end of a title.
-  for (const other of ["[bug]: crash on startup", "Fix path ending with \\", "Support `[ref]: url` lines"]) {
+  const titles = ["[bug]: crash on startup", "Fix path ending with \\", "Support `[ref]: url` lines", "a \\`[x](gone.md) \\` b", "Use ``` fences and `[a](gone.md)`", "Fix ` parsing"];
+  for (const other of titles) {
     const more = makeRoot();
-    const titled = { issues: [issue(1, { title: other }), issue(5, { title: other, state: "open", closed_at: null })], pulls: [pull(2, { title: other })] };
+    const labels = [{ name: "a](missing.md)" }];
+    const titled = { issues: [issue(1, { title: other }), issue(5, { title: other, labels, state: "open", closed_at: null })], pulls: [pull(2, { title: other })] };
     assert.equal(runExport(more, titled).code, 0);
     assert.deepEqual(check(more), [], other);
-    // A code span keeps its text as it is, with no backslash added.
-    if (other.includes("`")) {
-      assert.ok(read(more, "docs/history/open.md").includes(other), read(more, "docs/history/open.md"));
+    // A backtick or backslash is escaped, so it starts no code span and escapes nothing.
+    if (other === "Support `[ref]: url` lines") {
+      assert.ok(read(more, "docs/history/open.md").includes("Support \\`[ref]\\: url\\` lines"), read(more, "docs/history/open.md"));
     }
   }
   // A label is in a code span, where check reads no link: its text stays exact.
@@ -476,8 +478,10 @@ test("a raw copy whose top block gives another kind than its file name is a buil
     fs.writeFileSync(path.join(root, RAW_PULL), pullText.replace(new RegExp(`^${key}: .*\n`, "m"), ""));
     assert.ok(check(root).includes(`${RAW_PULL}: the top block has no valid \`${key}\``), check(root).join("\n"));
   }
-  fs.writeFileSync(path.join(root, RAW_PULL), pullText.replace(/^merge_commit: .*$/m, "merge_commit: null"));
-  assert.ok(check(root).includes(`${RAW_PULL}: the top block of a merged PR has no \`merge_commit\``), check(root).join("\n"));
+  for (const key of ["merged_at", "merge_commit"]) {
+    fs.writeFileSync(path.join(root, RAW_PULL), pullText.replace(new RegExp(`^${key}: .*$`, "m"), `${key}: null`));
+    assert.ok(check(root).includes(`${RAW_PULL}: the top block of a merged PR has no \`merged_at\` or no \`merge_commit\``), check(root).join("\n"));
+  }
   fs.writeFileSync(path.join(root, RAW_PULL), pullText);
   // The export stops on it too, before the copy could go as the old path of another item: here
   // the issue is gone on GitHub, and its copy says `pull`, which PR 1 is.
@@ -2367,6 +2371,8 @@ test("a bracket placeholder is no secret, and two files for one PR at other path
   assert.equal(runExport(damaged, { ...ONE(), releases: [release("v1.0")] }).code, 0);
   const noTagFile = "docs/history/github/2026/11/release-v1.0.md";
   fs.writeFileSync(path.join(damaged, noTagFile), read(damaged, noTagFile).replace(/^tag: .*\n/m, ""));
+  // build and check name it too.
+  assert.ok(check(damaged).includes(`${noTagFile}: the top block has no valid \`tag\``), check(damaged).join("\n"));
   const noTag = runExport(damaged, ONE());
   assert.equal(noTag.code, 2);
   assert.match(noTag.log, /release-v1\.0\.md: the top block of a release has no `tag`/);
