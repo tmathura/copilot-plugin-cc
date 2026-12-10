@@ -166,8 +166,12 @@ function fakes(state) {
     }
     match = /^git\/tags\/(.+)$/.exec(api);
     if (match) {
-      const tag = Object.values(state.tags).find((item) => item.object === match[1]);
-      return JSON.stringify({ object: { sha: tag.commit } });
+      // A tag object points to a commit, or (with `tag`) to another tag object.
+      const objects = Object.values(state.tags).flatMap(function chain(item) {
+        return typeof item === "object" ? [item, ...(item.tag ? chain(item.tag) : [])] : [];
+      });
+      const tag = objects.find((item) => item.object === match[1]);
+      return JSON.stringify({ object: tag.tag ? { type: "tag", sha: tag.tag.object } : { type: "commit", sha: tag.commit } });
     }
     throw new Error(`unexpected gh call: ${args.join(" ")}`);
   };
@@ -363,6 +367,9 @@ test("a problem that check returns never holds sensitive text of a file", () => 
   // A link in a fenced code block is an example, not a link.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```markdown\n[a](gone.md)\n```\n\n~~~\n[b](gone.md)\n~~~\n\n[c](gone.md)\n");
   assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [`${record}: the link to gone.md points to no file`]);
+  // A backtick after a line or paragraph mark (U+2028, U+2029) still makes the line no fence.
+  fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```a `b\n[c](gone.md)\n");
+  assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1);
   // A backslash escapes nothing in a code span, and an escaped backslash escapes no backtick.
   for (const line of ["Run `C:\\` then [c](gone.md) and `x`.", "Use \\\\`code` [c](gone.md) `y`."]) {
     fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${line}\n`);
@@ -676,6 +683,8 @@ test("the tag commit decides the release state", () => {
     [{ versions: { [SHA("a")]: "0.2.0" }, releases: [release("v0.2.0", { target_commitish: "main" })], tags: { "v0.2.0": SHA("a") } }, {}, /^released as v0\.2\.0/],
     // An annotated tag points to its commit through the tag object.
     [{ versions: { [SHA("a")]: "0.2.0" }, releases: [release("v0.2.0")], tags: { "v0.2.0": { object: SHA("9"), commit: SHA("a") } } }, {}, /^released as v0\.2\.0/],
+    // An annotated tag that points to another annotated tag is followed to its commit.
+    [{ versions: { [SHA("a")]: "0.2.0" }, releases: [release("v0.2.0")], tags: { "v0.2.0": { object: SHA("9"), tag: { object: SHA("8"), commit: SHA("a") } } } }, {}, /^released as v0\.2\.0/],
     [{ versions: { [SHA("a")]: "0.2.0" }, releases: [release("v0.2.0", { draft: true, published_at: null })] }, {}, "merged with version 0.2.0, not released"],
     [{ versions: { [SHA("a")]: "0.2.0" }, releases: [release("v0.2.0")], tags: { "v0.2.0": SHA("f") } }, {}, "merged with version 0.2.0, not released"],
     // The tag is not found (HTTP 404): no tag commit, and no failed export.
@@ -1373,6 +1382,12 @@ test("each pattern kind is found, and the allowed forms are not", () => {
     assert.deepEqual(findSensitive(text), [], text);
   }
   assert.deepEqual(findSensitive("line one\nthe Acme project", ["acme", ""]).map((find) => [find.kind, find.line, find.value]), [["private term", 2, "Acme"]]);
+  // A listed word inside a marker that the script writes is no find; the same word in text is.
+  const marked = "[removed: home folder path] and [removed: private term] and [left out: 1200 characters of encoded text] at home";
+  assert.deepEqual(findSensitive(marked, ["home", "term", "encoded"]).map((find) => find.value), ["home"]);
+  assert.equal(redact(marked, findSensitive(marked, ["home"])), marked.replace(/home$/, "[removed: private term]"));
+  // A marker with another kind is not the script's own, so a word in it is still found.
+  assert.equal(findSensitive("[removed: home town]", ["home"]).length, 1);
 });
 
 test("scan gives exit 0, 1 and 2, and never prints the value", () => {
@@ -2936,6 +2951,11 @@ test("a field points only to a section that holds text, and a gap is a field tha
   // An empty level-two heading ends the section before it and has no name.
   assert.deepEqual(filled("## Testing\n\n## \n\nRan\n"), { headings: [], body_text: true });
   assert.deepEqual(filled("## Testing\n\n## #\n\nRan\n"), { headings: [], body_text: true });
+  // A line or paragraph mark (U+2028, U+2029) is text on its line, as GitHub shows it: a heading,
+  // a fence or a comment that holds one is still read as such.
+  assert.deepEqual(filled("## Summary\n\n## Test plan\n\n- ran it\n"), { headings: ["Test plan"], body_text: true });
+  assert.deepEqual(filled("## Summary\n\n```text x\n## Testing\nran it\n```\n"), { headings: ["Summary"], body_text: true });
+  assert.deepEqual(filled("## Testing\n\n<!-- a b -->\n\n### Unit x\n"), { headings: [], body_text: false });
   // A list or quote marker around a removed value is no text; a list item with text is.
   assert.deepEqual(filled("## Testing\n\n- [removed: email address]\n> 1. [left out: x]\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n- Ran npm test.\n"), { headings: ["Testing"], body_text: false });
