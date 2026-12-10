@@ -733,6 +733,27 @@ test("a fenced heading in a field is text, a subfolder of the records is skipped
   assert.deepEqual(snapshot(root), before);
 });
 
+test("the old text of a copy that is written again, or of an old path, is checked first", () => {
+  const root = makeRoot();
+  const state = ONE();
+  assert.equal(runExport(root, state).code, 0);
+  const copy = "docs/history/github/2026/11/issue-001.md";
+  const clean = read(root, copy);
+  // The text on GitHub no longer holds the token, but the copy in `main` does.
+  fs.writeFileSync(path.join(root, copy), `${clean}\n${TOKEN}\n`);
+  const before = snapshot(root);
+  const rewritten = runExport(root, state);
+  assert.equal(rewritten.code, 4, rewritten.log);
+  assert.ok(!rewritten.log.includes(TOKEN));
+  assert.deepEqual(snapshot(root), before);
+  fs.writeFileSync(path.join(root, copy), clean);
+  // The same for a copy of the item at an old path.
+  const old = "docs/history/github/issue-001.md";
+  fs.writeFileSync(path.join(root, old), `${clean}\n${TOKEN}\n`);
+  assert.equal(runExport(root, state).code, 4);
+  assert.ok(exists(root, old));
+});
+
 test("a link in the record folders is a problem of check", () => {
   const root = makeRoot();
   assert.equal(runExport(root, ONE()).code, 0);

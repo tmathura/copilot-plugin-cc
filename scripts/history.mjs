@@ -2011,6 +2011,12 @@ export function exportHistory({
             listed(diskText);
           }
         }
+        // The old text of a file that is written again stays in the history of `main`. When it
+        // differs from the new text, it is checked too: a pattern can be new, or the text was
+        // edited on GitHub after the copy was made.
+        if (onDisk !== null && diskText !== files.get(file)) {
+          listed(diskText, onDisk);
+        }
         // Two release tags can give one file name. The copy on disk can be the last copy of a
         // release that GitHub no longer has, so it is not replaced by another release. GitHub's
         // number of the release tells the two cases apart: the same number is the same release
@@ -2045,6 +2051,8 @@ export function exportHistory({
         throw new Failure(2, `${file}: ${error.message}`);
       }
       if (ids.has(itemId(top))) {
+        // An old path goes, but its text stays in the history of `main`: it is checked first.
+        listed(text, top);
         moved.push(file);
         return;
       }
