@@ -307,8 +307,9 @@ To merge:
    and ask again. Then, after the last body edit, read the live title and body into scratchpad
    files (`gh pr view <n> --json title,body --jq ...`). Write the subject `<title> (#<n>)` to its
    own file with `gh`, so no quote in the title passes through the shell
-   (`gh pr view <n> --json title,number --jq '"\(.title) (#\(.number))"' > "<subject file>"`),
-   and run the checks of "Sensitive text" in `EXPORT.md` on the subject file and the body, with
+   (`gh pr view <n> --json title,number --jq '"\(.title) (#\(.number))"' > "<subject file>"`).
+   If a read fails, or the subject file or the body file is empty, do not merge: read both
+   again, and stop and report if it happens again. Then run the checks of "Sensitive text" in `EXPORT.md` on the subject file and the body, with
    `scan --merge-message --place <PR url> --public true`. Pass no `--acknowledged`: this text
    becomes a commit, so an acknowledged find stops the merge too. A skip word is removed by a PR edit, checked again, and
    then merged. This text is on GitHub already, so a find in it is not edited and the PR is not

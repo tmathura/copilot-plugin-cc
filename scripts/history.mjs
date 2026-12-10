@@ -180,6 +180,12 @@ export const findKey = (kind, place, hash, isPublic) => `${kind}|${place}|${hash
 export const SKIP_WORDS = /\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks\s*:\s*true/gi;
 
 // The finds in a text, in the order of the text. Finds that overlap become one find.
+// The markers that this script writes in place of a value: `redact` and `leaveOutEncoded`.
+const OWN_MARKER = new RegExp(
+  `\\[removed: (?:${[...PATTERNS.map((pattern) => pattern.kind), "private term"].map((kind) => kind.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\]|\\[left out: \\d+ characters of encoded text\\]`,
+  "g"
+);
+
 export function findSensitive(text, terms = []) {
   const finds = [];
   for (const { kind, group, re, trim } of PATTERNS) {
@@ -192,9 +198,16 @@ export function findSensitive(text, terms = []) {
   }
   // An empty word would match at every position, with no end. The search runs on the text
   // itself: a lower-case copy can have another length, so its indexes would be wrong.
+  // A word inside a marker that this script writes is no find: else a listed word such as
+  // `home` would make every later check fail on the script's own `[removed: home folder path]`.
+  const markers = [...text.matchAll(OWN_MARKER)].map((match) => [match.index, match.index + match[0].length]);
   for (const term of terms.filter((word) => word.trim() !== "")) {
     const re = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
     for (const match of text.matchAll(re)) {
+      const end = match.index + match[0].length;
+      if (markers.some(([from, to]) => match.index >= from && end <= to)) {
+        continue;
+      }
       finds.push({ kind: "private term", group: "private", index: match.index, value: match[0] });
     }
   }
@@ -340,8 +353,8 @@ function link(fromFile, toPath, text, { code = false } = {}) {
 // or quote mark, a heading left of the `<!--` ends it, as it ends the list item; with no mark, only
 // a heading at the left margin does, so text hidden deep in a list item stays hidden.
 // A code span: a run of backticks, then the next run of the same length.
-const CODE_SPAN = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g;
-const CODE_OR_COMMENT = new RegExp(`${CODE_SPAN.source}|<!---?>|<!--.*?-->`, "g");
+const CODE_SPAN = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/gs;
+const CODE_OR_COMMENT = new RegExp(`${CODE_SPAN.source}|<!---?>|<!--.*?-->`, "gs");
 // A code fence after a list or quote mark: it ends with its item.
 const LIST_FENCE = /^(?:[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+|[ \t]*>[ \t]?)+(?:`{3,}|~{3,})/;
 // The start of a raw HTML block that ends at a blank line (CommonMark 0.29, which GitHub follows:
@@ -385,7 +398,8 @@ function sections(text, { levelOne = false } = {}) {
   // A comment is still open after the line when the line has no `-->`, or opens another after it.
   const open = (line) => !line.includes("-->") || line.slice(line.lastIndexOf("-->") + 3).includes("<!--");
   const after = (line) => (open(line) ? "" : stripMarks(hideComments(line.slice(line.indexOf("-->") + 3))));
-  const heading = (line) => /^ {0,3}##(?:[ \t]+#*[ \t]*|[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*)?$/.exec(line);
+  // The `s` flag on a line pattern: `.` must also take U+2028 and U+2029, which GitHub shows as text.
+  const heading = (line) => /^ {0,3}##(?:[ \t]+#*[ \t]*|[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*)?$/s.exec(line);
   for (const line of lf(text).split("\n")) {
     const before = prev;
     prev = line;
@@ -495,7 +509,7 @@ function sections(text, { levelOne = false } = {}) {
       }
     } else {
       // A fence also opens after an open link title: it ends the paragraph, so the title is text.
-      const open = /^( {0,3})(`{3,}|~{3,})(.*)$/.exec(line);
+      const open = /^( {0,3})(`{3,}|~{3,})(.*)$/s.exec(line);
       if (open && !(open[2][0] === "`" && open[3].includes("`"))) {
         fence = { char: open[2][0], length: open[2].length, indent: open[1].length };
       } else {
@@ -558,16 +572,16 @@ function sections(text, { levelOne = false } = {}) {
     // URL on its own line, or alone on the line after them.
     const start = inTitle || fence !== null
       ? null
-      : (/^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|\S+)[ \t]+(["'(])(.*)$/.exec(line) ??
-        (wasLabel ? /^[ \t]*(?:<[^>]*>|\S+)[ \t]+(["'(])(.*)$/.exec(line) : null) ??
-        (wasDefinition ? /^[ \t]*(["'(])(.*)$/.exec(line) : null));
+      : (/^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|\S+)[ \t]+(["'(])(.*)$/s.exec(line) ??
+        (wasLabel ? /^[ \t]*(?:<[^>]*>|\S+)[ \t]+(["'(])(.*)$/s.exec(line) : null) ??
+        (wasDefinition ? /^[ \t]*(["'(])(.*)$/s.exec(line) : null));
     const opens = start !== null && !closes(start[2], start[1] === "(" ? ")" : start[1]);
     if (opens) {
       titleEnd = start[1] === "(" ? ")" : start[1];
     }
     afterDefinition = definition || destination;
     const skip = inTitle || opens || afterLabel || definition || destination || title;
-    const text = !skip && fence === null && !/^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line);
+    const text = !skip && fence === null && !/^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/s.test(line);
     let shown = text ? stripMarks(hideComments(line)) : !skip && fence !== null ? line : "";
     // A comment that opens after text and is not closed on its line hides the rest of the line
     // and the lines up to its `-->`, in a PR or an issue (an entry keeps them as text).
@@ -577,7 +591,7 @@ function sections(text, { levelOne = false } = {}) {
     if (levelOne && text) {
       const escaped = /\\`/.test(line);
       const trust = !wasTick && !escaped;
-      const plain = line.replace(trust ? CODE_OR_COMMENT : /<!---?>|<!--.*?-->/g, (part) => " ".repeat(part.length));
+      const plain = line.replace(trust ? CODE_OR_COMMENT : /<!---?>|<!--.*?-->/gs,(part) => " ".repeat(part.length));
       tick = wasTick || escaped || line.replace(CODE_SPAN, "").includes("`");
       const opener = plain.indexOf("<!--");
       if (opener !== -1) {
@@ -593,7 +607,7 @@ function sections(text, { levelOne = false } = {}) {
     if (text && /^[ \t]*(?:=+|-+)[ \t]*$/.test(shown)) {
       section.shown.fill("", section.paragraph ?? 0);
       shown = "";
-    } else if (text && /^[ \t]{0,4}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(shown)) {
+    } else if (text && /^[ \t]{0,4}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/s.test(shown)) {
       shown = "";
     }
     section.shown.push(shown);
@@ -614,7 +628,7 @@ function stripMarks(line) {
 // A comment on one line is not shown (`<!-->` and `<!--->` are comments too). A comment in a code
 // span is hidden too: in doubt less text is shown, never more.
 function hideComments(line) {
-  return line.replace(/<!---?>|<!--.*?-->/g, "");
+  return line.replace(/<!---?>|<!--.*?-->/gs, "");
 }
 
 export const headings = (text) => sections(text).slice(1).map((section) => section.name);
@@ -623,7 +637,7 @@ export const headings = (text) => sections(text).slice(1).map((section) => secti
 // writes or the `Closes #<n>` footer of a PR body.
 const realLine = (line) =>
   !/^\s*Closes #\d+\s*$/i.test(line) &&
-  !/^ {0,3}(?:`{3,}[^`]*|~{3,}.*)$/.test(line) &&
+  !/^ {0,3}(?:`{3,}[^`]*|~{3,}.*)$/s.test(line) &&
   // Emphasis, code or escape marks left around a removed value (`**[removed: ...]**`) are no text either.
   // An HTML tag (also one that a quoted value or a line break splits) and an entity such as
   // `&nbsp;` are no text: GitHub can show nothing for them, so in doubt they count as none.
@@ -1004,11 +1018,12 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
       try {
         // Each part of the tag is encoded: a `#` or `%` in it must not change the path.
         const tagPath = tagName.split("/").map(encodeURIComponent).join("/");
-        const ref = json(["api", `repos/${REPO}/git/ref/tags/${tagPath}`], `the tag of release ${item.id}`);
-        tagCommit =
-          ref.object.type === "tag"
-            ? json(["api", `repos/${REPO}/git/tags/${ref.object.sha}`], `the tag object of release ${item.id}`).object.sha
-            : ref.object.sha;
+        let { object } = json(["api", `repos/${REPO}/git/ref/tags/${tagPath}`], `the tag of release ${item.id}`);
+        // An annotated tag can point to another annotated tag: follow them to the commit.
+        while (object.type === "tag") {
+          object = json(["api", `repos/${REPO}/git/tags/${object.sha}`], `the tag object of release ${item.id}`).object;
+        }
+        tagCommit = object.sha;
       } catch (error) {
         if (!error.notFound) {
           throw error;
@@ -1943,7 +1958,7 @@ function deadLinks(root, file, input) {
   // record ever needs such an example.
   let fence = null;
   const unfenced = input.split("\n").map((line) => {
-    const mark = /^ {0,3}(`{3,}(?!.*`)|~{3,})/.exec(line);
+    const mark = /^ {0,3}(`{3,}(?!.*`)|~{3,})/s.exec(line);
     if (fence !== null) {
       if (mark !== null && mark[1][0] === fence[0] && mark[1].length >= fence.length && /^ {0,3}[`~]+[ \t]*$/.test(line)) {
         fence = null;

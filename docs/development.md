@@ -294,9 +294,9 @@ not name the edited item or say why it was edited: GitHub keeps the edit history
 old text can still be read there. The export diff shows the changed raw copy, as every export
 does.
 
-Before a move away from GitHub, the export of the last ticket before the move is the last copy.
-Make the changes that the move needs (the CI, the remote, the commands that read GitHub) in a
-ticket after that export is merged.
+A move away from GitHub is a ticket of its own, with an issue and a PR on GitHub like any other.
+It keeps the commands that read GitHub, so its export, after its own PR is merged, is the last
+copy. The commands that read GitHub change in a later ticket, after the move.
 
 ### Decision records
 
