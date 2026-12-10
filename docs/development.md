@@ -334,9 +334,12 @@ a PR body.
 Each text gets two checks before its commit, and each text before it goes to GitHub or to a
 reviewer: the pattern check (`npm run history -- scan`) and a read, because a plain password
 matches no pattern. The patterns are in `scripts/history.mjs`. The checks read UTF-8, and
-UTF-16 with a byte order mark: `scan`, `check` and the `--terms` file. Any other file is an
-error (exit 2 for `scan`, a problem for `check`): save the file as UTF-8 and check it again,
-or, when it must keep its encoding, the owner checks it by hand. A find stops the commit: replace
+UTF-16 with a byte order mark: `scan`, `check`, `build` and the `--terms` file. Any other file
+is an error (exit 2 for `scan` and `build`, a problem for `check`). `export` writes plain
+UTF-8, so a raw copy in any other form stops it with exit 2, after its text is checked as well
+as it can be read (a secret in it still gives exit 4). Save such a file as UTF-8, stage it again
+when it is staged, and check it again; a file that must keep its encoding is a stop for the
+owner, who checks it by hand. A find stops the commit: replace
 the value with `[removed: <kind>]` and check again. Never print a found value; say its kind and
 its place. The owner is told about every find. A secret that is already public stops the work
 until the owner answers, because it must be revoked first. The steps, and the local files that
