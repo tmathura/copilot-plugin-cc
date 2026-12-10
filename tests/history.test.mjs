@@ -466,27 +466,34 @@ for (const [name, fail] of [
   });
 }
 
-test("after a changed export PR title is set back, removing the copy and entry it caused leaves a clean record", () => {
+test("after a changed title of an open export PR is set back, removing the copy it caused leaves a clean record", () => {
   const root = makeRoot();
   const state = ONE();
-  const exportPull = pull(9, { ticket: 1, head: { ref: "export/1-history", repo: { full_name: REPO } }, title: "Changed title" });
+  const exportPull = pull(9, {
+    ticket: 1,
+    head: { ref: "export/1-history", repo: { full_name: REPO } },
+    title: "Changed title",
+    state: "open",
+    closed_at: null,
+    merged_at: null,
+    merge_commit_sha: null
+  });
   state.pulls.push(exportPull);
   state.files = { 9: ["docs/history/README.md"] };
   const history = path.join(root, "docs/history");
-  const caused = () =>
-    fs.readdirSync(history, { recursive: true })
-      .map((name) => path.join(history, name))
-      .filter((file) => file.endsWith(".md") && fs.statSync(file).isFile())
-      .filter((file) => /pull-009\.md$/.test(file) || fs.readFileSync(file, "utf8").includes("- PR: [#9]"));
+  const named = (pattern) =>
+    fs.readdirSync(history, { recursive: true }).filter((name) => pattern.test(name.replace(/\\/g, "/")));
   assert.equal(runExport(root, state).code, 0);
-  assert.ok(caused().length >= 1);
-  // EXPORT.md step 11: the title is set back, and the copy and its entry are removed.
-  for (const file of caused()) {
-    fs.rmSync(file);
-  }
+  const copy = named(/^github\/.*\/pull-009\.md$/);
+  assert.equal(copy.length, 1);
+  // An open PR has no entry.
+  assert.ok(!named(/\.md$/).some((name) => !name.startsWith("github") && fs.readFileSync(path.join(history, name), "utf8").includes("- PR: [#9]")));
+  // EXPORT.md step 11: the title is set back, the copy is removed, and step 10 runs again.
+  fs.rmSync(path.join(history, copy[0]));
   exportPull.title = "[#1] Export the history of #1";
   assert.equal(runExport(root, state).code, 0);
-  assert.deepEqual(caused(), []);
+  assert.equal(runExport(root, state, { exportBase: "origin/main" }).code, 0);
+  assert.deepEqual(named(/pull-009\.md$/), []);
   assert.deepEqual(check(root), []);
 });
 
@@ -2844,6 +2851,14 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n<div title=\"a>b\"></div>\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n<table>\n  <tr><td>&nbsp;</td></tr>\n</table>\n").headings, []);
   assert.deepEqual(filled("## Change\n\n<h2>Testing</h2>\n").headings, []);
+  // An HTML heading in a block, a list item or a quote is no text; one that its line does not
+  // close puts the rest in doubt.
+  assert.deepEqual(filled("## Change\n\n<div>\n<h2>Testing</h2>\n</div>\n").headings, []);
+  assert.deepEqual(filled("## Change\n\n<div><h2>Testing</h2></div>\n").headings, []);
+  assert.deepEqual(filled("## Change\n\n- <h2>Testing</h2>\n").headings, []);
+  assert.deepEqual(filled("## Change\n\n> <h2>Testing</h2>\n").headings, []);
+  assert.deepEqual(filled("## Change\n\n<div>\n<h2>\nTesting\n</h2>\n</div>\n").headings, []);
+  assert.deepEqual(filled("## Change\n\nDone <h3>x</h3> here.\n").headings, ["Change"]);
   assert.deepEqual(filled("## Testing\n\n<!-- fill in --> <br>\n").headings, []);
   assert.deepEqual(filled("## Testing\n\nRan <code>npm test</code> &amp; it passed.\n").headings, ["Testing"]);
   // An empty fence indented by up to three spaces is no text.

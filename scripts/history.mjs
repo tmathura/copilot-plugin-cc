@@ -304,8 +304,12 @@ const CODE_OR_COMMENT = new RegExp(`${CODE_SPAN.source}|<!---?>|<!--.*?-->`, "g"
 // A code fence after a list or quote mark: it ends with its item.
 const LIST_FENCE = /^(?:[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+|[ \t]*>[ \t]?)+(?:`{3,}|~{3,})/;
 // The start of a raw HTML block that ends at a blank line (CommonMark 0.29, which GitHub follows:
-// type 6, the block tags).
+// type 6, the block tags, but for h1 to h6: a line that starts with a heading tag puts the rest of
+// the text in doubt).
 const HTML_BLOCK = /^ {0,3}<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|section|source|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:[ \t]|\/?>|$)/i;
+// An HTML heading element on one line: GitHub shows it as a heading, so its text is no text of
+// the section.
+const HEADING_ELEMENT = /<h([1-6])\b(?:[^"'>]|"[^"]*"|'[^']*')*>.*?<\/h\1\s*>/gi;
 const LINK_TITLE = /^[ \t]*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\))[ \t]*$/;
 const LINK_DESTINATION = /^[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
 const LINK_DEFINITION = /^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
@@ -378,6 +382,13 @@ function sections(text, { levelOne = false } = {}) {
       }
       continue;
     }
+    // An HTML heading tag that its line does not close, in a PR or an issue (in a block, a list
+    // item or a quote too): its text can go on over the next lines, which only a full parser
+    // follows. In doubt the rest of the text shows nothing. One closed on its line is no text.
+    if (levelOne && fence === null && !hidden && /<h[1-6](?:[\s/>]|$)/i.test(line.replace(HEADING_ELEMENT, ""))) {
+      loseRest(line);
+      continue;
+    }
     // A raw HTML block of block tags, in a PR or an issue: no heading and no fence opens in it, and
     // its text between the tags shows. A comment that it leaves open puts the rest in doubt.
     if (html && /^[ \t]*$/.test(line)) {
@@ -391,7 +402,7 @@ function sections(text, { levelOne = false } = {}) {
         continue;
       }
       found[found.length - 1].lines.push(line);
-      found[found.length - 1].shown.push(visible.replace(/<[^>]*>/g, ""));
+      found[found.length - 1].shown.push(visible); // realLine drops the tags
       continue;
     }
     // Any other line that starts with an HTML tag, in a PR or an issue: GitHub can read it as the
@@ -566,6 +577,7 @@ const realLine = (line) =>
   line
     .replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "")
     .replace(/&[#A-Za-z0-9]+;/g, "")
+    .replace(HEADING_ELEMENT, "")
     .replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:[^"'>]|"[^"]*"|'[^']*')*>/g, "")
     .replace(/<\/?[A-Za-z].*$/, "")
     .replace(/^[^<]*>/, "")
