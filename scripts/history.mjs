@@ -270,6 +270,16 @@ const posix = (p) => p.split(path.sep).join("/");
 // A file name from a tag or a version. Lower case, so that a tag that changes only in the case
 // of its letters keeps its file, on a disk that ignores case, on one that keeps it, and in git.
 const safeTag = (tag) => tag.replace(/[^\w.+-]/g, "-").toLowerCase();
+// Whether a raw copy's or run entry's file name gives the number, tag or version of its top block.
+// A name that holds a removed private word cannot be compared, so it passes.
+const namesItem = (file, top) => {
+  const base = path.posix.basename(file, ".md");
+  if (top.kind === "release-run" || top.kind === "release") {
+    const value = top.kind === "release" ? top.tag : top.version;
+    return typeof value !== "string" || base.includes("[") || base === `${top.kind}-${safeTag(value)}`;
+  }
+  return Number(/-(\d+)$/.exec(base)?.[1]) === top.number;
+};
 
 // Text from GitHub (a title) as plain text of a page: `](` in it must not start a link, which
 // `check` would then follow.
@@ -589,7 +599,7 @@ const realLine = (line) =>
   line
     .replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "")
     // A link or an image shows its label, not its target: a link whose label was removed is no text.
-    .replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, "$1")
+    .replace(/!?\[([^\]\n]*)\](?:\((?:[^()"\n]|"[^"\n]*"|\([^()\n]*\))*\)|\[[^\]\n]*\])/g, "$1")
     .replace(/&[#A-Za-z0-9]+;/g, "")
     .replace(HEADING_ELEMENT, "")
     .replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:[^"'>]|"[^"]*"|'[^']*')*>/g, "")
@@ -1348,6 +1358,9 @@ export function computeBuild(root) {
           if (top.kind !== name[1]) {
             throw new Error(`the top block gives the kind ${JSON.stringify(String(top.kind))}, but the file name gives "${name[1]}"`);
           }
+          if (!namesItem(file, top)) {
+            throw new Error("the top block names another item than the file name");
+          }
           found.push({ file, ...top });
         } catch (error) {
           errors.push(`${file}: ${error.message}`);
@@ -1896,7 +1909,8 @@ function deadLinks(root, file, input) {
   const title = String.raw`(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\((?:[^)\\\n]|\\.)*\))`;
   const inline = new RegExp(String.raw`\]\([ \t]*\n?[ \t]*(?:<([^>\n]*)>|([^)\s]+))(?:(?:[ \t]+|[ \t]*\n[ \t]*)${title})?[ \t]*\n?[ \t]*\)`, "g");
   // A definition after a quote or list mark counts too.
-  const reference = /^(?:[ \t]*(?:>[ \t]?|(?:[-*+]|\d{1,9}[.)])[ \t]+))*[ \t]{0,3}\[(?!\^)[^\]\n]+\]:[ \t]*\n?[ \t]*(?:<([^>\n]*)>|(\S+))/gm;
+  // Each space belongs to one part of the pattern, so a long row of marks cannot make it slow.
+  const reference = /^[ \t]*(?:(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*\[(?!\^)[^\]\n]+\]:[ \t]*\n?[ \t]*(?:<([^>\n]*)>|(\S+))/gm;
   const inlines = [...text.matchAll(inline)];
   const read = new Set(inlines.map((match) => match.index));
   for (const open of text.matchAll(/\]\(/g)) {
@@ -1928,7 +1942,7 @@ function deadLinks(root, file, input) {
 // thematic break). An escaped backtick, `[` or `]` is blanked, as it opens no span and no link;
 // any other escape stays, for the link reader.
 function blankCode(text) {
-  const blockStart = /\n(?=[ \t]*(?:\n|$|[-*+][ \t]|\d{1,9}[.)][ \t]|#{1,6}(?:[ \t]|\n|$)|>|\||(?:[-*_][ \t]*){3,}(?:\n|$)))/g;
+  const blockStart = /\n(?=[ \t]*(?:\n|$|[-*+][ \t]|\d{1,9}[.)][ \t]|#{1,6}(?:[ \t]|\n|$)|>|\||(?:[-*_][ \t]*){3,}(?:\n|$)|(?:=+|-+)[ \t]*(?:\n|$)))/g;
   let out = "";
   let at = 0;
   let doubtUntil = -1; // the end of a paragraph in which a run found no closing run
@@ -2526,11 +2540,7 @@ export function exportHistory({
         throw new Failure(2, `${file}: the top block gives another kind than the file name`);
       }
       // So would another number, tag or version than the file name gives.
-      const base = path.posix.basename(file, ".md");
-      const named = top.kind === "release-run" ? base === `release-run-${safeTag(String(top.version))}`
-        : top.kind === "release" ? typeof top.tag !== "string" || base === `release-${safeTag(top.tag)}`
-          : Number(/-(\d+)$/.exec(base)?.[1]) === top.number;
-      if (!named) {
+      if (!namesItem(file, top)) {
         listed(text, top);
         throw new Failure(2, `${file}: the top block names another item than the file name`);
       }
