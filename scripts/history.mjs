@@ -317,7 +317,14 @@ function sections(text) {
     // Code (a fence, or an indented line) is shown as it is. Outside code, a thematic break or a
     // subheading is no text: a template leaves both, and its text is what is under them.
     const code = fence !== null || /^(?: {0,3}\t| {4})/.test(line);
-    section.shown.push(code ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) ? "" : hideComments(line));
+    // The list, quote and task-box marks before the text are no text either.
+    section.shown.push(
+      code
+        ? line
+        : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line)
+          ? ""
+          : hideComments(line).replace(/^(?:[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)]|\[[ xX]\])(?=[ \t]|$)))*/, "")
+    );
   }
   return found;
 }
@@ -342,8 +349,6 @@ const realLine = (line) =>
   !/^ {0,3}(?:`{3,}[^`]*|~{3,}.*)$/.test(line) &&
   line
     .replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "")
-    // A list or quote marker alone is no text.
-    .replace(/^[ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d{1,9}[.)])(?=[ \t]|$))?/, "")
     .trim() !== "";
 
 // The sections that hold real text, and whether the text outside the sections that other entry
@@ -2019,7 +2024,14 @@ export function exportHistory({
         );
       }
     };
-    dropLeftovers(root, rename);
+    // A run that stops on a refused tag changes nothing on disk, not even the rest of an
+    // earlier run: the files are only read below.
+    if (refused.length === 0) {
+      dropLeftovers(root, rename);
+    }
+    // The releases on GitHub whose tag was refused. Their copy on disk (one with no `id` is
+    // matched by its tag) is checked below and left as it is.
+    const refusedLive = data.releases.filter((release) => refused.includes(releasePlace(release.id, release.created_at)));
     // Files on disk that this run did not write: a moved item is deleted, a missing one is kept.
     const ids = new Map();
     for (const [file, text] of files) {
@@ -2105,7 +2117,7 @@ export function exportHistory({
       }
       // The copy of a release that GitHub still has, whose tag was refused: its text is checked,
       // and the stop after this loop names the tag. A secret in a kept copy then still wins.
-      if (top.kind === "release" && data.releases.some((release) => release.id != null && release.id === top.id)) {
+      if (top.kind === "release" && refusedLive.some((release) => (top.id != null ? release.id === top.id : release.tag === top.tag))) {
         listed(text, top);
         return;
       }
@@ -2156,6 +2168,8 @@ export function exportHistory({
     }
     reportFinds();
     if (loopFailure !== null) {
+      // One run names every thing to repair: a refused tag too.
+      refused.forEach((place) => log(`a release tag holds sensitive text: ${place}`));
       throw new Failure(loopFailure.code, "The export stopped on the files that are named above. No history file was written.");
     }
     stopOnRefused();
