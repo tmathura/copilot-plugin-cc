@@ -131,12 +131,17 @@ function fakes(state) {
     const target = args[args.length - 1];
     if (args[1] === "graphql") {
       const number = Number(args.find((arg) => arg.startsWith("n=")).slice(2));
-      const nodes = state.threads?.[number] ?? [];
+      const all = state.threads?.[number] ?? [];
       if (state.noThreads) {
         return JSON.stringify({ data: { repository: { pullRequest: null } } });
       }
+      // With `threadPage`, the threads come that many to a page; the cursor is the next index.
+      const from = Number(args.find((arg) => arg.startsWith("after="))?.slice(6) ?? 0);
+      const size = state.threadPage ?? all.length;
+      const nodes = all.slice(from, from + size);
+      const hasNextPage = from + size < all.length;
       return JSON.stringify({
-        data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: state.moreThreads === number }, nodes } } } }
+        data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage, endCursor: hasNextPage ? String(from + size) : null }, nodes } } } }
       });
     }
     const api = target.replace(`repos/${REPO}/`, "");
@@ -628,23 +633,33 @@ test("after a changed title of an open export PR is set back, removing the copy 
   assert.deepEqual(check(root), []);
 });
 
-test("text that is not JSON, and a thread list or comment list with a next page, give exit 2 and no file", () => {
-  for (const change of [
-    (state) => ({ ...state, moreThreads: 2 }),
-    (state) => ({ ...state, threads: { 2: [thread({ comments: { pageInfo: { hasNextPage: true }, nodes: [] } })] } })
-  ]) {
+test("text that is not JSON, and a comment list with a next page, give exit 2 and no file; threads are read page by page", () => {
+  const root = makeRoot();
+  const result = runExport(root, { ...ONE(), threads: { 2: [thread({ comments: { pageInfo: { hasNextPage: true }, nodes: [] } })] } });
+  assert.equal(result.code, 2);
+  assert.match(result.log, /more thread comments/);
+  assert.deepEqual(tree(root), []);
+  // Three threads, one to a page: each is copied once, as with one page.
+  {
+    const threads = { 2: [thread({ path: "a.mjs" }), thread({ path: "b.mjs" }), thread({ path: "c.mjs" })] };
+    const one = makeRoot();
+    const paged = makeRoot();
+    assert.equal(runExport(one, { ...ONE(), threads }).code, 0);
+    assert.equal(runExport(paged, { ...ONE(), threads, threadPage: 1 }).code, 0);
+    assert.deepEqual(snapshot(paged), snapshot(one));
+    const copy = Object.entries(snapshot(paged)).find(([file]) => /pull-002\.md$/.test(file))[1];
+    for (const name of ["a.mjs", "b.mjs", "c.mjs"]) {
+      assert.equal(copy.split(name).length - 1, 1, name);
+    }
+  }
+  {
     const root = makeRoot();
-    const result = runExport(root, change(ONE()));
-    assert.equal(result.code, 2);
-    assert.match(result.log, /more review threads or thread comments/);
+    const { git } = fakes(ONE());
+    const log = [];
+    assert.equal(exportHistory({ root, gh: () => "<html>", git, log: (line) => log.push(line) }), 2);
+    assert.match(log.join("\n"), /not JSON/);
     assert.deepEqual(tree(root), []);
   }
-  const root = makeRoot();
-  const { git } = fakes(ONE());
-  const log = [];
-  assert.equal(exportHistory({ root, gh: () => "<html>", git, log: (line) => log.push(line) }), 2);
-  assert.match(log.join("\n"), /not JSON/);
-  assert.deepEqual(tree(root), []);
 });
 
 test("an unresolved thread on a closed PR that was not merged is exported with its state", () => {
@@ -1101,6 +1116,8 @@ test("an item that GitHub no longer has keeps its raw copy, marked gone, and is 
 
   // The proof for an export PR: the kept file may differ from the base only by the gone line.
   assert.equal(runExport(root, { ...gone, base: { [file]: before, [ENTRY]: read(root, ENTRY) } }, { exportBase: "origin/main" }).code, 0);
+  // A base file saved with a UTF-8 byte order mark is the same file: the export writes it without.
+  assert.equal(runExport(root, { ...gone, base: { [file]: `﻿${before}`, [ENTRY]: read(root, ENTRY) } }, { exportBase: "origin/main" }).code, 0);
   const edited = runExport(root, { ...gone, base: { [file]: before.replace("Text.", "Other text."), [ENTRY]: read(root, ENTRY) } }, { exportBase: "origin/main" });
   assert.equal(edited.code, 5);
   assert.match(edited.log, /issue-005\.md: GitHub no longer has this item/);
@@ -1329,7 +1346,9 @@ test("check --export-base accepts generated changes only", () => {
     `See \`## Change\` in [PR #${own}](x.md).`,
     `See \`## State\` in [PR #${own}](${ownCopy}#state).`,
     `See \`## State\` in [PR #${own}](https://example.com/archive/${ownCopy.split("/").pop()}).`,
-    `See \`## State\` in [PR #${own}](../${ownCopy}).`
+    `See \`## State\` in [PR #${own}](../${ownCopy}).`,
+    // Indented four spaces, it is a code example: its indent is kept too.
+    `    See \`## State\` in [PR #${own}](${ownCopy}#state).`
   ]) {
     const cited = setField(base, "Left open", cite);
     fs.writeFileSync(path.join(root, ENTRY), cited);
@@ -3361,11 +3380,10 @@ test("the history record of this repo is current, and #156 and #160 can be read 
   // The PR that set v1.0.26 has its release run table as an entry of its own.
   const run = parseTop(read(ROOT, "docs/history/2026/11/release-run-v1.0.26.md").replace(/\r\n/g, "\n"));
   assert.deepEqual([run.kind, run.pr, run.ticket], ["release-run", 157, 156]);
-  // The state and the fields follow GitHub, which can change (a release deleted, a PR body
-  // edited): a later export then rewrites them, and this test must still pass. So each one is
-  // checked against the raw copies in the repo, not pinned.
-  const release = parseTop(read(ROOT, "docs/history/github/2026/11/release-v1.0.26.md").replace(/\r\n/g, "\n"));
-  assert.equal(/- State: released as v1\.0\.26 /.test(read(ROOT, "docs/history/2026/11/ticket-156.md")), release.gone !== true);
+  // The state and the fields follow GitHub, which can change (a release deleted or made a draft,
+  // a tag moved, a PR body edited): a later export then rewrites them, and this test must still
+  // pass. So none is pinned: `check` above fails when an entry does not match the raw copies,
+  // and the fields are checked against those copies below.
   for (const number of ["156", "160"]) {
     const file = `docs/history/2026/11/ticket-${number}.md`;
     const { fields } = parseEntry(read(ROOT, file).replace(/\r\n/g, "\n"));

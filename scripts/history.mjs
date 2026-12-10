@@ -856,8 +856,8 @@ class Failure extends Error {
 // ---------------------------------------------------------------------------------------------
 // Read GitHub
 
-const THREADS_QUERY = `query($owner:String!,$repo:String!,$n:Int!){ repository(owner:$owner,name:$repo){ pullRequest(number:$n){
-  reviewThreads(first:100){ pageInfo{ hasNextPage } nodes{ isResolved isOutdated path line
+const THREADS_QUERY = `query($owner:String!,$repo:String!,$n:Int!,$after:String){ repository(owner:$owner,name:$repo){ pullRequest(number:$n){
+  reviewThreads(first:100,after:$after){ pageInfo{ hasNextPage endCursor } nodes{ isResolved isOutdated path line
     comments(first:100){ pageInfo{ hasNextPage } nodes{ author{ login } createdAt url body state } } } } } } }`;
 
 // Only a branch of this repo, merged or open into `main`, can be an export PR: a fork can use
@@ -976,21 +976,31 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
       body: lf(review.body),
       pending: review.state === "PENDING"
     }));
-    const data = json(
-      ["api", "graphql", "-F", `owner=${OWNER}`, "-F", `repo=${REPO.split("/")[1]}`, "-F", `n=${pull.number}`, "-f", `query=${THREADS_QUERY}`],
-      `review threads of #${pull.number}`
-    );
-    const threads = data?.data?.repository?.pullRequest?.reviewThreads;
-    if (!threads) {
-      throw new Failure(2, `gh gave no review threads for #${pull.number}`);
+    // The threads come 100 to a page: a PR with many review rounds can have more.
+    const nodes = [];
+    for (let after = null, more = true; more; ) {
+      const data = json(
+        ["api", "graphql", "-F", `owner=${OWNER}`, "-F", `repo=${REPO.split("/")[1]}`, "-F", `n=${pull.number}`, ...(after === null ? [] : ["-f", `after=${after}`]), "-f", `query=${THREADS_QUERY}`],
+        `review threads of #${pull.number}`
+      );
+      const threads = data?.data?.repository?.pullRequest?.reviewThreads;
+      if (!threads) {
+        throw new Failure(2, `gh gave no review threads for #${pull.number}`);
+      }
+      nodes.push(...threads.nodes);
+      more = threads.pageInfo.hasNextPage;
+      if (more && !threads.pageInfo.endCursor) {
+        throw new Failure(2, `gh gave no next page of review threads for #${pull.number}`);
+      }
+      after = threads.pageInfo.endCursor;
     }
-    // shortcut: one page of 100 threads and of 100 comments in a thread; add paging when a PR reaches it.
-    if (threads.pageInfo.hasNextPage || threads.nodes.some((thread) => thread.comments.pageInfo.hasNextPage)) {
-      throw new Failure(2, `#${pull.number} has more review threads or thread comments than one page holds`);
+    // shortcut: one page of 100 comments in a thread; add paging when a thread reaches it.
+    if (nodes.some((thread) => thread.comments.pageInfo.hasNextPage)) {
+      throw new Failure(2, `#${pull.number} has more thread comments than one page holds`);
     }
     // A pending comment belongs to a review that was not sent. It is checked as text that is not
     // public; the copy leaves it out, and a thread that holds nothing else.
-    pull.threads = threads.nodes.map((thread) => ({
+    pull.threads = nodes.map((thread) => ({
       path: thread.path,
       line: thread.line,
       resolved: thread.isResolved,
@@ -1336,7 +1346,9 @@ const GENERATED_FIELD = /^See (?:`## ([^`]+)`(?: and `## ([^`]+)`)? in|the text 
 // the link the build writes: an entry is always two folders below `docs/history/`, so the link is
 // `../../github/YYYY/MM/pull-N.md` wherever the entry moves. A person's citation of another PR,
 // section or place in the same form is hand-written text, which the build keeps.
-export const isGenerated = (text, pr = null, field = null) => {
+// A generated value with an indent is still generated, so the build fills it again.
+export const isGenerated = (field_text, pr = null, field = null) => {
+  const text = field_text.trim();
   if (text === NOT_RECORDED) {
     return true;
   }
@@ -1377,10 +1389,11 @@ export function parseEntry(text) {
   const fieldText = (from) => from.lines.join("\n").replace(/^(?:[ \t]*\n)+/, "").trimEnd();
   const values = {};
   for (const part of parts) {
-    // A blank field holds no fact: it is a gap.
-    // A generated value with an indent is still generated, so the build fills it again.
+    // A blank field holds no fact: it is a gap, as is an indented gap. Any other text is kept as
+    // it is written: only the build knows the PR, and so whether a citation is generated
+    // (`isGenerated` reads it trimmed).
     const bare = fieldText(part).trim();
-    values[part.name] = bare === "" ? NOT_RECORDED : isGenerated(bare) ? bare : fieldText(part);
+    values[part.name] = bare === "" || bare === NOT_RECORDED ? NOT_RECORDED : fieldText(part);
   }
   return { notes: fieldText(notes), fields: values };
 }
@@ -2297,7 +2310,8 @@ function baseTools(git, ref, find) {
     exportBase: start,
     gitShow: (at, file) => {
       try {
-        return git(["show", `${at}:${file}`]);
+        // A file saved with a UTF-8 byte order mark is read without it, as on disk (`decodeText`).
+        return git(["show", `${at}:${file}`]).replace(/^﻿/, "");
       } catch {
         return null;
       }
