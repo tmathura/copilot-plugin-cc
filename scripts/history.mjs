@@ -295,9 +295,9 @@ function link(fromFile, toPath, text) {
 // at the line that holds `-->` (CommonMark), unless that line opens another `<!--` after its
 // last `-->`; a heading inside it is no heading. An indented
 // `<!--` line, or one after a list or quote mark, can be code or a comment in a list item or a
-// quote: in doubt its block shows no text up to its
-// `-->` or the next heading, and a heading in it still starts a section, so the fields of an entry
-// are always found.
+// quote: in doubt its block shows no text up to its `-->` or a heading that ends it. After a list
+// or quote mark, a heading left of the `<!--` ends it, as it ends the list item; with no mark, only
+// a heading at the left margin does, so text hidden deep in a list item stays hidden.
 // With `levelOne` (for the text of a PR or an issue, not an entry), a level-one heading ends a
 // section too: the text under it is not that section's, so it starts a section with no name, as
 // an empty `##` does. An entry keeps such a line as text of its field.
@@ -307,6 +307,7 @@ function sections(text, { levelOne = false } = {}) {
   let comment = false;
   let hidden = false; // inside an indented comment block: no text, but headings still count
   let column = 0; // where the `<!--` of that block starts: a heading left of it ends the block
+  let afterLabel = false; // the line before was `[label]:` with no URL
   // A comment is still open after the line when the line has no `-->`, or opens another after it.
   const open = (line) => !line.includes("-->") || line.slice(line.lastIndexOf("-->") + 3).includes("<!--");
   const after = (line) => (open(line) ? "" : stripMarks(hideComments(line.slice(line.indexOf("-->") + 3))));
@@ -368,15 +369,23 @@ function sections(text, { levelOne = false } = {}) {
         // A setext level-one heading: the plain paragraph lines just before a `===` line are the
         // heading. After a list, a quote, a comment, a fence or a heading, `===` is text.
         const last = found[found.length - 1];
-        const plain = (text) => text.trim() !== "" && !/^ {0,3}(?:[-*+>#]|\d{1,9}[.)]|`{3}|~{3})|^ {4}|^\t|<!--|-->/.test(text);
+        // A mark counts only with a space, a tab or the line end after it (`*Context*` is text).
+        const plain = (text) =>
+          text.trim() !== "" &&
+          !/^ {0,3}(?:[-*+](?:[ \t]|$)|>|\d{1,9}[.)](?:[ \t]|$)|#{1,6}(?:[ \t]|$)|`{3}|~{3}|<!--)|^ {4}|^\t|-->[ \t]*$/.test(text);
+        // A `---` line under such lines makes a level-two heading: a section with their text as
+        // its name, so the text under it does not fill the section before it.
+        const setext = /^ {0,3}=+[ \t]*$/.test(line) ? 1 : /^ {0,3}-+[ \t]*$/.test(line) ? 2 : 0;
         let heads = 0;
-        while (heads < last.lines.length && plain(last.lines[last.lines.length - 1 - heads])) {
-          heads += 1;
+        if (levelOne && setext > 0) {
+          while (heads < last.lines.length && plain(last.lines[last.lines.length - 1 - heads])) {
+            heads += 1;
+          }
         }
-        if (levelOne && /^ {0,3}=+[ \t]*$/.test(line) && heads > 0) {
-          last.lines.splice(-heads);
+        if (heads > 0) {
+          const name = last.lines.splice(-heads).map((text) => text.trim()).join(" ");
           last.shown.splice(-heads);
-          found.push({ name: "", lines: [], shown: [] });
+          found.push({ name: setext === 2 ? name : "", lines: [], shown: [] });
           continue;
         }
       }
@@ -388,9 +397,13 @@ function sections(text, { levelOne = false } = {}) {
     // tells them apart. When in doubt a section counts as empty, so its field shows as a gap in
     // gaps.md, where a person checks it; no gap is hidden. A thematic break or a subheading is
     // no text: a template leaves both, and its text is what is under them.
+    // A link reference definition can put its URL on the next line; that line shows nothing.
+    const label = fence === null && /^ {0,3}\[[^\]^][^\]]*\]:[ \t]*$/.test(line);
+    const destination = afterLabel && fence === null && /^[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/.test(line);
+    afterLabel = label;
     section.shown.push(
       // A link reference definition (`[a]: url "title"`) shows nothing either; a footnote does.
-      fence !== null ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?|\[[^\]^][^\]]*\]:[ \t]*\S+(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*)$/.test(line) ? "" : stripMarks(hideComments(line))
+      label || destination ? "" : fence !== null ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?|\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*)$/.test(line) ? "" : stripMarks(hideComments(line))
     );
   }
   return found;

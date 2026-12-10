@@ -2737,12 +2737,20 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n[log]: https://example.com/log \"The log\"\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n[ran]: npm test passed on all\n").headings, ["Testing"]);
   assert.deepEqual(filled("## Testing\n\n[^1]: Ran npm test.\n").headings, ["Testing"]);
+  assert.deepEqual(filled("## Testing\n\n[log]: <https://example.com/a b>\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n[log]: https://x \"The \\\"log\\\"\"\n").headings, []);
+  // A setext level-two heading ends the section before it; a URL on the line after its label hides.
+  assert.deepEqual(filled("## Testing\n\nState\n-----\n\nAll done.\n").headings, ["State"]);
+  assert.deepEqual(filled("## Testing\n\n[log]:\n  https://example.com/log\n").headings, []);
+  // A heading line that only starts like a mark is still a heading.
+  for (const head of ["*Context*", "#162 done", "1.5 seconds", "Done <!-- x --> ok"]) {
+    assert.deepEqual(filled(`## Testing\n\n${head}\n===\n\nSome words.\n`).headings, [], head);
+  }
   // A setext heading takes all its paragraph lines; after a list or a comment, `===` is text.
   assert.deepEqual(filled("## Testing\n\nTODO\nContext\n=======\n\nSome words.\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n- Ran npm test\n===\n").headings, ["Testing"]);
   assert.deepEqual(filled("## Testing\n\n<!-- hint\n-->\n===\n\nRan npm test.\n").headings, ["Testing"]);
   assert.deepEqual(filled("## Testing\n\n[x] Ran npm test.\n").headings, ["Testing"]);
-  // A heading left of the `<!--` of an in-doubt block ends it; the fields are found.
   // With no mark of its own, only a heading at the margin ends it: in doubt the text stays hidden.
   assert.deepEqual(filled("    <!-- start\n\n ## Testing\n\nRan npm test.\n").headings, []);
   assert.deepEqual(filled("## Change\n\nDone.\n\n- item\n\n    <!--\n  ## Testing\n  hint text\n  -->\n").headings, ["Change"]);
