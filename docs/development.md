@@ -251,7 +251,8 @@ Things to know:
   in the history of `main`.
 - The top block of a kept copy holds only the lines that the export writes. When a person
   added or changed a line there (a new key, a value that is not plain, a key given twice), the
-  export checks the file as `check` does, then stops with exit 2 and names the line numbers.
+  export checks the file as `check` does, then stops with exit 2 (exit 4 when the file holds a
+  secret) and names the line numbers.
   Move that text below the block, or remove it.
 - Only a PR that merged into `main` gets an entry. A PR that merged into another branch has its
   raw copy; its change reaches `main` with the PR of that branch.

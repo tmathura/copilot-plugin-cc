@@ -778,6 +778,15 @@ test("a release copy with no publish time is dated by the time it was made", () 
   assert.match(read(root, "docs/history/current-state.md"), /- Newest event in the raw copies: \d{4}-\d{2}-\d{2}T/);
 });
 
+test("two releases with one publish time: the one with the higher number is the last", () => {
+  for (const order of [["v0.1.0", "v0.2.0"], ["v0.2.0", "v0.1.0"]]) {
+    const root = makeRoot();
+    const ids = { "v0.1.0": 71, "v0.2.0": 72 };
+    assert.equal(runExport(root, { ...ONE(), releases: order.map((tag) => release(tag, { id: ids[tag] })) }).code, 0);
+    assert.match(read(root, "docs/history/current-state.md"), /- Last release: .*v0\.2\.0/);
+  }
+});
+
 test("a find in a release is placed by the number of the release, so two releases on one commit stay apart", () => {
   const root = makeRoot();
   const finds = path.join(makeTempDir(), "finds.json");
@@ -2366,6 +2375,13 @@ test("the build and check commands work from the command line, and an option fil
   assert.equal(cli("build").status, 0);
   assert.equal(cli("check").status, 0);
   assert.equal(cli("build", "extra").status, 2);
+
+  // The finds file must not be the word list: it would overwrite it.
+  const local = path.join(root, "local", "terms.txt");
+  const same = cli("scan", "--terms", local, "--place", "https://example.org/x", "--public", "true", "--finds", local, "open.md");
+  assert.equal(same.status, 2);
+  assert.match(same.stderr, /--finds must name another file than --terms and --acknowledged/);
+  assert.equal(fs.readFileSync(local, "utf8"), "Issue 1\n");
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -2524,6 +2540,10 @@ test("a field points only to a section that holds text, and a gap is a field tha
   // An HTML comment is not shown, and a heading may have up to three spaces before it.
   assert.deepEqual(filled("## Testing\n\n<!-- what was run -->\n\n   ## Change\n\nC.\n"), { headings: ["Change"], body_text: true });
   assert.deepEqual(filled("## Testing\n\n<!--\nwhat was run\n-->\n"), { headings: [], body_text: false });
+  // A heading inside a comment is no heading, and a comment shown as code is text.
+  assert.deepEqual(filled("## Change\n\nC.\n\n<!--\n## Testing\nDescribe how you tested.\n-->\n"), { headings: ["Change"], body_text: true });
+  assert.deepEqual(filled("## Testing\n\n```html\n<!-- a comment -->\n```\n"), { headings: ["Testing"], body_text: false });
+  assert.deepEqual(filled("## Testing\n\nRun `<!--` in a shell.\n"), { headings: ["Testing"], body_text: false });
 
   const root = makeRoot();
   const state = ONE();

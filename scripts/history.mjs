@@ -272,10 +272,24 @@ function link(fromFile, toPath, text) {
 // opener is 3 or more of one character with at most 3 spaces before it (a backtick opener has no
 // backtick after it); its closer is the same character, at least as long, with at most 3 spaces
 // before it and only spaces or tabs after it.
+// Each section has its `lines`, and the `shown` lines: those that GitHub shows, without an HTML
+// comment. A comment block starts with `<!--` at the start of a line, outside a fence, and ends
+// at the line that holds `-->` (CommonMark); a heading inside it is no heading.
 function sections(text) {
-  const found = [{ name: null, lines: [] }];
+  const found = [{ name: null, lines: [], shown: [] }];
   let fence = null;
+  let comment = false;
   for (const line of lf(text).split("\n")) {
+    if (comment) {
+      comment = !line.includes("-->");
+      found[found.length - 1].lines.push(line);
+      continue;
+    }
+    if (fence === null && /^ {0,3}<!--/.test(line) && !line.slice(line.indexOf("<!--") + 4).includes("-->")) {
+      comment = true;
+      found[found.length - 1].lines.push(line);
+      continue;
+    }
     if (fence !== null) {
       const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
       if (close && close[1][0] === fence.char && close[1].length >= fence.length) {
@@ -289,12 +303,15 @@ function sections(text) {
         // Up to three spaces may come before a heading (CommonMark).
         const match = /^ {0,3}## +(.+?)\s*$/.exec(line);
         if (match) {
-          found.push({ name: match[1], lines: [] });
+          found.push({ name: match[1], lines: [], shown: [] });
           continue;
         }
       }
     }
-    found[found.length - 1].lines.push(line);
+    const section = found[found.length - 1];
+    section.lines.push(line);
+    // A comment on one line is not shown either; code in backticks is left as it is.
+    section.shown.push(fence === null ? line.replace(/`[^`]*`|<!--.*?-->/g, (part) => (part.startsWith("`") ? part : "")) : line);
   }
   return found;
 }
@@ -314,7 +331,7 @@ export function filled(text) {
   const all = sections(text);
   const other = new Set(FIELDS.slice(2).flatMap(([, names]) => names));
   // An HTML comment is not shown, so it is no text of a section.
-  const hasText = (section) => section.lines.join("\n").replace(/<!--[\s\S]*?-->/g, "").split("\n").some(realLine);
+  const hasText = (section) => section.shown.some(realLine);
   return {
     headings: all.slice(1).filter(hasText).map((section) => section.name),
     body_text: all.some((section) => !other.has(section.name) && hasText(section))
@@ -1079,7 +1096,7 @@ export function computeBuild(root) {
   // copy and no entry: its change reaches `main` only with the PR of that branch.
   const merged = pulls
     .filter((pull) => pull.state === "merged" && pull.base === "main")
-    .sort((a, b) => (a.merged_at < b.merged_at ? -1 : 1));
+    .sort((a, b) => (a.merged_at < b.merged_at ? -1 : a.merged_at > b.merged_at ? 1 : a.number - b.number));
   const taken = new Set();
   for (const pull of merged) {
     const match = /^\[#(\d+)\]/.exec(pull.title);
@@ -1231,7 +1248,7 @@ export function computeBuild(root) {
       ]),
       ...group.runs.map((run) => [run.date, `- ${day(run.date)}: ${link(file, run.file, `Release run ${run.version}`)}, PR #${run.pr}${run.gone ? ", no longer on GitHub" : ""}.`])
     ]
-      .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : 1))
+      .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0))
       .map(([, line]) => line);
     if (lines.length > 0) {
       files.set(
@@ -1318,10 +1335,11 @@ export function computeBuild(root) {
       .sort()
       .pop() ?? "";
   // A hand edit can take the publish time away; the time the release was made stands in.
-  const published = (item) => (typeof item.published_at === "string" ? item.published_at : typeof item.created_at === "string" ? item.created_at : "");
+  const time = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value);
+  const published = (item) => (time(item.published_at) ? item.published_at : time(item.created_at) ? item.created_at : "");
   const lastRelease = releases
     .filter((item) => live(item) && !item.draft)
-    .sort((a, b) => (published(a) < published(b) ? -1 : 1))
+    .sort((a, b) => (published(a) < published(b) ? -1 : published(a) > published(b) ? 1 : (a.id ?? 0) - (b.id ?? 0)))
     .pop();
   // The page fits on about one screen: the 10 newest open items, issues and PRs together. The
   // full lists are in open.md.
@@ -1893,6 +1911,10 @@ export function exportHistory({
           parsed = undefined;
         }
         const own = match && OWN_KEYS.has(match[1]) && parsed !== undefined && plainValue(parsed);
+        // A heading is also in the body, where its find is listed.
+        if (own && match[1] === "headings") {
+          continue;
+        }
         for (const value of own ? stringsOf(parsed) : [lines[index], ...stringsOf(parsed)]) {
           clean(value, place, { line: index + 1 });
         }
@@ -2199,6 +2221,12 @@ function main(argv) {
     }
   };
   try {
+    // The finds file is written; the other two are read. One path for two of them would let the
+    // finds overwrite the word list or the acknowledged list.
+    const real = (file) => (process.platform === "win32" ? realPath(file).toLowerCase() : realPath(file));
+    if (options.finds !== undefined && [options.terms, options.acknowledged].some((other) => other !== undefined && real(other) === real(options.finds))) {
+      throw new Failure(2, "--finds must name another file than --terms and --acknowledged");
+    }
     if (command === "export" && names.length === 0 && options.place === undefined && options.public === undefined && !options["merge-message"]) {
       return exportHistory({
         root,
