@@ -588,6 +588,8 @@ const realLine = (line) =>
   // `&nbsp;` are no text: GitHub can show nothing for them, so in doubt they count as none.
   line
     .replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "")
+    // A link or an image shows its label, not its target: a link whose label was removed is no text.
+    .replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, "$1")
     .replace(/&[#A-Za-z0-9]+;/g, "")
     .replace(HEADING_ELEMENT, "")
     .replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:[^"'>]|"[^"]*"|'[^']*')*>/g, "")
@@ -1893,7 +1895,8 @@ function deadLinks(root, file, input) {
   // so that no link is skipped unread.
   const title = String.raw`(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\((?:[^)\\\n]|\\.)*\))`;
   const inline = new RegExp(String.raw`\]\([ \t]*\n?[ \t]*(?:<([^>\n]*)>|([^)\s]+))(?:(?:[ \t]+|[ \t]*\n[ \t]*)${title})?[ \t]*\n?[ \t]*\)`, "g");
-  const reference = /^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*\n?[ \t]*(?:<([^>\n]*)>|(\S+))/gm;
+  // A definition after a quote or list mark counts too.
+  const reference = /^(?:[ \t]*(?:>[ \t]?|(?:[-*+]|\d{1,9}[.)])[ \t]+))*[ \t]{0,3}\[(?!\^)[^\]\n]+\]:[ \t]*\n?[ \t]*(?:<([^>\n]*)>|(\S+))/gm;
   const inlines = [...text.matchAll(inline)];
   const read = new Set(inlines.map((match) => match.index));
   for (const open of text.matchAll(/\]\(/g)) {
@@ -1928,6 +1931,7 @@ function blankCode(text) {
   const blockStart = /\n(?=[ \t]*(?:\n|$|[-*+][ \t]|\d{1,9}[.)][ \t]|#{1,6}(?:[ \t]|\n|$)|>|\||(?:[-*_][ \t]*){3,}(?:\n|$)))/g;
   let out = "";
   let at = 0;
+  let doubtUntil = -1; // the end of a paragraph in which a run found no closing run
   while (at < text.length) {
     if (text[at] === "\\" && /[\\`[\]]/.test(text[at + 1] ?? "")) {
       out += text[at + 1] === "\\" ? "\\\\" : "  ";
@@ -1945,10 +1949,19 @@ function blankCode(text) {
       const found = close.exec(text);
       blockStart.lastIndex = end;
       const paragraphEnd = blockStart.exec(text)?.index ?? text.length;
-      if (found !== null && found.index < paragraphEnd) {
+      // After a run that no run closed, GitHub can pair the later backticks of the paragraph in
+      // another way: a span there that holds `](` is read as it is, as the link in it can be
+      // real, and a link read in true code only makes check fail.
+      const unsure = at < doubtUntil && text.slice(end, found?.index ?? end).includes("](");
+      if (found !== null && found.index < paragraphEnd && !unsure) {
         out += " ".repeat(found.index + run - at);
         at = found.index + run;
       } else {
+        if (found === null || found.index >= paragraphEnd) {
+          const blank = /\n[ \t]*(?:\n|$)/g;
+          blank.lastIndex = end;
+          doubtUntil = Math.max(doubtUntil, blank.exec(text)?.index ?? text.length);
+        }
         out += text.slice(at, end);
         at = end;
       }
@@ -2511,6 +2524,15 @@ export function exportHistory({
       if (top.kind !== nameKind) {
         listed(text, top);
         throw new Failure(2, `${file}: the top block gives another kind than the file name`);
+      }
+      // So would another number, tag or version than the file name gives.
+      const base = path.posix.basename(file, ".md");
+      const named = top.kind === "release-run" ? base === `release-run-${safeTag(String(top.version))}`
+        : top.kind === "release" ? typeof top.tag !== "string" || base === `release-${safeTag(top.tag)}`
+          : Number(/-(\d+)$/.exec(base)?.[1]) === top.number;
+      if (!named) {
+        listed(text, top);
+        throw new Failure(2, `${file}: the top block names another item than the file name`);
       }
       if (ids.has(itemId(top))) {
         // An old path goes, but its text stays in the history of `main`: it is checked first.
