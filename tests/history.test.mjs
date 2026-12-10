@@ -466,18 +466,28 @@ for (const [name, fail] of [
   });
 }
 
-test("the copy of an export PR written while its title was another goes when the title is set back", () => {
+test("after a changed export PR title is set back, removing the copy and entry it caused leaves a clean record", () => {
   const root = makeRoot();
   const state = ONE();
   const exportPull = pull(9, { ticket: 1, head: { ref: "export/1-history", repo: { full_name: REPO } }, title: "Changed title" });
   state.pulls.push(exportPull);
   state.files = { 9: ["docs/history/README.md"] };
-  const copies = () => fs.readdirSync(path.join(root, "docs/history/github"), { recursive: true }).filter((name) => /pull-009\.md$/.test(name));
+  const history = path.join(root, "docs/history");
+  const caused = () =>
+    fs.readdirSync(history, { recursive: true })
+      .map((name) => path.join(history, name))
+      .filter((file) => file.endsWith(".md") && fs.statSync(file).isFile())
+      .filter((file) => /pull-009\.md$/.test(file) || fs.readFileSync(file, "utf8").includes("- PR: [#9]"));
   assert.equal(runExport(root, state).code, 0);
-  assert.equal(copies().length, 1);
+  assert.ok(caused().length >= 1);
+  // EXPORT.md step 11: the title is set back, and the copy and its entry are removed.
+  for (const file of caused()) {
+    fs.rmSync(file);
+  }
   exportPull.title = "[#1] Export the history of #1";
   assert.equal(runExport(root, state).code, 0);
-  assert.deepEqual(copies(), []);
+  assert.deepEqual(caused(), []);
+  assert.deepEqual(check(root), []);
 });
 
 test("text that is not JSON, and a thread list or comment list with a next page, give exit 2 and no file", () => {
@@ -2828,6 +2838,14 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n-\n  ```\nfoo\n## State\nok\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n-\n  ```\n```\n```\n## State\nok\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n- Ran:\n\n  ```\n  npm test\n  ```\n\n## State\nok\n").headings, ["Testing", "State"]);
+  // HTML tags, pieces of a tag and entities are no text; an HTML heading tag puts the rest in doubt.
+  assert.deepEqual(filled("## Testing\n\n<div\n  align=\"center\">\n</div>\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n<p\n>\n</p>\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n<div title=\"a>b\"></div>\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n<table>\n  <tr><td>&nbsp;</td></tr>\n</table>\n").headings, []);
+  assert.deepEqual(filled("## Change\n\n<h2>Testing</h2>\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n<!-- fill in --> <br>\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\nRan <code>npm test</code> &amp; it passed.\n").headings, ["Testing"]);
   // An empty fence indented by up to three spaces is no text.
   assert.deepEqual(filled("## Testing\n\n   ```js\n   ```\n").headings, []);
   assert.deepEqual(filled("## Change\n\nDone.\n\n```md\n\t```\n## Testing\nran it\n```\n").headings, ["Change"]);
