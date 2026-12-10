@@ -272,6 +272,11 @@ function link(fromFile, toPath, text) {
 // opener is 3 or more of one character with at most 3 spaces before it (a backtick opener has no
 // backtick after it); its closer is the same character, at least as long, with at most 3 spaces
 // before it and only spaces or tabs after it.
+// The `## ` headings of the text below a top block that ends at line index `end`.
+function bodyHeadings(lines, end) {
+  return new Set(sections(lines.slice(end + 1).join("\n")).slice(1).map((section) => section.name));
+}
+
 // Each section has its `lines`, and the `shown` lines: those that GitHub shows, without an HTML
 // comment. A comment block starts with `<!--` at the start of a line, outside a fence, and ends
 // at the line that holds `-->` (CommonMark); a heading inside it is no heading.
@@ -283,9 +288,12 @@ function sections(text) {
     if (comment) {
       comment = !line.includes("-->");
       found[found.length - 1].lines.push(line);
+      if (!comment) {
+        found[found.length - 1].shown.push(hideComments(line.slice(line.indexOf("-->") + 3)));
+      }
       continue;
     }
-    if (fence === null && /^ {0,3}<!--/.test(line) && !line.slice(line.indexOf("<!--") + 4).includes("-->")) {
+    if (fence === null && /^ {0,3}<!--/.test(line) && !line.includes("-->")) {
       comment = true;
       found[found.length - 1].lines.push(line);
       continue;
@@ -310,10 +318,16 @@ function sections(text) {
     }
     const section = found[found.length - 1];
     section.lines.push(line);
-    // A comment on one line is not shown either; code in backticks is left as it is.
-    section.shown.push(fence === null ? line.replace(/`[^`]*`|<!--.*?-->/g, (part) => (part.startsWith("`") ? part : "")) : line);
+    // Code (a fence, or a line indented by four spaces) is shown as it is.
+    section.shown.push(fence === null && !/^ {4}/.test(line) ? hideComments(line) : line);
   }
   return found;
+}
+
+// A comment on one line is not shown (`<!-->` and `<!--->` are comments too); code in backticks
+// is left as it is.
+function hideComments(line) {
+  return line.replace(/(`+).*?\1|<!---?>|<!--.*?-->/g, (part) => (part.startsWith("`") ? part : ""));
 }
 
 export const headings = (text) => sections(text).slice(1).map((section) => section.name);
@@ -322,6 +336,8 @@ export const headings = (text) => sections(text).slice(1).map((section) => secti
 // writes or the `Closes #<n>` footer of a PR body.
 const realLine = (line) =>
   !/^\s*Closes #\d+\s*$/i.test(line) &&
+  // A thematic break or a heading with no text under it is no text of a section.
+  !/^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) &&
   !/^ {0,3}(?:`{3,}[^`]*|~{3,}.*)$/.test(line) &&
   line.replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "").trim() !== "";
 
@@ -1339,7 +1355,7 @@ export function computeBuild(root) {
   const published = (item) => (time(item.published_at) ? item.published_at : time(item.created_at) ? item.created_at : "");
   const lastRelease = releases
     .filter((item) => live(item) && !item.draft)
-    .sort((a, b) => (published(a) < published(b) ? -1 : published(a) > published(b) ? 1 : (a.id ?? 0) - (b.id ?? 0)))
+    .sort((a, b) => (published(a) < published(b) ? -1 : published(a) > published(b) ? 1 : (Number(a.id) || 0) - (Number(b.id) || 0)))
     .pop();
   // The page fits on about one screen: the 10 newest open items, issues and PRs together. The
   // full lists are in open.md.
@@ -1869,11 +1885,12 @@ export function exportHistory({
       // Every value is checked. A heading is also in the body, where its find is listed, so here
       // it is only replaced. A kept copy with a line that this script does not write stops before
       // this point (`handLines`).
+      const inBody = bodyHeadings(lines, end);
       const values = Object.fromEntries(
         Object.entries(top).map(([key, value]) => [
           key,
           key === "headings" && Array.isArray(value)
-            ? value.map((item) => (typeof item === "string" ? scrub(item) : item))
+            ? value.map((item) => (typeof item === "string" && inBody.has(item) ? scrub(item) : scrubValue(item, keyLine.get(key) ?? null)))
             : scrubValue(value, keyLine.get(key) ?? null)
         ])
       );
@@ -1911,11 +1928,9 @@ export function exportHistory({
           parsed = undefined;
         }
         const own = match && OWN_KEYS.has(match[1]) && parsed !== undefined && plainValue(parsed);
-        // A heading is also in the body, where its find is listed.
-        if (own && match[1] === "headings") {
-          continue;
-        }
-        for (const value of own ? stringsOf(parsed) : [lines[index], ...stringsOf(parsed)]) {
+        // A heading that is also in the body is listed there.
+        const skip = own && match[1] === "headings" ? bodyHeadings(lines, end) : new Set();
+        for (const value of own ? stringsOf(parsed).filter((item) => !skip.has(item)) : [lines[index], ...stringsOf(parsed)]) {
           clean(value, place, { line: index + 1 });
         }
       }
@@ -2021,17 +2036,16 @@ export function exportHistory({
       // checked first, so that a secret in it gives exit 4.
       const listed = (value, top = null) => listedAsCheck(value, keptPlace(file, top));
       if (files.has(file)) {
+        // A file that cannot be read stops the export (the handler of the loop): it could hold a
+        // secret, or be the last copy of a release.
+        const diskText = fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
         let onDisk = null;
-        let diskText = null;
         try {
-          diskText = fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
           onDisk = parseTop(diskText);
         } catch {
-          // A file that is broken or cannot be read is written again. Its text is in the
-          // history of `main`: it is checked as one text before it goes.
-          if (diskText !== null) {
-            listed(diskText);
-          }
+          // A broken file is written again. Its text is in the history of `main`: it is checked
+          // as one text before it goes.
+          listed(diskText);
         }
         // The old text of a file that is written again stays in the history of `main`. When it
         // differs from the new text, it is checked too: a pattern can be new, or the text was

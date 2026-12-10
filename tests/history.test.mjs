@@ -752,6 +752,32 @@ test("the old text of a copy that is written again, or of an old path, is checke
   fs.writeFileSync(path.join(root, old), `${clean}\n${TOKEN}\n`);
   assert.equal(runExport(root, state).code, 4);
   assert.ok(exists(root, old));
+  fs.rmSync(path.join(root, old));
+  // A heading name in the block that is no heading of the body is checked where it is.
+  assert.match(clean, /^headings: \[/m);
+  fs.writeFileSync(path.join(root, copy), clean.replace(/^headings: \[/m, `headings: [${JSON.stringify(TOKEN)}, `));
+  const heading = runExport(root, state);
+  assert.equal(heading.code, 4, heading.log);
+  assert.ok(!heading.log.includes(TOKEN));
+  // A copy that cannot be read is not written again: the export stops before any write.
+  fs.writeFileSync(path.join(root, copy), clean);
+  const before2 = snapshot(root);
+  const readFileSync = fs.readFileSync;
+  fs.readFileSync = (target, ...rest) => {
+    if (String(target).replace(/\\/g, "/").endsWith(copy)) {
+      throw Object.assign(new Error(`EACCES: permission denied, open '${target}'`), { code: "EACCES", syscall: "open" });
+    }
+    return readFileSync(target, ...rest);
+  };
+  let unreadable;
+  try {
+    unreadable = runExport(root, state);
+  } finally {
+    fs.readFileSync = readFileSync;
+  }
+  assert.equal(unreadable.code, 2, unreadable.log);
+  assert.ok(unreadable.log.includes(`${copy}: cannot read the file (EACCES)`));
+  assert.deepEqual(snapshot(root), before2);
 });
 
 test("a link in the record folders is a problem of check", () => {
@@ -2544,6 +2570,15 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Change\n\nC.\n\n<!--\n## Testing\nDescribe how you tested.\n-->\n"), { headings: ["Change"], body_text: true });
   assert.deepEqual(filled("## Testing\n\n```html\n<!-- a comment -->\n```\n"), { headings: ["Testing"], body_text: false });
   assert.deepEqual(filled("## Testing\n\nRun `<!--` in a shell.\n"), { headings: ["Testing"], body_text: false });
+  // Text after the end of a comment block is shown; `<!-->` ends where it starts; indented code
+  // and a code span of two backticks are shown as they are.
+  assert.deepEqual(filled("## Testing\n\n<!--\nhint\n--> Ran npm test.\n"), { headings: ["Testing"], body_text: false });
+  assert.deepEqual(filled("## Change\n\n<!-->\n\n## Testing\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n    <!-- shown as code -->\n"), { headings: ["Testing"], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n``<!-- x -->``\n"), { headings: ["Testing"], body_text: false });
+  // A thematic break or a subheading alone is no text.
+  assert.deepEqual(filled("## Testing\n\n---\n\n### Unit\n\n* * *\n"), { headings: [], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n### Unit\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
 
   const root = makeRoot();
   const state = ONE();
