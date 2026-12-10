@@ -2734,9 +2734,18 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n# Context\n\nSome words.\n").headings, []);
   assert.deepEqual(filled("## Testing\n\nContext\n=======\n\nSome words.\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n[log]: https://example.com/log\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n[log]: https://example.com/log \"The log\"\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n[ran]: npm test passed on all\n").headings, ["Testing"]);
+  assert.deepEqual(filled("## Testing\n\n[^1]: Ran npm test.\n").headings, ["Testing"]);
+  // A setext heading takes all its paragraph lines; after a list or a comment, `===` is text.
+  assert.deepEqual(filled("## Testing\n\nTODO\nContext\n=======\n\nSome words.\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n- Ran npm test\n===\n").headings, ["Testing"]);
+  assert.deepEqual(filled("## Testing\n\n<!-- hint\n-->\n===\n\nRan npm test.\n").headings, ["Testing"]);
   assert.deepEqual(filled("## Testing\n\n[x] Ran npm test.\n").headings, ["Testing"]);
   // A heading left of the `<!--` of an in-doubt block ends it; the fields are found.
-  assert.deepEqual(filled("    <!-- start\n\n ## Testing\n\nRan npm test.\n").headings, ["Testing"]);
+  // With no mark of its own, only a heading at the margin ends it: in doubt the text stays hidden.
+  assert.deepEqual(filled("    <!-- start\n\n ## Testing\n\nRan npm test.\n").headings, []);
+  assert.deepEqual(filled("## Change\n\nDone.\n\n- item\n\n    <!--\n  ## Testing\n  hint text\n  -->\n").headings, ["Change"]);
   assert.deepEqual(filled("1. <!--\n  ## Testing\n\nRan npm test.\n").headings, ["Testing"]);
   // A heading indented into the list item stays in the comment; one at the margin ends it.
   assert.deepEqual(filled("## Change\n\n- <!--\n  ```md\n  ## Example\n  ```\n  -->\n\n## Testing\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
@@ -2880,6 +2889,15 @@ test("scan places and acknowledges a find as the export does, and reports skip w
   assert.match(again.stdout, /email address \(acknowledged\)/);
   // The same value at the same place, but not public, is another key.
   assert.equal(scan("--place", place, "--public", "false", "--acknowledged", acknowledged, field).status, 1);
+  // A file that is not JSON stops the scan, and its text is not printed.
+  const wrong = path.join(out, "wrong.json");
+  fs.writeFileSync(wrong, "privateword\n");
+  const bad = scan("--place", place, "--public", "true", "--acknowledged", wrong, field);
+  assert.equal(bad.status, 2);
+  assert.ok(!(bad.stdout + bad.stderr).includes("privateword"), bad.stderr);
+  const badExport = runExport(makeRoot(), state, { acknowledged: wrong });
+  assert.equal(badExport.code, 2);
+  assert.ok(!JSON.stringify(badExport).includes("privateword"));
 
   // A body that starts with a pasted top block is plain text: no value is decoded from it.
   const pasted = path.join(out, "pasted.txt");

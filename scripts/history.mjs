@@ -333,8 +333,11 @@ function sections(text, { levelOne = false } = {}) {
         found.push({ name: heading(line)[1] ?? "", lines: [], shown: [] });
         continue;
       }
+      // After a list or quote mark, the `<!--` stands at the content column of its item. With no
+      // mark of its own, the line can be code or a line deep in an item: in doubt, only a heading
+      // at the margin ends the block, so the hidden text stays hidden.
       if (!hidden) {
-        column = line.indexOf("<!--");
+        column = /^[ \t]*<!--/.test(line) ? 1 : line.indexOf("<!--");
       }
       hidden = open(line);
       found[found.length - 1].lines.push(line);
@@ -362,11 +365,17 @@ function sections(text, { levelOne = false } = {}) {
           found.push({ name: "", lines: [], shown: [] });
           continue;
         }
-        // A setext level-one heading: the text line before a `===` line is the heading.
+        // A setext level-one heading: the plain paragraph lines just before a `===` line are the
+        // heading. After a list, a quote, a comment, a fence or a heading, `===` is text.
         const last = found[found.length - 1];
-        if (levelOne && /^ {0,3}=+[ \t]*$/.test(line) && (last.lines.at(-1) ?? "").trim() !== "") {
-          last.lines.pop();
-          last.shown.pop();
+        const plain = (text) => text.trim() !== "" && !/^ {0,3}(?:[-*+>#]|\d{1,9}[.)]|`{3}|~{3})|^ {4}|^\t|<!--|-->/.test(text);
+        let heads = 0;
+        while (heads < last.lines.length && plain(last.lines[last.lines.length - 1 - heads])) {
+          heads += 1;
+        }
+        if (levelOne && /^ {0,3}=+[ \t]*$/.test(line) && heads > 0) {
+          last.lines.splice(-heads);
+          last.shown.splice(-heads);
           found.push({ name: "", lines: [], shown: [] });
           continue;
         }
@@ -380,8 +389,8 @@ function sections(text, { levelOne = false } = {}) {
     // gaps.md, where a person checks it; no gap is hidden. A thematic break or a subheading is
     // no text: a template leaves both, and its text is what is under them.
     section.shown.push(
-      // A link reference definition (`[a]: url`) shows nothing either.
-      fence !== null ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?|\[[^\]]+\]:[ \t]*\S.*)$/.test(line) ? "" : stripMarks(hideComments(line))
+      // A link reference definition (`[a]: url "title"`) shows nothing either; a footnote does.
+      fence !== null ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?|\[[^\]^][^\]]*\]:[ \t]*\S+(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*)$/.test(line) ? "" : stripMarks(hideComments(line))
     );
   }
   return found;
@@ -1936,7 +1945,7 @@ export function exportHistory({
         acknowledged = new Set(list.map((find) => findKey(find.kind, find.place, find.sha256, find.public)));
       }
     } catch (error) {
-      throw new Failure(2, `cannot read the --terms or --acknowledged file: ${error.message}`);
+      throw new Failure(2, `cannot read the --terms or --acknowledged file: ${unquoted(error)}`);
     }
 
     const data = readGitHub({ gh, git, find: (text) => findSensitive(text, terms) });
@@ -2427,6 +2436,9 @@ function main(argv) {
   }
 }
 
+// A JSON parse error quotes the text it read, which may be a private word: name the fault only.
+const unquoted = (error) => (error instanceof SyntaxError ? "it is not valid JSON" : error.message);
+
 // `scan`: the pattern check of any file, which prints the kind and the line, never the value.
 // With `--place <url> --public <true|false>` the file holds text from that place on GitHub (a
 // comment, a PR body), read with `gh ... --jq`: it is scanned as plain text, as the export
@@ -2449,7 +2461,7 @@ function scanCommand(names, options, terms, outside) {
     try {
       acknowledged = new Set(JSON.parse(fs.readFileSync(options.acknowledged, "utf8")).map((find) => findKey(find.kind, find.place, find.sha256, find.public)));
     } catch (error) {
-      throw new Failure(2, `cannot read the --acknowledged file: ${error.message}`);
+      throw new Failure(2, `cannot read the --acknowledged file: ${unquoted(error)}`);
     }
   }
   const listed = [];
