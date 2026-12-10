@@ -300,8 +300,13 @@ function link(fromFile, toPath, text) {
 // a heading at the left margin does, so text hidden deep in a list item stays hidden.
 // A code span: a run of backticks with no backslash before it, then the next run of the same
 // length (a backslash does not escape inside a code span).
-const CODE_SPAN = /(?<![`\\])(`+)(?!`).*?(?<!`)\1(?!`)/g;
+const CODE_SPAN = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g;
 const CODE_OR_COMMENT = new RegExp(`${CODE_SPAN.source}|<!---?>|<!--.*?-->`, "g");
+// A backtick after an odd number of backslashes is a plain character: it is masked while the code
+// spans are found (a backslash escapes only the first backtick of a run), then put back.
+const ESCAPED_BACKTICK = /(?<!\\)((?:\\\\)*)\\`/g;
+const masked = (line) => line.replace(ESCAPED_BACKTICK, (_, pairs) => `${pairs}\\\u0001`);
+const unmasked = (line) => line.replace(/\u0001/g, "`");
 const LINK_TITLE = /^[ \t]*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\))[ \t]*$/;
 const LINK_DESTINATION = /^[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
 const LINK_DEFINITION = /^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
@@ -343,10 +348,15 @@ function sections(text, { levelOne = false } = {}) {
         found.push({ name: "", lines: [], shown: [], doubt: true });
         continue;
       }
-      if (/^[ \t]*$/.test(line)) {
-        inline = false; // the paragraph that the comment opened in ends here
+      // The paragraph that the comment opened in ends at a blank line, or at a line that starts
+      // another block: a fence, an HTML block, a heading, a list item or a quote.
+      if (/^[ \t]*$|^ {0,3}(?:`{3}|~{3}|<|#{1,6}(?:[ \t]|$)|[-*+>](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$))/.test(line)) {
+        inline = false;
       }
       comment = open(line);
+      if (!comment) {
+        inline = false;
+      }
       found[found.length - 1].lines.push(line);
       if (!comment) {
         found[found.length - 1].shown.push(after(line));
@@ -377,15 +387,23 @@ function sections(text, { levelOne = false } = {}) {
       found[found.length - 1].shown.push(hidden ? "" : after(line));
       continue;
     }
+    // A fence in a list item or a quote ends with it: at a line that is less indented than the
+    // item's text, or that has no `>` (a blank line goes on).
+    if (fence !== null && !/^[ \t]*$/.test(line) && (fence.quote ? !/^[ \t]*>/.test(line) : line.search(/\S/) < fence.indent)) {
+      fence = null;
+    }
     if (fence !== null) {
-      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
-      if (close && close[1][0] === fence.char && close[1].length >= fence.length) {
+      const body = fence.quote ? line.replace(/^(?:[ \t]*>[ \t]?)+/, "") : line;
+      const close = /^([ \t]*)(`{3,}|~{3,})[ \t]*$/.exec(body);
+      if (close && close[1].length - (fence.quote ? 0 : fence.indent) <= 3 && close[2][0] === fence.char && close[2].length >= fence.length) {
         fence = null;
       }
     } else {
-      const open = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-      if (open && !(open[1][0] === "`" && open[2].includes("`"))) {
-        fence = { char: open[1][0], length: open[1].length };
+      // A fence can also open after list or quote marks; `indent` is where the item's text starts.
+      const open = /^((?:[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+|[ \t]*>[ \t]?)*) {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+      if (open && !(open[2][0] === "`" && open[3].includes("`"))) {
+        const quote = open[1].includes(">");
+        fence = { char: open[2][0], length: open[2].length, indent: quote ? 0 : open[1].length, quote };
       } else {
         // Up to three spaces may come before a heading (CommonMark).
         // An empty level-two heading (`##`, `## #`) starts a section with no name.
@@ -448,7 +466,7 @@ function sections(text, { levelOne = false } = {}) {
     let shown = inTitle || opens || afterLabel || definition || destination || title ? "" : fence !== null ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) ? "" : stripMarks(hideComments(line));
     // A comment that opens after text and is not closed on its line hides the rest of it and the
     // lines up to its `-->`, in the text of a PR or an issue (an entry keeps them). Outside code spans only; in doubt less text is shown, never more.
-    const opener = levelOne && fence === null ? shown.replace(CODE_SPAN, (part) => " ".repeat(part.length)).lastIndexOf("<!--") : -1;
+    const opener = levelOne && fence === null ? masked(shown).replace(CODE_SPAN, (part) => " ".repeat(part.length)).lastIndexOf("<!--") : -1;
     if (opener !== -1) {
       shown = shown.slice(0, opener);
       comment = true;
@@ -472,7 +490,7 @@ function stripMarks(line) {
 // A comment on one line is not shown (`<!-->` and `<!--->` are comments too); code in backticks
 // is left as it is.
 function hideComments(line) {
-  return line.replace(CODE_OR_COMMENT, (part) => (part.startsWith("`") ? part : ""));
+  return unmasked(masked(line).replace(CODE_OR_COMMENT, (part) => (part.startsWith("`") ? part : "")));
 }
 
 export const headings = (text) => sections(text).slice(1).map((section) => section.name);
@@ -481,7 +499,7 @@ export const headings = (text) => sections(text).slice(1).map((section) => secti
 // writes or the `Closes #<n>` footer of a PR body.
 const realLine = (line) =>
   !/^\s*Closes #\d+\s*$/i.test(line) &&
-  !/^ {0,3}(?:`{3,}[^`]*|~{3,}.*)$/.test(line) &&
+  !/^(?:[ \t]*(?:[-*+>]|\d{1,9}[.)])[ \t]*)*(?:`{3,}[^`]*|~{3,}.*)$/.test(line) &&
   // Emphasis, code or escape marks left around a removed value (`**[removed: ...]**`) are no text either.
   line
     .replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "")
