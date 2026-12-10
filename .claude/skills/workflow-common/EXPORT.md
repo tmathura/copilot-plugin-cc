@@ -45,8 +45,11 @@ refreshes it. Run every command from the main checkout unless a step names the e
 
 1. **Make the worktree.** If the file `$WT_ROOT/history-hold.md` exists, make no export: a
    public secret is not cleared yet ("A public secret"). Report the hold, and leave the export for
-   a run after the owner deleted the file. Otherwise run `git -C "$MAIN" fetch origin`. Then look
-   at the remote first: when `git -C "$MAIN" ls-remote --heads origin "export/<n>-history"`
+   a run after the owner deleted the file. A ticket has one export PR at most (the constitution):
+   when `gh pr list --state merged --head "export/<n>-history" --json number --jq length` prints
+   anything but `0`, make no export, and report it; the next ticket's export copies what changed
+   since (a run table too). If the command fails twice, make no export and report it. Otherwise
+   run `git -C "$MAIN" fetch origin`. Then look at the remote first: when `git -C "$MAIN" ls-remote --heads origin "export/<n>-history"`
    prints a line, the branch belongs to another run. Create nothing, delete nothing, report it,
    and leave the export for the next run. Only when it prints nothing, run
    `git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" origin/main`.

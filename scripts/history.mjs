@@ -545,13 +545,14 @@ function sections(text, { levelOne = false } = {}) {
         inline = true;
       }
     }
-    // A heading or a thematic break after a quote or list mark (also after a tab) is no text
+    // A heading or a thematic break after a quote or list mark (also after a tab, or the up to
+    // four spaces that the mark takes) is no text
     // either. A `===` or `---` line there, or an indented one, can be a setext underline: in
     // doubt the paragraph above it shows nothing too.
     if (text && /^[ \t]*(?:=+|-+)[ \t]*$/.test(shown)) {
       section.shown.fill("", section.paragraph ?? 0);
       shown = "";
-    } else if (text && /^[ \t]{0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(shown)) {
+    } else if (text && /^[ \t]{0,4}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(shown)) {
       shown = "";
     }
     section.shown.push(shown);
@@ -1251,8 +1252,8 @@ function releaseRuns(pull) {
 
 const KNOWN_NAMES = [
   /^(?:README|current-state|open|gaps)\.md$/,
-  /^\d{4}\/\d{2}\/(?:README|ticket-\d{3,}|pr-\d{3,}|release-run-[\w.+-]+)\.md$/,
-  /^github\/\d{4}\/\d{2}\/(?:README|issue-\d{3,}|pull-\d{3,}|release-[\w.+-]+)\.md$/
+  /^\d{4}\/\d{2}\/(?:README|ticket-\d{3,}|pr-\d{3,}|release-run-[a-z0-9_.+-]+)\.md$/,
+  /^github\/\d{4}\/\d{2}\/(?:README|issue-\d{3,}|pull-\d{3,}|release-[a-z0-9_.+-]+)\.md$/
 ];
 // The build error for a release run entry outside a month folder; `check` looks for it.
 const STRAY_RUN = "a release run entry that is not in a YYYY/MM folder";
@@ -1878,8 +1879,7 @@ function deadLinks(root, file, input) {
     }
     return line;
   }).join("\n");
-  // An escaped backtick opens no code span.
-  const text = unfenced.replace(/\\`/g, "  ").replace(CODE_SPAN, (span) => " ".repeat(span.length));
+  const text = blankCode(unfenced);
   for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
     const target = match[1].split("#")[0];
     if (target !== "" && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
@@ -1890,6 +1890,43 @@ function deadLinks(root, file, input) {
     }
   }
   return dead;
+}
+
+// The text with each code span and each escaped character blanked, read from left to right as
+// CommonMark does: a backslash escapes the next character outside a code span, never in one, and
+// a run of backticks opens a span that the next run of the same length on its line closes.
+function blankCode(text) {
+  let out = "";
+  let at = 0;
+  while (at < text.length) {
+    if (text[at] === "\\" && at + 1 < text.length && text[at + 1] !== "\n") {
+      out += "  ";
+      at += 2;
+      continue;
+    }
+    if (text[at] === "`") {
+      let end = at;
+      while (text[end] === "`") {
+        end += 1;
+      }
+      const run = end - at;
+      const close = new RegExp(`(?<!\`)\`{${run}}(?!\`)`, "g");
+      close.lastIndex = end;
+      const found = close.exec(text);
+      const lineEnd = text.indexOf("\n", end) === -1 ? text.length : text.indexOf("\n", end);
+      if (found !== null && found.index < lineEnd) {
+        out += " ".repeat(found.index + run - at);
+        at = found.index + run;
+      } else {
+        out += text.slice(at, end);
+        at = end;
+      }
+      continue;
+    }
+    out += text[at];
+    at += 1;
+  }
+  return out;
 }
 
 // The problems that `check` reports. `gitShow(ref, file)` gives a file's text at a ref, or null;
@@ -2253,11 +2290,9 @@ export function exportHistory({
     // Where a find in a kept copy is: its source on GitHub, not its file name, which can hold
     // the value (a release tag). A file with no readable top block is named by its cleaned path.
     const keptPlace = (file, top) => {
-      if (top?.kind === "release") {
-        return releasePlace(top.id, top.created_at);
-      }
-      // A URL that holds a find itself is not used: the place would show the value.
-      return typeof top?.url === "string" && scrub(top.url) === top.url ? top.url : `the kept copy ${scrub(file)}`;
+      const source = top?.kind === "release" ? releasePlace(top.id, top.created_at) : typeof top?.url === "string" ? top.url : null;
+      // A source that holds a find itself is not used: the place would show the value.
+      return source !== null && scrub(source) === source ? source : `the kept copy ${scrub(file)}`;
     };
     const refused = [];
     // A failed render (two items with one file name) must not hide a secret that was found
@@ -2495,6 +2530,13 @@ export function exportHistory({
           const stray = isRawCopy(file) ? !inMonth(RAW) && `${STRAY_RAW} of ${RAW}` : isRunEntry(file) && !inMonth(HISTORY) && `${STRAY_RUN} of ${HISTORY}`;
           if (stray && !moved.includes(file)) {
             throw new Failure(2, `${file}: ${stray}`);
+          }
+          // The export writes file names in lowercase. On a disk that ignores letter case, a kept
+          // name with a capital letter is the same file as the one written, which the move of an
+          // old path would then delete: stop before any file is written.
+          const base = path.posix.basename(file);
+          if ((isRawCopy(file) || isRunEntry(file)) && base !== base.toLowerCase()) {
+            throw new Failure(2, `${file}: a file name with a capital letter, which the export never writes; rename it in lowercase`);
           }
         } catch (error) {
           // Only an error of the system has a `syscall`; a bug in this script is not a read error.
