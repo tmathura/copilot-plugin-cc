@@ -692,6 +692,10 @@ test("a fenced heading in a field is text, a subfolder of the records is skipped
   assert.equal(runExport(root, state).code, 0);
   assert.equal(parseEntry(read(root, ENTRY)).fields["Left open"], fenced);
 
+  // A fence after a list mark is refused with a clear message.
+  const listed = read(root, ENTRY).replace(/## Left open\n\n[\s\S]*$/, "## Left open\n\n- ```sh\n  npm test\n  ```\n");
+  assert.throws(() => parseEntry(listed), /code fence after a list or quote mark/);
+
   // An indented generated value is still generated.
   fs.writeFileSync(path.join(root, ENTRY), read(root, ENTRY).replace(/## Left open\n\n[\s\S]*$/, `## Left open\n\n  ${NOT_RECORDED}\n`));
   assert.equal(parseEntry(read(root, ENTRY)).fields["Left open"], NOT_RECORDED);
@@ -2786,6 +2790,17 @@ test("a field points only to a section that holds text, and a gap is a field tha
   // After a backslash before a backtick, a `<!--` in a code span counts as a comment.
   assert.deepEqual(filled("## Testing\n\n`\\` <!-- `\nfill\n-->\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n`\\` <!-- x --> `\n").headings, []);
+  // A raw HTML block shows nothing and opens no section; a `<pre>` block ends at its closing tag.
+  assert.deepEqual(filled("## Change\n\nDone.\n\n<pre>\n\n## Testing\nran it\n</pre>\n").headings, ["Change"]);
+  assert.deepEqual(filled("## Change\n\nDone.\n\n<div>\n## Testing\nran it\n\n## State\nok\n").headings, ["Change", "State"]);
+  assert.deepEqual(filled("## Testing\n\n<div> <!--\nfill\n-->\n").headings, []);
+  // A fence line in an open link title opens no fence.
+  assert.deepEqual(filled("## Testing\n\n[a]: /u \"\n```\nTODO\n```\n\"\n").headings, []);
+  // An indented fence whose list item is not known: a line that can close it or end the item puts
+  // the rest in doubt.
+  assert.deepEqual(filled("## Testing\n\n-\n  ```\n     ```\n<!--\nfill\n-->\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n-\n  ```\nfoo\n## State\nok\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n- Ran:\n\n  ```\n  npm test\n  ```\n\n## State\nok\n").headings, ["Testing", "State"]);
   // An empty fence indented by up to three spaces is no text.
   assert.deepEqual(filled("## Testing\n\n   ```js\n   ```\n").headings, []);
   assert.deepEqual(filled("## Change\n\nDone.\n\n```md\n\t```\n## Testing\nran it\n```\n").headings, ["Change"]);

@@ -318,6 +318,7 @@ function sections(text, { levelOne = false } = {}) {
   let lost = false; // in a PR or an issue: the rest of the text is in doubt and shows nothing
   let inline = false; // the open comment started after text, in a paragraph
   let tick = false; // the paragraph so far has a backtick that pairs with none on its line
+  let html = null; // in a PR or an issue, inside a raw HTML block: "" ends at a blank line, a tag name at its closing tag
   let titleEnd = null; // the quote that closes a link definition title still open
   // Whether `part` holds `end` with no backslash before it.
   const closes = (part, end) => [...part].some((char, at, all) => char === end && all[at - 1] !== "\\");
@@ -391,15 +392,51 @@ function sections(text, { levelOne = false } = {}) {
       found[found.length - 1].shown.push(hidden ? "" : after(line));
       continue;
     }
+    // A raw HTML block, in a PR or an issue: GitHub shows a `##` line in it as it is, so it opens
+    // no section, and no fence opens in it. Its lines show nothing, as the browser can hide them.
+    // `<pre>`, `<script>`, `<style>` and `<textarea>` blocks end at their closing tag, the
+    // rarer `<?`, `<!X` and `<![CDATA[` blocks put the rest of the text in doubt, and any other
+    // line that starts with a tag (also one that GitHub reads as a paragraph) ends at a blank line.
+    if (html === "" && /^[ \t]*$/.test(line)) {
+      html = null;
+    }
+    if (html !== null) {
+      if (html !== "" && new RegExp(`</${html}\\s*>`, "i").test(line)) {
+        html = null;
+      }
+      found[found.length - 1].lines.push(line);
+      continue;
+    }
+    if (levelOne && fence === null && titleEnd === null && /^ {0,3}<(?:\/?[A-Za-z]|\?|![A-Za-z[])/.test(line)) {
+      const name = /^ {0,3}<(pre|script|style|textarea)(?:[\s>]|$)/i.exec(line);
+      if (name !== null && !new RegExp(`</${name[1]}\\s*>`, "i").test(line)) {
+        html = name[1];
+      } else if (/^ {0,3}<[?!]/.test(line)) {
+        lost = true;
+      } else if (name === null) {
+        html = "";
+      }
+      found[found.length - 1].lines.push(line);
+      continue;
+    }
     if (fence !== null) {
-      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
-      if (close && close[1][0] === fence.char && close[1].length >= fence.length) {
+      const close = /^( *)(`{3,}|~{3,})[ \t]*$/.exec(line);
+      const closer = close !== null && close[2][0] === fence.char && close[2].length >= fence.length;
+      if (closer && close[1].length <= 3) {
         fence = null;
+      } else if (levelOne && fence.indent > 0 && !/^[ \t]*$/.test(line) &&
+        ((closer && close[1].length <= fence.indent + 3) || /^ *\t/.test(line) || line.search(/\S/) < fence.indent)) {
+        // An indented fence can be in a list item, whose column is not known here: this line can
+        // close the fence or end the item, or be code. In doubt the rest of the text shows nothing.
+        lost = true;
+        found[found.length - 1].lines.push(line);
+        continue;
       }
     } else {
-      const open = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-      if (open && !(open[1][0] === "`" && open[2].includes("`"))) {
-        fence = { char: open[1][0], length: open[1].length };
+      // A fence does not open inside the title of a link reference definition.
+      const open = titleEnd === null ? /^( {0,3})(`{3,}|~{3,})(.*)$/.exec(line) : null;
+      if (open && !(open[2][0] === "`" && open[3].includes("`"))) {
+        fence = { char: open[2][0], length: open[2].length, indent: open[1].length };
       } else {
         // A fence after a list or quote mark ends with its item, which only a full CommonMark
         // parser finds: in a PR or an issue the rest of the text is in doubt and shows nothing.
@@ -1191,7 +1228,11 @@ export function parseEntry(text) {
   if (header === -1 || fields === -1 || fields < header) {
     throw new Error("a marker line is missing");
   }
-  // A `##` line inside a code fence of a field is text of that field, not a heading.
+  // A `##` line inside a code fence of a field is text of that field, not a heading. A fence
+  // after a list or quote mark ends with its item, which this reader does not follow: refuse it.
+  if (lines.slice(fields + 1).some((line) => /^(?:[ \t]*(?:[-*+>]|\d{1,9}[.)])[ \t]*)+(?:`{3,}|~{3,})/.test(line))) {
+    throw new Error("a field has a code fence after a list or quote mark; start the fence at the left margin");
+  }
   const [notes, ...parts] = sections(lines.slice(fields + 1).join("\n"));
   const wanted = FIELDS.map(([name]) => name);
   if (parts.map((part) => part.name).join("|") !== wanted.join("|")) {
