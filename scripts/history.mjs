@@ -298,6 +298,10 @@ function link(fromFile, toPath, text) {
 // quote: in doubt its block shows no text up to its `-->` or a heading that ends it. After a list
 // or quote mark, a heading left of the `<!--` ends it, as it ends the list item; with no mark, only
 // a heading at the left margin does, so text hidden deep in a list item stays hidden.
+const LINK_TITLE = /^[ \t]*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\))[ \t]*$/;
+const LINK_DESTINATION = /^[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
+const LINK_DEFINITION = /^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
+
 // With `levelOne` (for the text of a PR or an issue, not an entry), a level-one heading ends a
 // section too: the text under it is not that section's, so it starts a section with no name, as
 // an empty `##` does. An entry keeps such a line as text of its field.
@@ -307,12 +311,20 @@ function sections(text, { levelOne = false } = {}) {
   let comment = false;
   let hidden = false; // inside an indented comment block: no text, but headings still count
   let column = 0; // where the `<!--` of that block starts: a heading left of it ends the block
+  let prev = ""; // the line before, as it is
   let afterLabel = false; // the line before was `[label]:` with no URL
+  let afterDefinition = false; // the line before ended a link reference definition with its URL
   // A comment is still open after the line when the line has no `-->`, or opens another after it.
   const open = (line) => !line.includes("-->") || line.slice(line.lastIndexOf("-->") + 3).includes("<!--");
   const after = (line) => (open(line) ? "" : stripMarks(hideComments(line.slice(line.indexOf("-->") + 3))));
   const heading = (line) => /^ {0,3}##(?:[ \t]+#*[ \t]*|[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*)?$/.exec(line);
   for (const line of lf(text).split("\n")) {
+    const before = prev;
+    prev = line;
+    const wasLabel = afterLabel;
+    const wasDefinition = afterDefinition;
+    afterLabel = false;
+    afterDefinition = false;
     if (comment) {
       comment = open(line);
       found[found.length - 1].lines.push(line);
@@ -366,26 +378,15 @@ function sections(text, { levelOne = false } = {}) {
           found.push({ name: "", lines: [], shown: [] });
           continue;
         }
-        // A setext level-one heading: the plain paragraph lines just before a `===` line are the
-        // heading. After a list, a quote, a comment, a fence or a heading, `===` is text.
-        const last = found[found.length - 1];
-        // A mark counts only with a space, a tab or the line end after it (`*Context*` is text).
-        const plain = (text) =>
-          text.trim() !== "" &&
-          !/^ {0,3}(?:[-*+](?:[ \t]|$)|>|\d{1,9}[.)](?:[ \t]|$)|#{1,6}(?:[ \t]|$)|`{3}|~{3}|<!--)|^ {4}|^\t|-->[ \t]*$/.test(text);
-        // A `---` line under such lines makes a level-two heading: a section with their text as
-        // its name, so the text under it does not fill the section before it.
-        const setext = /^ {0,3}=+[ \t]*$/.test(line) ? 1 : /^ {0,3}-+[ \t]*$/.test(line) ? 2 : 0;
-        let heads = 0;
-        if (levelOne && setext > 0) {
-          while (heads < last.lines.length && plain(last.lines[last.lines.length - 1 - heads])) {
-            heads += 1;
+        // A `===` or `---` line right under a line with text can be a setext heading. In doubt
+        // it ends the section, with no name, and the text just above it shows nothing: so a
+        // section can only look emptier than it is, and its field shows as a gap, never the reverse.
+        if (levelOne && before.trim() !== "" && /^ {0,3}(?:=+|-+)[ \t]*$/.test(line)) {
+          const shown = found[found.length - 1].shown;
+          for (let at = shown.length - 1; at >= 0 && shown[at].trim() !== ""; at -= 1) {
+            shown[at] = "";
           }
-        }
-        if (heads > 0) {
-          const name = last.lines.splice(-heads).map((text) => text.trim()).join(" ");
-          last.shown.splice(-heads);
-          found.push({ name: setext === 2 ? name : "", lines: [], shown: [] });
+          found.push({ name: "", lines: [], shown: [] });
           continue;
         }
       }
@@ -397,13 +398,15 @@ function sections(text, { levelOne = false } = {}) {
     // tells them apart. When in doubt a section counts as empty, so its field shows as a gap in
     // gaps.md, where a person checks it; no gap is hidden. A thematic break or a subheading is
     // no text: a template leaves both, and its text is what is under them.
-    // A link reference definition can put its URL on the next line; that line shows nothing.
-    const label = fence === null && /^ {0,3}\[[^\]^][^\]]*\]:[ \t]*$/.test(line);
-    const destination = afterLabel && fence === null && /^[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/.test(line);
-    afterLabel = label;
+    // A link reference definition (`[a]: url "title"`) shows nothing, also when its URL or its
+    // title is on the next line; a footnote does show.
+    const definition = fence === null && LINK_DEFINITION.test(line);
+    afterLabel = fence === null && /^ {0,3}\[[^\]^][^\]]*\]:[ \t]*$/.test(line);
+    const destination = wasLabel && fence === null && LINK_DESTINATION.test(line);
+    const title = wasDefinition && fence === null && LINK_TITLE.test(line);
+    afterDefinition = definition || destination;
     section.shown.push(
-      // A link reference definition (`[a]: url "title"`) shows nothing either; a footnote does.
-      label || destination ? "" : fence !== null ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?|\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*)$/.test(line) ? "" : stripMarks(hideComments(line))
+      afterLabel || definition || destination || title ? "" : fence !== null ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) ? "" : stripMarks(hideComments(line))
     );
   }
   return found;
@@ -432,9 +435,10 @@ export const headings = (text) => sections(text).slice(1).map((section) => secti
 const realLine = (line) =>
   !/^\s*Closes #\d+\s*$/i.test(line) &&
   !/^ {0,3}(?:`{3,}[^`]*|~{3,}.*)$/.test(line) &&
+  // Emphasis or code marks left around a removed value (`**[removed: ...]**`) are no text either.
   line
     .replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "")
-    .trim() !== "";
+    .replace(/[*_`~\s]/g, "") !== "";
 
 // The sections that hold real text, and whether the text outside the sections that other entry
 // fields read holds real text (the fallback for a PR with no ticket).
