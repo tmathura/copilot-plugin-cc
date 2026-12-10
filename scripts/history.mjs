@@ -1888,14 +1888,27 @@ function deadLinks(root, file, input) {
     return line;
   }).join("\n");
   const text = blankCode(unfenced);
-  // An inline link (with a title, or its target in angle brackets, too) and a reference
-  // definition.
-  const inline = /\]\([ \t]*(?:<([^>\n]*)>|([^)\s]+))(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*\)/g;
-  const reference = /^ {0,3}\[[^\]\n]+\]:[ \t]*(?:<([^>\n]*)>|(\S+))/gm;
-  for (const match of [...text.matchAll(inline), ...text.matchAll(reference)]) {
-    const link = match[1] ?? match[2];
+  // An inline link (with a title, or its target in angle brackets, also over two lines) and a
+  // reference definition (not a footnote, `[^1]:`). A `](` that neither form reads is reported,
+  // so that no link is skipped unread.
+  const title = String.raw`(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\((?:[^)\\\n]|\\.)*\))`;
+  const inline = new RegExp(String.raw`\]\([ \t]*\n?[ \t]*(?:<([^>\n]*)>|([^)\s]+))(?:(?:[ \t]+|[ \t]*\n[ \t]*)${title})?[ \t]*\n?[ \t]*\)`, "g");
+  const reference = /^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*\n?[ \t]*(?:<([^>\n]*)>|(\S+))/gm;
+  const inlines = [...text.matchAll(inline)];
+  const read = new Set(inlines.map((match) => match.index));
+  for (const open of text.matchAll(/\]\(/g)) {
+    if (!read.has(open.index)) {
+      dead.push(`${file}: a link that check cannot read, at line ${text.slice(0, open.index).split("\n").length}; write it as [text](target)`);
+    }
+  }
+  for (const match of [...inlines, ...text.matchAll(reference)]) {
+    // CommonMark drops the backslash of an escaped punctuation mark; any other backslash stays
+    // in the URL on GitHub, so the link goes nowhere.
+    const link = (match[1] ?? match[2]).replace(/\\([!-/:-@[-`{-~])/g, "$1");
     const target = link.split("#")[0];
-    if (target !== "" && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
+    if (target.includes("\\")) {
+      dead.push(`${file}: the link to ${link} holds a backslash, which GitHub keeps in the URL`);
+    } else if (target !== "" && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
       const full = path.join(root, path.posix.dirname(file), target);
       if (!fs.existsSync(full)) {
         dead.push(`${file}: the link to ${link} points to no file`);
@@ -1907,14 +1920,17 @@ function deadLinks(root, file, input) {
 
 // The text with each code span blanked, read from left to right as CommonMark does: a backslash
 // escapes the next character outside a code span, never in one, and a run of backticks opens a
-// span that the next run of the same length in its paragraph closes. Only an escaped backtick is
-// blanked; any other escape stays as it is, so a link target keeps its backslash.
+// span that the next run of the same length in its paragraph closes. A paragraph ends at a blank
+// line or at a line that starts another block (a list item, a heading, a quote, a table row, a
+// thematic break). An escaped backtick, `[` or `]` is blanked, as it opens no span and no link;
+// any other escape stays, for the link reader.
 function blankCode(text) {
+  const blockStart = /\n(?=[ \t]*(?:\n|$|[-*+][ \t]|\d{1,9}[.)][ \t]|#{1,6}(?:[ \t]|\n|$)|>|\||(?:[-*_][ \t]*){3,}(?:\n|$)))/g;
   let out = "";
   let at = 0;
   while (at < text.length) {
-    if (text[at] === "\\" && (text[at + 1] === "\\" || text[at + 1] === "`")) {
-      out += text[at + 1] === "`" ? "  " : "\\\\";
+    if (text[at] === "\\" && /[\\`[\]]/.test(text[at + 1] ?? "")) {
+      out += text[at + 1] === "\\" ? "\\\\" : "  ";
       at += 2;
       continue;
     }
@@ -1927,9 +1943,8 @@ function blankCode(text) {
       const close = new RegExp(`(?<!\`)\`{${run}}(?!\`)`, "g");
       close.lastIndex = end;
       const found = close.exec(text);
-      const blank = /\n[ \t]*(?:\n|$)/g;
-      blank.lastIndex = end;
-      const paragraphEnd = blank.exec(text)?.index ?? text.length;
+      blockStart.lastIndex = end;
+      const paragraphEnd = blockStart.exec(text)?.index ?? text.length;
       if (found !== null && found.index < paragraphEnd) {
         out += " ".repeat(found.index + run - at);
         at = found.index + run;
@@ -2489,6 +2504,13 @@ export function exportHistory({
         // as one text before the export stops on it, so that a secret in it gives exit 4.
         listed(text);
         throw new Failure(2, `${file}: ${error.message}`);
+      }
+      // The kind is the first word of the file name. Another kind would give the id of another
+      // item, and the copy could go as its old path: stop on it, as the build does.
+      const nameKind = isRawCopy(file) ? /^(issue|pull|release)-/.exec(path.posix.basename(file))?.[1] : "release-run";
+      if (top.kind !== nameKind) {
+        listed(text, top);
+        throw new Failure(2, `${file}: the top block gives another kind than the file name`);
       }
       if (ids.has(itemId(top))) {
         // An old path goes, but its text stays in the history of `main`: it is checked first.

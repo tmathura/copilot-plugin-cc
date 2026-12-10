@@ -354,6 +354,26 @@ test("a problem that check returns never holds sensitive text of a file", () => 
     fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${line}\n`);
     assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1, line);
   }
+  // A code span ends where its paragraph does: at a list item, a heading or a table row too.
+  // A title may hold an escaped quote or sit on the next line, and so may a reference target.
+  for (const line of ["- stray ` here\n- [c](gone.md) and `y`", "Stray ` here\n## [c](gone.md) `y`", "| stray ` | x |\n| [c](gone.md) | `y` |", "[a](gone.md \"t \\\" x\")", "[a](gone.md\n\"t\")", "[a]:\n  gone.md"]) {
+    fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${line}\n`);
+    assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1, line);
+  }
+  // A backslash that GitHub keeps in the URL is reported, also when the file exists on this disk.
+  fs.mkdirSync(path.join(root, "docs/decisions/sub"), { recursive: true });
+  fs.writeFileSync(path.join(root, "docs/decisions/sub/guide.md"), "# Guide\n");
+  fs.writeFileSync(path.join(root, record), "# 0001. X\n\n[a](sub\\guide.md)\n");
+  assert.ok(check(root).some((problem) => problem === `${record}: the link to sub\\guide.md holds a backslash, which GitHub keeps in the URL`), check(root).join("\n"));
+  // An escaped mark in a target is the mark; an escaped ] starts no link; a footnote is no link.
+  fs.writeFileSync(path.join(root, "docs/decisions/a_b.md"), "# A\n");
+  fs.writeFileSync(path.join(root, record), "# 0001. X\n\n[a](a\\_b.md) and [b\\](gone.md) and a note.[^1]\n\n[^1]: Some note here.\n");
+  assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}:`)), []);
+  fs.rmSync(path.join(root, "docs/decisions/sub"), { recursive: true });
+  fs.rmSync(path.join(root, "docs/decisions/a_b.md"));
+  // A `](` that check cannot read is reported.
+  fs.writeFileSync(path.join(root, record), "# 0001. X\n\n[a](two words.md)\n");
+  assert.ok(check(root).some((problem) => problem.startsWith(`${record}: a link that check cannot read, at line 3`)), check(root).join("\n"));
   // An escaped backtick opens no code span: the link after it is read.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\nUse \\`[c](gone.md) and `x`.\n");
   assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1);
@@ -419,6 +439,14 @@ test("a raw copy whose top block gives another kind than its file name is a buil
   assert.equal(runExport(root, ONE()).code, 0);
   fs.writeFileSync(path.join(root, RAW_ISSUE), read(root, RAW_ISSUE).replace(/^kind: "issue"$/m, "kind: \"issues\""));
   assert.ok(check(root).some((problem) => problem.startsWith(`${RAW_ISSUE}: the top block gives the kind`)));
+  // The export stops on it too, before the copy could go as the old path of another item: here
+  // the issue is gone on GitHub, and its copy says `pull`, which PR 1 is.
+  fs.writeFileSync(path.join(root, RAW_ISSUE), read(root, RAW_ISSUE).replace(/^kind: "issues"$/m, "kind: \"pull\""));
+  const before = snapshot(root);
+  const stopped = runExport(root, { issues: [], pulls: [pull(1, { ticket: 1 }), pull(2)], threads: { 2: [thread()] } });
+  assert.equal(stopped.code, 2);
+  assert.ok(stopped.log.includes(`${RAW_ISSUE}: the top block gives another kind than the file name`), stopped.log);
+  assert.deepEqual(snapshot(root), before);
 });
 
 test("a release whose tag starts with run- is a release copy, not a release run entry", () => {
