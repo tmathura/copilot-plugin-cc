@@ -228,7 +228,7 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
     edit, the live text is checked too.
   - Before the merge: the live PR title and body, after the last body edit. The merge passes
     that checked text: `--subject '<title> (#<pr>)'` and `--body-file <file>`.
-  - Each read of GitHub text (a review, a thread, a comment, a release run table): write the
+  - Each read of GitHub text (an issue, a review, a thread, a comment, a release run table): write the
     text to a scratchpad file with `gh ... --jq`, and run
     `scan --place <its URL> --public true` on it, with `--acknowledged` when the list exists.
   - Before a reviewer starts (a blind plan, a plan review, `task --prompt-file`, a working-tree
