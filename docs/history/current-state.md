@@ -5,7 +5,7 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - Newest event in the raw copies: 2026-12-09T09:49:44Z
 - Last release: [v1.0.26](github/2026/11/release-v1.0.26.md), published 2026-11-09
 - Decision records: 7 ([list](../decisions/README.md))
-- Gaps in the record: 5 ([list](gaps.md))
+- Gaps in the record: 4 ([list](gaps.md))
 - All entries by month: [index](README.md)
 
 ## Last merged changes

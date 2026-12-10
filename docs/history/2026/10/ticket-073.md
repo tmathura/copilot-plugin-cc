@@ -19,7 +19,7 @@ See `## Problem` and `## Change` in [PR #74](../../github/2026/10/pull-074.md).
 
 ## Options dropped
 
-not recorded
+Split the rename into 2 tickets: (1) rename the skill and fix the references in the other workflow skills (5 files), (2) fix `docs/development.md` (1 file). The hold comment recommended one ticket, because a rename cannot be split cleanly, and the owner chose one ticket with all 6 files. (Source: the `workflow-auto: waits for the owner` and `workflow-auto: resumed` comments of 2026-10-14 in the [raw copy of issue #73](../../github/2026/10/issue-073.md).)
 
 ## What was checked
 
