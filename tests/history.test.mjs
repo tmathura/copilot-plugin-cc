@@ -373,10 +373,15 @@ test("a problem that check returns never holds sensitive text of a file", () => 
   fs.rmSync(path.join(root, "docs/decisions/a_b.md"));
   // A span that the reader would pair in another way than GitHub, around a link: the link is
   // read. A reference definition after a quote or list mark is read too.
-  for (const line of ["> Use `foo\n> bar` and [c](gone.md) and `x`.", "Run `cmd\n| grep x` then [c](gone.md) and `y`.", "Text `code\n2. more` and [c](gone.md) and `x`.", "> [a]: gone.md\n\n[a]", "- [a]: gone.md"]) {
+  for (const line of ["Use `x and\n===\n[c](gone.md) and `y`.", "> Use `foo\n> bar` and [c](gone.md) and `x`.", "Run `cmd\n| grep x` then [c](gone.md) and `y`.", "Text `code\n2. more` and [c](gone.md) and `x`.", "> [a]: gone.md\n\n[a]", "- [a]: gone.md"]) {
     fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${line}\n`);
     assert.ok(check(root).some((problem) => problem.startsWith(`${record}: the link to gone.md`)), line);
   }
+  // A long row of quote marks with no definition after it does not make check slow.
+  fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${"> ".repeat(40)}x\n`);
+  const started = Date.now();
+  check(root);
+  assert.ok(Date.now() - started < 2000, "check took too long");
   // A `](` that check cannot read is reported.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n[a](two words.md)\n");
   assert.ok(check(root).some((problem) => problem.startsWith(`${record}: a link that check cannot read, at line 3`)), check(root).join("\n"));
@@ -445,6 +450,11 @@ test("a raw copy whose top block gives another kind than its file name is a buil
   assert.equal(runExport(root, ONE()).code, 0);
   fs.writeFileSync(path.join(root, RAW_ISSUE), read(root, RAW_ISSUE).replace(/^kind: "issue"$/m, "kind: \"issues\""));
   assert.ok(check(root).some((problem) => problem.startsWith(`${RAW_ISSUE}: the top block gives the kind`)));
+  // And for another number.
+  const kept = read(root, RAW_ISSUE);
+  fs.writeFileSync(path.join(root, RAW_ISSUE), kept.replace(/^kind: "issues"$/m, 'kind: "issue"').replace(/^number: 1$/m, "number: 3"));
+  assert.ok(check(root).includes(`${RAW_ISSUE}: the top block names another item than the file name`), check(root).join("\n"));
+  fs.writeFileSync(path.join(root, RAW_ISSUE), kept);
   // The export stops on it too, before the copy could go as the old path of another item: here
   // the issue is gone on GitHub, and its copy says `pull`, which PR 1 is.
   fs.writeFileSync(path.join(root, RAW_ISSUE), read(root, RAW_ISSUE).replace(/^kind: "issues"$/m, "kind: \"pull\""));
@@ -2462,7 +2472,7 @@ test("of two PRs that set the same version, the newest run table counts; two ent
   // A release run entry outside a month folder is an error, not a new folder, and check names
   // the file once.
   const stray = "docs/history/release-run-v9.9.9.md";
-  fs.writeFileSync(path.join(root, stray), read(root, "docs/history/2026/11/release-run-v0.3.0.md"));
+  fs.writeFileSync(path.join(root, stray), read(root, "docs/history/2026/11/release-run-v0.3.0.md").replaceAll("0.3.0", "9.9.9"));
   assert.deepEqual(
     check(root).filter((problem) => problem.startsWith(`${stray}:`)),
     [`${stray}: a release run entry that is not in a YYYY/MM folder of docs/history`]
@@ -2992,6 +3002,9 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n> Ran ### it\n").headings, ["Testing"]);
   // A link shows its label: one whose whole label was removed is no text; one with a label is.
   assert.deepEqual(filled("## Testing\n\n[[removed: private term]](https://example.org/run)\n").headings, []);
+  for (const link of ["(https://example.org/A_(b))", "(https://example.org \"a (b) c\")", "[1]", "[]"]) {
+    assert.deepEqual(filled(`## Testing\n\n[[removed: private term]]${link}\n`).headings, [], link);
+  }
   assert.deepEqual(filled("## Testing\n\n[the run](https://example.org/run)\n").headings, ["Testing"]);
   // A heading tag in a code span puts the rest in doubt too (an accepted gap).
   assert.deepEqual(filled("## Change\n\nThe page uses `<h2>` for each part.\n\n## Testing\n\nRan npm test.\n").headings, []);
