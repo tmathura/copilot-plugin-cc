@@ -131,8 +131,10 @@ refreshes it. Run every command from the main checkout unless a step names the e
     checks pass, and step 10 passed on the head. The live title must be the export title in
     "Naming" exactly, because a later export knows an export PR by it; if someone changed it, first
     check the live title as "Each read of GitHub text" says, then set it back with
-    `gh pr edit <pr> --title '<title>'` and do step 10 again, as an export with another title
-    copies its own PR. The merge uses the checked title and
+    `gh pr edit <pr> --title '<title>'`. An export that ran while the title was another copied
+    the export PR itself: remove that raw copy (`pull-<pr>.md` under `docs/history/github/`) and
+    the entry whose `- PR:` line names the PR with `git rm`, commit as steps 5 to 9 say, and do
+    step 10 again. The merge uses the checked title and
     body, as `workflow-manual` Step 9 says. Check for `$WT_ROOT/history-hold.md` right before the merge:
     when it exists, take "A public secret". When the branch is behind `main` or conflicts with
     it: run `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`

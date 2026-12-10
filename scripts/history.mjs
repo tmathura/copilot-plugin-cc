@@ -305,7 +305,7 @@ const CODE_OR_COMMENT = new RegExp(`${CODE_SPAN.source}|<!---?>|<!--.*?-->`, "g"
 const LIST_FENCE = /^(?:[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+|[ \t]*>[ \t]?)+(?:`{3,}|~{3,})/;
 // The start of a raw HTML block that ends at a blank line (CommonMark 0.29, which GitHub follows:
 // type 6, the block tags).
-const HTML_BLOCK = /^ {0,3}<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|section|source|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:[ \t]|\/?>|$)/i;
+const HTML_BLOCK = /^ {0,3}<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|section|source|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:[ \t]|\/?>|$)/i;
 const LINK_TITLE = /^[ \t]*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\))[ \t]*$/;
 const LINK_DESTINATION = /^[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
 const LINK_DEFINITION = /^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
@@ -561,8 +561,14 @@ const realLine = (line) =>
   !/^\s*Closes #\d+\s*$/i.test(line) &&
   !/^ {0,3}(?:`{3,}[^`]*|~{3,}.*)$/.test(line) &&
   // Emphasis, code or escape marks left around a removed value (`**[removed: ...]**`) are no text either.
+  // An HTML tag (also one that a quoted value or a line break splits) and an entity such as
+  // `&nbsp;` are no text: GitHub can show nothing for them, so in doubt they count as none.
   line
     .replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "")
+    .replace(/&[#A-Za-z0-9]+;/g, "")
+    .replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:[^"'>]|"[^"]*"|'[^']*')*>/g, "")
+    .replace(/<\/?[A-Za-z].*$/, "")
+    .replace(/^[^<]*>/, "")
     .replace(/[*_`~\\\s]/g, "") !== "";
 
 // The sections that hold real text, and whether the text outside the sections that other entry
@@ -2287,9 +2293,6 @@ export function exportHistory({
       const top = parseTop(text);
       ids.set(itemId(top), file);
     }
-    // An export PR has no copy: one written while its title was another (an export PR is known by
-    // its title) goes once the title is set back.
-    const exportPulls = new Set(data.pulls.filter((pull) => pull.exported).map((pull) => pull.number));
     const kept = [];
     const moved = [];
     const candidates = listFiles(path.join(root, HISTORY))
@@ -2388,7 +2391,7 @@ export function exportHistory({
         listed(text);
         throw new Failure(2, `${file}: ${error.message}`);
       }
-      if (ids.has(itemId(top)) || (top.kind === "pull" && exportPulls.has(top.number))) {
+      if (ids.has(itemId(top))) {
         // An old path goes, but its text stays in the history of `main`: it is checked first.
         listed(text, top);
         moved.push(file);
