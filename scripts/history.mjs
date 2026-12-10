@@ -284,7 +284,7 @@ function sections(text) {
       comment = !line.includes("-->");
       found[found.length - 1].lines.push(line);
       if (!comment) {
-        found[found.length - 1].shown.push(hideComments(line.slice(line.indexOf("-->") + 3)));
+        found[found.length - 1].shown.push(stripMarks(hideComments(line.slice(line.indexOf("-->") + 3))));
       }
       continue;
     }
@@ -314,17 +314,16 @@ function sections(text) {
     }
     const section = found[found.length - 1];
     section.lines.push(line);
-    // Code (a fence, or an indented line) is shown as it is. Outside code, a thematic break or a
-    // subheading is no text: a template leaves both, and its text is what is under them.
-    const code = fence !== null || /^(?: {0,3}\t| {4})/.test(line);
-    // The list, quote and task-box marks before the text are no text either.
-    section.shown.push(
-      code
-        ? line
-        : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line)
-          ? ""
-          : hideComments(line).replace(/^(?:[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)]|\[[ xX]\])(?=[ \t]|$)))*/, "")
-    );
+    // A fence is shown as it is. An indented line can be code, or a line of a list item: its
+    // comments are shown, and its marks are stripped. Elsewhere a thematic break or a subheading
+    // is no text: a template leaves both, and its text is what is under them.
+    if (fence !== null) {
+      section.shown.push(line);
+    } else if (/^(?: {0,3}\t| {4})/.test(line)) {
+      section.shown.push(stripMarks(line));
+    } else {
+      section.shown.push(/^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) ? "" : stripMarks(hideComments(line)));
+    }
   }
   return found;
 }
@@ -332,6 +331,11 @@ function sections(text) {
 // The `## ` headings of the text below a top block that ends at line index `end`.
 function bodyHeadings(lines, end) {
   return new Set(sections(lines.slice(end + 1).join("\n")).slice(1).map((section) => section.name));
+}
+
+// The list, quote and task-box marks before the text are no text.
+function stripMarks(line) {
+  return line.replace(/^(?:[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)]|\[[ xX]\])(?=[ \t]|$)))*/, "");
 }
 
 // A comment on one line is not shown (`<!-->` and `<!--->` are comments too); code in backticks
@@ -2024,11 +2028,9 @@ export function exportHistory({
         );
       }
     };
-    // A run that stops on a refused tag changes nothing on disk, not even the rest of an
-    // earlier run: the files are only read below.
-    if (refused.length === 0) {
-      dropLeftovers(root, rename);
-    }
+    // The rest of an earlier run that was cut off is finished first, before any stop below; the
+    // stop messages speak of the files of this run.
+    dropLeftovers(root, rename);
     // The releases on GitHub whose tag was refused. Their copy on disk (one with no `id` is
     // matched by its tag) is checked below and left as it is.
     const refusedLive = data.releases.filter((release) => refused.includes(releasePlace(release.id, release.created_at)));
@@ -2131,7 +2133,8 @@ export function exportHistory({
       // text from GitHub.
       if (top.kind === "release" && scrub(top.tag) !== top.tag) {
         // The release is named by GitHub's number of it: its file name holds the tag.
-        refused.push(`the kept copy of release ${top.id ?? "(no number)"}, which GitHub no longer has`);
+        const draft = data.releases.some((release) => release.id != null && release.id === top.id);
+        refused.push(`the kept copy of release ${top.id ?? "(no number)"}, which ${draft ? "is a draft on GitHub" : "GitHub no longer has"}`);
         // The copy is still checked, so that a secret in it is not hidden by the refused tag.
         scrubCopy(text, top, keptPlace(file, top));
         return;

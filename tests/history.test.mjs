@@ -1561,6 +1561,12 @@ test("sensitive text in a label, a branch name or a thread path is found too", (
   assert.equal(runExport(draftRoot, { ...ONE(), releases: [release("v1.0", { id: 51, draft: true, published_at: null })] }).code, 0);
   const draftCopy = Object.keys(snapshot(draftRoot)).find((file) => /\/github\/.*release-/.test(file));
   assert.match(read(draftRoot, draftCopy), /^gone: true$/m);
+  // A draft whose kept copy has a tag with a word on the list is named as a draft, not as gone.
+  const draftTag = makeRoot();
+  assert.equal(runExport(draftTag, { ...ONE(), releases: [release("v1.0-acme", { id: 53 })] }).code, 0);
+  const draftStop = runExport(draftTag, { ...ONE(), releases: [release("v1.0-acme", { id: 53, draft: true, published_at: null })] }, { finds: path.join(makeTempDir(), "finds.json"), terms });
+  assert.equal(draftStop.code, 2, draftStop.log);
+  assert.ok(draftStop.log.includes("the kept copy of release 53, which is a draft on GitHub"), draftStop.log);
   // An old copy with no id of a release whose tag is refused is matched by its tag.
   const noIdRoot = makeRoot();
   assert.equal(runExport(noIdRoot, { ...ONE(), releases: [release("v1.0-acme", { id: 52 })] }).code, 0);
@@ -2617,6 +2623,8 @@ test("a field points only to a section that holds text, and a gap is a field tha
   // Every mark is stripped (a task box too), but not in code.
   assert.deepEqual(filled("## Testing\n\n- [ ] [removed: email address]\n- > [removed: x]\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n```diff\n-\n+\n```\n"), { headings: ["Testing"], body_text: false });
+  // A nested list item, and the line after a comment end, lose their marks too.
+  assert.deepEqual(filled("## Testing\n\n- [removed: a]\n    - [removed: b]\n<!--\nx\n--> - [removed: c]\n"), { headings: [], body_text: false });
 
   const root = makeRoot();
   const state = ONE();
