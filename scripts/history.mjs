@@ -272,11 +272,6 @@ function link(fromFile, toPath, text) {
 // opener is 3 or more of one character with at most 3 spaces before it (a backtick opener has no
 // backtick after it); its closer is the same character, at least as long, with at most 3 spaces
 // before it and only spaces or tabs after it.
-// The `## ` headings of the text below a top block that ends at line index `end`.
-function bodyHeadings(lines, end) {
-  return new Set(sections(lines.slice(end + 1).join("\n")).slice(1).map((section) => section.name));
-}
-
 // Each section has its `lines`, and the `shown` lines: those that GitHub shows, without an HTML
 // comment. A comment block starts with `<!--` at the start of a line, outside a fence, and ends
 // at the line that holds `-->` (CommonMark); a heading inside it is no heading.
@@ -309,7 +304,7 @@ function sections(text) {
         fence = { char: open[1][0], length: open[1].length };
       } else {
         // Up to three spaces may come before a heading (CommonMark).
-        const match = /^ {0,3}## +(.+?)\s*$/.exec(line);
+        const match = /^ {0,3}##[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/.exec(line);
         if (match) {
           found.push({ name: match[1], lines: [], shown: [] });
           continue;
@@ -318,10 +313,17 @@ function sections(text) {
     }
     const section = found[found.length - 1];
     section.lines.push(line);
-    // Code (a fence, or a line indented by four spaces) is shown as it is.
-    section.shown.push(fence === null && !/^ {4}/.test(line) ? hideComments(line) : line);
+    // Code (a fence, or an indented line) is shown as it is. Outside code, a thematic break or a
+    // subheading is no text: a template leaves both, and its text is what is under them.
+    const code = fence !== null || /^(?: {0,3}\t| {4})/.test(line);
+    section.shown.push(code ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) ? "" : hideComments(line));
   }
   return found;
+}
+
+// The `## ` headings of the text below a top block that ends at line index `end`.
+function bodyHeadings(lines, end) {
+  return new Set(sections(lines.slice(end + 1).join("\n")).slice(1).map((section) => section.name));
 }
 
 // A comment on one line is not shown (`<!-->` and `<!--->` are comments too); code in backticks
@@ -336,8 +338,6 @@ export const headings = (text) => sections(text).slice(1).map((section) => secti
 // writes or the `Closes #<n>` footer of a PR body.
 const realLine = (line) =>
   !/^\s*Closes #\d+\s*$/i.test(line) &&
-  // A thematic break or a heading with no text under it is no text of a section.
-  !/^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) &&
   !/^ {0,3}(?:`{3,}[^`]*|~{3,}.*)$/.test(line) &&
   line.replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "").trim() !== "";
 
@@ -1788,9 +1788,10 @@ function baseTools(git, ref, find) {
     changedPaths: (at) => {
       try {
         // No rename detection: a file that moved must show as its old path and its new path.
+        // `-z`: git then never quotes a path (a name with a letter outside ASCII).
         return [
-          ...git(["diff", "--name-only", "--no-renames", at]).split(/\r?\n/),
-          ...git(["ls-files", "--others", "--exclude-standard"]).split(/\r?\n/)
+          ...git(["diff", "--name-only", "--no-renames", "-z", at]).split("\0"),
+          ...git(["ls-files", "--others", "--exclude-standard", "-z"]).split("\0")
         ].filter((line) => line !== "");
       } catch (error) {
         throw new Failure(2, `git failed (the changed paths for --export-base): ${errorText(error, find)}`);

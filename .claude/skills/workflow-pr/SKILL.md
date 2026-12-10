@@ -29,7 +29,11 @@ push of an export branch is `EXPORT.md` step 7, not this one.
 ## Body
 
 1. Read `git log origin/main..HEAD` (subjects and bodies), `git diff origin/main...HEAD --stat`, the
-   diff, and the issue (`gh issue view <n>`).
+   diff, and the issue. Write the issue to a file first
+   (`gh issue view <n> --json title,body --jq '.title + "\n\n" + .body' > "<scratchpad>/issue-<n>.md"`)
+   and check it with `scan --place https://github.com/tmathura/copilot-plugin-cc/issues/<n> --public true`
+   before you read it ("Sensitive text" in `EXPORT.md`). A secret takes "A public secret" before
+   the create or edit.
 2. Write the body to `<scratchpad>/pr-body-<n>.md` in the "PR body" shape from REFERENCE.md:
    the issue's `## Plan comparison` with the options dropped after planning, every rejected
    finding of both loops from its three sources, `## Testing` with "Not checked:", and
