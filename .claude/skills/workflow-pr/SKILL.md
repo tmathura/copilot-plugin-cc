@@ -29,10 +29,10 @@ push of an export branch is `EXPORT.md` step 7, not this one.
 ## Body
 
 1. Read `git log origin/main..HEAD` (subjects and bodies), `git diff origin/main...HEAD --stat`, the
-   diff, and the issue. Write the issue to a file first
-   (`gh issue view <n> --json title,body --jq '.title + "\n\n" + .body' > "<scratchpad>/issue-<n>.md"`)
-   and check it before you read it:
-   `npm run history -- scan --place https://github.com/tmathura/copilot-plugin-cc/issues/<n> --public true "<scratchpad>/issue-<n>.md"`,
+   diff, and the issue. Write its title and its body to two files first, as the export reads
+   them as two fields (`gh issue view <n> --json title --jq .title > "<scratchpad>/issue-<n>-title.txt"`,
+   and `--json body --jq .body` to `issue-<n>-body.md`), and check both before you read them:
+   `npm run history -- scan --place https://github.com/tmathura/copilot-plugin-cc/issues/<n> --public true "<scratchpad>/issue-<n>-title.txt" "<scratchpad>/issue-<n>-body.md"`,
    with `--acknowledged` when the list exists ("Each read of GitHub text" in `EXPORT.md`). A
    secret takes "A public secret" before the create or edit.
 2. Write the body to `<scratchpad>/pr-body-<n>.md` in the "PR body" shape from REFERENCE.md:

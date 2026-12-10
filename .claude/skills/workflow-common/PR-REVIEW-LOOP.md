@@ -9,11 +9,14 @@ reviewer is one row here and one entry in `poll-reviews.mjs`; to add a reviewer,
 export PR runs this loop with the changes in `EXPORT.md` step 9.
 
 **Sensitive text** (`EXPORT.md`, read before steps 2, 3 and 7). Each review, thread and comment
-that step 2 reads is checked with `scan --place <its url> --public true` before you read it. The
-commands of step 2 print JSON, which escapes quotes and backslashes, so `scan` does not read
-their output. Write each body (and a thread's `path`) as text to a file of its own (`--jq` with
-`.body`, for example `gh api repos/tmathura/copilot-plugin-cc/issues/comments/<id> --jq .body`),
-and scan that file with the item's own URL. A secret in any of
+that step 2 reads is checked with `scan --place <its url> --public true` before you read it, with
+`--acknowledged` when the list exists. The commands of step 2 list ids and URLs only. Write each
+body as text to a file of its own, and scan that file with the item's own URL (JSON output is not
+scanned: it escapes quotes and backslashes):
+
+- a review: `gh api repos/tmathura/copilot-plugin-cc/pulls/<pr>/reviews/<databaseId> --jq .body`;
+- a thread comment: `gh api repos/tmathura/copilot-plugin-cc/pulls/comments/<databaseId> --jq .body`;
+- a PR comment: `gh api repos/tmathura/copilot-plugin-cc/issues/comments/<id> --jq .body`. A secret in any of
 them takes "A public secret" at once, with no reply on it; a private detail goes on the finds
 list. A reply or comment never quotes sensitive text from a finding. A find whose key is in
 `$WT_ROOT/history-acknowledged.json` is listed and holds nothing. A value still in a live title
@@ -58,10 +61,10 @@ Each round:
    ```bash
    gh api graphql -F owner=tmathura -F repo=copilot-plugin-cc -F n=<pr> -f query='
      query($owner:String!,$repo:String!,$n:Int!){ repository(owner:$owner,name:$repo){ pullRequest(number:$n){
-       reviews(last:20){ nodes{ author{login} commit{oid} state url body } }
+       reviews(last:20){ nodes{ databaseId author{login} commit{oid} state url } }
        reviewThreads(first:100){ nodes{ id isResolved isOutdated path line
-         comments(first:50){ nodes{ databaseId author{login} url body } } } } } } }'
-   gh api repos/tmathura/copilot-plugin-cc/issues/<pr>/comments --jq '.[] | select(.user.type == "Bot")'
+         comments(first:50){ nodes{ databaseId author{login} url } } } } } } }'
+   gh api repos/tmathura/copilot-plugin-cc/issues/<pr>/comments --jq '.[] | select(.user.type == "Bot") | {id, login: .user.login, html_url}'
    ```
 
    A finding that lives only in a review body gets one PR comment (`gh pr comment <pr> --body-file
