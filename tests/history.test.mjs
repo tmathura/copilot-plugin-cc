@@ -129,6 +129,17 @@ function fakes(state) {
       throw httpError("gh: HTTP 500");
     }
     const target = args[args.length - 1];
+    if (args[1] === "graphql" && args.some((arg) => arg.startsWith("id="))) {
+      // The comments of one thread: its `allComments`, `threadPage` to a page.
+      const id = args.find((arg) => arg.startsWith("id=")).slice(3);
+      const all = Object.values(state.threads ?? {}).flat().find((item) => item.id === id).allComments;
+      const from = Number(args.find((arg) => arg.startsWith("after="))?.slice(6) ?? 0);
+      const size = state.threadPage ?? all.length;
+      const hasNextPage = from + size < all.length;
+      return JSON.stringify({
+        data: { node: { comments: { pageInfo: { hasNextPage, endCursor: hasNextPage ? String(from + size) : null }, nodes: all.slice(from, from + size) } } }
+      });
+    }
     if (args[1] === "graphql") {
       const number = Number(args.find((arg) => arg.startsWith("n=")).slice(2));
       const all = state.threads?.[number] ?? [];
@@ -141,7 +152,7 @@ function fakes(state) {
       const nodes = all.slice(from, from + size);
       const hasNextPage = from + size < all.length;
       return JSON.stringify({
-        data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage, endCursor: hasNextPage ? String(from + size) : null }, nodes } } } }
+        data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage, endCursor: hasNextPage ? (state.threadCursor ?? String(from + size)) : null }, nodes } } } }
       });
     }
     const api = target.replace(`repos/${REPO}/`, "");
@@ -633,12 +644,26 @@ test("after a changed title of an open export PR is set back, removing the copy 
   assert.deepEqual(check(root), []);
 });
 
-test("text that is not JSON, and a comment list with a next page, give exit 2 and no file; threads are read page by page", () => {
-  const root = makeRoot();
-  const result = runExport(root, { ...ONE(), threads: { 2: [thread({ comments: { pageInfo: { hasNextPage: true }, nodes: [] } })] } });
-  assert.equal(result.code, 2);
-  assert.match(result.log, /more thread comments/);
-  assert.deepEqual(tree(root), []);
+test("text that is not JSON gives exit 2 and no file; threads and their comments are read page by page", () => {
+  // A thread with three comments, one to a page: each is copied once, and a secret on a later
+  // page holds the export.
+  {
+    const comment = (n, body) => ({ author: { login: "coderabbitai" }, createdAt: "2026-11-03T09:00:00Z", url: `${URL}/pull/2#discussion_r${n}`, body });
+    const long = (last) => ({
+      ...ONE(),
+      threadPage: 1,
+      threads: { 2: [thread({ id: "T1", comments: { pageInfo: { hasNextPage: true }, nodes: [comment(1, "One.")] }, allComments: [comment(1, "One."), comment(2, "Two."), comment(3, last)] })] }
+    });
+    const root = makeRoot();
+    assert.equal(runExport(root, long("Three.")).code, 0);
+    for (const body of ["One.", "Two.", "Three."]) {
+      assert.equal(read(root, RAW_PULL).split(body).length - 1, 1, body);
+    }
+    const before = snapshot(root);
+    const held = runExport(root, long(`Token ${TOKEN}.`));
+    assert.equal(held.code, 4, held.log);
+    assert.deepEqual(snapshot(root), before);
+  }
   // Three threads, one to a page: each is copied once, as with one page.
   {
     const threads = { 2: [thread({ path: "a.mjs" }), thread({ path: "b.mjs" }), thread({ path: "c.mjs" })] };
@@ -650,6 +675,14 @@ test("text that is not JSON, and a comment list with a next page, give exit 2 an
     const copy = Object.entries(snapshot(paged)).find(([file]) => /pull-002\.md$/.test(file))[1];
     for (const name of ["a.mjs", "b.mjs", "c.mjs"]) {
       assert.equal(copy.split(name).length - 1, 1, name);
+    }
+    // A next page with no cursor, or with the same cursor again, is exit 2, not a loop.
+    for (const threadCursor of ["", "1"]) {
+      const root = makeRoot();
+      const result = runExport(root, { ...ONE(), threads, threadPage: 1, threadCursor });
+      assert.equal(result.code, 2, threadCursor);
+      assert.match(result.log, /no next page of review threads/);
+      assert.deepEqual(tree(root), []);
     }
   }
   {
@@ -1197,6 +1230,18 @@ test("a find on GitHub and a find in a kept copy in one run: the second message 
   assert.equal(JSON.parse(fs.readFileSync(finds, "utf8")).length, 2);
 });
 
+test("a title cleaned of a home folder path gives no find in the built pages, with home listed", () => {
+  const out = makeTempDir();
+  const terms = path.join(out, "terms.txt");
+  fs.writeFileSync(terms, "home\n");
+  const root = makeRoot();
+  const state = { issues: [issue(1, { title: `Fails in ${["/ho", "me/alice/work"].join("")}` })], pulls: [pull(2)] };
+  const result = runExport(root, state, { finds: path.join(out, "finds.json"), terms });
+  assert.equal(result.code, 0, result.log);
+  assert.match(read(root, ENTRY), /\\\[removed: home folder path\\\]/);
+  assert.deepEqual(check(root, { terms: ["home"] }), []);
+});
+
 test("a month folder that lost its last entry loses its index", () => {
   const root = makeRoot();
   const state = ONE();
@@ -1347,7 +1392,8 @@ test("check --export-base accepts generated changes only", () => {
     `See \`## State\` in [PR #${own}](${ownCopy}#state).`,
     `See \`## State\` in [PR #${own}](https://example.com/archive/${ownCopy.split("/").pop()}).`,
     `See \`## State\` in [PR #${own}](../${ownCopy}).`,
-    // Indented four spaces, it is a code example: its indent is kept too.
+    // Indented, a citation that is not generated keeps its indent too. (An indented copy of the
+    // own pointer is generated: the build writes the same pointer, with no indent.)
     `    See \`## State\` in [PR #${own}](${ownCopy}#state).`
   ]) {
     const cited = setField(base, "Left open", cite);
@@ -1440,6 +1486,9 @@ test("each pattern kind is found, and the allowed forms are not", () => {
   const marked = "[removed: home folder path] and [removed: private term] and [left out: 1200 characters of encoded text] at home";
   assert.deepEqual(findSensitive(marked, ["home", "term", "encoded"]).map((find) => find.value), ["home"]);
   assert.equal(redact(marked, findSensitive(marked, ["home"])), marked.replace(/home$/, "[removed: private term]"));
+  // A built page escapes the brackets of a title: the marker is still the script's own.
+  const escaped = marked.replace(/[[\]]/g, "\\$&");
+  assert.deepEqual(findSensitive(escaped, ["home", "term", "encoded"]).map((find) => find.value), ["home"]);
   // A marker with another kind is not the script's own, so a word in it is still found.
   assert.equal(findSensitive("[removed: home town]", ["home"]).length, 1);
 });
@@ -2242,6 +2291,15 @@ test("a release tag that changes only in letter case leaves one copy, and a kept
   fs.writeFileSync(path.join(upper, upperName), copyText);
   assert.deepEqual(snapshot(upper), beforeUpper);
   assert.ok(check(upper).includes(`${upperName}: a file name that the history folder does not use`));
+  // The same for a capital letter in the kind part of the name.
+  const prefixName = "docs/history/github/2026/11/Release-v1.md";
+  fs.rmSync(path.join(upper, upperName));
+  fs.writeFileSync(path.join(upper, prefixName), copyText);
+  const beforePrefix = snapshot(upper);
+  const prefixRun = runExport(upper, { ...ONE(), releases: [release("v1", { id: 10 })] });
+  assert.equal(prefixRun.code, 2);
+  assert.ok(prefixRun.log.includes(`${prefixName}: a file name with a capital letter`), prefixRun.log);
+  assert.deepEqual(snapshot(upper), beforePrefix);
 
   // A public secret and two releases with one file name in the same export: the secret wins.
   const both = makeRoot();
