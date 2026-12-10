@@ -298,8 +298,10 @@ function link(fromFile, toPath, text) {
 // quote: in doubt its block shows no text up to its `-->` or a heading that ends it. After a list
 // or quote mark, a heading left of the `<!--` ends it, as it ends the list item; with no mark, only
 // a heading at the left margin does, so text hidden deep in a list item stays hidden.
-// A code span: a run of backticks, then the next run of the same length.
-const CODE_SPAN = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g;
+// A code span: a run of backticks with no backslash before it, then the next run of the same
+// length (a backslash does not escape inside a code span).
+const CODE_SPAN = /(?<![`\\])(`+)(?!`).*?(?<!`)\1(?!`)/g;
+const CODE_OR_COMMENT = new RegExp(`${CODE_SPAN.source}|<!---?>|<!--.*?-->`, "g");
 const LINK_TITLE = /^[ \t]*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\))[ \t]*$/;
 const LINK_DESTINATION = /^[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
 const LINK_DEFINITION = /^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
@@ -314,10 +316,10 @@ function sections(text, { levelOne = false } = {}) {
   let hidden = false; // inside an indented comment block: no text, but headings still count
   let column = 0; // where the `<!--` of that block starts: a heading left of it ends the block
   let prev = ""; // the line before, as it is
-  let inline = false; // the comment opened after text on the line before
+  let inline = false; // a comment opened after text, in a paragraph that goes on
   let titleEnd = null; // the quote that closes a link definition title still open
-  // Whether `text` holds `end` with no backslash before it.
-  const closes = (text, end, from) => [...text.slice(from)].some((char, at, all) => char === end && all[at - 1] !== "\\");
+  // Whether `part` holds `end` with no backslash before it.
+  const closes = (part, end) => [...part].some((char, at, all) => char === end && all[at - 1] !== "\\");
   let afterLabel = false; // the line before was `[label]:` with no URL
   let afterDefinition = false; // the line before ended a link reference definition with its URL
   // A comment is still open after the line when the line has no `-->`, or opens another after it.
@@ -341,7 +343,9 @@ function sections(text, { levelOne = false } = {}) {
         found.push({ name: "", lines: [], shown: [], doubt: true });
         continue;
       }
-      inline = false;
+      if (/^[ \t]*$/.test(line)) {
+        inline = false; // the paragraph that the comment opened in ends here
+      }
       comment = open(line);
       found[found.length - 1].lines.push(line);
       if (!comment) {
@@ -421,7 +425,7 @@ function sections(text, { levelOne = false } = {}) {
     // A title can also go on over more lines, up to its closing quote; a blank line ends it.
     const inTitle = titleEnd !== null && fence === null && !/^[ \t]*$/.test(line);
     if (inTitle) {
-      titleEnd = closes(line, titleEnd, 0) ? null : titleEnd;
+      titleEnd = closes(line, titleEnd) ? null : titleEnd;
     } else {
       titleEnd = null;
     }
@@ -436,7 +440,7 @@ function sections(text, { levelOne = false } = {}) {
       : (/^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|\S+)[ \t]+(["'(])(.*)$/.exec(line) ??
         (wasLabel ? /^[ \t]*(?:<[^>]*>|\S+)[ \t]+(["'(])(.*)$/.exec(line) : null) ??
         (wasDefinition ? /^[ \t]*(["'(])(.*)$/.exec(line) : null));
-    const opens = start !== null && !closes(start[2], start[1] === "(" ? ")" : start[1], 0);
+    const opens = start !== null && !closes(start[2], start[1] === "(" ? ")" : start[1]);
     if (opens) {
       titleEnd = start[1] === "(" ? ")" : start[1];
     }
@@ -468,7 +472,7 @@ function stripMarks(line) {
 // A comment on one line is not shown (`<!-->` and `<!--->` are comments too); code in backticks
 // is left as it is.
 function hideComments(line) {
-  return line.replace(new RegExp(`${CODE_SPAN.source}|<!---?>|<!--.*?-->`, "g"), (part) => (part.startsWith("`") ? part : ""));
+  return line.replace(CODE_OR_COMMENT, (part) => (part.startsWith("`") ? part : ""));
 }
 
 export const headings = (text) => sections(text).slice(1).map((section) => section.name);
@@ -478,10 +482,10 @@ export const headings = (text) => sections(text).slice(1).map((section) => secti
 const realLine = (line) =>
   !/^\s*Closes #\d+\s*$/i.test(line) &&
   !/^ {0,3}(?:`{3,}[^`]*|~{3,}.*)$/.test(line) &&
-  // Emphasis or code marks left around a removed value (`**[removed: ...]**`) are no text either.
+  // Emphasis, code or escape marks left around a removed value (`**[removed: ...]**`) are no text either.
   line
     .replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "")
-    .replace(/[*_`~\s]/g, "") !== "";
+    .replace(/[*_`~\\\s]/g, "") !== "";
 
 // The sections that hold real text, and whether the text outside the sections that other entry
 // fields read holds real text (the fallback for a PR with no ticket).

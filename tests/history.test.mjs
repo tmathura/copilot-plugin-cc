@@ -2763,6 +2763,8 @@ test("a field points only to a section that holds text, and a gap is a field tha
   // A setext line right after an inline comment opener; a line of other white space is no blank
   // line; a code span needs backtick runs of the same length.
   assert.deepEqual(filled("## Testing\n\nTODO <!--\n===\n-->\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\nTODO <!--\nmore\nand more\n---\n-->\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n\\`<!--`\nfill\n-->\n").headings, []);
   assert.deepEqual(filled("## Testing\n\nTODO\n\u00A0\nmore\n===\n").headings, []);
   assert.deepEqual(filled("## Testing\n\nTODO\n\u00A0\n===\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n`<!--``\nfill in the tests\n-->\n").headings, []);

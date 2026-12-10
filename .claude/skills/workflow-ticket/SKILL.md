@@ -91,10 +91,12 @@ which, and do not create the issue.
      - The new names are set. For a bug, `assessment.md` has the line `- **Slug**: NNN-<slug>`. For
        a spec, a `**Feature Branch**` or `**Branch**` line that held the bare name now holds
        `NNN-<name>`, and `$MAIN/.specify/feature.json` holds `.specify/specs/NNN-<name>`.
-   - Set the folder line in the issue. Read the current body
-     (`gh issue view <n> -R tmathura/copilot-plugin-cc --json body --jq .body`) into
-     `<scratchpad>/issue-body.md`. If the command fails or the body is empty, stop and report: never
-     edit the issue from a body you could not read. The expected line is `Spec: .specify/specs/NNN-<name>/`
+   - Set the folder line in the issue. Write the current body
+     (`gh issue view <n> -R tmathura/copilot-plugin-cc --json body --jq .body`) to
+     `<scratchpad>/issue-body-live.md`, and check it as "Each read of GitHub text" in `EXPORT.md`
+     says before you read it. If the command fails or the body is empty, stop and report: never
+     edit the issue from a body you could not read. Copy it to `<scratchpad>/issue-body.md` and
+     make the changes below there. The expected line is `Spec: .specify/specs/NNN-<name>/`
      or `Bug notes: .specify/bugs/NNN-<slug>/`. A folder line is a line that starts with `Spec:`
      or `Bug notes:` and holds a `.specify/specs/` or `.specify/bugs/` path; compare lines without a trailing
      `\r` or spaces. Leave every other line alone. Count the folder lines first:
@@ -104,10 +106,10 @@ which, and do not create the issue.
        any blank lines it leaves at the end;
      - then, if the body changed or had no folder line, append the expected line after a blank line.
 
-     Only when you changed the body, check the live body and the new one ("Sensitive text" in
-     `EXPORT.md`), then run `gh issue edit <n> -R tmathura/copilot-plugin-cc
-     --body-file "<scratchpad>/issue-body.md"`. On every run, also when nothing changed, read the
-     body again and check that it has exactly one folder line, the expected one, as its last
+     Only when you changed the body, check the new one ("Sensitive text" in `EXPORT.md`), then
+     run `gh issue edit <n> -R tmathura/copilot-plugin-cc --body-file "<scratchpad>/issue-body.md"`.
+     On every run, also when nothing changed, write the body again to a file and check it in the
+     same way before you read it. Then check that it has exactly one folder line, the expected one, as its last
      non-blank line, and no old unnumbered path (the first `grep -E` pattern for the files, the
      one with `\.specify/` in front).
      If the old path is still in other text of the body, stop and report it; do not edit that text.
