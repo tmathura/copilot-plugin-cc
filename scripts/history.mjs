@@ -301,6 +301,11 @@ function link(fromFile, toPath, text) {
 // A code span: a run of backticks, then the next run of the same length.
 const CODE_SPAN = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g;
 const CODE_OR_COMMENT = new RegExp(`${CODE_SPAN.source}|<!---?>|<!--.*?-->`, "g");
+// A code fence after a list or quote mark: it ends with its item.
+const LIST_FENCE = /^(?:[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+|[ \t]*>[ \t]?)+(?:`{3,}|~{3,})/;
+// The start of a raw HTML block that ends at a blank line (CommonMark 0.29, which GitHub follows:
+// type 6, the block tags).
+const HTML_BLOCK = /^ {0,3}<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|section|source|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:[ \t]|\/?>|$)/i;
 const LINK_TITLE = /^[ \t]*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\))[ \t]*$/;
 const LINK_DESTINATION = /^[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
 const LINK_DEFINITION = /^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
@@ -318,7 +323,15 @@ function sections(text, { levelOne = false } = {}) {
   let lost = false; // in a PR or an issue: the rest of the text is in doubt and shows nothing
   let inline = false; // the open comment started after text, in a paragraph
   let tick = false; // the paragraph so far has a backtick that pairs with none on its line
-  let html = null; // in a PR or an issue, inside a raw HTML block: "" ends at a blank line, a tag name at its closing tag
+  let html = false; // in a PR or an issue, inside a raw HTML block that ends at a blank line
+  // In a PR or an issue, from a line that the reader cannot follow: the paragraph above it and
+  // the rest of the text show nothing.
+  const loseRest = (line) => {
+    const last = found[found.length - 1];
+    last.shown.fill("", last.paragraph ?? 0);
+    last.lines.push(line);
+    lost = true;
+  };
   let titleEnd = null; // the quote that closes a link definition title still open
   // Whether `part` holds `end` with no backslash before it.
   const closes = (part, end) => [...part].some((char, at, all) => char === end && all[at - 1] !== "\\");
@@ -353,10 +366,7 @@ function sections(text, { levelOne = false } = {}) {
       // paragraph or underline it as a heading, which only a full CommonMark parser tells: in
       // doubt the paragraph and the rest of the text show nothing.
       if (inline && !/^[ \t]*(?:-->|\p{L})/u.test(line)) {
-        const last = found[found.length - 1];
-        last.shown.fill("", last.paragraph ?? 0);
-        last.lines.push(line);
-        lost = true;
+        loseRest(line);
         continue;
       }
       comment = open(line);
@@ -366,6 +376,30 @@ function sections(text, { levelOne = false } = {}) {
         inline = false;
         found[found.length - 1].shown.push(after(line));
       }
+      continue;
+    }
+    // A raw HTML block of block tags, in a PR or an issue: no heading and no fence opens in it, and
+    // its text between the tags shows. A comment that it leaves open puts the rest in doubt.
+    if (html && /^[ \t]*$/.test(line)) {
+      html = false;
+    }
+    if (html || (levelOne && fence === null && !hidden && HTML_BLOCK.test(line))) {
+      html = true;
+      const visible = hideComments(line);
+      if (visible.includes("<!--")) {
+        loseRest(line);
+        continue;
+      }
+      found[found.length - 1].lines.push(line);
+      found[found.length - 1].shown.push(visible.replace(/<[^>]*>/g, ""));
+      continue;
+    }
+    // Any other line that starts with an HTML tag, in a PR or an issue: GitHub can read it as the
+    // start of another kind of raw HTML block, where a `##` line is no heading, or as text of a
+    // paragraph, which only a full CommonMark parser tells. In doubt the rest of the text shows
+    // nothing.
+    if (levelOne && fence === null && !hidden && /^ {0,3}<(?:\/?[A-Za-z]|\?|![A-Za-z[])/.test(line)) {
+      loseRest(line);
       continue;
     }
     if (fence === null && /^ {0,3}<!--/.test(line) && open(line)) {
@@ -392,58 +426,33 @@ function sections(text, { levelOne = false } = {}) {
       found[found.length - 1].shown.push(hidden ? "" : after(line));
       continue;
     }
-    // A raw HTML block, in a PR or an issue: GitHub shows a `##` line in it as it is, so it opens
-    // no section, and no fence opens in it. Its lines show nothing, as the browser can hide them.
-    // `<pre>`, `<script>`, `<style>` and `<textarea>` blocks end at their closing tag, the
-    // rarer `<?`, `<!X` and `<![CDATA[` blocks put the rest of the text in doubt, and any other
-    // line that starts with a tag (also one that GitHub reads as a paragraph) ends at a blank line.
-    if (html === "" && /^[ \t]*$/.test(line)) {
-      html = null;
-    }
-    if (html !== null) {
-      if (html !== "" && new RegExp(`</${html}\\s*>`, "i").test(line)) {
-        html = null;
-      }
-      found[found.length - 1].lines.push(line);
-      continue;
-    }
-    if (levelOne && fence === null && titleEnd === null && /^ {0,3}<(?:\/?[A-Za-z]|\?|![A-Za-z[])/.test(line)) {
-      const name = /^ {0,3}<(pre|script|style|textarea)(?:[\s>]|$)/i.exec(line);
-      if (name !== null && !new RegExp(`</${name[1]}\\s*>`, "i").test(line)) {
-        html = name[1];
-      } else if (/^ {0,3}<[?!]/.test(line)) {
-        lost = true;
-      } else if (name === null) {
-        html = "";
-      }
-      found[found.length - 1].lines.push(line);
-      continue;
-    }
     if (fence !== null) {
       const close = /^( *)(`{3,}|~{3,})[ \t]*$/.exec(line);
       const closer = close !== null && close[2][0] === fence.char && close[2].length >= fence.length;
-      if (closer && close[1].length <= 3) {
-        fence = null;
-      } else if (levelOne && fence.indent > 0 && !/^[ \t]*$/.test(line) &&
-        ((closer && close[1].length <= fence.indent + 3) || /^ *\t/.test(line) || line.search(/\S/) < fence.indent)) {
+      if (levelOne && fence.indent > 0 && !/^[ \t]*$/.test(line) &&
+        ((closer && close[1].length > 3 && close[1].length <= fence.indent + 3) || /^ *\t/.test(line) || line.search(/\S/) < fence.indent)) {
         // An indented fence can be in a list item, whose column is not known here: this line can
         // close the fence or end the item, or be code. In doubt the rest of the text shows nothing.
-        lost = true;
-        found[found.length - 1].lines.push(line);
+        loseRest(line);
         continue;
       }
+      if (closer && close[1].length <= 3) {
+        fence = null;
+      }
     } else {
-      // A fence does not open inside the title of a link reference definition.
-      const open = titleEnd === null ? /^( {0,3})(`{3,}|~{3,})(.*)$/.exec(line) : null;
+      // A fence also opens after an open link title: it ends the paragraph, so the title is text.
+      const open = /^( {0,3})(`{3,}|~{3,})(.*)$/.exec(line);
       if (open && !(open[2][0] === "`" && open[3].includes("`"))) {
         fence = { char: open[2][0], length: open[2].length, indent: open[1].length };
       } else {
         // A fence after a list or quote mark ends with its item, which only a full CommonMark
         // parser finds: in a PR or an issue the rest of the text is in doubt and shows nothing.
-        if (levelOne && /^(?:[ \t]*(?:[-*+>]|\d{1,9}[.)])[ \t]*)+(?:`{3,}|~{3,})/.test(line)) {
-          lost = true;
-          found[found.length - 1].lines.push(line);
-          continue;
+        if (LIST_FENCE.test(line)) {
+          if (levelOne) {
+            loseRest(line);
+            continue;
+          }
+          found[0].listFence = true;
         }
         // Up to three spaces may come before a heading (CommonMark).
         // An empty level-two heading (`##`, `## #`) starts a section with no name.
@@ -1230,10 +1239,10 @@ export function parseEntry(text) {
   }
   // A `##` line inside a code fence of a field is text of that field, not a heading. A fence
   // after a list or quote mark ends with its item, which this reader does not follow: refuse it.
-  if (lines.slice(fields + 1).some((line) => /^(?:[ \t]*(?:[-*+>]|\d{1,9}[.)])[ \t]*)+(?:`{3,}|~{3,})/.test(line))) {
-    throw new Error("a field has a code fence after a list or quote mark; start the fence at the left margin");
-  }
   const [notes, ...parts] = sections(lines.slice(fields + 1).join("\n"));
+  if (notes.listFence) {
+    throw new Error("a field has a code fence after a list or quote mark, which the build does not read; put the fence at the left margin");
+  }
   const wanted = FIELDS.map(([name]) => name);
   if (parts.map((part) => part.name).join("|") !== wanted.join("|")) {
     throw new Error(`the fields are not ${wanted.map((name) => `"${name}"`).join(", ")} in this order`);
@@ -2278,6 +2287,9 @@ export function exportHistory({
       const top = parseTop(text);
       ids.set(itemId(top), file);
     }
+    // An export PR has no copy: one written while its title was another (an export PR is known by
+    // its title) goes once the title is set back.
+    const exportPulls = new Set(data.pulls.filter((pull) => pull.exported).map((pull) => pull.number));
     const kept = [];
     const moved = [];
     const candidates = listFiles(path.join(root, HISTORY))
@@ -2376,7 +2388,7 @@ export function exportHistory({
         listed(text);
         throw new Failure(2, `${file}: ${error.message}`);
       }
-      if (ids.has(itemId(top))) {
+      if (ids.has(itemId(top)) || (top.kind === "pull" && exportPulls.has(top.number))) {
         // An old path goes, but its text stays in the history of `main`: it is checked first.
         listed(text, top);
         moved.push(file);

@@ -466,6 +466,20 @@ for (const [name, fail] of [
   });
 }
 
+test("the copy of an export PR written while its title was another goes when the title is set back", () => {
+  const root = makeRoot();
+  const state = ONE();
+  const exportPull = pull(9, { ticket: 1, head: { ref: "export/1-history", repo: { full_name: REPO } }, title: "Changed title" });
+  state.pulls.push(exportPull);
+  state.files = { 9: ["docs/history/README.md"] };
+  const copies = () => fs.readdirSync(path.join(root, "docs/history/github"), { recursive: true }).filter((name) => /pull-009\.md$/.test(name));
+  assert.equal(runExport(root, state).code, 0);
+  assert.equal(copies().length, 1);
+  exportPull.title = "[#1] Export the history of #1";
+  assert.equal(runExport(root, state).code, 0);
+  assert.deepEqual(copies(), []);
+});
+
 test("text that is not JSON, and a thread list or comment list with a next page, give exit 2 and no file", () => {
   for (const change of [
     (state) => ({ ...state, moreThreads: 2 }),
@@ -695,6 +709,10 @@ test("a fenced heading in a field is text, a subfolder of the records is skipped
   // A fence after a list mark is refused with a clear message.
   const listed = read(root, ENTRY).replace(/## Left open\n\n[\s\S]*$/, "## Left open\n\n- ```sh\n  npm test\n  ```\n");
   assert.throws(() => parseEntry(listed), /code fence after a list or quote mark/);
+  // Inside a fence at the margin, such a line is code, and the field is read.
+  const quoted = "````md\n- ```sh\nnpm test\n```\n````";
+  const kept = read(root, ENTRY).replace(/## Left open\n\n[\s\S]*$/, `## Left open\n\n${quoted}\n`);
+  assert.equal(parseEntry(kept).fields["Left open"], quoted);
 
   // An indented generated value is still generated.
   fs.writeFileSync(path.join(root, ENTRY), read(root, ENTRY).replace(/## Left open\n\n[\s\S]*$/, `## Left open\n\n  ${NOT_RECORDED}\n`));
@@ -2790,16 +2808,25 @@ test("a field points only to a section that holds text, and a gap is a field tha
   // After a backslash before a backtick, a `<!--` in a code span counts as a comment.
   assert.deepEqual(filled("## Testing\n\n`\\` <!-- `\nfill\n-->\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n`\\` <!-- x --> `\n").headings, []);
-  // A raw HTML block shows nothing and opens no section; a `<pre>` block ends at its closing tag.
-  assert.deepEqual(filled("## Change\n\nDone.\n\n<pre>\n\n## Testing\nran it\n</pre>\n").headings, ["Change"]);
+  // A block of block tags ends at a blank line: no heading opens in it, and its text shows.
   assert.deepEqual(filled("## Change\n\nDone.\n\n<div>\n## Testing\nran it\n\n## State\nok\n").headings, ["Change", "State"]);
+  assert.deepEqual(filled("## Testing\n\n<details>\n<summary>Log</summary>\n\n## State\nok\n").headings, ["Testing", "State"]);
+  assert.deepEqual(filled("## Testing\n\n<p></p>\n<br>\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n<div> <!--\nfill\n-->\n").headings, []);
-  // A fence line in an open link title opens no fence.
-  assert.deepEqual(filled("## Testing\n\n[a]: /u \"\n```\nTODO\n```\n\"\n").headings, []);
+  assert.deepEqual(filled("## Change\n\n<div>\n- <!--\n## Testing\n-->\nmore\n").headings, []);
+  // Any other line that starts with a tag puts the paragraph and the rest of the text in doubt.
+  assert.deepEqual(filled("## Change\n\nDone.\n\n<pre>\n\n## Testing\nran it\n</pre>\n").headings, ["Change"]);
+  assert.deepEqual(filled("## Change\n\n<span></span>\n## Testing\nran\n\nlater\n").headings, []);
+  assert.deepEqual(filled("## Change\n\n<pre>\n- <!--\n## Testing\n</pre>\nmore text\n").headings, []);
+  assert.deepEqual(filled("## Change\n\n<pre>\n</pre >\n## Testing\nok\n</pre>\n").headings, []);
+  // A fence line ends an open link title, as it ends the paragraph.
+  assert.deepEqual(filled("## Testing\n\n[a]: /u \"\n```\nTODO\n```\n\"\n").headings, ["Testing"]);
+  assert.deepEqual(filled("## Testing\n\n[a]: /u \"\n```\n\"\n## State\nok\n").headings, ["Testing"]);
   // An indented fence whose list item is not known: a line that can close it or end the item puts
   // the rest in doubt.
   assert.deepEqual(filled("## Testing\n\n-\n  ```\n     ```\n<!--\nfill\n-->\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n-\n  ```\nfoo\n## State\nok\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n-\n  ```\n```\n```\n## State\nok\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n- Ran:\n\n  ```\n  npm test\n  ```\n\n## State\nok\n").headings, ["Testing", "State"]);
   // An empty fence indented by up to three spaces is no text.
   assert.deepEqual(filled("## Testing\n\n   ```js\n   ```\n").headings, []);
