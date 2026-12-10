@@ -292,8 +292,10 @@ Exit 4 of an export, a public secret that a read or a review finds, one in the o
      (`-D`) from `$MAIN`, then from `$MAIN` comment only "The export is stopped. The owner is
      told why." and run `gh pr close <pr> --delete-branch`, and check with
      `git ls-remote --heads origin "export/<n>-history"` that the remote branch is gone (else
-     `git push origin --delete "export/<n>-history"`). With no export PR yet, remove what the
-     run made, as for a failed export, with no comment.
+     `git push origin --delete "export/<n>-history"`). When the export PR is merged or closed
+     (the secret was in the output of its `gh pr merge`), do only the cleanup that is left, as
+     the paragraph on that output after "A failed export" says. With no export PR yet, remove
+     what the run made, as for a failed export, with no comment.
    - **A ticket PR that is not merged yet:** post no comment or reply, make no edit, label,
      draft change or merge, and keep the PR, branch and worktree (`ExitWorktree` with `keep`).
 4. List the ticket under "Not done" (`workflow-auto`: without its "Not done" steps 2, 3 and 5,

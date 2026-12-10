@@ -733,6 +733,17 @@ test("a fenced heading in a field is text, a subfolder of the records is skipped
   assert.deepEqual(snapshot(root), before);
 });
 
+test("a link in the record folders is a problem of check", () => {
+  const root = makeRoot();
+  assert.equal(runExport(root, ONE()).code, 0);
+  try {
+    fs.symlinkSync(path.join(root, ENTRY), path.join(root, "docs/history/2026/11/link.md"));
+  } catch {
+    return; // Windows can refuse a link without extra rights.
+  }
+  assert.ok(check(root).includes("docs/history/2026/11/link.md: a link, not a file"));
+});
+
 test("a release copy with no publish time is dated by the time it was made", () => {
   const root = makeRoot();
   assert.equal(runExport(root, { ...ONE(), releases: [release("v0.1.0")] }).code, 0);
@@ -740,6 +751,10 @@ test("a release copy with no publish time is dated by the time it was made", () 
   fs.writeFileSync(path.join(root, copy), read(root, copy).replace(/^published_at: .*$/m, "published_at: null"));
   build(root);
   assert.match(read(root, "docs/history/current-state.md"), /- Last release: .*v0\.1\.0.*, published \d{4}-\d{2}-\d{2}/);
+  // A time that is not a time is no newest event.
+  fs.writeFileSync(path.join(root, copy), read(root, copy).replace(/^published_at: .*$/m, 'published_at: "unknown"'));
+  build(root);
+  assert.match(read(root, "docs/history/current-state.md"), /- Newest event in the raw copies: \d{4}-\d{2}-\d{2}T/);
 });
 
 test("a find in a release is placed by the number of the release, so two releases on one commit stay apart", () => {
@@ -1655,12 +1670,13 @@ test("in a kept copy, a word in a heading is listed once, from the body, and a s
   // A hand-added line with only a private word (here in its key) stops the export too: the
   // line is named by its number, never by its text, and no file is written.
   fs.writeFileSync(terms, "acme\njanedoe\n");
-  for (const added of ['janedoe_note: "x"', 'title: "Second title"']) {
+  // A key given twice names both of its lines, as either one can be the one a person added.
+  for (const [added, lines] of [['janedoe_note: "x"', "2"], ['title: "Second title"', "2, 5"]]) {
     fs.writeFileSync(path.join(root, kept), text.replace(/^kind: /m, `${added}\nkind: `));
     const handBefore = snapshot(root);
     const hand = runExport(root, { ...state, issues: [issue(1)] }, { finds, terms });
     assert.equal(hand.code, 2, hand.log);
-    assert.match(hand.log, /issue-005\.md: line \d+ of the top block was not written by this script/);
+    assert.ok(hand.log.includes(`issue-005.md: line ${lines} of the top block was not written by this script`), hand.log);
     assert.ok(!hand.log.includes("janedoe"));
     assert.deepEqual(snapshot(root), handBefore);
   }
@@ -2000,10 +2016,15 @@ test("a bracket placeholder is no secret, and two files for one PR at other path
   const noTag = runExport(damaged, ONE());
   assert.equal(noTag.code, 2);
   assert.match(noTag.log, /release-v1\.0\.md: the top block of a release has no `tag`/);
-  // A secret in that copy still gives exit 4.
+  // A secret in that copy still gives exit 4, placed by the release, not by the file.
   fs.writeFileSync(path.join(damaged, noTagFile), `${read(damaged, noTagFile)}\n${TOKEN}\n`);
-  const noTagSecret = runExport(damaged, ONE());
+  const noTagFinds = path.join(makeTempDir(), "finds.json");
+  const noTagSecret = runExport(damaged, ONE(), { finds: noTagFinds });
   assert.equal(noTagSecret.code, 4, noTagSecret.log);
+  assert.deepEqual(
+    JSON.parse(fs.readFileSync(noTagFinds, "utf8")).map((find) => find.place),
+    [RELEASE_PLACE]
+  );
   fs.writeFileSync(path.join(damaged, noTagFile), read(damaged, noTagFile).replace(`\n${TOKEN}\n`, ""));
 
   const root = makeRoot();
@@ -2479,6 +2500,9 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("_(empty)_"), { headings: [], body_text: false });
   // A code block that holds only a marker has no real text: its fence lines do not count.
   assert.deepEqual(filled("## Testing\n\n```text\n[removed: email address]\n```\n\n## Notes\n\n~~~ `x`\n[removed: email address]\n~~~\n\n## Change\n\n~~~\nC.\n~~~\n"), { headings: ["Change"], body_text: true });
+  // An HTML comment is not shown, and a heading may have up to three spaces before it.
+  assert.deepEqual(filled("## Testing\n\n<!-- what was run -->\n\n   ## Change\n\nC.\n"), { headings: ["Change"], body_text: true });
+  assert.deepEqual(filled("## Testing\n\n<!--\nwhat was run\n-->\n"), { headings: [], body_text: false });
 
   const root = makeRoot();
   const state = ONE();
