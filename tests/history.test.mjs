@@ -2695,7 +2695,7 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Change\n\n<!-->\n\n## Testing\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
   // An indented line is read as text, not code: in doubt the section counts as empty (a gap).
   assert.deepEqual(filled("## Testing\n\n    <!-- in doubt, hidden -->\n"), { headings: [], body_text: false });
-  assert.deepEqual(filled("## Testing\n\n``<!-- x -->``\n"), { headings: ["Testing"], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n``<!-- x -->``\n"), { headings: [], body_text: false });
   // A thematic break or a subheading alone is no text.
   assert.deepEqual(filled("## Testing\n\n---\n\n### Unit\n\n* * *\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n### Unit\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
@@ -2760,20 +2760,35 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n[removed: private term] <!--\nfill in the tests\n-->\n").headings, []);
   assert.deepEqual(filled("## Testing\n\nRan npm test. <!--\nhint\n-->\n").headings, ["Testing"]);
   assert.deepEqual(filled("## Testing\n\n`<!--` is kept\n").headings, ["Testing"]);
+  // A backtick of an earlier line of the paragraph can pair with one on this line.
+  assert.deepEqual(filled("## Testing\n\n`\n`<!--` c\nfill\n-->\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n`a`\n`<!--` c\n").headings, ["Testing"]);
   // A setext line right after an inline comment opener; a line of other white space is no blank
   // line; a code span needs backtick runs of the same length.
   assert.deepEqual(filled("## Testing\n\nTODO <!--\n===\n-->\n").headings, []);
   assert.deepEqual(filled("## Testing\n\nTODO <!--\nmore\nand more\n---\n-->\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n\\`<!--`\nfill\n-->\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n\\`` ` <!-- `\nfill\n-->\n").headings, []);
-  // A fence after a list or quote mark hides the headings in it, and ends with its item.
-  assert.deepEqual(filled("## Change\n\nDone.\n\n- ```md\n  ## Testing\n  Ran it.\n  ```\n\n## State\n\nNothing open.\n").headings, ["Change", "State"]);
-  assert.deepEqual(filled("## Testing\n\n- ```\n\n## State\nall done\n").headings, ["State"]);
-  assert.deepEqual(filled("## Change\n\n> ```\n> ## Testing\n> ```\n\n## State\nok\n").headings, ["Change", "State"]);
-  // The paragraph of an inline comment ends at its `-->` or at a line that starts another block.
+  // A fence after a list or quote mark: the rest of the text is in doubt and shows nothing, so the
+  // headings in the fence and after it count as empty.
+  assert.deepEqual(filled("## Change\n\nDone.\n\n- ```md\n  ## Testing\n  Ran it.\n  ```\n\n## State\n\nNothing open.\n").headings, ["Change"]);
+  assert.deepEqual(filled("## Testing\n\n- ```\n\n## State\nall done\n").headings, []);
+  assert.deepEqual(filled("## Change\n\n> ```\n> ## Testing\n> ```\n\n## State\nok\n").headings, []);
+  assert.deepEqual(filled("## Change\n\n- ```\n  code\n<!--\n---\n## Testing\nran it\n-->\n").headings, []);
+  // The lines of an inline comment that start with a letter run to its `-->`; any other line puts
+  // the paragraph and the rest of the text in doubt.
   assert.deepEqual(filled("## Change\n\nTODO <!-- note\nmore -->\n\n<!--\n---\n## Testing\nran it\n-->\n").headings, ["Change"]);
-  assert.deepEqual(filled("## Change\n\nTODO <!--\n```\n---\n## Testing\nran it\n```\n").headings, ["Change"]);
-  assert.deepEqual(filled("## Change\n\nTODO <!--\nmore\n<!-- block\n---\n## Testing\nran it\n-->\n").headings, ["Change"]);
+  assert.deepEqual(filled("## Change\n\nTODO <!--\n```\n---\n## Testing\nran it\n```\n").headings, []);
+  assert.deepEqual(filled("## Change\n\nTODO <!--\nmore\n<!-- block\n---\n## Testing\nran it\n-->\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\nTODO <!--\n2. step\n---\n-->\n").headings, []);
+  assert.deepEqual(filled("## Change\n\nTODO <!-- hint\n\n## Testing\nran it\n").headings, ["Change", "Testing"]);
+  assert.deepEqual(filled("## Testing\n\nTODO <!--\n<b>x</b>\n---\n## State\n-->\n").headings, []);
+  // After a backslash before a backtick, a `<!--` in a code span counts as a comment.
+  assert.deepEqual(filled("## Testing\n\n`\\` <!-- `\nfill\n-->\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n`\\` <!-- x --> `\n").headings, []);
+  // An empty fence indented by up to three spaces is no text.
+  assert.deepEqual(filled("## Testing\n\n   ```js\n   ```\n").headings, []);
+  assert.deepEqual(filled("## Change\n\nDone.\n\n```md\n\t```\n## Testing\nran it\n```\n").headings, ["Change"]);
   assert.deepEqual(filled("## Testing\n\nTODO\n\u00A0\nmore\n===\n").headings, []);
   assert.deepEqual(filled("## Testing\n\nTODO\n\u00A0\n===\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n`<!--``\nfill in the tests\n-->\n").headings, []);
