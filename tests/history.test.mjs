@@ -1068,6 +1068,19 @@ test("check finds two decision records with one number, and sensitive text", () 
   ]);
 });
 
+test("check reads UTF-16 with its mark, and reports a file in another encoding", () => {
+  const root = makeRoot();
+  assert.equal(runExport(root, ONE()).code, 0);
+  fs.mkdirSync(path.join(root, "docs/decisions"), { recursive: true });
+  const record = `# 0001. A\n\n- Status: accepted\n- Date: 2026-11-15\n\nMail ${EMAIL}.\n`;
+  fs.writeFileSync(path.join(root, "docs/decisions/0001-a.md"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(record, "utf16le")]));
+  assert.ok(check(root).includes("docs/decisions/0001-a.md:6: email address"));
+  fs.writeFileSync(path.join(root, "docs/decisions/0001-a.md"), Buffer.from(record, "utf16le")); // no mark
+  const problems = check(root);
+  assert.ok(problems.includes("docs/decisions/0001-a.md: it is not UTF-8 or UTF-16 text; check it by hand"), problems.join("\n"));
+  assert.equal(problems.filter((problem) => problem.startsWith("docs/decisions/0001-a.md: it is not")).length, 1);
+});
+
 test("check --export-base accepts generated changes only", () => {
   const root = makeRoot();
   assert.equal(runExport(root, ONE()).code, 0);
@@ -1177,6 +1190,32 @@ test("scan gives exit 0, 1 and 2, and never prints the value", () => {
   assert.equal(found.status, 1);
   assert.equal(found.stdout.trim(), `${dirty}:2: GitHub token`);
   assert.ok(!found.stdout.includes(TOKEN) && !found.stderr.includes(TOKEN));
+  // UTF-16 with a byte order mark is read as text; other text that is not UTF-8 stops the scan.
+  const wide = path.join(dir, "wide.txt");
+  fs.writeFileSync(wide, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(`one\ntoken ${TOKEN}\n`, "utf16le")]));
+  assert.equal(scan(wide).stdout.trim(), `${wide}:2: GitHub token`);
+  const wideBig = path.join(dir, "wide-be.txt");
+  fs.writeFileSync(wideBig, Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(`token ${TOKEN}\n`, "utf16le").swap16()]));
+  assert.equal(scan(wideBig).status, 1);
+  // UTF-16 with no mark and UTF-32 hold a NUL character: not text that the scan can check.
+  const noMark = path.join(dir, "no-mark.txt");
+  fs.writeFileSync(noMark, Buffer.from(`token ${TOKEN}\n`, "utf16le"));
+  assert.equal(scan(noMark).status, 2);
+  const wider = path.join(dir, "utf32.txt");
+  fs.writeFileSync(wider, Buffer.concat([Buffer.from([0xff, 0xfe, 0, 0]), Buffer.from("t\0\0\0o\0\0\0", "latin1")]));
+  assert.equal(scan(wider).status, 2);
+  // A --terms file is read the same way: UTF-16 with its mark works, Latin-1 stops the scan.
+  const wideTerms = path.join(makeTempDir(), "wide-terms.txt");
+  fs.writeFileSync(wideTerms, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("acme\n", "utf16le")]));
+  assert.equal(scan("--terms", wideTerms, clean).stdout.trim(), `${clean}:1: private term`);
+  const latinTerms = path.join(makeTempDir(), "latin-terms.txt");
+  fs.writeFileSync(latinTerms, Buffer.from("Acm\xe9\n", "latin1"));
+  assert.equal(scan("--terms", latinTerms, clean).status, 2);
+  const broken = path.join(dir, "broken.bin");
+  fs.writeFileSync(broken, Buffer.from([0x74, 0x6f, 0xc3, 0x28, 0x0a]));
+  const notText = scan(broken);
+  assert.equal(notText.status, 2);
+  assert.ok(notText.stderr.includes("not UTF-8 or UTF-16 text"), notText.stderr);
   const withTerms = scan("--terms", terms, clean);
   assert.equal(withTerms.status, 1);
   assert.equal(withTerms.stdout.trim(), `${clean}:1: private term`);
@@ -2638,6 +2677,11 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n1. [removed: a]\n   [removed: b]\n    - [ ]\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n- [ ]\n    <!-- x -->\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n- [ ]\n  - [ ]\n    <!--\n    hint\n    -->\n"), { headings: [], body_text: false });
+  // A comment block that opens after a list or quote mark shows no text either.
+  assert.deepEqual(filled("## Testing\n\n- <!--\n  hint\n  -->\n"), { headings: [], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n> <!--\n> hint\n> -->\n"), { headings: [], body_text: false });
+  // An indented `<!--` line hides text, but no later heading: the fields are still found.
+  assert.deepEqual(filled("## Change\n\n- a\n\n    ```html\n    <!-- start\n    ```\n\n## Testing\n\nRan npm test.\n"), { headings: ["Change", "Testing"], body_text: true });
 
   const root = makeRoot();
   const state = ONE();
