@@ -276,14 +276,22 @@ const namesItem = (file, top) => {
   const base = path.posix.basename(file, ".md");
   if (top.kind === "release-run" || top.kind === "release") {
     const value = top.kind === "release" ? top.tag : top.version;
-    return typeof value !== "string" || base.includes("[") || base === `${top.kind}-${safeTag(value)}`;
+    if (typeof value !== "string") {
+      // The export reports a release with no tag by itself; a run entry has no other check.
+      return top.kind === "release";
+    }
+    return base === `${top.kind}-${safeTag(value)}` || (base.includes("[removed: ") && base === `${top.kind}-${value.toLowerCase()}`);
   }
   return Number(/-(\d+)$/.exec(base)?.[1]) === top.number;
 };
 
-// Text from GitHub (a title) as plain text of a page: `](` in it must not start a link, which
-// `check` would then follow.
-const literal = (text) => text.replace(/\]\(/g, "]\\(");
+// Text from GitHub (a title) as plain text of a page: `](` or `]:` in it must not start a link
+// or a definition, which `check` would then follow. A backslash at the end must not escape the
+// `]` that closes the link around it.
+const literal = (text) => {
+  const out = text.replace(/\]([(:])/g, "]\\$1");
+  return (/\\+$/.exec(out)?.[0].length ?? 0) % 2 === 1 ? `${out}\\` : out;
+};
 
 // A message for a log, cleaned: it can repeat text of a file, a key name or the error text of a
 // tool. A path is cleaned like any text, because a file name can hold the value (a release tag).
@@ -599,7 +607,7 @@ const realLine = (line) =>
   line
     .replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "")
     // A link or an image shows its label, not its target: a link whose label was removed is no text.
-    .replace(/!?\[([^\]\n]*)\](?:\((?:[^()"\n]|"[^"\n]*"|\([^()\n]*\))*\)|\[[^\]\n]*\])/g, "$1")
+    .replace(/!?\[([^\]\n]*)\](?:\((?:"[^"\n]*"|'[^'\n]*'|\\.|\([^()\n]*\)|[^()"'\\\n])*\)|\([^)\n]*\)|\[[^\]\n]*\])/g, "$1")
     .replace(/&[#A-Za-z0-9]+;/g, "")
     .replace(HEADING_ELEMENT, "")
     .replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:[^"'>]|"[^"]*"|'[^']*')*>/g, "")
@@ -1361,6 +1369,9 @@ export function computeBuild(root) {
           if (!namesItem(file, top)) {
             throw new Error("the top block names another item than the file name");
           }
+          if ((top.kind === "pull" || top.kind === "issue") && !(Array.isArray(top.headings) && top.headings.every((name) => typeof name === "string"))) {
+            throw new Error("the top block has no list of headings");
+          }
           found.push({ file, ...top });
         } catch (error) {
           errors.push(`${file}: ${error.message}`);
@@ -1615,7 +1626,7 @@ export function computeBuild(root) {
     `${DECISIONS}/README.md`,
     "# Decision records\n\nBuilt by `npm run history`. Do not edit. The rules for a record are in " +
       `${link(`${DECISIONS}/README.md`, "docs/development.md", "docs/development.md")} ("History").\n\n` +
-      `${decisions.map((d) => `- [${d.title}](${d.name}): ${d.status}, ${d.date}`).join("\n")}\n`
+      `${decisions.map((d) => `- [${literal(d.title)}](${d.name}): ${d.status}, ${d.date}`).join("\n")}\n`
   );
 
   // The gap list.
@@ -1834,11 +1845,18 @@ function finishPending(root, targets, rename = fs.renameSync) {
 export function defaultWrite(full, text, writeFile = fs.writeFileSync) {
   fs.mkdirSync(path.dirname(full), { recursive: true });
   const partial = `${full}.partial`;
+  // The partial file is made new ("wx"): a file or link of that name that this call did not make
+  // stops the write, and is neither written through nor removed.
+  let made = false;
   try {
+    fs.closeSync(fs.openSync(partial, "wx"));
+    made = true;
     writeFile(partial, text);
     fs.renameSync(partial, full);
   } catch (error) {
-    fs.rmSync(partial, { force: true });
+    if (made) {
+      fs.rmSync(partial, { force: true });
+    }
     throw error;
   }
 }
@@ -1907,10 +1925,10 @@ function deadLinks(root, file, input) {
   // reference definition (not a footnote, `[^1]:`). A `](` that neither form reads is reported,
   // so that no link is skipped unread.
   const title = String.raw`(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\((?:[^)\\\n]|\\.)*\))`;
-  const inline = new RegExp(String.raw`\]\([ \t]*\n?[ \t]*(?:<([^>\n]*)>|([^)\s]+))(?:(?:[ \t]+|[ \t]*\n[ \t]*)${title})?[ \t]*\n?[ \t]*\)`, "g");
+  const inline = new RegExp(String.raw`\]\([ \t]*(?:\n[ \t]*)?(?:<([^>\n]*)>|([^)\s]+))(?:[ \t]*(?:\n[ \t]*)?${title})?[ \t]*(?:\n[ \t]*)?\)`, "g");
   // A definition after a quote or list mark counts too.
   // Each space belongs to one part of the pattern, so a long row of marks cannot make it slow.
-  const reference = /^[ \t]*(?:(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*\[(?!\^)[^\]\n]+\]:[ \t]*\n?[ \t]*(?:<([^>\n]*)>|(\S+))/gm;
+  const reference = /^[ \t]*(?:(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*\[(?!\^)[^\]\n]+\]:[ \t]*(?:\n[ \t]*)?(?:<([^>\n]*)>|(\S+))/gm;
   const inlines = [...text.matchAll(inline)];
   const read = new Set(inlines.map((match) => match.index));
   for (const open of text.matchAll(/\]\(/g)) {
