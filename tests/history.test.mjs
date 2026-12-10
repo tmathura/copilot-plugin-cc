@@ -340,6 +340,9 @@ test("a problem that check returns never holds sensitive text of a file", () => 
   assert.equal(named.length, 1);
   assert.ok(!named[0].includes("none") && named[0].includes("[removed: private term]"), named[0]);
   assert.ok(problems.includes(`${record}: the link to missing.md points to no file`));
+  // A link in a fenced code block is an example, not a link.
+  fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```markdown\n[a](gone.md)\n```\n\n~~~\n[b](gone.md)\n~~~\n\n[c](gone.md)\n");
+  assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [`${record}: the link to gone.md points to no file`]);
   assert.ok(problems.some((problem) => /the link to .*\[removed: home folder path\].* points to no file$/.test(problem)), problems.join("\n"));
   assert.ok(!problems.join("\n").includes("janedoe"));
 });
@@ -2564,8 +2567,15 @@ test("the build and check commands work from the command line, and an option fil
   const local = path.join(root, "local", "terms.txt");
   const same = cli("scan", "--terms", local, "--place", "https://example.org/x", "--public", "true", "--finds", local, "open.md");
   assert.equal(same.status, 2);
-  assert.match(same.stderr, /--finds must name another file than --terms and --acknowledged/);
+  assert.match(same.stderr, /--finds must name another file than --terms, --acknowledged and the files that scan reads/);
   assert.equal(fs.readFileSync(local, "utf8"), "Issue 1\n");
+  // Nor a file that scan reads: it would replace that file with the finds.
+  const input = path.join(root, "local", "input.txt");
+  fs.writeFileSync(input, "Mail jane@example.org.\n");
+  const onInput = cli("scan", "--place", "https://example.org/x", "--public", "true", "--finds", input, input);
+  assert.equal(onInput.status, 2);
+  assert.match(onInput.stderr, /--finds must name another file/);
+  assert.equal(fs.readFileSync(input, "utf8"), "Mail jane@example.org.\n");
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -2859,6 +2869,13 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Change\n\n> <h2>Testing</h2>\n").headings, []);
   assert.deepEqual(filled("## Change\n\n<div>\n<h2>\nTesting\n</h2>\n</div>\n").headings, []);
   assert.deepEqual(filled("## Change\n\nDone <h3>x</h3> here.\n").headings, ["Change"]);
+  // A heading tag in a code span is code; a declaration, a processing instruction, CDATA and a
+  // broken closing tag show nothing.
+  assert.deepEqual(filled("## Change\n\nThe page uses `<h2>` for each part.\n\n## Testing\n\nRan npm test.\n").headings, ["Change", "Testing"]);
+  for (const markup of ["<?xml version=\"1.0\"?>", "<!DOCTYPE html>", "<![CDATA[x]]>", "</ div>", "</>"]) {
+    assert.deepEqual(filled(`## Testing\n\n<div>\n${markup}\n</div>\n`).headings, [], markup);
+    assert.deepEqual(filled(`## Testing\n\n- ${markup}\n`).headings, [], markup);
+  }
   assert.deepEqual(filled("## Testing\n\n<!-- fill in --> <br>\n").headings, []);
   assert.deepEqual(filled("## Testing\n\nRan <code>npm test</code> &amp; it passed.\n").headings, ["Testing"]);
   // An empty fence indented by up to three spaces is no text.

@@ -385,7 +385,9 @@ function sections(text, { levelOne = false } = {}) {
     // An HTML heading tag that its line does not close, in a PR or an issue (in a block, a list
     // item or a quote too): its text can go on over the next lines, which only a full parser
     // follows. In doubt the rest of the text shows nothing. One closed on its line is no text.
-    if (levelOne && fence === null && !hidden && /<h[1-6](?:[\s/>]|$)/i.test(line.replace(HEADING_ELEMENT, ""))) {
+    // A heading tag in a code span is code, when the line's code spans can be trusted (as below).
+    const spanless = !wasTick && !/\\`/.test(line) ? line.replace(CODE_SPAN, "") : line;
+    if (levelOne && fence === null && !hidden && /<h[1-6](?:[\s/>]|$)/i.test(spanless.replace(HEADING_ELEMENT, ""))) {
       loseRest(line);
       continue;
     }
@@ -579,7 +581,10 @@ const realLine = (line) =>
     .replace(/&[#A-Za-z0-9]+;/g, "")
     .replace(HEADING_ELEMENT, "")
     .replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:[^"'>]|"[^"]*"|'[^']*')*>/g, "")
-    .replace(/<\/?[A-Za-z].*$/, "")
+    // A declaration, a processing instruction, CDATA and a closing tag that GitHub does not take
+    // as one (`</ div>`, `</>`) show nothing either.
+    .replace(/<\?.*?\?>|<![A-Za-z[][^>]*>|<\/[^>]*>/g, "")
+    .replace(/<[!?/]?[A-Za-z].*$/, "")
     .replace(/^[^<]*>/, "")
     .replace(/[*_`~\\\s]/g, "") !== "";
 
@@ -1843,8 +1848,24 @@ export function build(root, { write = defaultWrite, rename = fs.renameSync } = {
 
 function deadLinks(root, file, input) {
   const dead = [];
-  // Text in a code span is no link in Markdown (a label name that holds `](`): it is blanked.
-  const text = input.replace(/`[^`\n]*`/g, (span) => " ".repeat(span.length));
+  // Text in a code block or a code span is no link in Markdown (an example, or a label name
+  // that holds `](`): it is blanked.
+  let fence = null;
+  const unfenced = input.split("\n").map((line) => {
+    const mark = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+    if (fence !== null) {
+      if (mark !== null && mark[1][0] === fence[0] && mark[1].length >= fence.length && /^ {0,3}[`~]+[ \t]*$/.test(line)) {
+        fence = null;
+      }
+      return "";
+    }
+    if (mark !== null) {
+      fence = mark[1];
+      return "";
+    }
+    return line;
+  }).join("\n");
+  const text = unfenced.replace(/`[^`\n]*`/g, (span) => " ".repeat(span.length));
   for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
     const target = match[1].split("#")[0];
     if (target !== "" && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
@@ -2561,11 +2582,12 @@ function main(argv) {
     }
   };
   try {
-    // The finds file is written; the other two are read. One path for two of them would let the
-    // finds overwrite the word list or the acknowledged list.
+    // The finds file is written; the others are read. One path for two of them would let the
+    // finds overwrite the word list, the acknowledged list or a file that scan reads.
     const real = (file) => (process.platform === "win32" ? realPath(file).toLowerCase() : realPath(file));
-    if (options.finds !== undefined && [options.terms, options.acknowledged].some((other) => other !== undefined && real(other) === real(options.finds))) {
-      throw new Failure(2, "--finds must name another file than --terms and --acknowledged");
+    const read = [options.terms, options.acknowledged, ...(command === "scan" ? names : [])];
+    if (options.finds !== undefined && read.some((other) => other !== undefined && real(other) === real(options.finds))) {
+      throw new Failure(2, "--finds must name another file than --terms, --acknowledged and the files that scan reads");
     }
     if (command === "export" && names.length === 0 && options.place === undefined && options.public === undefined && !options["merge-message"]) {
       return exportHistory({
