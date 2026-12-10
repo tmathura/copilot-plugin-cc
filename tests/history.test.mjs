@@ -1567,6 +1567,12 @@ test("sensitive text in a label, a branch name or a thread path is found too", (
   const draftStop = runExport(draftTag, { ...ONE(), releases: [release("v1.0-acme", { id: 53, draft: true, published_at: null })] }, { finds: path.join(makeTempDir(), "finds.json"), terms });
   assert.equal(draftStop.code, 2, draftStop.log);
   assert.ok(draftStop.log.includes("the kept copy of release 53, which is a draft on GitHub"), draftStop.log);
+  // The same for an old copy with no id: it is matched by its tag.
+  const draftCopy2 = Object.keys(snapshot(draftTag)).find((file) => /\/github\/.*release-/.test(file));
+  fs.writeFileSync(path.join(draftTag, draftCopy2), read(draftTag, draftCopy2).replace(/^id: .*\n/m, ""));
+  const draftNoId = runExport(draftTag, { ...ONE(), releases: [release("v1.0-acme", { id: 53, draft: true, published_at: null })] }, { finds: path.join(makeTempDir(), "finds.json"), terms });
+  assert.equal(draftNoId.code, 2, draftNoId.log);
+  assert.ok(draftNoId.log.includes("the kept copy of release (no number), which is a draft on GitHub"), draftNoId.log);
   // An old copy with no id of a release whose tag is refused is matched by its tag.
   const noIdRoot = makeRoot();
   assert.equal(runExport(noIdRoot, { ...ONE(), releases: [release("v1.0-acme", { id: 52 })] }).code, 0);
@@ -2605,14 +2611,15 @@ test("a field points only to a section that holds text, and a gap is a field tha
   // and a code span of two backticks are shown as they are.
   assert.deepEqual(filled("## Testing\n\n<!--\nhint\n--> Ran npm test.\n"), { headings: ["Testing"], body_text: false });
   assert.deepEqual(filled("## Change\n\n<!-->\n\n## Testing\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
-  assert.deepEqual(filled("## Testing\n\n    <!-- shown as code -->\n"), { headings: ["Testing"], body_text: false });
+  // An indented line is read as text, not code: in doubt the section counts as empty (a gap).
+  assert.deepEqual(filled("## Testing\n\n    <!-- in doubt, hidden -->\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n``<!-- x -->``\n"), { headings: ["Testing"], body_text: false });
   // A thematic break or a subheading alone is no text.
   assert.deepEqual(filled("## Testing\n\n---\n\n### Unit\n\n* * *\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n### Unit\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
   // Code keeps its lines; a tab indent is code; a heading may close with # and use a tab.
   assert.deepEqual(filled("## Testing\n\n```sh\n# npm test\n---\n```\n"), { headings: ["Testing"], body_text: false });
-  assert.deepEqual(filled("## Testing\n\n\t<!-- shown as code -->\n"), { headings: ["Testing"], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n\t<!-- in doubt, hidden -->\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("##\tTesting ##\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
   // An empty level-two heading ends the section before it and has no name.
   assert.deepEqual(filled("## Testing\n\n## \n\nRan\n"), { headings: [], body_text: true });
@@ -2625,8 +2632,9 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n```diff\n-\n+\n```\n"), { headings: ["Testing"], body_text: false });
   // A nested list item, and the line after a comment end, lose their marks too.
   assert.deepEqual(filled("## Testing\n\n- [removed: a]\n    - [removed: b]\n<!--\nx\n--> - [removed: c]\n"), { headings: [], body_text: false });
-  // An indented line outside a list is code; inside a list item its comment is hidden.
-  assert.deepEqual(filled("## Testing\n\n    -\n    +\n"), { headings: ["Testing"], body_text: false });
+  // An indented line has its marks stripped too, also a nested empty task box.
+  assert.deepEqual(filled("## Testing\n\n    -\n    +\n"), { headings: [], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n1. [removed: a]\n   [removed: b]\n    - [ ]\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n- [ ]\n    <!-- x -->\n"), { headings: [], body_text: false });
 
   const root = makeRoot();

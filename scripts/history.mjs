@@ -279,7 +279,6 @@ function sections(text) {
   const found = [{ name: null, lines: [], shown: [] }];
   let fence = null;
   let comment = false;
-  let list = false; // the lines so far belong to a list item, so an indented line is no code
   for (const line of lf(text).split("\n")) {
     if (comment) {
       comment = !line.includes("-->");
@@ -315,20 +314,14 @@ function sections(text) {
     }
     const section = found[found.length - 1];
     section.lines.push(line);
-    // Code (a fence, or an indented line outside a list item) is shown as it is. Elsewhere a
-    // thematic break or a subheading is no text: a template leaves both, and its text is what is
-    // under them.
-    const indented = /^(?: {0,3}\t| {4})/.test(line);
-    if (fence === null && !indented && line.trim() !== "") {
-      list = /^ {0,3}(?:[-*+]|\d{1,9}[.)])(?=[ \t]|$)/.test(line);
-    }
-    if (fence !== null || (indented && !list)) {
-      section.shown.push(line);
-    } else if (indented) {
-      section.shown.push(stripMarks(hideComments(line)));
-    } else {
-      section.shown.push(/^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) ? "" : stripMarks(hideComments(line)));
-    }
+    // A fence is shown as it is. Any other line is read as text: an indented line too, as an
+    // indented line can be code or a line of a list item, and only a full CommonMark parser
+    // tells them apart. When in doubt a section counts as empty, so its field shows as a gap in
+    // gaps.md, where a person checks it; no gap is hidden. A thematic break or a subheading is
+    // no text: a template leaves both, and its text is what is under them.
+    section.shown.push(
+      fence !== null ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) ? "" : stripMarks(hideComments(line))
+    );
   }
   return found;
 }
