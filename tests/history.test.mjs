@@ -343,6 +343,11 @@ test("a problem that check returns never holds sensitive text of a file", () => 
   // A link in a fenced code block is an example, not a link.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```markdown\n[a](gone.md)\n```\n\n~~~\n[b](gone.md)\n~~~\n\n[c](gone.md)\n");
   assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [`${record}: the link to gone.md points to no file`]);
+  // A backslash escapes nothing in a code span, and an escaped backslash escapes no backtick.
+  for (const line of ["Run `C:\\` then [c](gone.md) and `x`.", "Use \\\\`code` [c](gone.md) `y`."]) {
+    fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${line}\n`);
+    assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1, line);
+  }
   // An escaped backtick opens no code span: the link after it is read.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\nUse \\`[c](gone.md) and `x`.\n");
   assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1);
@@ -2046,6 +2051,21 @@ test("a release tag that changes only in letter case leaves one copy, and a kept
   assert.equal(runExport(cased, { ...ONE(), releases: [release("V1", { id: 3 })] }).code, 0);
   assert.equal(runExport(cased, { ...ONE(), releases: [release("v1", { id: 4 })] }).code, 2);
   assert.equal(parseTop(read(cased, "docs/history/github/2026/11/release-v1.md")).tag, "V1");
+  // A kept copy with a capital letter in its file name stops the export before any write, and
+  // check reports the name.
+  const upper = makeRoot();
+  assert.equal(runExport(upper, { ...ONE(), releases: [release("v1", { id: 10 })] }).code, 0);
+  const lowerName = "docs/history/github/2026/11/release-v1.md";
+  const upperName = "docs/history/github/2026/11/release-V1.md";
+  const copyText = read(upper, lowerName);
+  fs.rmSync(path.join(upper, lowerName));
+  fs.writeFileSync(path.join(upper, upperName), copyText);
+  const beforeUpper = snapshot(upper);
+  const upperRun = runExport(upper, { ...ONE(), releases: [release("v1", { id: 10 })] });
+  assert.equal(upperRun.code, 2);
+  assert.ok(upperRun.log.includes(`${upperName}: a file name with a capital letter`), upperRun.log);
+  assert.deepEqual(snapshot(upper), beforeUpper);
+  assert.ok(check(upper).includes(`${upperName}: a file name that the history folder does not use`));
 
   // A public secret and two releases with one file name in the same export: the secret wins.
   const both = makeRoot();
@@ -2168,6 +2188,12 @@ test("a release tag that changes only in letter case leaves one copy, and a kept
     const listed = JSON.parse(fs.readFileSync(secretFinds, "utf8"));
     assert.ok(listed.some((find) => find.kind === "GitHub token" && find.place === RELEASE_PLACE));
   }
+  // A secret in the time the release was made: that time is not used in the place.
+  fs.writeFileSync(path.join(other, keptRelease), keptText.replace(/^created_at: .*$/m, `created_at: ${JSON.stringify(TOKEN)}`));
+  const timeFinds = path.join(makeTempDir(), "finds.json");
+  assert.equal(runExport(other, ONE(), { terms, finds: timeFinds }).code, 4);
+  const timeText = fs.readFileSync(timeFinds, "utf8");
+  assert.ok(!timeText.includes(TOKEN) && JSON.parse(timeText).some((find) => find.place === `the kept copy ${CLEANED_RELEASE}`), timeText);
   // A copy with a broken top block: the secret in it is found, and the place and the log name
   // the file by its cleaned path, with no other text of the file.
   fs.writeFileSync(path.join(other, keptRelease), keptText.replace(/^tag: .*$/m, "Acme Corp").concat(`Token ${TOKEN}\n`));
@@ -2894,7 +2920,7 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Change\n\nDone <h3>x</h3> here.\n").headings, ["Change"]);
   // A heading, a thematic break or a setext underline after a quote or list mark (also after a
   // tab) is no text, and the text above an underline is heading text.
-  for (const line of ["> ### Manual", "> ---", "- ## Steps", "- ---", "-\t## Steps", ">\t### Steps", "> Manual\n> ---", "> Manual\n> ===", "10. Manual\n    ---"]) {
+  for (const line of ["> ### Manual", "> ---", "- ## Steps", "- ---", "-\t## Steps", ">\t### Steps", "-    ## Steps", "1.    ## Steps", ">    ## Steps", "> -    ## Steps", "> Manual\n> ---", "> Manual\n> ===", "10. Manual\n    ---"]) {
     assert.deepEqual(filled(`## Testing\n\n${line}\n`).headings, [], line);
   }
   assert.deepEqual(filled("## Testing\n\n> Ran ### it\n").headings, ["Testing"]);
