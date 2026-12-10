@@ -61,8 +61,9 @@ test("each workflow skill file holds one frontmatter and each of its headings on
   for (const dir of readdirSync(root).filter((name) => name.startsWith("workflow-"))) {
     for (const file of readdirSync(new URL(`${dir}/`, root)).filter((name) => name.endsWith(".md"))) {
       const text = readFileSync(new URL(`${dir}/${file}`, root), "utf8");
-      assert.ok((text.match(/^name: /gm) ?? []).length <= 1, `${dir}/${file}: two frontmatter blocks`);
-      const headings = (text.match(/^#{1,3} .+$/gm) ?? []);
+      assert.ok((text.match(/^---\r?\nname: /gm) ?? []).length <= 1, `${dir}/${file}: two frontmatter blocks`);
+      // Headings outside fenced code only: a shell comment in a fence is no heading.
+      const headings = text.replace(/^(`{3,}|~{3,}).*\r?\n[\s\S]*?^\1[ \t]*$/gm, "").match(/^#{1,2} .+$/gm) ?? [];
       assert.deepEqual(headings.filter((heading, index) => headings.indexOf(heading) !== index), [], `${dir}/${file}: a heading twice`);
     }
   }

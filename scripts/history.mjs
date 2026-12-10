@@ -228,9 +228,27 @@ export function redact(text, finds) {
   return out + text.slice(at);
 }
 
+// A text file as the checks read it: UTF-8, or UTF-16 with its byte order mark. Any other bytes
+// (another encoding, UTF-32, UTF-16 with no mark) cannot be checked for sensitive text, and a
+// clean result would be wrong, so they are an error. A NUL character marks the last two.
+export function decodeText(bytes) {
+  const mark = bytes.subarray(0, 2).toString("hex");
+  let text = null;
+  try {
+    text = new TextDecoder(mark === "fffe" ? "utf-16le" : mark === "feff" ? "utf-16be" : "utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    // not text in that encoding
+  }
+  if (text === null || text.includes("\0")) {
+    throw new Error("it is not UTF-8 or UTF-16 text; check it by hand");
+  }
+  return text;
+}
+
+const readText = (file) => decodeText(fs.readFileSync(file));
+
 export function readTerms(file) {
-  return fs
-    .readFileSync(file, "utf8")
+  return readText(file)
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line !== "");
@@ -273,12 +291,17 @@ function link(fromFile, toPath, text) {
 // backtick after it); its closer is the same character, at least as long, with at most 3 spaces
 // before it and only spaces or tabs after it.
 // Each section has its `lines`, and the `shown` lines: those that GitHub shows, without an HTML
-// comment. A comment block starts with `<!--` at the start of a line, outside a fence, and ends
-// at the line that holds `-->` (CommonMark); a heading inside it is no heading.
+// comment. A comment block starts with `<!--` after at most 3 spaces, outside a fence, and ends
+// at the line that holds `-->` (CommonMark); a heading inside it is no heading. An indented
+// `<!--` line, or one after a list or quote mark, can be code or a comment in a list item or a
+// quote: in doubt its block shows no text up to its
+// `-->` or the next heading, and a heading in it still starts a section, so the fields of an entry
+// are always found.
 function sections(text) {
   const found = [{ name: null, lines: [], shown: [] }];
   let fence = null;
   let comment = false;
+  let hidden = false; // inside an indented comment block: no text, but headings still count
   for (const line of lf(text).split("\n")) {
     if (comment) {
       comment = !line.includes("-->");
@@ -288,12 +311,13 @@ function sections(text) {
       }
       continue;
     }
-    // In doubt (a comment in a nested list item), a block opens at any indent.
-    if (fence === null && /^[ \t]*<!--/.test(line) && !line.includes("-->")) {
+    if (fence === null && /^ {0,3}<!--/.test(line) && !line.includes("-->")) {
       comment = true;
       found[found.length - 1].lines.push(line);
       continue;
     }
+    const quiet = hidden || (fence === null && /^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+|>[ \t]*)*<!--/.test(line) && !line.includes("-->"));
+    hidden = quiet && !line.includes("-->");
     if (fence !== null) {
       const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
       if (close && close[1][0] === fence.char && close[1].length >= fence.length) {
@@ -308,6 +332,7 @@ function sections(text) {
         // An empty level-two heading (`##`, `## #`) starts a section with no name.
         const match = /^ {0,3}##(?:[ \t]+#*[ \t]*|[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*)?$/.exec(line);
         if (match) {
+          hidden = false; // the heading ends the list item, and so the comment in it
           found.push({ name: match[1] ?? "", lines: [], shown: [] });
           continue;
         }
@@ -321,6 +346,7 @@ function sections(text) {
     // gaps.md, where a person checks it; no gap is hidden. A thematic break or a subheading is
     // no text: a template leaves both, and its text is what is under them.
     section.shown.push(
+      quiet ? (line.includes("-->") ? stripMarks(hideComments(line.slice(line.indexOf("-->") + 3))) : "") :
       fence !== null ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) ? "" : stripMarks(hideComments(line))
     );
   }
@@ -1084,7 +1110,7 @@ function planningFolder(root, number) {
 // any more) and `errors` (files that `build` cannot read).
 export function computeBuild(root) {
   const errors = [];
-  const read = (file) => fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
+  const read = (file) => readText(path.join(root, file)).replace(/\r\n/g, "\n");
   const tops = (dir, names) => {
     const found = [];
     for (const file of listFiles(path.join(root, dir)).map((full) => posix(path.relative(root, full)))) {
@@ -1302,7 +1328,13 @@ export function computeBuild(root) {
     const match = /^(\d{4})-.+\.md$/.exec(name);
     // A record is a file of the folder itself; a subfolder holds no record.
     if (match && path.posix.dirname(posix(path.relative(root, full))) === DECISIONS) {
-      const text = read(`${DECISIONS}/${name}`);
+      let text;
+      try {
+        text = read(`${DECISIONS}/${name}`);
+      } catch (error) {
+        errors.push(`${DECISIONS}/${name}: ${error.message}`);
+        continue;
+      }
       const status = /^- Status: (.+)$/m.exec(text)?.[1] ?? "no status line";
       decisions.push({
         name,
@@ -1610,7 +1642,18 @@ export function check(root, { terms = [], exportBase = null, gitShow = null, cha
   const problems = [...errors];
   const onDisk = (file) => {
     const full = path.join(root, file);
-    return fs.existsSync(full) ? fs.readFileSync(full, "utf8").replace(/\r\n/g, "\n") : null;
+    if (!fs.existsSync(full)) {
+      return null;
+    }
+    try {
+      return readText(full).replace(/\r\n/g, "\n");
+    } catch (error) {
+      const problem = `${file}: ${error.message}`; // once, also when the build named it
+      if (!problems.includes(problem)) {
+        problems.push(problem);
+      }
+      return "";
+    }
   };
   for (const [file, text] of files) {
     const now = onDisk(file);
@@ -2327,9 +2370,15 @@ function scanCommand(names, options, terms, outside) {
   const listed = [];
   let found = 0;
   for (const name of names) {
+    let bytes;
+    try {
+      bytes = fs.readFileSync(name);
+    } catch (error) {
+      throw new Failure(2, `cannot read ${name}: ${error.message}`);
+    }
     let text;
     try {
-      text = fs.readFileSync(name, "utf8");
+      text = decodeText(bytes);
     } catch (error) {
       throw new Failure(2, `cannot read ${name}: ${error.message}`);
     }

@@ -332,7 +332,9 @@ a PR body.
 
 Each text gets two checks before its commit, and each text before it goes to GitHub or to a
 reviewer: the pattern check (`npm run history -- scan`) and a read, because a plain password
-matches no pattern. The patterns are in `scripts/history.mjs`. A find stops the commit: replace
+matches no pattern. The patterns are in `scripts/history.mjs`. The checks read UTF-8, and
+UTF-16 with a byte order mark: `scan`, `check` and the `--terms` file. Any other file is an
+error (exit 2 for `scan`, a problem for `check`), and a person checks that file by hand. A find stops the commit: replace
 the value with `[removed: <kind>]` and check again. Never print a found value; say its kind and
 its place. The owner is told about every find. A secret that is already public stops the work
 until the owner answers, because it must be revoked first. The steps, and the local files that
