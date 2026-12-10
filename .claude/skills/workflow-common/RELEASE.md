@@ -307,6 +307,7 @@ no text, run it once more. If it fails again, do not publish: the release waits 
 awk '/^### X.Y.Z/{f=1;next} /^##/{if(f)exit} f' plugins/copilot/CHANGELOG.md | sed '/^$/d' > "<scratchpad>/release-notes-X.Y.Z.md"
 # The generated part, on its own (go on only when the call worked and the file holds text):
 gh api repos/tmathura/copilot-plugin-cc/releases/generate-notes -f tag_name=vX.Y.Z -f target_commitish=<merge commit> --jq .body > "<scratchpad>/release-generated-X.Y.Z.md"
+test -s "<scratchpad>/release-generated-X.Y.Z.md" || exit 1   # a failed or empty call: run it once more, then wait
 # A blank line, then the generated part:
 echo >> "<scratchpad>/release-notes-X.Y.Z.md"
 cat "<scratchpad>/release-generated-X.Y.Z.md" >> "<scratchpad>/release-notes-X.Y.Z.md"

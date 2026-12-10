@@ -192,7 +192,7 @@ function fakes(state) {
       throw new Error("not ignored");
     }
     if (args[0] === "diff") {
-      return (state.changed ?? []).join("\n");
+      return (state.changed ?? []).join("\0");
     }
     if (args[0] === "show") {
       const [ref, file] = args[1].split(/:(.*)/);
@@ -1384,7 +1384,7 @@ test("--export-base compares with the start of the branch, and a hand-written fi
   const result = runExport(root, { ...state, base: { [ENTRY]: generated } }, { exportBase: "origin/main" });
   assert.equal(result.code, 0);
   assert.ok(result.calls.includes("git merge-base origin/main HEAD"));
-  assert.ok(result.calls.includes("git diff --name-only --no-renames branch-start"));
+  assert.ok(result.calls.includes("git diff --name-only --no-renames -z branch-start"));
   assert.ok(!result.calls.some((call) => call.includes("--no-renames origin/main")));
   const failed = runExport(root, { ...state, fail: (tool, args) => tool === "git" && args[0] === "merge-base" }, { exportBase: "origin/main" });
   assert.equal(failed.code, 2);
@@ -2579,6 +2579,10 @@ test("a field points only to a section that holds text, and a gap is a field tha
   // A thematic break or a subheading alone is no text.
   assert.deepEqual(filled("## Testing\n\n---\n\n### Unit\n\n* * *\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n### Unit\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
+  // Code keeps its lines; a tab indent is code; a heading may close with # and use a tab.
+  assert.deepEqual(filled("## Testing\n\n```sh\n# npm test\n---\n```\n"), { headings: ["Testing"], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n\t<!-- shown as code -->\n"), { headings: ["Testing"], body_text: false });
+  assert.deepEqual(filled("##\tTesting ##\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
 
   const root = makeRoot();
   const state = ONE();
