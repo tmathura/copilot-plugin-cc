@@ -270,6 +270,18 @@ const posix = (p) => p.split(path.sep).join("/");
 // A file name from a tag or a version. Lower case, so that a tag that changes only in the case
 // of its letters keeps its file, on a disk that ignores case, on one that keeps it, and in git.
 const safeTag = (tag) => tag.replace(/[^\w.+-]/g, "-").toLowerCase();
+// The fields of a top block that the build reads, by kind, with their types: a file that lacks
+// one is named, and the other files are still read.
+const TOP_FIELDS = {
+  issue: { number: "number", title: "string", state: "string", labels: "list", created_at: "string", closed_at: "string?", url: "string", headings: "list" },
+  pull: { number: "number", title: "string", state: "string", labels: "list", created_at: "string", closed_at: "string?", merged_at: "string?", merge_commit: "string?", url: "string", headings: "list" },
+  "release-run": { version: "string", pr: "number", date: "string", merge_commit: "string?" }
+};
+const fieldIs = (value, type) =>
+  type === "list" ? Array.isArray(value) && value.every((item) => typeof item === "string")
+    : type.endsWith("?") ? value === null || typeof value === type.slice(0, -1)
+      : typeof value === type;
+
 // Whether a raw copy's or run entry's file name gives the number, tag or version of its top block.
 // A name that holds a removed private word cannot be compared, so it passes.
 const namesItem = (file, top) => {
@@ -289,7 +301,11 @@ const namesItem = (file, top) => {
 // or a definition, which `check` would then follow. A backslash at the end must not escape the
 // `]` that closes the link around it.
 const literal = (text) => {
-  const out = text.replace(/\]([(:])/g, "]\\$1");
+  const out = text.split(/((?<!`)(`+)(?!`).*?(?<!`)\2(?!`))/).map((part, index) =>
+    // split() gives text, a code span and the backtick run of that span in turn: a span stays
+    // as it is, and its run, which the span holds already, is dropped.
+    index % 3 === 0 ? part.replace(/\]([(:])/g, "]\\$1") : index % 3 === 1 ? part : ""
+  ).join("");
   return (/\\+$/.exec(out)?.[0].length ?? 0) % 2 === 1 ? `${out}\\` : out;
 };
 
@@ -1369,8 +1385,12 @@ export function computeBuild(root) {
           if (!namesItem(file, top)) {
             throw new Error("the top block names another item than the file name");
           }
-          if ((top.kind === "pull" || top.kind === "issue") && !(Array.isArray(top.headings) && top.headings.every((name) => typeof name === "string"))) {
-            throw new Error("the top block has no list of headings");
+          const bad = Object.entries(TOP_FIELDS[top.kind] ?? {}).find(([key, type]) => !fieldIs(top[key], type));
+          if (bad !== undefined) {
+            throw new Error(`the top block has no valid \`${bad[0]}\``);
+          }
+          if (top.kind === "pull" && top.merged_at !== null && top.merge_commit === null) {
+            throw new Error("the top block of a merged PR has no `merge_commit`");
           }
           found.push({ file, ...top });
         } catch (error) {
@@ -1626,7 +1646,7 @@ export function computeBuild(root) {
     `${DECISIONS}/README.md`,
     "# Decision records\n\nBuilt by `npm run history`. Do not edit. The rules for a record are in " +
       `${link(`${DECISIONS}/README.md`, "docs/development.md", "docs/development.md")} ("History").\n\n` +
-      `${decisions.map((d) => `- [${literal(d.title)}](${d.name}): ${d.status}, ${d.date}`).join("\n")}\n`
+      `${decisions.map((d) => `- [${d.title}](${d.name}): ${d.status}, ${d.date}`).join("\n")}\n`
   );
 
   // The gap list.
@@ -1849,7 +1869,14 @@ export function defaultWrite(full, text, writeFile = fs.writeFileSync) {
   // stops the write, and is neither written through nor removed.
   let made = false;
   try {
-    fs.closeSync(fs.openSync(partial, "wx"));
+    try {
+      fs.closeSync(fs.openSync(partial, "wx"));
+    } catch (error) {
+      if (error.code === "EEXIST") {
+        error.message = `${partial} is there already: a run that stopped left it, or it is another file; delete it if it is a leftover`;
+      }
+      throw error;
+    }
     made = true;
     writeFile(partial, text);
     fs.renameSync(partial, full);
