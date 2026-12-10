@@ -300,7 +300,7 @@ test("a title with Markdown link text makes no link in the built pages", () => {
   assert.deepEqual(check(root), []);
   assert.match(read(root, "docs/history/open.md"), /Fix \\\[label\\\]\(missing\.md\) rendering\]\(/);
   // Nor does `]:` (a definition after the list mark), or a backslash at the end of a title.
-  const titles = ["[bug]: crash on startup", "Fix path ending with \\", "Support `[ref]: url` lines", "a \\`[x](gone.md) \\` b", "Use ``` fences and `[a](gone.md)`", "Fix ` parsing", "Handle `]` in names", "Count the items in #"];
+  const titles = ["[bug]: crash on startup", "Fix path ending with \\", "Support `[ref]: url` lines", "a \\`[x](gone.md) \\` b", "Use ``` fences and `[a](gone.md)`", "Fix ` parsing", "Handle `]` in names", "Count the items in #", "Count the items in\t#", "Count the items in # "];
   for (const other of titles) {
     const more = makeRoot();
     const labels = [{ name: "a](missing.md)" }, { name: "a` [x](gone.md) `b" }];
@@ -311,8 +311,10 @@ test("a title with Markdown link text makes no link in the built pages", () => {
     if (other === "Handle `]` in names") {
       assert.ok(read(more, "docs/history/open.md").includes("- [#5 Handle \\`\\]\\` in names](github/"), read(more, "docs/history/open.md"));
     }
-    if (other === "Count the items in #") {
-      assert.ok(read(more, "docs/history/open.md").includes("Count the items in \\#]("), read(more, "docs/history/open.md"));
+    if (other.startsWith("Count the items in")) {
+      // The heading of the entry keeps the # at the end, also after a tab or before a space.
+      const heading = read(more, "docs/history/2026/11/pr-002.md").split("\n").find((line) => line.startsWith("# "));
+      assert.match(heading, /^# PR #2 Count the items in[ \t]\\#[ \t]*$/, heading);
     }
   }
   // A label is in a code span, where check reads no link: its text stays exact.
@@ -1193,6 +1195,8 @@ test("check finds a stale page, a broken raw file, a malformed entry and a dead 
   root = make();
   edit(root, RAW_PULL, (text) => text.replace('kind: "pull"', "kind: pull"));
   assert.ok(check(root).some((problem) => /pull-002\.md: the value of `kind` in the top block is not JSON/.test(problem)));
+  // The entry of that PR gets no second message: the message on its raw copy is the one to act on.
+  assert.ok(!check(root).some((problem) => problem.includes("an entry with no merged PR")), check(root).join("\n"));
 
   root = make();
   edit(root, ENTRY, (text) => text.replace(FIELDS_MARK, ""));

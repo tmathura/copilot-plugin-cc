@@ -302,7 +302,7 @@ const namesItem = (file, top) => {
 // bracket is escaped, so the text starts no code span, link or definition that `check` would then
 // follow, ends no link text early and ends in no escape; a `#` run at the end is escaped, so a
 // heading keeps it. GitHub shows the text as it is.
-const literal = (text) => text.replace(/[\\`[\]]/g, "\\$&").replace(/( )(#+)$/, "$1\\$2");
+const literal = (text) => text.replace(/[\\`[\]]/g, "\\$&").replace(/([ \t])(#+)([ \t]*)$/, "$1\\$2$3");
 
 // Text from GitHub (a label) as a code span: the backtick run around it is longer than any run in
 // it, so the span holds the whole label.
