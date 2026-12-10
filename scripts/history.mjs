@@ -304,9 +304,10 @@ function sections(text) {
         fence = { char: open[1][0], length: open[1].length };
       } else {
         // Up to three spaces may come before a heading (CommonMark).
-        const match = /^ {0,3}##[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/.exec(line);
+        // An empty level-two heading (`##`, `## #`) starts a section with no name.
+        const match = /^ {0,3}##(?:[ \t]+#*[ \t]*|[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*)?$/.exec(line);
         if (match) {
-          found.push({ name: match[1], lines: [], shown: [] });
+          found.push({ name: match[1] ?? "", lines: [], shown: [] });
           continue;
         }
       }
@@ -339,7 +340,11 @@ export const headings = (text) => sections(text).slice(1).map((section) => secti
 const realLine = (line) =>
   !/^\s*Closes #\d+\s*$/i.test(line) &&
   !/^ {0,3}(?:`{3,}[^`]*|~{3,}.*)$/.test(line) &&
-  line.replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "").trim() !== "";
+  line
+    .replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "")
+    // A list or quote marker alone is no text.
+    .replace(/^[ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d{1,9}[.)])(?=[ \t]|$))?/, "")
+    .trim() !== "";
 
 // The sections that hold real text, and whether the text outside the sections that other entry
 // fields read holds real text (the fallback for a PR with no ticket).
@@ -349,7 +354,7 @@ export function filled(text) {
   // An HTML comment is not shown, so it is no text of a section.
   const hasText = (section) => section.shown.some(realLine);
   return {
-    headings: all.slice(1).filter(hasText).map((section) => section.name),
+    headings: all.slice(1).filter((section) => section.name !== "" && hasText(section)).map((section) => section.name),
     body_text: all.some((section) => !other.has(section.name) && hasText(section))
   };
 }
@@ -2014,10 +2019,6 @@ export function exportHistory({
         );
       }
     };
-    // A release on GitHub that was refused stops here, so its copy on disk is not taken below
-    // for a release that GitHub no longer has.
-    stopOnRefused();
-
     dropLeftovers(root, rename);
     // Files on disk that this run did not write: a moved item is deleted, a missing one is kept.
     const ids = new Map();
@@ -2101,6 +2102,12 @@ export function exportHistory({
       if (hand.length > 0) {
         listed(text, top);
         throw new Failure(2, `${file}: line ${hand.join(", ")} of the top block was not written by this script; move its text below the block, or remove it`);
+      }
+      // The copy of a release that GitHub still has, whose tag was refused: its text is checked,
+      // and the stop after this loop names the tag. A secret in a kept copy then still wins.
+      if (top.kind === "release" && data.releases.some((release) => release.id != null && release.id === top.id)) {
+        listed(text, top);
+        return;
       }
       // A kept release whose tag holds a word that is on the list now: as for a live release.
       if (top.kind === "release" && typeof top.tag !== "string") {

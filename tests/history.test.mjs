@@ -1544,6 +1544,17 @@ test("sensitive text in a label, a branch name or a thread path is found too", (
   assert.match(refused.log, /a release tag holds sensitive text: .*the release that was created at 2026-11-03T13:00:00Z/);
   assert.ok(!refused.log.toLowerCase().includes("acme"));
   assert.ok(!refused.calls.some((call) => call.toLowerCase().includes("acme"))); // the tag is not looked up
+  // A secret in a kept copy wins over the refused tag, also over the old copy of that release.
+  const fourth = makeRoot();
+  assert.equal(runExport(fourth, { ...ONE(), releases: [release("v1.0", { id: 51 })] }).code, 0);
+  const copy = "docs/history/github/2026/10/issue-009.md";
+  fs.mkdirSync(path.dirname(path.join(fourth, copy)), { recursive: true });
+  fs.writeFileSync(path.join(fourth, copy), `---\nkind: "issue"\nnumber: 9\nurl: "${URL}/issues/9"\n---\nToken ${TOKEN}\n`);
+  const before = snapshot(fourth);
+  const both = runExport(fourth, { ...ONE(), releases: [release("v1.0-acme", { id: 51 })] }, { finds: path.join(makeTempDir(), "finds.json"), terms });
+  assert.equal(both.code, 4, both.log);
+  assert.ok(!both.log.includes(TOKEN) && !both.log.toLowerCase().includes("acme"));
+  assert.deepEqual(snapshot(fourth), before);
   // A tag with a character that has a meaning in a URL is encoded in the lookup, and a
   // release with no tag does not stop the export with a crash.
   const odd = runExport(makeRoot(), { ...ONE(), releases: [release("v1#rc", { id: 41 }), release("v2", { id: 42, tag_name: null })] });
@@ -2583,6 +2594,12 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n```sh\n# npm test\n---\n```\n"), { headings: ["Testing"], body_text: false });
   assert.deepEqual(filled("## Testing\n\n\t<!-- shown as code -->\n"), { headings: ["Testing"], body_text: false });
   assert.deepEqual(filled("##\tTesting ##\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
+  // An empty level-two heading ends the section before it and has no name.
+  assert.deepEqual(filled("## Testing\n\n## \n\nRan\n"), { headings: [], body_text: true });
+  assert.deepEqual(filled("## Testing\n\n## #\n\nRan\n"), { headings: [], body_text: true });
+  // A list or quote marker around a removed value is no text; a list item with text is.
+  assert.deepEqual(filled("## Testing\n\n- [removed: email address]\n> 1. [left out: x]\n"), { headings: [], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n- Ran npm test.\n"), { headings: ["Testing"], body_text: false });
 
   const root = makeRoot();
   const state = ONE();

@@ -55,7 +55,8 @@ Step 9's readiness checks and `--match-head-commit` still apply.
 `$ARGUMENTS` is a ticket id (`12` or `#12`), or empty, or `new`.
 
 - **A ticket id with a branch:** resume it (see below).
-- **A ticket id with no branch:** read the issue with `gh issue view <n>`, assign it with
+- **A ticket id with no branch:** read the issue (write it to a file and check it first, as
+  "Each read of GitHub text" in `EXPORT.md` says), assign it with
   `gh issue edit <n> -R tmathura/copilot-plugin-cc --add-assignee @me`. Classify it with
   REFERENCE.md "Planning mode". Before the branch, check the issue against "Tickets" in the repo's
   `docs/development.md`. If it does not match, fix it with `gh issue edit`: the title, the
