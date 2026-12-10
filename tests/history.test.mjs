@@ -300,11 +300,15 @@ test("a title with Markdown link text makes no link in the built pages", () => {
   assert.deepEqual(check(root), []);
   assert.match(read(root, "docs/history/open.md"), /Fix \[label\]\\\(missing\.md\) rendering\]\(/);
   // Nor does `]:` (a definition after the list mark), or a backslash at the end of a title.
-  for (const other of ["[bug]: crash on startup", "Fix path ending with \\"]) {
+  for (const other of ["[bug]: crash on startup", "Fix path ending with \\", "Support `[ref]: url` lines"]) {
     const more = makeRoot();
     const titled = { issues: [issue(1, { title: other }), issue(5, { title: other, state: "open", closed_at: null })], pulls: [pull(2, { title: other })] };
     assert.equal(runExport(more, titled).code, 0);
     assert.deepEqual(check(more), [], other);
+    // A code span keeps its text as it is, with no backslash added.
+    if (other.includes("`")) {
+      assert.ok(read(more, "docs/history/open.md").includes(other), read(more, "docs/history/open.md"));
+    }
   }
   // A label is in a code span, where check reads no link: its text stays exact.
   assert.ok(read(root, "docs/history/open.md").includes("(`a](missing.md)`)"));
@@ -465,8 +469,15 @@ test("a raw copy whose top block gives another kind than its file name is a buil
   // A copy with no list of headings is named, and check still reads the other files.
   const pullText = read(root, RAW_PULL);
   fs.writeFileSync(path.join(root, RAW_PULL), pullText.replace(/^headings: .*\n/m, ""));
-  assert.ok(check(root).includes(`${RAW_PULL}: the top block has no list of headings`), check(root).join("\n"));
+  assert.ok(check(root).includes(`${RAW_PULL}: the top block has no valid \`headings\``), check(root).join("\n"));
   assert.ok(check(root).some((problem) => problem.startsWith(`${RAW_ISSUE}:`)));
+  // So is one with no merge commit or merge date, and a run entry with no date.
+  for (const key of ["merged_at", "merge_commit"]) {
+    fs.writeFileSync(path.join(root, RAW_PULL), pullText.replace(new RegExp(`^${key}: .*\n`, "m"), ""));
+    assert.ok(check(root).includes(`${RAW_PULL}: the top block has no valid \`${key}\``), check(root).join("\n"));
+  }
+  fs.writeFileSync(path.join(root, RAW_PULL), pullText.replace(/^merge_commit: .*$/m, "merge_commit: null"));
+  assert.ok(check(root).includes(`${RAW_PULL}: the top block of a merged PR has no \`merge_commit\``), check(root).join("\n"));
   fs.writeFileSync(path.join(root, RAW_PULL), pullText);
   // The export stops on it too, before the copy could go as the old path of another item: here
   // the issue is gone on GitHub, and its copy says `pull`, which PR 1 is.
@@ -2060,14 +2071,14 @@ test("a private word that is added to the list later is also replaced in a kept 
   const own = "docs/history/github/2026/11/issue-077.md";
   fs.writeFileSync(
     path.join(root, own),
-    renderTop({ kind: "issue", number: 77, title: `a\nb see ${home}`, labels: ["good first", "issue"], author: "acme", headings: [] }) + "\nText with Acme.\n"
+    renderTop({ kind: "issue", number: 77, title: `a\nb see ${home}`, labels: ["good first", "issue"], author: "acme", headings: [], state: "open", created_at: "2026-11-01T00:00:00Z", closed_at: null, url: "https://example.org/x" }) + "\nText with Acme.\n"
   );
   // The listed `77` is not found in the number of the block. The path of the problem is
   // cleaned as any text, so it holds `77` no more.
   const shown = "docs/history/github/2026/11/issue-0[removed: private term].md";
   assert.deepEqual(
     check(root, { terms: ["acme", "first issue", "kind", "77"] }).filter((problem) => problem.startsWith(`${shown}:`)),
-    [`${shown}:4: home folder path`, `${shown}:6: private term`, `${shown}:10: private term`]
+    [`${shown}:4: home folder path`, `${shown}:6: private term`, `${shown}:14: private term`]
   );
   fs.rmSync(path.join(root, own));
   build(root);
@@ -2498,6 +2509,8 @@ test("of two PRs that set the same version, the newest run table counts; two ent
     fs.writeFileSync(path.join(root, versionless), runText.replace(/^version: .*\n/m, version));
     assert.ok(check(root).includes(`${versionless}: the top block names another item than the file name`), version);
   }
+  fs.writeFileSync(path.join(root, versionless), runText.replace(/^date: .*\n/m, ""));
+  assert.ok(check(root).includes(`${versionless}: the top block has no valid \`date\``), check(root).join("\n"));
   fs.writeFileSync(path.join(root, versionless), runText);
 
   // A failed git call for the changed paths gives exit 2.
@@ -2712,7 +2725,7 @@ test("the build and check commands work from the command line, and an option fil
   // An existing `.partial` file that is no input stops the write too, and stays as it was.
   const other = path.join(root, "local", "other.json");
   fs.writeFileSync(`${other}.partial`, "keep\n");
-  assert.throws(() => defaultWrite(other, "new\n"), { code: "EEXIST" });
+  assert.throws(() => defaultWrite(other, "new\n"), { code: "EEXIST", message: /other\.json\.partial is there already: a run that stopped left it/ });
   assert.equal(fs.readFileSync(`${other}.partial`, "utf8"), "keep\n");
   assert.ok(!fs.existsSync(other));
   // Nor a file that scan reads: it would replace that file with the finds.
