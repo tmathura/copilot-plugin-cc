@@ -274,7 +274,9 @@ Things to know:
   when the file name stays the same. When another release would get the file name of a kept
   copy, the export stops with exit 2: remove the kept file in a ticket of its own, then run
   the export again. A release copy whose top block cannot be read stops the export the same
-  way, because it could be the copy of another release: repair or remove it.
+  way, because it could be the copy of another release: repair or remove it. A kept raw copy
+  or release run entry whose file name has a capital letter stops the export with exit 2 too,
+  and `check` reports it: rename it in lowercase in a ticket of its own.
 - When a write stops half-way (a full disk, a locked file), no old file is changed, or the next
   run of `export` or `build` finishes the work. Run the command again.
 - The resolved state of each review thread is in the raw copy of its PR.
