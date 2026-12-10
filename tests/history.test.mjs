@@ -299,6 +299,13 @@ test("a title with Markdown link text makes no link in the built pages", () => {
   assert.equal(runExport(root, state).code, 0);
   assert.deepEqual(check(root), []);
   assert.match(read(root, "docs/history/open.md"), /Fix \[label\]\\\(missing\.md\) rendering\]\(/);
+  // Nor does `]:` (a definition after the list mark), or a backslash at the end of a title.
+  for (const other of ["[bug]: crash on startup", "Fix path ending with \\"]) {
+    const more = makeRoot();
+    const titled = { issues: [issue(1, { title: other }), issue(5, { title: other, state: "open", closed_at: null })], pulls: [pull(2, { title: other })] };
+    assert.equal(runExport(more, titled).code, 0);
+    assert.deepEqual(check(more), [], other);
+  }
   // A label is in a code span, where check reads no link: its text stays exact.
   assert.ok(read(root, "docs/history/open.md").includes("(`a](missing.md)`)"));
 });
@@ -377,8 +384,8 @@ test("a problem that check returns never holds sensitive text of a file", () => 
     fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${line}\n`);
     assert.ok(check(root).some((problem) => problem.startsWith(`${record}: the link to gone.md`)), line);
   }
-  // A long row of quote marks with no definition after it does not make check slow.
-  fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${"> ".repeat(40)}x\n`);
+  // A long row of quote marks, or of spaces after a label, does not make check slow.
+  fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${"> ".repeat(40)}x\n\n[a]:${" ".repeat(50_000)}\n\n[b](${" ".repeat(50_000)}\n`);
   const started = Date.now();
   check(root);
   assert.ok(Date.now() - started < 2000, "check took too long");
@@ -455,6 +462,12 @@ test("a raw copy whose top block gives another kind than its file name is a buil
   fs.writeFileSync(path.join(root, RAW_ISSUE), kept.replace(/^kind: "issues"$/m, 'kind: "issue"').replace(/^number: 1$/m, "number: 3"));
   assert.ok(check(root).includes(`${RAW_ISSUE}: the top block names another item than the file name`), check(root).join("\n"));
   fs.writeFileSync(path.join(root, RAW_ISSUE), kept);
+  // A copy with no list of headings is named, and check still reads the other files.
+  const pullText = read(root, RAW_PULL);
+  fs.writeFileSync(path.join(root, RAW_PULL), pullText.replace(/^headings: .*\n/m, ""));
+  assert.ok(check(root).includes(`${RAW_PULL}: the top block has no list of headings`), check(root).join("\n"));
+  assert.ok(check(root).some((problem) => problem.startsWith(`${RAW_ISSUE}:`)));
+  fs.writeFileSync(path.join(root, RAW_PULL), pullText);
   // The export stops on it too, before the copy could go as the old path of another item: here
   // the issue is gone on GitHub, and its copy says `pull`, which PR 1 is.
   fs.writeFileSync(path.join(root, RAW_ISSUE), read(root, RAW_ISSUE).replace(/^kind: "issues"$/m, "kind: \"pull\""));
@@ -2047,14 +2060,14 @@ test("a private word that is added to the list later is also replaced in a kept 
   const own = "docs/history/github/2026/11/issue-077.md";
   fs.writeFileSync(
     path.join(root, own),
-    renderTop({ kind: "issue", number: 77, title: `a\nb see ${home}`, labels: ["good first", "issue"], author: "acme" }) + "\nText with Acme.\n"
+    renderTop({ kind: "issue", number: 77, title: `a\nb see ${home}`, labels: ["good first", "issue"], author: "acme", headings: [] }) + "\nText with Acme.\n"
   );
   // The listed `77` is not found in the number of the block. The path of the problem is
   // cleaned as any text, so it holds `77` no more.
   const shown = "docs/history/github/2026/11/issue-0[removed: private term].md";
   assert.deepEqual(
     check(root, { terms: ["acme", "first issue", "kind", "77"] }).filter((problem) => problem.startsWith(`${shown}:`)),
-    [`${shown}:4: home folder path`, `${shown}:6: private term`, `${shown}:9: private term`]
+    [`${shown}:4: home folder path`, `${shown}:6: private term`, `${shown}:10: private term`]
   );
   fs.rmSync(path.join(root, own));
   build(root);
@@ -2478,6 +2491,14 @@ test("of two PRs that set the same version, the newest run table counts; two ent
     [`${stray}: a release run entry that is not in a YYYY/MM folder of docs/history`]
   );
   fs.rmSync(path.join(root, stray));
+  // A release run entry with no version, or a number as its version, names no item.
+  const versionless = "docs/history/2026/11/release-run-v0.3.0.md";
+  const runText = read(root, versionless);
+  for (const version of ["", "version: 3\n"]) {
+    fs.writeFileSync(path.join(root, versionless), runText.replace(/^version: .*\n/m, version));
+    assert.ok(check(root).includes(`${versionless}: the top block names another item than the file name`), version);
+  }
+  fs.writeFileSync(path.join(root, versionless), runText);
 
   // A failed git call for the changed paths gives exit 2.
   fs.rmSync(path.join(root, copy));
@@ -2688,6 +2709,12 @@ test("the build and check commands work from the command line, and an option fil
   const partial = cli("scan", "--terms", partialTerms, "--place", "https://example.org/x", "--public", "true", "--finds", path.join(root, "local", "finds.json"), "open.md");
   assert.equal(partial.status, 2);
   assert.equal(fs.readFileSync(partialTerms, "utf8"), "Issue 1\n");
+  // An existing `.partial` file that is no input stops the write too, and stays as it was.
+  const other = path.join(root, "local", "other.json");
+  fs.writeFileSync(`${other}.partial`, "keep\n");
+  assert.throws(() => defaultWrite(other, "new\n"), { code: "EEXIST" });
+  assert.equal(fs.readFileSync(`${other}.partial`, "utf8"), "keep\n");
+  assert.ok(!fs.existsSync(other));
   // Nor a file that scan reads: it would replace that file with the finds.
   const input = path.join(root, "local", "input.txt");
   fs.writeFileSync(input, "Mail jane@example.org.\n");
@@ -3002,7 +3029,7 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n> Ran ### it\n").headings, ["Testing"]);
   // A link shows its label: one whose whole label was removed is no text; one with a label is.
   assert.deepEqual(filled("## Testing\n\n[[removed: private term]](https://example.org/run)\n").headings, []);
-  for (const link of ["(https://example.org/A_(b))", "(https://example.org \"a (b) c\")", "[1]", "[]"]) {
+  for (const link of ["(https://example.org/A_(b))", "(https://example.org \"a (b) c\")", "[1]", "[]", "(https://example.org/a\"b)", "(https://example.org 'a (b')", "(https://example.org 'a ) b')", "(https://example.org/a\\(b)"]) {
     assert.deepEqual(filled(`## Testing\n\n[[removed: private term]]${link}\n`).headings, [], link);
   }
   assert.deepEqual(filled("## Testing\n\n[the run](https://example.org/run)\n").headings, ["Testing"]);
