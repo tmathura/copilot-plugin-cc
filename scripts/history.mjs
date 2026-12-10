@@ -385,12 +385,9 @@ function sections(text, { levelOne = false } = {}) {
     // An HTML heading tag that its line does not close, in a PR or an issue (in a block, a list
     // item or a quote too): its text can go on over the next lines, which only a full parser
     // follows. In doubt the rest of the text shows nothing. One closed on its line is no text.
-    // A heading tag in a code span is code, when the line's code spans can be trusted (as below),
-    // the line is in no raw HTML block (where a backtick is no code), and no `<` is left outside
-    // the spans (a backtick in a tag's attribute is no code either).
-    const trusted = !wasTick && !/\\`/.test(line) && !html && !HTML_BLOCK.test(line) && !/</.test(line.replace(CODE_SPAN, ""));
-    const spanless = trusted ? line.replace(CODE_SPAN, "") : line;
-    if (levelOne && fence === null && !hidden && /<h[1-6](?:[\s/>]|$)/i.test(spanless.replace(HEADING_ELEMENT, ""))) {
+    // A heading tag in a code span also puts the rest in doubt: whether a backtick is code there
+    // depends on raw HTML that only a full parser follows.
+    if (levelOne && fence === null && !hidden && /<h[1-6](?:[\s/>]|$)/i.test(line.replace(HEADING_ELEMENT, ""))) {
       loseRest(line);
       continue;
     }
@@ -547,6 +544,10 @@ function sections(text, { levelOne = false } = {}) {
         comment = true;
         inline = true;
       }
+    }
+    // A heading or a thematic break after a quote or list mark is no text either.
+    if (text && /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(shown)) {
+      shown = "";
     }
     section.shown.push(shown);
   }
@@ -1872,7 +1873,7 @@ function deadLinks(root, file, input) {
     }
     return line;
   }).join("\n");
-  const text = unfenced.replace(/`[^`\n]*`/g, (span) => " ".repeat(span.length));
+  const text = unfenced.replace(CODE_SPAN, (span) => " ".repeat(span.length));
   for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
     const target = match[1].split("#")[0];
     if (target !== "" && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {

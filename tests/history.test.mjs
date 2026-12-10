@@ -343,6 +343,9 @@ test("a problem that check returns never holds sensitive text of a file", () => 
   // A link in a fenced code block is an example, not a link.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```markdown\n[a](gone.md)\n```\n\n~~~\n[b](gone.md)\n~~~\n\n[c](gone.md)\n");
   assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [`${record}: the link to gone.md points to no file`]);
+  // Code spans pair runs of the same length: a link between them is read.
+  fs.writeFileSync(path.join(root, record), "# 0001. X\n\nRun ``a`b`` and [c](gone.md) `x`.\n");
+  assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1);
   // A backtick line with a backtick after its opener opens no code block: later links are read.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```npm test``` runs the tests.\n\n[c](gone.md)\n");
   assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1);
@@ -2577,7 +2580,6 @@ test("the build and check commands work from the command line, and an option fil
   fs.writeFileSync(input, "Mail jane@example.org.\n");
   // A hard link is the same file under another name.
   const linked = path.join(root, "local", "linked.txt");
-  fs.writeFileSync(input, "Mail jane@example.org.\n");
   fs.linkSync(input, linked);
   const onLink = cli("scan", "--place", "https://example.org/x", "--public", "true", "--finds", linked, input);
   assert.equal(onLink.status, 2);
@@ -2882,7 +2884,15 @@ test("a field points only to a section that holds text, and a gap is a field tha
   // A heading tag in a code span is code; a declaration, a processing instruction, CDATA and a
   // broken closing tag show nothing (after a list mark GitHub shows a broken closing tag as text:
   // an accepted gap).
-  assert.deepEqual(filled("## Change\n\nThe page uses `<h2>` for each part.\n\n## Testing\n\nRan npm test.\n").headings, ["Change", "Testing"]);
+  // A heading or a thematic break after a quote or list mark is no text.
+  for (const line of ["> ### Manual", "> ---", "- ## Steps", "> - * * *"]) {
+    assert.deepEqual(filled(`## Testing\n\n${line}\n`).headings, [], line);
+  }
+  assert.deepEqual(filled("## Testing\n\n> Ran ### it\n").headings, ["Testing"]);
+  // A heading tag in a code span puts the rest in doubt too (an accepted gap).
+  assert.deepEqual(filled("## Change\n\nThe page uses `<h2>` for each part.\n\n## Testing\n\nRan npm test.\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n&nbsp;<b title='\n`'> <h2> `\nRan it</h2>\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n> <div>\n> `<h2>`\n> Ran it\n> </h2>\n").headings, []);
   for (const markup of ["<?xml version=\"1.0\"?>", "<!DOCTYPE html>", "<![CDATA[x]]>", "</ div>", "</>"]) {
     assert.deepEqual(filled(`## Testing\n\n<div>\n${markup}\n</div>\n`).headings, [], markup);
     assert.deepEqual(filled(`## Testing\n\n- ${markup}\n`).headings, [], markup);
