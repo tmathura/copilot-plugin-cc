@@ -1326,7 +1326,9 @@ test("check --export-base accepts generated changes only", () => {
   for (const cite of [
     `See \`## State\` in [PR #${own + 1}](../../github/2026/11/pull-${own + 1}.md).`,
     `See \`## Change\` in [PR #${own}](x.md).`,
-    `See \`## State\` in [PR #${own}](${ownCopy}#state).`
+    `See \`## State\` in [PR #${own}](${ownCopy}#state).`,
+    `See \`## State\` in [PR #${own}](https://example.com/archive/${ownCopy.split("/").pop()}).`,
+    `See \`## State\` in [PR #${own}](../${ownCopy}).`
   ]) {
     const cited = setField(base, "Left open", cite);
     fs.writeFileSync(path.join(root, ENTRY), cited);
@@ -2995,7 +2997,7 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n<!-- a b -->\n\n### Unit x\n"), { headings: [], body_text: false });
   // The same in a link definition's URL (on its line or the next) and in an HTML instruction or tag.
   // A definition with such a mark escaped in its title, or with an escaped bracket in its label, shows nothing too.
-  for (const body of ["[a]: http://x y\n", "[a]:\nhttp://x y\n", "[a]: http://x y \"t\n", "- <?x y?>\n", "- <a b\n", "[a]: http://x \"a\\ b\"\n", "[a]: http://x\n\"a\\ b\"\n", "[a]:\nhttp://x (a\\ b)\n", "[a\\]b]: http://x\n", "[a\\]b]:\nhttp://x\n"]) {
+  for (const body of ["[a]: http://x y\n", "[a]:\nhttp://x y\n", "[a]: http://x y \"t\n", "- <?x y?>\n", "- <a b\n", "[a]: http://x \"a\\ b\"\n", "[a]: http://x\n\"a\\ b\"\n", "[a]:\nhttp://x (a\\ b)\n", "[a\\]b]: http://x\n", "[a\\]b]:\nhttp://x\n", "- [a]: http://x\n", "> [a]: http://x\n", "1. > [a]:\n   http://x \"t\"\n"]) {
     assert.deepEqual(filled(`## Testing\n\n${body}`), { headings: [], body_text: false }, JSON.stringify(body));
   }
   // A list or quote marker around a removed value is no text; a list item with text is.

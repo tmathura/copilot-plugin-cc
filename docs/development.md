@@ -209,7 +209,7 @@ added fact names its source. `docs/history/gaps.md` lists every field that still
 When you complete a field by hand, leave the two marker lines, the six headings and the header
 as they are. The `- PR:` line of the header says whose entry the file is: an entry moves with
 its PR when the title of the PR is edited later, and the build refuses an entry file with no
-such line. The file name comes from the `[#n]` at the start of the PR title. So do not change
+such line in its header, or with two. The file name comes from the `[#n]` at the start of the PR title. So do not change
 that part of a title after the merge: the entry gets a new file name, and a link to the old
 name is dead. `npm run history -- check` names such a link in `docs/history/` and
 `docs/decisions/` (it does not read the links of other files); point it to the new name, or

@@ -371,7 +371,8 @@ const LINK_TITLE = /^[ \t]*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\
 // A URL ends at a space or a tab only: `\S` would also stop at U+2028 and U+2029, which a URL can hold.
 const LINK_DESTINATION = /^[ \t]*(?:<[^>]*>|[^ \t]+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/s;
 // A label may hold an escaped bracket (`[a\]b]`); a `^` first makes it a footnote, which shows.
-const LINK_DEFINITION = /^ {0,3}\[(?!\^)(?:[^\]\\]|\\.)+\]:[ \t]*(?:<[^>]*>|[^ \t]+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/s;
+// A definition can also follow a list or quote mark (`- [a]: url`), as in `deadLinks`.
+const LINK_DEFINITION = /^[ \t]*(?:(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*\[(?!\^)(?:[^\]\\]|\\.)+\]:[ \t]*(?:<[^>]*>|[^ \t]+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/s;
 
 // With `levelOne` (for the text of a PR or an issue, not an entry), a level-one heading ends a
 // section too: the text under it is not that section's, so it starts a section with no name, as
@@ -570,14 +571,14 @@ function sections(text, { levelOne = false } = {}) {
       titleEnd = null;
     }
     const definition = fence === null && LINK_DEFINITION.test(line);
-    afterLabel = fence === null && /^ {0,3}\[(?!\^)(?:[^\]\\]|\\.)+\]:[ \t]*$/s.test(line);
+    afterLabel = fence === null && /^[ \t]*(?:(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*\[(?!\^)(?:[^\]\\]|\\.)+\]:[ \t]*$/s.test(line);
     const destination = wasLabel && fence === null && LINK_DESTINATION.test(line);
     const title = wasDefinition && fence === null && LINK_TITLE.test(line);
     // The start of a title that is not closed on its line: after a label and its URL, after a
     // URL on its own line, or alone on the line after them.
     const start = inTitle || fence !== null
       ? null
-      : (/^ {0,3}\[(?!\^)(?:[^\]\\]|\\.)+\]:[ \t]*(?:<[^>]*>|[^ \t]+)[ \t]+(["'(])(.*)$/s.exec(line) ??
+      : (/^[ \t]*(?:(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*\[(?!\^)(?:[^\]\\]|\\.)+\]:[ \t]*(?:<[^>]*>|[^ \t]+)[ \t]+(["'(])(.*)$/s.exec(line) ??
         (wasLabel ? /^[ \t]*(?:<[^>]*>|[^ \t]+)[ \t]+(["'(])(.*)$/s.exec(line) : null) ??
         (wasDefinition ? /^[ \t]*(["'(])(.*)$/s.exec(line) : null));
     const opens = start !== null && !closes(start[2], start[1] === "(" ? ")" : start[1]);
@@ -1328,9 +1329,10 @@ const GENERATED_FIELD = /^See (?:`## ([^`]+)`(?: and `## ([^`]+)`)? in|the text 
 
 // Whether a field holds text that the build wrote. With the entry's PR and the field's name, only
 // a pointer that the build can write for that field counts: to the entry's own PR, to the field's
-// own sections (or to the whole text, for the first two fields), and to the PR's raw copy file
-// with no anchor (its folder part changes when the entry moves). A person's citation of another
-// PR, section or place in the same form is hand-written text, which the build keeps.
+// own sections (or to the whole text, for the first two fields), and to the PR's raw copy with
+// the link the build writes: an entry is always two folders below `docs/history/`, so the link is
+// `../../github/YYYY/MM/pull-N.md` wherever the entry moves. A person's citation of another PR,
+// section or place in the same form is hand-written text, which the build keeps.
 export const isGenerated = (text, pr = null, field = null) => {
   if (text === NOT_RECORDED) {
     return true;
@@ -1343,7 +1345,7 @@ export const isGenerated = (text, pr = null, field = null) => {
   const named = [match[1], match[2]].filter(Boolean);
   return (
     Number(match[3]) === pr &&
-    new RegExp(`(?:^|/)pull-0*${pr}\\.md$`).test(match[4]) &&
+    new RegExp(`^\\.\\./\\.\\./github/\\d{4}/\\d{2}/pull-0*${pr}\\.md$`).test(match[4]) &&
     index !== -1 &&
     (named.length === 0 ? index < 2 : named.every((name) => FIELDS[index][1].includes(name)))
   );
