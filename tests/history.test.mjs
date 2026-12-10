@@ -343,6 +343,9 @@ test("a problem that check returns never holds sensitive text of a file", () => 
   // A link in a fenced code block is an example, not a link.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```markdown\n[a](gone.md)\n```\n\n~~~\n[b](gone.md)\n~~~\n\n[c](gone.md)\n");
   assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [`${record}: the link to gone.md points to no file`]);
+  // A backtick line with a backtick after its opener opens no code block: later links are read.
+  fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```npm test``` runs the tests.\n\n[c](gone.md)\n");
+  assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1);
   assert.ok(problems.some((problem) => /the link to .*\[removed: home folder path\].* points to no file$/.test(problem)), problems.join("\n"));
   assert.ok(!problems.join("\n").includes("janedoe"));
 });
@@ -2572,6 +2575,13 @@ test("the build and check commands work from the command line, and an option fil
   // Nor a file that scan reads: it would replace that file with the finds.
   const input = path.join(root, "local", "input.txt");
   fs.writeFileSync(input, "Mail jane@example.org.\n");
+  // A hard link is the same file under another name.
+  const linked = path.join(root, "local", "linked.txt");
+  fs.writeFileSync(input, "Mail jane@example.org.\n");
+  fs.linkSync(input, linked);
+  const onLink = cli("scan", "--place", "https://example.org/x", "--public", "true", "--finds", linked, input);
+  assert.equal(onLink.status, 2);
+  assert.equal(fs.readFileSync(input, "utf8"), "Mail jane@example.org.\n");
   const onInput = cli("scan", "--place", "https://example.org/x", "--public", "true", "--finds", input, input);
   assert.equal(onInput.status, 2);
   assert.match(onInput.stderr, /--finds must name another file/);
@@ -2870,13 +2880,18 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Change\n\n<div>\n<h2>\nTesting\n</h2>\n</div>\n").headings, []);
   assert.deepEqual(filled("## Change\n\nDone <h3>x</h3> here.\n").headings, ["Change"]);
   // A heading tag in a code span is code; a declaration, a processing instruction, CDATA and a
-  // broken closing tag show nothing.
+  // broken closing tag show nothing (after a list mark GitHub shows a broken closing tag as text:
+  // an accepted gap).
   assert.deepEqual(filled("## Change\n\nThe page uses `<h2>` for each part.\n\n## Testing\n\nRan npm test.\n").headings, ["Change", "Testing"]);
   for (const markup of ["<?xml version=\"1.0\"?>", "<!DOCTYPE html>", "<![CDATA[x]]>", "</ div>", "</>"]) {
     assert.deepEqual(filled(`## Testing\n\n<div>\n${markup}\n</div>\n`).headings, [], markup);
     assert.deepEqual(filled(`## Testing\n\n- ${markup}\n`).headings, [], markup);
   }
   assert.deepEqual(filled("## Testing\n\n<!-- fill in --> <br>\n").headings, []);
+  // In a raw HTML block, or after a backtick in a tag, a backtick is no code: the heading tag counts.
+  assert.deepEqual(filled("## Testing\n\n<div>\n`<h2>`\nRan it\n</h2>\n</div>\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n<div>`<h2>`\nRan it\n</h2>\n</div>\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n&nbsp;<b title=\"`\"> <h2> `x`\nRan it</h2>\n").headings, []);
   assert.deepEqual(filled("## Testing\n\nRan <code>npm test</code> &amp; it passed.\n").headings, ["Testing"]);
   // An empty fence indented by up to three spaces is no text.
   assert.deepEqual(filled("## Testing\n\n   ```js\n   ```\n").headings, []);

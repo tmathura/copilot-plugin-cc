@@ -385,8 +385,11 @@ function sections(text, { levelOne = false } = {}) {
     // An HTML heading tag that its line does not close, in a PR or an issue (in a block, a list
     // item or a quote too): its text can go on over the next lines, which only a full parser
     // follows. In doubt the rest of the text shows nothing. One closed on its line is no text.
-    // A heading tag in a code span is code, when the line's code spans can be trusted (as below).
-    const spanless = !wasTick && !/\\`/.test(line) ? line.replace(CODE_SPAN, "") : line;
+    // A heading tag in a code span is code, when the line's code spans can be trusted (as below),
+    // the line is in no raw HTML block (where a backtick is no code), and no `<` is left outside
+    // the spans (a backtick in a tag's attribute is no code either).
+    const trusted = !wasTick && !/\\`/.test(line) && !html && !HTML_BLOCK.test(line) && !/</.test(line.replace(CODE_SPAN, ""));
+    const spanless = trusted ? line.replace(CODE_SPAN, "") : line;
     if (levelOne && fence === null && !hidden && /<h[1-6](?:[\s/>]|$)/i.test(spanless.replace(HEADING_ELEMENT, ""))) {
       loseRest(line);
       continue;
@@ -581,8 +584,9 @@ const realLine = (line) =>
     .replace(/&[#A-Za-z0-9]+;/g, "")
     .replace(HEADING_ELEMENT, "")
     .replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:[^"'>]|"[^"]*"|'[^']*')*>/g, "")
-    // A declaration, a processing instruction, CDATA and a closing tag that GitHub does not take
-    // as one (`</ div>`, `</>`) show nothing either.
+    // A declaration, a processing instruction and CDATA show nothing either. A closing tag that
+    // GitHub does not take as one (`</ div>`, `</>`) shows nothing in a raw HTML block; in a
+    // paragraph or a list item GitHub shows it as text, so dropping it there is an accepted gap.
     .replace(/<\?.*?\?>|<![A-Za-z[][^>]*>|<\/[^>]*>/g, "")
     .replace(/<[!?/]?[A-Za-z].*$/, "")
     .replace(/^[^<]*>/, "")
@@ -1849,10 +1853,13 @@ export function build(root, { write = defaultWrite, rename = fs.renameSync } = {
 function deadLinks(root, file, input) {
   const dead = [];
   // Text in a code block or a code span is no link in Markdown (an example, or a label name
-  // that holds `](`): it is blanked.
+  // that holds `](`): it is blanked. A backtick opener with a backtick after it opens no block.
+  // shortcut: a code block after a quote or list mark, or an indented one, is still read, so a
+  // link in it can be reported as dead (check fails, nothing is hidden); read those too if a
+  // record ever needs such an example.
   let fence = null;
   const unfenced = input.split("\n").map((line) => {
-    const mark = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+    const mark = /^ {0,3}(`{3,}(?!.*`)|~{3,})/.exec(line);
     if (fence !== null) {
       if (mark !== null && mark[1][0] === fence[0] && mark[1].length >= fence.length && /^ {0,3}[`~]+[ \t]*$/.test(line)) {
         fence = null;
@@ -2586,7 +2593,16 @@ function main(argv) {
     // finds overwrite the word list, the acknowledged list or a file that scan reads.
     const real = (file) => (process.platform === "win32" ? realPath(file).toLowerCase() : realPath(file));
     const read = [options.terms, options.acknowledged, ...(command === "scan" ? names : [])];
-    if (options.finds !== undefined && read.some((other) => other !== undefined && real(other) === real(options.finds))) {
+    // Also one file under two names (letter case on a disk that ignores it, a hard link).
+    const sameFile = (one, two) => {
+      try {
+        const [a, b] = [fs.statSync(one, { bigint: true }), fs.statSync(two, { bigint: true })];
+        return a.dev === b.dev && a.ino === b.ino && a.ino !== 0n;
+      } catch {
+        return false;
+      }
+    };
+    if (options.finds !== undefined && read.some((other) => other !== undefined && (real(other) === real(options.finds) || sameFile(other, options.finds)))) {
       throw new Failure(2, "--finds must name another file than --terms, --acknowledged and the files that scan reads");
     }
     if (command === "export" && names.length === 0 && options.place === undefined && options.public === undefined && !options["merge-message"]) {
