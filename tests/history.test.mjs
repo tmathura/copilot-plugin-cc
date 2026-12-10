@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { initGitRepo, makeTempDir, run } from "./helpers.mjs";
 import {
+  FIELDS,
   FIELDS_MARK,
   NOT_RECORDED,
   OWN_KEYS,
@@ -2997,7 +2998,7 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n<!-- a b -->\n\n### Unit x\n"), { headings: [], body_text: false });
   // The same in a link definition's URL (on its line or the next) and in an HTML instruction or tag.
   // A definition with such a mark escaped in its title, or with an escaped bracket in its label, shows nothing too.
-  for (const body of ["[a]: http://x y\n", "[a]:\nhttp://x y\n", "[a]: http://x y \"t\n", "- <?x y?>\n", "- <a b\n", "[a]: http://x \"a\\ b\"\n", "[a]: http://x\n\"a\\ b\"\n", "[a]:\nhttp://x (a\\ b)\n", "[a\\]b]: http://x\n", "[a\\]b]:\nhttp://x\n", "- [a]: http://x\n", "> [a]: http://x\n", "1. > [a]:\n   http://x \"t\"\n"]) {
+  for (const body of ["[a]: http://x y\n", "[a]:\nhttp://x y\n", "[a]: http://x y \"t\n", "- <?x y?>\n", "- <a b\n", "[a]: http://x \"a\\ b\"\n", "[a]: http://x\n\"a\\ b\"\n", "[a]:\nhttp://x (a\\ b)\n", "[a\\]b]: http://x\n", "[a\\]b]:\nhttp://x\n", "- [a]: http://x\n", "> [a]: http://x\n", "1. > [a]:\n   http://x \"t\"\n", "> [a]:\n> http://x\n", "> [a]: http://x\n> \"t\"\n", "- > [a]:\n  > http://x \"t\n  > u\"\n"]) {
     assert.deepEqual(filled(`## Testing\n\n${body}`), { headings: [], body_text: false }, JSON.stringify(body));
   }
   // A list or quote marker around a removed value is no text; a list item with text is.
@@ -3360,12 +3361,22 @@ test("the history record of this repo is current, and #156 and #160 can be read 
   // The PR that set v1.0.26 has its release run table as an entry of its own.
   const run = parseTop(read(ROOT, "docs/history/2026/11/release-run-v1.0.26.md").replace(/\r\n/g, "\n"));
   assert.deepEqual([run.kind, run.pr, run.ticket], ["release-run", 157, 156]);
-  assert.match(read(ROOT, "docs/history/2026/11/ticket-156.md"), /- State: released as v1\.0\.26 /);
+  // The state and the fields follow GitHub, which can change (a release deleted, a PR body
+  // edited): a later export then rewrites them, and this test must still pass. So each one is
+  // checked against the raw copies in the repo, not pinned.
+  const release = parseTop(read(ROOT, "docs/history/github/2026/11/release-v1.0.26.md").replace(/\r\n/g, "\n"));
+  assert.equal(/- State: released as v1\.0\.26 /.test(read(ROOT, "docs/history/2026/11/ticket-156.md")), release.gone !== true);
   for (const number of ["156", "160"]) {
     const file = `docs/history/2026/11/ticket-${number}.md`;
     const { fields } = parseEntry(read(ROOT, file).replace(/\r\n/g, "\n"));
     for (const name of ["What changed", "Why", "What was checked"]) {
-      assert.ok(!fields[name].includes(NOT_RECORDED), `${file}: ${name}`);
+      // A field is a pointer, or hand-written text; `not recorded` only when its PR's copy has
+      // none of its sections.
+      if (fields[name] === NOT_RECORDED) {
+        const pr = /^- PR: \[#\d+\]\(([^)]+)\)/m.exec(read(ROOT, file))[1];
+        const found = parseTop(read(ROOT, path.posix.join(path.posix.dirname(file), pr)).replace(/\r\n/g, "\n")).headings;
+        assert.ok(!new Map(FIELDS).get(name).some((section) => found.includes(section)), `${file}: ${name}`);
+      }
       for (const match of fields[name].matchAll(/((?:`## [^`]+`(?: and )?)+) in \[PR #\d+\]\(([^)]+)\)/g)) {
         const raw = path.posix.join(path.posix.dirname(file), match[2]);
         const found = parseTop(read(ROOT, raw).replace(/\r\n/g, "\n")).headings;
