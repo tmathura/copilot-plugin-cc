@@ -1334,12 +1334,19 @@ function planningFolder(root, number) {
 export function computeBuild(root) {
   const errors = [];
   const read = (file) => readText(path.join(root, file)).replace(/\r\n/g, "\n");
-  const tops = (dir, names) => {
+  // The kind of a file is the first word of its name: a top block with another kind is broken,
+  // as it would leave the file out of the pages that count its kind.
+  const tops = (dir, names, skip = null) => {
     const found = [];
     for (const file of listFiles(path.join(root, dir)).map((full) => posix(path.relative(root, full)))) {
-      if (names.test(path.posix.basename(file))) {
+      const name = skip !== null && file.startsWith(skip) ? null : names.exec(path.posix.basename(file));
+      if (name !== null) {
         try {
-          found.push({ file, ...parseTop(read(file)) });
+          const top = parseTop(read(file));
+          if (top.kind !== name[1]) {
+            throw new Error(`the top block gives the kind ${JSON.stringify(String(top.kind))}, but the file name gives "${name[1]}"`);
+          }
+          found.push({ file, ...top });
         } catch (error) {
           errors.push(`${file}: ${error.message}`);
         }
@@ -1347,11 +1354,12 @@ export function computeBuild(root) {
     }
     return found;
   };
-  const raw = tops(RAW, /^(?:issue|pull|release)-.*\.md$/);
+  const raw = tops(RAW, /^(issue|pull|release)-.*\.md$/);
   const issues = raw.filter((item) => item.kind === "issue");
   const pulls = raw.filter((item) => item.kind === "pull");
   const releases = raw.filter((item) => item.kind === "release");
-  const runs = tops(HISTORY, /^release-run-.*\.md$/).filter((item) => item.kind === "release-run");
+  // A raw copy of a release whose tag starts with `run-` is a release, not a run entry.
+  const runs = tops(HISTORY, /^(release-run)-.*\.md$/, `${RAW}/`);
 
   const files = new Map();
   const entries = [];
@@ -1880,27 +1888,33 @@ function deadLinks(root, file, input) {
     return line;
   }).join("\n");
   const text = blankCode(unfenced);
-  for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
-    const target = match[1].split("#")[0];
+  // An inline link (with a title, or its target in angle brackets, too) and a reference
+  // definition.
+  const inline = /\]\([ \t]*(?:<([^>\n]*)>|([^)\s]+))(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*\)/g;
+  const reference = /^ {0,3}\[[^\]\n]+\]:[ \t]*(?:<([^>\n]*)>|(\S+))/gm;
+  for (const match of [...text.matchAll(inline), ...text.matchAll(reference)]) {
+    const link = match[1] ?? match[2];
+    const target = link.split("#")[0];
     if (target !== "" && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
       const full = path.join(root, path.posix.dirname(file), target);
       if (!fs.existsSync(full)) {
-        dead.push(`${file}: the link to ${match[1]} points to no file`);
+        dead.push(`${file}: the link to ${link} points to no file`);
       }
     }
   }
   return dead;
 }
 
-// The text with each code span and each escaped character blanked, read from left to right as
-// CommonMark does: a backslash escapes the next character outside a code span, never in one, and
-// a run of backticks opens a span that the next run of the same length on its line closes.
+// The text with each code span blanked, read from left to right as CommonMark does: a backslash
+// escapes the next character outside a code span, never in one, and a run of backticks opens a
+// span that the next run of the same length in its paragraph closes. Only an escaped backtick is
+// blanked; any other escape stays as it is, so a link target keeps its backslash.
 function blankCode(text) {
   let out = "";
   let at = 0;
   while (at < text.length) {
-    if (text[at] === "\\" && at + 1 < text.length && text[at + 1] !== "\n") {
-      out += "  ";
+    if (text[at] === "\\" && (text[at + 1] === "\\" || text[at + 1] === "`")) {
+      out += text[at + 1] === "`" ? "  " : "\\\\";
       at += 2;
       continue;
     }
@@ -1913,8 +1927,10 @@ function blankCode(text) {
       const close = new RegExp(`(?<!\`)\`{${run}}(?!\`)`, "g");
       close.lastIndex = end;
       const found = close.exec(text);
-      const lineEnd = text.indexOf("\n", end) === -1 ? text.length : text.indexOf("\n", end);
-      if (found !== null && found.index < lineEnd) {
+      const blank = /\n[ \t]*(?:\n|$)/g;
+      blank.lastIndex = end;
+      const paragraphEnd = blank.exec(text)?.index ?? text.length;
+      if (found !== null && found.index < paragraphEnd) {
         out += " ".repeat(found.index + run - at);
         at = found.index + run;
       } else {
@@ -2518,6 +2534,16 @@ export function exportHistory({
     // Each failure is named in the log as it happens, so one run names every file to repair.
     let loopFailure = null;
     for (const file of candidates) {
+      // The export writes file names in lowercase. On a disk that ignores letter case, a kept
+      // name with a capital letter is the same file as the one written, which the move of an old
+      // path would then delete: stop before any file is written. It is named apart from any
+      // other fault of the file, so one run names every file to repair.
+      const base = path.posix.basename(file);
+      if ((isRawCopy(file) || isRunEntry(file)) && base !== base.toLowerCase()) {
+        const capital = new Failure(2, `${file}: a file name with a capital letter, which the export never writes; rename it in lowercase`);
+        log(capital.message);
+        loopFailure ??= capital;
+      }
       // A read error of the system is a failure of this file too, so the finds before it are
       // still reported. The message names the file only: the system's text holds the full path.
       const failure = failureOf(() => {
@@ -2530,13 +2556,6 @@ export function exportHistory({
           const stray = isRawCopy(file) ? !inMonth(RAW) && `${STRAY_RAW} of ${RAW}` : isRunEntry(file) && !inMonth(HISTORY) && `${STRAY_RUN} of ${HISTORY}`;
           if (stray && !moved.includes(file)) {
             throw new Failure(2, `${file}: ${stray}`);
-          }
-          // The export writes file names in lowercase. On a disk that ignores letter case, a kept
-          // name with a capital letter is the same file as the one written, which the move of an
-          // old path would then delete: stop before any file is written.
-          const base = path.posix.basename(file);
-          if ((isRawCopy(file) || isRunEntry(file)) && base !== base.toLowerCase()) {
-            throw new Failure(2, `${file}: a file name with a capital letter, which the export never writes; rename it in lowercase`);
           }
         } catch (error) {
           // Only an error of the system has a `syscall`; a bug in this script is not a read error.
@@ -2642,6 +2661,7 @@ function main(argv) {
     // The finds file is written; the others are read. One path for two of them would let the
     // finds overwrite the word list, the acknowledged list or a file that scan reads.
     const real = (file) => (process.platform === "win32" ? realPath(file).toLowerCase() : realPath(file));
+    // The finds file is first written as `<finds>.partial`, so that name must be no read file either.
     const read = [options.terms, options.acknowledged, ...(command === "scan" ? names : [])];
     // Also one file under two names (letter case on a disk that ignores it, a hard link).
     const sameFile = (one, two) => {
@@ -2652,7 +2672,8 @@ function main(argv) {
         return false;
       }
     };
-    if (options.finds !== undefined && read.some((other) => other !== undefined && (real(other) === real(options.finds) || sameFile(other, options.finds)))) {
+    const written = options.finds === undefined ? [] : [options.finds, `${options.finds}.partial`];
+    if (written.some((finds) => read.some((other) => other !== undefined && (real(other) === real(finds) || sameFile(other, finds))))) {
       throw new Failure(2, "--finds must name another file than --terms, --acknowledged and the files that scan reads");
     }
     if (command === "export" && names.length === 0 && options.place === undefined && options.public === undefined && !options["merge-message"]) {

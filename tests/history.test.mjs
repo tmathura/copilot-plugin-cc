@@ -348,6 +348,12 @@ test("a problem that check returns never holds sensitive text of a file", () => 
     fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${line}\n`);
     assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1, line);
   }
+  // A backslash in a link target stays, a span runs on to the next line, and a link with a
+  // title, in angle brackets or in a reference definition is read too.
+  for (const line of ["[a](docs\\guide.md)", "[x](a\\_b.md)", "Use `foo\nbar` [c](gone.md) `x`.", "[a](gone.md \"t\")", "[a](<gone.md>)", "[a]: gone.md"]) {
+    fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${line}\n`);
+    assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1, line);
+  }
   // An escaped backtick opens no code span: the link after it is read.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\nUse \\`[c](gone.md) and `x`.\n");
   assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1);
@@ -406,6 +412,13 @@ test("more read and write failures give exit 2 and leave the files as they were"
   const noList = runExport(root, state);
   assert.equal(noList.code, 2);
   assert.match(noList.log, /cannot read docs\/history\/\.all-pending-files-are-complete: it holds no list/);
+});
+
+test("a raw copy whose top block gives another kind than its file name is a build error", () => {
+  const root = makeRoot();
+  assert.equal(runExport(root, ONE()).code, 0);
+  fs.writeFileSync(path.join(root, RAW_ISSUE), read(root, RAW_ISSUE).replace(/^kind: "issue"$/m, "kind: \"issues\""));
+  assert.ok(check(root).some((problem) => problem.startsWith(`${RAW_ISSUE}: the top block gives the kind`)));
 });
 
 test("a release whose tag starts with run- is a release copy, not a release run entry", () => {
@@ -2064,6 +2077,12 @@ test("a release tag that changes only in letter case leaves one copy, and a kept
   const upperRun = runExport(upper, { ...ONE(), releases: [release("v1", { id: 10 })] });
   assert.equal(upperRun.code, 2);
   assert.ok(upperRun.log.includes(`${upperName}: a file name with a capital letter`), upperRun.log);
+  // With a broken top block too, one run names both faults.
+  fs.writeFileSync(path.join(upper, upperName), copyText.replace(/^---\n/, "---\nno value\n"));
+  const bothRun = runExport(upper, { ...ONE(), releases: [release("v1", { id: 10 })] });
+  assert.equal(bothRun.code, 2);
+  assert.ok(bothRun.log.includes(`${upperName}: a file name with a capital letter`) && bothRun.log.includes(`${upperName}: line `), bothRun.log);
+  fs.writeFileSync(path.join(upper, upperName), copyText);
   assert.deepEqual(snapshot(upper), beforeUpper);
   assert.ok(check(upper).includes(`${upperName}: a file name that the history folder does not use`));
 
@@ -2612,6 +2631,12 @@ test("the build and check commands work from the command line, and an option fil
   assert.equal(same.status, 2);
   assert.match(same.stderr, /--finds must name another file than --terms, --acknowledged and the files that scan reads/);
   assert.equal(fs.readFileSync(local, "utf8"), "Issue 1\n");
+  // Nor one whose `.partial` name, which the write uses first, is the word list.
+  const partialTerms = path.join(root, "local", "finds.json.partial");
+  fs.writeFileSync(partialTerms, "Issue 1\n");
+  const partial = cli("scan", "--terms", partialTerms, "--place", "https://example.org/x", "--public", "true", "--finds", path.join(root, "local", "finds.json"), "open.md");
+  assert.equal(partial.status, 2);
+  assert.equal(fs.readFileSync(partialTerms, "utf8"), "Issue 1\n");
   // Nor a file that scan reads: it would replace that file with the finds.
   const input = path.join(root, "local", "input.txt");
   fs.writeFileSync(input, "Mail jane@example.org.\n");
