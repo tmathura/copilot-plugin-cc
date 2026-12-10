@@ -298,11 +298,15 @@ function link(fromFile, toPath, text) {
 // quote: in doubt its block shows no text up to its
 // `-->` or the next heading, and a heading in it still starts a section, so the fields of an entry
 // are always found.
-function sections(text) {
+// With `levelOne` (for the text of a PR or an issue, not an entry), a level-one heading ends a
+// section too: the text under it is not that section's, so it starts a section with no name, as
+// an empty `##` does. An entry keeps such a line as text of its field.
+function sections(text, { levelOne = false } = {}) {
   const found = [{ name: null, lines: [], shown: [] }];
   let fence = null;
   let comment = false;
   let hidden = false; // inside an indented comment block: no text, but headings still count
+  let column = 0; // where the `<!--` of that block starts: a heading left of it ends the block
   // A comment is still open after the line when the line has no `-->`, or opens another after it.
   const open = (line) => !line.includes("-->") || line.slice(line.lastIndexOf("-->") + 3).includes("<!--");
   const after = (line) => (open(line) ? "" : stripMarks(hideComments(line.slice(line.indexOf("-->") + 3))));
@@ -323,11 +327,14 @@ function sections(text) {
     }
     // An in-doubt block: no text, and no fence opens in it; a heading ends it.
     if (fence === null && (hidden || (/^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+|>[ \t]*|\[[ xX]\][ \t]+)*<!--/.test(line) && open(line)))) {
-      // Only a heading at the left margin ends the list item; one indented into it stays in it.
-      if (hidden && /^##/.test(line) && heading(line)) {
+      // A heading left of the `<!--` ends the list item (CommonMark); one indented into it stays.
+      if (hidden && heading(line) && line.search(/\S/) < column) {
         hidden = false;
         found.push({ name: heading(line)[1] ?? "", lines: [], shown: [] });
         continue;
+      }
+      if (!hidden) {
+        column = line.indexOf("<!--");
       }
       hidden = open(line);
       found[found.length - 1].lines.push(line);
@@ -351,9 +358,15 @@ function sections(text) {
           found.push({ name: match[1] ?? "", lines: [], shown: [] });
           continue;
         }
-        // A level-one heading ends the section too: the text under it is not that section's.
-        // It starts a section with no name, as an empty `##` does.
-        if (/^ {0,3}#(?:[ \t]|$)/.test(line)) {
+        if (levelOne && /^ {0,3}#(?:[ \t]|$)/.test(line)) {
+          found.push({ name: "", lines: [], shown: [] });
+          continue;
+        }
+        // A setext level-one heading: the text line before a `===` line is the heading.
+        const last = found[found.length - 1];
+        if (levelOne && /^ {0,3}=+[ \t]*$/.test(line) && (last.lines.at(-1) ?? "").trim() !== "") {
+          last.lines.pop();
+          last.shown.pop();
           found.push({ name: "", lines: [], shown: [] });
           continue;
         }
@@ -367,7 +380,8 @@ function sections(text) {
     // gaps.md, where a person checks it; no gap is hidden. A thematic break or a subheading is
     // no text: a template leaves both, and its text is what is under them.
     section.shown.push(
-      fence !== null ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) ? "" : stripMarks(hideComments(line))
+      // A link reference definition (`[a]: url`) shows nothing either.
+      fence !== null ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?|\[[^\]]+\]:[ \t]*\S.*)$/.test(line) ? "" : stripMarks(hideComments(line))
     );
   }
   return found;
@@ -403,7 +417,7 @@ const realLine = (line) =>
 // The sections that hold real text, and whether the text outside the sections that other entry
 // fields read holds real text (the fallback for a PR with no ticket).
 export function filled(text) {
-  const all = sections(text);
+  const all = sections(text, { levelOne: true });
   const other = new Set(FIELDS.slice(2).flatMap(([, names]) => names));
   // An HTML comment is not shown, so it is no text of a section.
   const hasText = (section) => section.shown.some(realLine);
@@ -2139,11 +2153,20 @@ export function exportHistory({
         try {
           text = decodeText(bytes);
         } catch {
-          text = bytes.toString("latin1");
+          // Without NUL bytes, UTF-16 with no mark and UTF-32 read as their letters.
+          text = bytes.toString("latin1").replace(/\0/g, "");
           plain = false;
         }
-        if (!plain || !bytes.equals(Buffer.from(text, "utf8"))) {
-          listed(text.replace(/\r\n/g, "\n"));
+        // A UTF-8 byte order mark is still UTF-8: the export writes the file without it.
+        const body = bytes.subarray(0, 3).toString("hex") === "efbbbf" ? bytes.subarray(3) : bytes;
+        if (!plain || !body.equals(Buffer.from(text, "utf8"))) {
+          let top = null;
+          try {
+            top = parseTop(text.replace(/\r\n/g, "\n"));
+          } catch {
+            // no top block to place the find at: the file is its place
+          }
+          listed(text.replace(/\r\n/g, "\n"), top);
           throw new Failure(2, `${name}: it is not plain UTF-8 text, as the export writes it; save it as UTF-8, or check it by hand`);
         }
         return text.replace(/\r\n/g, "\n");

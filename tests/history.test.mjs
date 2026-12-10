@@ -785,6 +785,12 @@ test("the old text of a copy that is written again, or of an old path, is checke
   assert.equal(wide.code, 2, wide.log);
   assert.ok(wide.log.includes(`${copy}: it is not plain UTF-8 text`), wide.log);
   assert.deepEqual(snapshot(root), before3);
+  // A UTF-8 byte order mark is still UTF-8: the export goes on.
+  fs.writeFileSync(path.join(root, copy), Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(clean, "utf8")]));
+  assert.equal(runExport(root, state).code, 0);
+  // A secret in UTF-16 with no mark is still found: exit 4.
+  fs.writeFileSync(path.join(root, copy), Buffer.from(`${clean}token ${TOKEN}\n`, "utf16le"));
+  assert.equal(runExport(root, state).code, 4);
   // UTF-16 with its mark is no plain UTF-8 either, and a secret in a Latin-1 copy still gives exit 4.
   fs.writeFileSync(path.join(root, copy), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(clean, "utf16le")]));
   assert.equal(runExport(root, state).code, 2);
@@ -1089,6 +1095,10 @@ test("check reads UTF-16 with its mark, and reports a file in another encoding",
   const entryText = read(root, entry);
   fs.writeFileSync(path.join(root, entry), Buffer.from(entryText.replace("\n", " caf\xe9\n"), "latin1"));
   assert.ok(check(root).includes(`${entry}: it is not UTF-8 or UTF-16 text; check it by hand`), check(root).join("\n"));
+  fs.writeFileSync(path.join(root, entry), entryText);
+  // A level-one heading in a hand-written field is text of that field: the entry still parses.
+  fs.writeFileSync(path.join(root, entry), entryText.replace(/^## Left open\n\n/m, "## Left open\n\nSteps to try:\n\n# Linux\n\n"));
+  assert.ok(!check(root).some((problem) => problem.startsWith(`${entry}: `)), check(root).join("\n"));
   fs.writeFileSync(path.join(root, entry), entryText);
   // A folder at the path of an entry is named too, not left out with no word.
   fs.rmSync(path.join(root, entry));
@@ -2722,6 +2732,12 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n<!--\nhint --> Ran npm test.\n"), { headings: ["Testing"], body_text: false });
   // A level-one heading ends a section: the text under it does not fill the section before it.
   assert.deepEqual(filled("## Testing\n\n# Context\n\nSome words.\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\nContext\n=======\n\nSome words.\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n[log]: https://example.com/log\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n[x] Ran npm test.\n").headings, ["Testing"]);
+  // A heading left of the `<!--` of an in-doubt block ends it; the fields are found.
+  assert.deepEqual(filled("    <!-- start\n\n ## Testing\n\nRan npm test.\n").headings, ["Testing"]);
+  assert.deepEqual(filled("1. <!--\n  ## Testing\n\nRan npm test.\n").headings, ["Testing"]);
   // A heading indented into the list item stays in the comment; one at the margin ends it.
   assert.deepEqual(filled("## Change\n\n- <!--\n  ```md\n  ## Example\n  ```\n  -->\n\n## Testing\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
   // An indented `<!--` line hides text, but no later heading: the fields are still found.
