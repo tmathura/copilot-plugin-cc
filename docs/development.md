@@ -287,7 +287,9 @@ Things to know:
 - The raw copies are a reading copy. They cannot be loaded back into GitHub.
 
 Two cases need an export that no other ticket brings soon: before a move away from GitHub, and
-after an edit of an old issue, PR or release. Open a ticket for the work. The constitution allows
+after an edit of an old issue, PR or release. Open a ticket for the work. Its own PR holds a
+decision record ("Decision records" below) that says why the export runs: the move, or the edit
+and why it was made. The constitution allows
 an export PR only after the ticket's own PR is merged, so the export comes after that merge, through
 the export PR steps (`.claude/skills/workflow-common/EXPORT.md`). The owner's merge answer for the
 ticket's PR also covers its export PR. An export copies every change since the last one, so the
