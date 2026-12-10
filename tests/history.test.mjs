@@ -298,18 +298,21 @@ test("a title with Markdown link text makes no link in the built pages", () => {
   };
   assert.equal(runExport(root, state).code, 0);
   assert.deepEqual(check(root), []);
-  assert.match(read(root, "docs/history/open.md"), /Fix \[label\]\\\(missing\.md\) rendering\]\(/);
+  assert.match(read(root, "docs/history/open.md"), /Fix \\\[label\\\]\(missing\.md\) rendering\]\(/);
   // Nor does `]:` (a definition after the list mark), or a backslash at the end of a title.
-  const titles = ["[bug]: crash on startup", "Fix path ending with \\", "Support `[ref]: url` lines", "a \\`[x](gone.md) \\` b", "Use ``` fences and `[a](gone.md)`", "Fix ` parsing"];
+  const titles = ["[bug]: crash on startup", "Fix path ending with \\", "Support `[ref]: url` lines", "a \\`[x](gone.md) \\` b", "Use ``` fences and `[a](gone.md)`", "Fix ` parsing", "Handle `]` in names", "Count the items in #"];
   for (const other of titles) {
     const more = makeRoot();
-    const labels = [{ name: "a](missing.md)" }];
+    const labels = [{ name: "a](missing.md)" }, { name: "a` [x](gone.md) `b" }];
     const titled = { issues: [issue(1, { title: other }), issue(5, { title: other, labels, state: "open", closed_at: null })], pulls: [pull(2, { title: other })] };
     assert.equal(runExport(more, titled).code, 0);
     assert.deepEqual(check(more), [], other);
-    // A backtick or backslash is escaped, so it starts no code span and escapes nothing.
-    if (other === "Support `[ref]: url` lines") {
-      assert.ok(read(more, "docs/history/open.md").includes("Support \\`[ref]\\: url\\` lines"), read(more, "docs/history/open.md"));
+    // Each backtick, backslash and bracket is escaped, so the link around the title holds.
+    if (other === "Handle `]` in names") {
+      assert.ok(read(more, "docs/history/open.md").includes("- [#5 Handle \\`\\]\\` in names](github/"), read(more, "docs/history/open.md"));
+    }
+    if (other === "Count the items in #") {
+      assert.ok(read(more, "docs/history/open.md").includes("Count the items in \\#]("), read(more, "docs/history/open.md"));
     }
   }
   // A label is in a code span, where check reads no link: its text stays exact.
@@ -1853,7 +1856,7 @@ test("a second merged PR of one ticket gets its own entry under its own number a
   assert.equal(runExport(root, state).code, 0);
   assert.match(read(root, ENTRY), /^# #1 Issue 1\n/);
   const second = read(root, "docs/history/2026/11/pr-006.md");
-  assert.match(second, /^# PR #6 \[#1\] Fix the first change\n/);
+  assert.match(second, /^# PR #6 \\\[#1\\\] Fix the first change\n/);
   assert.match(second, /- Issue: \[#1\]\(/);
   assert.deepEqual(check(root), []);
 
