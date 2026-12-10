@@ -370,6 +370,11 @@ test("a problem that check returns never holds sensitive text of a file", () => 
   // A backtick after a line or paragraph mark (U+2028, U+2029) still makes the line no fence.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```a `b\n[c](gone.md)\n");
   assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1);
+  // A link target that holds one of those marks is read, inline or in a reference definition.
+  for (const line of ["[c](gone .md)", "[c]: gone .md"]) {
+    fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${line}\n`);
+    assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1, JSON.stringify(line));
+  }
   // A backslash escapes nothing in a code span, and an escaped backslash escapes no backtick.
   for (const line of ["Run `C:\\` then [c](gone.md) and `x`.", "Use \\\\`code` [c](gone.md) `y`."]) {
     fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${line}\n`);
@@ -1311,6 +1316,23 @@ test("check --export-base accepts generated changes only", () => {
 
   fs.writeFileSync(path.join(root, ENTRY), base.replace(FIELDS_MARK, `${FIELDS_MARK}\n- Backfilled: today.`));
   assert.deepEqual(run([ENTRY], { [ENTRY]: base }), [`${ENTRY}: the note lines changed by hand`]);
+
+  // A person's citation in the generated form, but of another PR or another section, is
+  // hand-written: the build keeps it, and an export that drops it is refused.
+  const own = Number(/^- PR: \[#(\d+)\]/m.exec(base)[1]);
+  for (const cite of [`See \`## State\` in [PR #${own + 1}](../../github/2026/11/pull-${own + 1}.md).`, `See \`## Change\` in [PR #${own}](x.md).`]) {
+    const cited = setField(base, "Left open", cite);
+    fs.writeFileSync(path.join(root, ENTRY), cited);
+    build(root);
+    assert.equal(read(root, ENTRY), cited, cite);
+    fs.writeFileSync(path.join(root, ENTRY), base);
+    assert.deepEqual(run([ENTRY], { [ENTRY]: cited }), [`${ENTRY}: the field "Left open" changed by hand`], cite);
+  }
+  // The entry's PR is read from its header only: a `- PR:` line in a field does not stand in
+  // for a header line that is gone.
+  fs.writeFileSync(path.join(root, ENTRY), setField(base.replace(/^- PR: .*\n/m, ""), "Left open", `\`\`\`\n- PR: [#${own}](x.md)\n\`\`\``));
+  assert.ok(check(root).some((problem) => problem.startsWith(`${ENTRY}: `)), check(root).join("\n"));
+  fs.writeFileSync(path.join(root, ENTRY), base);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -2956,6 +2978,10 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Summary\n\n## Test plan\n\n- ran it\n"), { headings: ["Test plan"], body_text: true });
   assert.deepEqual(filled("## Summary\n\n```text x\n## Testing\nran it\n```\n"), { headings: ["Summary"], body_text: true });
   assert.deepEqual(filled("## Testing\n\n<!-- a b -->\n\n### Unit x\n"), { headings: [], body_text: false });
+  // The same in a link definition's URL (on its line or the next) and in an HTML instruction or tag.
+  for (const body of ["[a]: http://x y\n", "[a]:\nhttp://x y\n", "[a]: http://x y \"t\n", "- <?x y?>\n", "- <a b\n"]) {
+    assert.deepEqual(filled(`## Testing\n\n${body}`), { headings: [], body_text: false }, JSON.stringify(body));
+  }
   // A list or quote marker around a removed value is no text; a list item with text is.
   assert.deepEqual(filled("## Testing\n\n- [removed: email address]\n> 1. [left out: x]\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n- Ran npm test.\n"), { headings: ["Testing"], body_text: false });

@@ -295,8 +295,9 @@ old text can still be read there. The export diff shows the changed raw copy, as
 does.
 
 A move away from GitHub is a ticket of its own, with an issue and a PR on GitHub like any other.
-It keeps the commands that read GitHub, so its export, after its own PR is merged, is the last
-copy. The commands that read GitHub change in a later ticket, after the move.
+It keeps all that its export needs (the GitHub remote, the CI and the commands that read GitHub),
+so its export, after its own PR is merged, is the last copy. These change in a later ticket, after
+the move.
 
 ### Decision records
 
