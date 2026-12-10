@@ -53,7 +53,8 @@ any file is staged, changed or new, stop and report it. Skip steps 3, 4 and 5, a
 
    Go on only when the pattern check ends with exit 0. Exit 1 is a find, and exit 2 means that
    the check did not run to its end (a file or the word list could not be read): both stop the
-   commit. A find is replaced with `[removed: <kind>]` in the file, listed, and the file is
+   commit. A file that is not UTF-8 or UTF-16 text gives exit 2: save it as UTF-8 and check it
+   again; a file that must keep another encoding is a stop for the owner. A find is replaced with `[removed: <kind>]` in the file, listed, and the file is
    staged again; then run the Commands again (and `npm run history -- build` when a record file
    changed), and both checks again. A find in `review.html` is fixed in the files it is built
    from, and the page is built again. For a find in test data that is no real value, build the

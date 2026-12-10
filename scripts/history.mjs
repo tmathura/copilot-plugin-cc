@@ -302,22 +302,36 @@ function sections(text) {
   let fence = null;
   let comment = false;
   let hidden = false; // inside an indented comment block: no text, but headings still count
+  // A comment is still open after the line when the line has no `-->`, or opens another after it.
+  const open = (line) => !line.includes("-->") || line.slice(line.lastIndexOf("-->") + 3).includes("<!--");
+  const after = (line) => (open(line) ? "" : stripMarks(hideComments(line.slice(line.indexOf("-->") + 3))));
+  const heading = (line) => /^ {0,3}##(?:[ \t]+#*[ \t]*|[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*)?$/.exec(line);
   for (const line of lf(text).split("\n")) {
     if (comment) {
-      comment = !line.includes("-->");
+      comment = open(line);
       found[found.length - 1].lines.push(line);
       if (!comment) {
-        found[found.length - 1].shown.push(stripMarks(hideComments(line.slice(line.indexOf("-->") + 3))));
+        found[found.length - 1].shown.push(after(line));
       }
       continue;
     }
-    if (fence === null && /^ {0,3}<!--/.test(line) && !line.includes("-->")) {
+    if (fence === null && /^ {0,3}<!--/.test(line) && open(line)) {
       comment = true;
       found[found.length - 1].lines.push(line);
       continue;
     }
-    const quiet = hidden || (fence === null && /^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+|>[ \t]*)*<!--/.test(line) && !line.includes("-->"));
-    hidden = quiet && !line.includes("-->");
+    // An in-doubt block: no text, and no fence opens in it; a heading ends it.
+    if (fence === null && (hidden || (/^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+|>[ \t]*|\[[ xX]\][ \t]+)*<!--/.test(line) && open(line)))) {
+      if (hidden && heading(line)) {
+        hidden = false;
+        found.push({ name: heading(line)[1] ?? "", lines: [], shown: [] });
+        continue;
+      }
+      hidden = open(line);
+      found[found.length - 1].lines.push(line);
+      found[found.length - 1].shown.push(hidden ? "" : after(line));
+      continue;
+    }
     if (fence !== null) {
       const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
       if (close && close[1][0] === fence.char && close[1].length >= fence.length) {
@@ -330,9 +344,8 @@ function sections(text) {
       } else {
         // Up to three spaces may come before a heading (CommonMark).
         // An empty level-two heading (`##`, `## #`) starts a section with no name.
-        const match = /^ {0,3}##(?:[ \t]+#*[ \t]*|[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*)?$/.exec(line);
+        const match = heading(line);
         if (match) {
-          hidden = false; // the heading ends the list item, and so the comment in it
           found.push({ name: match[1] ?? "", lines: [], shown: [] });
           continue;
         }
@@ -346,7 +359,6 @@ function sections(text) {
     // gaps.md, where a person checks it; no gap is hidden. A thematic break or a subheading is
     // no text: a template leaves both, and its text is what is under them.
     section.shown.push(
-      quiet ? (line.includes("-->") ? stripMarks(hideComments(line.slice(line.indexOf("-->") + 3))) : "") :
       fence !== null ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) ? "" : stripMarks(hideComments(line))
     );
   }
@@ -1137,7 +1149,13 @@ export function computeBuild(root) {
   for (const full of listFiles(path.join(root, HISTORY))) {
     const file = posix(path.relative(root, full));
     if (ENTRY_NAME.test(file.slice(HISTORY.length + 1))) {
-      const pr = entryPull(read(file));
+      let pr;
+      try {
+        pr = entryPull(read(file));
+      } catch (error) {
+        errors.push(`${file}: ${error.message}`);
+        continue;
+      }
       if (pr !== null) {
         entryByPull.set(pr, [...(entryByPull.get(pr) ?? []), file]);
       } else {
@@ -1201,7 +1219,12 @@ export function computeBuild(root) {
     // The entry of this PR can be at another path: its path comes from the PR title, and a title
     // can be edited after the merge. Its notes and fields move with it, and the old file goes.
     // The PR that the file at the target path names: a number, null (no PR line), or undefined (no file).
-    const at = fs.existsSync(path.join(root, file)) ? entryPull(read(file)) : undefined;
+    let at;
+    try {
+      at = fs.existsSync(path.join(root, file)) ? entryPull(read(file)) : undefined;
+    } catch {
+      continue; // the loop over the entries above named the file in `errors`
+    }
     const paths = entryByPull.get(pull.number) ?? [];
     // Two files for this PR, and neither is at the target path: the command cannot know which
     // one holds the text to keep, so a person must remove one.
@@ -2094,10 +2117,19 @@ export function exportHistory({
       // A file that the export stops on, or writes again, is in the history of `main`: it is
       // checked first, so that a secret in it gives exit 4.
       const listed = (value, top = null) => listedAsCheck(value, keptPlace(file, top));
+      // A read error goes to the handler of the loop; text in another encoding stops the export.
+      const readKept = (name) => {
+        const bytes = fs.readFileSync(path.join(root, name));
+        try {
+          return decodeText(bytes).replace(/\r\n/g, "\n");
+        } catch (error) {
+          throw new Failure(2, `${name}: ${error.message}`);
+        }
+      };
       if (files.has(file)) {
         // A file that cannot be read stops the export (the handler of the loop): it could hold a
         // secret, or be the last copy of a release.
-        const diskText = fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
+        const diskText = readKept(file);
         let onDisk = null;
         try {
           onDisk = parseTop(diskText);
@@ -2118,8 +2150,16 @@ export function exportHistory({
         // (its tag was renamed), another number is another release. A copy from before the
         // number was kept is compared by its tag. Only release files can clash this way.
         if (isRawRelease(file)) {
+          // A copy whose top block cannot be read could be the last copy of another release.
+          if (onDisk === null) {
+            throw new Failure(
+              2,
+              `${file}: its top block cannot be read, so it could be the copy of another release; no history file was written. ` +
+                "Repair or remove that file in a ticket of its own, then run the export again."
+            );
+          }
           const incoming = parseTop(files.get(file));
-          const same = onDisk === null || (onDisk.id != null && incoming.id != null ? onDisk.id === incoming.id : onDisk.tag === incoming.tag);
+          const same = onDisk.id != null && incoming.id != null ? onDisk.id === incoming.id : onDisk.tag === incoming.tag;
           // The release on disk can still be on GitHub under a new tag, with its copy in this
           // export at another path. Then this file is its old path, and nothing is lost.
           if (!same && !ids.has(itemId(onDisk))) {
@@ -2135,7 +2175,7 @@ export function exportHistory({
         }
         return;
       }
-      const text = fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
+      const text = readKept(file);
       let top;
       try {
         top = parseTop(text);

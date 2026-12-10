@@ -273,7 +273,8 @@ Things to know:
   holds GitHub's number of that release (`id`). A release whose tag is renamed keeps its copy
   when the file name stays the same. When another release would get the file name of a kept
   copy, the export stops with exit 2: remove the kept file in a ticket of its own, then run
-  the export again.
+  the export again. A release copy whose top block cannot be read stops the export the same
+  way, because it could be the copy of another release: repair or remove it.
 - When a write stops half-way (a full disk, a locked file), no old file is changed, or the next
   run of `export` or `build` finishes the work. Run the command again.
 - The resolved state of each review thread is in the raw copy of its PR.
@@ -334,7 +335,8 @@ Each text gets two checks before its commit, and each text before it goes to Git
 reviewer: the pattern check (`npm run history -- scan`) and a read, because a plain password
 matches no pattern. The patterns are in `scripts/history.mjs`. The checks read UTF-8, and
 UTF-16 with a byte order mark: `scan`, `check` and the `--terms` file. Any other file is an
-error (exit 2 for `scan`, a problem for `check`), and a person checks that file by hand. A find stops the commit: replace
+error (exit 2 for `scan`, a problem for `check`): save the file as UTF-8 and check it again,
+or, when it must keep its encoding, the owner checks it by hand. A find stops the commit: replace
 the value with `[removed: <kind>]` and check again. Never print a found value; say its kind and
 its place. The owner is told about every find. A secret that is already public stops the work
 until the owner answers, because it must be revoked first. The steps, and the local files that

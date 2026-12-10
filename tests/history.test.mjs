@@ -778,6 +778,13 @@ test("the old text of a copy that is written again, or of an old path, is checke
   assert.equal(unreadable.code, 2, unreadable.log);
   assert.ok(unreadable.log.includes(`${copy}: cannot read the file (EACCES)`));
   assert.deepEqual(snapshot(root), before2);
+  // A copy in another encoding could hide a secret from the check: it stops the export too.
+  fs.writeFileSync(path.join(root, copy), Buffer.from(clean, "utf16le"));
+  const before3 = snapshot(root);
+  const wide = runExport(root, state);
+  assert.equal(wide.code, 2, wide.log);
+  assert.ok(wide.log.includes(`${copy}: it is not UTF-8 or UTF-16 text`), wide.log);
+  assert.deepEqual(snapshot(root), before3);
 });
 
 test("a link in the record folders is a problem of check", () => {
@@ -1071,6 +1078,11 @@ test("check finds two decision records with one number, and sensitive text", () 
 test("check reads UTF-16 with its mark, and reports a file in another encoding", () => {
   const root = makeRoot();
   assert.equal(runExport(root, ONE()).code, 0);
+  const entry = Object.keys(snapshot(root)).find((file) => /\/ticket-\d+\.md$/.test(file));
+  const entryText = read(root, entry);
+  fs.writeFileSync(path.join(root, entry), Buffer.from(entryText.replace("\n", " caf\xe9\n"), "latin1"));
+  assert.ok(check(root).includes(`${entry}: it is not UTF-8 or UTF-16 text; check it by hand`), check(root).join("\n"));
+  fs.writeFileSync(path.join(root, entry), entryText);
   fs.mkdirSync(path.join(root, "docs/decisions"), { recursive: true });
   const record = `# 0001. A\n\n- Status: accepted\n- Date: 2026-11-15\n\nMail ${EMAIL}.\n`;
   fs.writeFileSync(path.join(root, "docs/decisions/0001-a.md"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(record, "utf16le")]));
@@ -1926,6 +1938,14 @@ test("a release tag that changes only in letter case leaves one copy, and a kept
   assert.equal(clashed.code, 2);
   assert.match(clashed.log, /release-v1-rc1\.md holds the copy of another release with the same file name/);
   assert.equal(read(clash, copy), oldCopy);
+  // A kept copy whose top block cannot be read is not replaced either, with no secret in it.
+  const damaged = oldCopy.replace(/^tag: .*$/m, "not a field");
+  fs.writeFileSync(path.join(clash, copy), damaged);
+  const damagedRun = runExport(clash, { ...ONE(), releases: [release("v1-rc1", { id: 2 })] });
+  assert.equal(damagedRun.code, 2, damagedRun.log);
+  assert.match(damagedRun.log, /release-v1-rc1\.md: its top block cannot be read/);
+  assert.equal(read(clash, copy), damaged);
+  fs.writeFileSync(path.join(clash, copy), oldCopy);
   // A secret in that kept copy is found before the clash stops the export: exit 4 wins.
   fs.writeFileSync(path.join(clash, copy), `${oldCopy}Token ${TOKEN}\n`);
   const clashFinds = path.join(makeTempDir(), "finds.json");
@@ -2680,6 +2700,13 @@ test("a field points only to a section that holds text, and a gap is a field tha
   // A comment block that opens after a list or quote mark shows no text either.
   assert.deepEqual(filled("## Testing\n\n- <!--\n  hint\n  -->\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n> <!--\n> hint\n> -->\n"), { headings: [], body_text: false });
+  // A fence line in an in-doubt comment opens no fence; a task box is a mark too; a comment that
+  // closes and opens again on one line stays open, in both kinds of comment block.
+  assert.deepEqual(filled("## Change\n\n- <!--\n  ```\n  -->\n\n## Testing\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n- [ ] <!--\n  hint\n  -->\n"), { headings: [], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n- <!--\n  hint --> <!--\n  more\n  -->\n"), { headings: [], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n<!--\nhint --> <!--\nmore\n-->\n"), { headings: [], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n<!--\nhint --> Ran npm test.\n"), { headings: ["Testing"], body_text: false });
   // An indented `<!--` line hides text, but no later heading: the fields are still found.
   assert.deepEqual(filled("## Change\n\n- a\n\n    ```html\n    <!-- start\n    ```\n\n## Testing\n\nRan npm test.\n"), { headings: ["Change", "Testing"], body_text: true });
 
