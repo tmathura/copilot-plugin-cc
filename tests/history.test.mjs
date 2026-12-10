@@ -2760,6 +2760,17 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n[removed: private term] <!--\nfill in the tests\n-->\n").headings, []);
   assert.deepEqual(filled("## Testing\n\nRan npm test. <!--\nhint\n-->\n").headings, ["Testing"]);
   assert.deepEqual(filled("## Testing\n\n`<!--` is kept\n").headings, ["Testing"]);
+  // A setext line right after an inline comment opener; a line of other white space is no blank
+  // line; a code span needs backtick runs of the same length.
+  assert.deepEqual(filled("## Testing\n\nTODO <!--\n===\n-->\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\nTODO\n\u00A0\nmore\n===\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\nTODO\n\u00A0\n===\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n`<!--``\nfill in the tests\n-->\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\nRan ``a ` b`` and `<!--`.\n").headings, ["Testing"]);
+  // A link definition title over more lines shows nothing (CommonMark example 196).
+  assert.deepEqual(filled("## Testing\n\n[foo]: /url '\ntitle\nline1\nline2\n'\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n[foo]: /url\n\"two\nlines\"\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n[foo]: /url 'open\n\nRan npm test.\n").headings, ["Testing"]);
   // A removed value in emphasis or code marks is no text.
   for (const only of ["**[removed: email address]**", "`[removed: token]`", "_[removed: private term]_"]) {
     assert.deepEqual(filled(`## Testing\n\n${only}\n`).headings, [], only);
