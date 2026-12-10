@@ -572,15 +572,18 @@ function sections(text, { levelOne = false } = {}) {
     }
     const definition = fence === null && LINK_DEFINITION.test(line);
     afterLabel = fence === null && /^[ \t]*(?:(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*\[(?!\^)(?:[^\]\\]|\\.)+\]:[ \t]*$/s.test(line);
-    const destination = wasLabel && fence === null && LINK_DESTINATION.test(line);
-    const title = wasDefinition && fence === null && LINK_TITLE.test(line);
+    // The URL or title on the line after a label or a definition in a quote has the quote marks
+    // first (`> [a]:` then `> http://x`).
+    const rest = line.replace(/^[ \t]*(?:>[ \t]?)+/, "");
+    const destination = wasLabel && fence === null && LINK_DESTINATION.test(rest);
+    const title = wasDefinition && fence === null && LINK_TITLE.test(rest);
     // The start of a title that is not closed on its line: after a label and its URL, after a
     // URL on its own line, or alone on the line after them.
     const start = inTitle || fence !== null
       ? null
       : (/^[ \t]*(?:(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*\[(?!\^)(?:[^\]\\]|\\.)+\]:[ \t]*(?:<[^>]*>|[^ \t]+)[ \t]+(["'(])(.*)$/s.exec(line) ??
-        (wasLabel ? /^[ \t]*(?:<[^>]*>|[^ \t]+)[ \t]+(["'(])(.*)$/s.exec(line) : null) ??
-        (wasDefinition ? /^[ \t]*(["'(])(.*)$/s.exec(line) : null));
+        (wasLabel ? /^[ \t]*(?:<[^>]*>|[^ \t]+)[ \t]+(["'(])(.*)$/s.exec(rest) : null) ??
+        (wasDefinition ? /^[ \t]*(["'(])(.*)$/s.exec(rest) : null));
     const opens = start !== null && !closes(start[2], start[1] === "(" ? ")" : start[1]);
     if (opens) {
       titleEnd = start[1] === "(" ? ")" : start[1];
