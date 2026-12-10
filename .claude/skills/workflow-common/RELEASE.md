@@ -299,12 +299,17 @@ The generated notes are made once and put after the summary in one file. That fi
 `--generate-notes`, so the text that was checked is the text that is published. A private detail
 is replaced in the file and listed; a secret takes "A public secret" before any preview.
 
+The generated part goes to a file of its own first. If the `gh api` call fails, or its file holds
+no text, run it once more. If it fails again, do not publish: the release waits for the owner.
+
 ```bash
 # The CHANGELOG entry for X.Y.Z, without its heading:
 awk '/^### X.Y.Z/{f=1;next} /^##/{if(f)exit} f' plugins/copilot/CHANGELOG.md | sed '/^$/d' > "<scratchpad>/release-notes-X.Y.Z.md"
+# The generated part, on its own (go on only when the call worked and the file holds text):
+gh api repos/tmathura/copilot-plugin-cc/releases/generate-notes -f tag_name=vX.Y.Z -f target_commitish=<merge commit> --jq .body > "<scratchpad>/release-generated-X.Y.Z.md"
 # A blank line, then the generated part:
 echo >> "<scratchpad>/release-notes-X.Y.Z.md"
-gh api repos/tmathura/copilot-plugin-cc/releases/generate-notes -f tag_name=vX.Y.Z -f target_commitish=<merge commit> --jq .body >> "<scratchpad>/release-notes-X.Y.Z.md"
+cat "<scratchpad>/release-generated-X.Y.Z.md" >> "<scratchpad>/release-notes-X.Y.Z.md"
 # Check the file, show it, then publish it as it is:
 gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-notes-X.Y.Z.md"
 ```
