@@ -286,14 +286,17 @@ Things to know:
   the 10 newest open issues and PRs; `open.md` lists them all.
 - The raw copies are a reading copy. They cannot be loaded back into GitHub.
 
-Two cases need an export soon: after an edit of an old issue, PR or release, and before a move
-away from GitHub. An export copies every change since the last one, so the export of the next
-ticket carries the edit of an old item. Do not name the edited item or the reason for the edit in
-the repo: when the edit removed sensitive text, GitHub's edit history still holds it ("Sensitive
-text" in `.claude/skills/workflow-common/EXPORT.md`). A move away from GitHub is a ticket of its own,
-with the changes that the move needs; its export, after its own PR is merged, is the last copy. The
-constitution allows an export PR only after the ticket's own PR is merged, and the owner's merge
-answer for the ticket's PR also covers its export PR.
+After an edit of an old issue, PR or release, the export of the next ticket carries the edit: an
+export copies every change since the last one. An export sooner would not take the old text out
+of the history of `main`, so a secret in it must be revoked ("A public secret" in
+`.claude/skills/workflow-common/EXPORT.md`). In a ticket, a PR, a commit message or a record, do
+not name the edited item or say why it was edited: GitHub keeps the edit history of a text, so the
+old text can still be read there. The export diff shows the changed raw copy, as every export
+does.
+
+Before a move away from GitHub, the export of the last ticket before the move is the last copy.
+Make the changes that the move needs (the CI, the remote, the commands that read GitHub) in a
+ticket after that export is merged.
 
 ### Decision records
 
