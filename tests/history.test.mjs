@@ -2749,6 +2749,17 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Change\n\n[x]:\n## Testing\nPassed\n").headings, ["Testing"]);
   assert.deepEqual(filled("## Testing\n\n[log]: https://x\n\"The log\"\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n[log]:\n  https://example.com/log\n").headings, []);
+  // The text under such a line fills no field, also not the whole-text one; the walk takes
+  // the whole paragraph, also a line that shows nothing.
+  for (const body of ["## Testing\n\n- npm test\n---\nAll pass.\n", "## Testing\n---\nRan npm test.\n", "Testing\n-------\nRan npm test.\n"]) {
+    assert.deepEqual(filled(body), { headings: [], body_text: false }, body);
+  }
+  assert.deepEqual(filled("## Testing\n\nTODO\n[x]: /y\n===\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\nTODO\n[ ]\n===\n").headings, []);
+  // A comment that opens after text and goes on over more lines hides those lines.
+  assert.deepEqual(filled("## Testing\n\n[removed: private term] <!--\nfill in the tests\n-->\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\nRan npm test. <!--\nhint\n-->\n").headings, ["Testing"]);
+  assert.deepEqual(filled("## Testing\n\n`<!--` is kept\n").headings, ["Testing"]);
   // A removed value in emphasis or code marks is no text.
   for (const only of ["**[removed: email address]**", "`[removed: token]`", "_[removed: private term]_"]) {
     assert.deepEqual(filled(`## Testing\n\n${only}\n`).headings, [], only);

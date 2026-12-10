@@ -379,20 +379,22 @@ function sections(text, { levelOne = false } = {}) {
           continue;
         }
         // A `===` or `---` line right under a line with text can be a setext heading. In doubt
-        // it ends the section, with no name, and the text just above it shows nothing: so a
+        // it ends the section, and the text from the last blank line above it shows nothing. The
+        // section after it is in doubt: its text fills no field, not even the whole-text one. So a
         // section can only look emptier than it is, and its field shows as a gap, never the reverse.
         if (levelOne && before.trim() !== "" && /^ {0,3}(?:=+|-+)[ \t]*$/.test(line)) {
-          const shown = found[found.length - 1].shown;
-          for (let at = shown.length - 1; at >= 0 && shown[at].trim() !== ""; at -= 1) {
-            shown[at] = "";
-          }
-          found.push({ name: "", lines: [], shown: [] });
+          const last = found[found.length - 1];
+          last.shown.fill("", last.paragraph ?? 0);
+          found.push({ name: "", lines: [], shown: [], doubt: true });
           continue;
         }
       }
     }
     const section = found[found.length - 1];
     section.lines.push(line);
+    if (line.trim() === "") {
+      section.paragraph = section.shown.length + 1; // a paragraph starts after this line
+    }
     // A fence is shown as it is. Any other line is read as text: an indented line too, as an
     // indented line can be code or a line of a list item, and only a full CommonMark parser
     // tells them apart. When in doubt a section counts as empty, so its field shows as a gap in
@@ -405,9 +407,15 @@ function sections(text, { levelOne = false } = {}) {
     const destination = wasLabel && fence === null && LINK_DESTINATION.test(line);
     const title = wasDefinition && fence === null && LINK_TITLE.test(line);
     afterDefinition = definition || destination;
-    section.shown.push(
-      afterLabel || definition || destination || title ? "" : fence !== null ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) ? "" : stripMarks(hideComments(line))
-    );
+    let shown = afterLabel || definition || destination || title ? "" : fence !== null ? line : /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) ? "" : stripMarks(hideComments(line));
+    // A comment that opens after text and is not closed on its line hides the rest of it and the
+    // lines up to its `-->`, in the text of a PR or an issue (an entry keeps them). Outside code spans only; in doubt less text is shown, never more.
+    const opener = levelOne && fence === null ? shown.replace(/(`+).*?\1/g, (part) => " ".repeat(part.length)).lastIndexOf("<!--") : -1;
+    if (opener !== -1) {
+      shown = shown.slice(0, opener);
+      comment = true;
+    }
+    section.shown.push(shown);
   }
   return found;
 }
@@ -446,7 +454,7 @@ export function filled(text) {
   const all = sections(text, { levelOne: true });
   const other = new Set(FIELDS.slice(2).flatMap(([, names]) => names));
   // An HTML comment is not shown, so it is no text of a section.
-  const hasText = (section) => section.shown.some(realLine);
+  const hasText = (section) => !section.doubt && section.shown.some(realLine);
   return {
     headings: all.slice(1).filter((section) => section.name !== "" && hasText(section)).map((section) => section.name),
     body_text: all.some((section) => !other.has(section.name) && hasText(section))
