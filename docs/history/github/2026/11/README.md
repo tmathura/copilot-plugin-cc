@@ -16,11 +16,11 @@ Built by `npm run history`. Do not edit.
 - [Issue #172: Load only the release run parts that workflow-auto needs at its start](issue-172.md), open
 - [Issue #173: Check the staged text of bug notes before each commit](issue-173.md), open
 - [PR #155: build(deps-dev): Bump @types/node from 25.9.9 to 26.6.6](pull-155.md), closed
-- [PR #157: [#156] Copy the logged-in account names into the plugin's Copilot folder](pull-157.md), merged
-- [PR #161: [#160] Accept the release run table on the PR as proof](pull-161.md), merged
-- [PR #164: [#158] Move the spec folders to .specify/specs](pull-164.md), merged
-- [PR #170: [#166] Add the after-compaction hook and the 400k compaction window](pull-170.md), merged
-- [PR #171: [#167] Split the workflow reference into files read at their step](pull-171.md), merged
-- [PR #174: [#168] Build the spec review page in a Sonnet subagent](pull-174.md), merged
+- [PR #157: \[#156\] Copy the logged-in account names into the plugin's Copilot folder](pull-157.md), merged
+- [PR #161: \[#160\] Accept the release run table on the PR as proof](pull-161.md), merged
+- [PR #164: \[#158\] Move the spec folders to .specify/specs](pull-164.md), merged
+- [PR #170: \[#166\] Add the after-compaction hook and the 400k compaction window](pull-170.md), merged
+- [PR #171: \[#167\] Split the workflow reference into files read at their step](pull-171.md), merged
+- [PR #174: \[#168\] Build the spec review page in a Sonnet subagent](pull-174.md), merged
 - [PR #175: build(deps-dev): Bump @types/node from 25.9.9 to 26.6.11](pull-175.md), open
 - [Release v1.0.26](release-v1.0.26.md), published

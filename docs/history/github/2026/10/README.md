@@ -93,69 +93,69 @@ Built by `npm run history`. Do not edit.
 - [Issue #149: Read no untracked file that git reaches only through a link](issue-149.md), closed
 - [Issue #151: Fix release run step 4 of v1.0.23](issue-151.md), closed
 - [Issue #153: Keep Copilot's review tools out of the .git folder](issue-153.md), open
-- [PR #2: [#1] Initialise Spec Kit with the Claude Code integration](pull-002.md), merged
-- [PR #4: [#3] Ratify the constitution and add lean project docs](pull-004.md), merged
-- [PR #13: [#5] Choose the Copilot transport and map the Codex calls](pull-013.md), merged
-- [PR #14: [#6] Add the base layout, version check, CI and test setup](pull-014.md), merged
-- [PR #15: [#7] Port the shared runtime modules](pull-015.md), merged
-- [PR #19: [#8] Add the Copilot adapter, prompt-mode transport and /copilot:setup](pull-019.md), merged
-- [PR #20: [#9] Add /copilot:review and /copilot:adversarial-review](pull-020.md), merged
-- [PR #21: [#10] Add /copilot:rescue and the background job commands](pull-021.md), merged
-- [PR #23: [#11] Add the Stop-hook review gate and session hooks](pull-023.md), merged
-- [PR #24: [#12] Release 1.0.0 with full docs and a separate plugin data folder](pull-024.md), merged
-- [PR #27: [#16] Show non-ASCII file names unquoted in the review context](pull-027.md), merged
-- [PR #32: [#31] Fix the quickstart wording and record the 2026-10-11 manual run](pull-032.md), merged
-- [PR #36: [#26] Make the workflow and release docs match the owner's workflow](pull-036.md), merged
-- [PR #37: [#33] Create the state lock with its owner already written](pull-037.md), merged
-- [PR #38: [#17] Keep equals signs in long option values](pull-038.md), merged
-- [PR #39: [#28] Keep the leading status column in the review context](pull-039.md), merged
-- [PR #41: [#18] Match an explicit result reference against all jobs first](pull-041.md), merged
-- [PR #42: [#34] Get a verdict when a Copilot review ends without valid JSON](pull-042.md), merged
-- [PR #43: [#25] Accept a taskkill failure for children that already exited](pull-043.md), merged
-- [PR #46: [#22] Show the /copilot:setup step when rescue cannot run Copilot](pull-046.md), merged
-- [PR #47: [#45] Name /copilot:setup when a Copilot run fails without a login](pull-047.md), merged
-- [PR #48: [#30] Skip headings and label lines when picking a job summary](pull-048.md), merged
-- [PR #49: [#40] Keep a trailing no-break space on the last file of a branch review](pull-049.md), merged
-- [PR #50: [#44] Name a child that a cancel cannot reach after its parent exits](pull-050.md), merged
-- [PR #52: [#51] Upgrade Spec Kit to the v1.1.3 release](pull-052.md), merged
-- [PR #54: [#53] Add the Spec Kit bug extension for bug tickets](pull-054.md), merged
-- [PR #56: [#55] Choose the planning mode by whether the change touches the plugin](pull-056.md), merged
-- [PR #58: [#57] Move the cpcc-workflow skills into the repo](pull-058.md), merged
-- [PR #62: [#59] Add bug notes for old bugs and number spec and bug folders by issue](pull-062.md), merged
-- [PR #65: [#64] Write down the ticket standard and make every issue follow it](pull-065.md), merged
-- [PR #67: [#66] Rename the cpcc-workflow skills to workflow-*](pull-067.md), merged
-- [PR #70: [#68] Move the manual release run to after the merge](pull-070.md), merged
-- [PR #71: [#69] Add the workflow-auto skill and the release run](pull-071.md), merged
-- [PR #74: [#73] Rename the workflow-start skill to workflow-manual](pull-074.md), merged
-- [PR #75: [#72] Run Windows stops at the same time and fix three timing tests](pull-075.md), merged
-- [PR #77: [#76] Keep the SessionEnd hook inside its timeout when taskkill is slow](pull-077.md), merged
-- [PR #79: [#63] Run CI on main after merge and require it before merge](pull-079.md), merged
-- [PR #83: [#81] Split the runtime tests into smaller files](pull-083.md), merged
-- [PR #85: [#82] Add blind plans and run the code reviews in one round](pull-085.md), merged
-- [PR #87: [#86] Judge review findings against the old behaviour](pull-087.md), merged
-- [PR #88: [#80] Set up the repo settings, Dependabot and community files](pull-088.md), merged
+- [PR #2: \[#1\] Initialise Spec Kit with the Claude Code integration](pull-002.md), merged
+- [PR #4: \[#3\] Ratify the constitution and add lean project docs](pull-004.md), merged
+- [PR #13: \[#5\] Choose the Copilot transport and map the Codex calls](pull-013.md), merged
+- [PR #14: \[#6\] Add the base layout, version check, CI and test setup](pull-014.md), merged
+- [PR #15: \[#7\] Port the shared runtime modules](pull-015.md), merged
+- [PR #19: \[#8\] Add the Copilot adapter, prompt-mode transport and /copilot:setup](pull-019.md), merged
+- [PR #20: \[#9\] Add /copilot:review and /copilot:adversarial-review](pull-020.md), merged
+- [PR #21: \[#10\] Add /copilot:rescue and the background job commands](pull-021.md), merged
+- [PR #23: \[#11\] Add the Stop-hook review gate and session hooks](pull-023.md), merged
+- [PR #24: \[#12\] Release 1.0.0 with full docs and a separate plugin data folder](pull-024.md), merged
+- [PR #27: \[#16\] Show non-ASCII file names unquoted in the review context](pull-027.md), merged
+- [PR #32: \[#31\] Fix the quickstart wording and record the 2026-10-11 manual run](pull-032.md), merged
+- [PR #36: \[#26\] Make the workflow and release docs match the owner's workflow](pull-036.md), merged
+- [PR #37: \[#33\] Create the state lock with its owner already written](pull-037.md), merged
+- [PR #38: \[#17\] Keep equals signs in long option values](pull-038.md), merged
+- [PR #39: \[#28\] Keep the leading status column in the review context](pull-039.md), merged
+- [PR #41: \[#18\] Match an explicit result reference against all jobs first](pull-041.md), merged
+- [PR #42: \[#34\] Get a verdict when a Copilot review ends without valid JSON](pull-042.md), merged
+- [PR #43: \[#25\] Accept a taskkill failure for children that already exited](pull-043.md), merged
+- [PR #46: \[#22\] Show the /copilot:setup step when rescue cannot run Copilot](pull-046.md), merged
+- [PR #47: \[#45\] Name /copilot:setup when a Copilot run fails without a login](pull-047.md), merged
+- [PR #48: \[#30\] Skip headings and label lines when picking a job summary](pull-048.md), merged
+- [PR #49: \[#40\] Keep a trailing no-break space on the last file of a branch review](pull-049.md), merged
+- [PR #50: \[#44\] Name a child that a cancel cannot reach after its parent exits](pull-050.md), merged
+- [PR #52: \[#51\] Upgrade Spec Kit to the v1.1.3 release](pull-052.md), merged
+- [PR #54: \[#53\] Add the Spec Kit bug extension for bug tickets](pull-054.md), merged
+- [PR #56: \[#55\] Choose the planning mode by whether the change touches the plugin](pull-056.md), merged
+- [PR #58: \[#57\] Move the cpcc-workflow skills into the repo](pull-058.md), merged
+- [PR #62: \[#59\] Add bug notes for old bugs and number spec and bug folders by issue](pull-062.md), merged
+- [PR #65: \[#64\] Write down the ticket standard and make every issue follow it](pull-065.md), merged
+- [PR #67: \[#66\] Rename the cpcc-workflow skills to workflow-*](pull-067.md), merged
+- [PR #70: \[#68\] Move the manual release run to after the merge](pull-070.md), merged
+- [PR #71: \[#69\] Add the workflow-auto skill and the release run](pull-071.md), merged
+- [PR #74: \[#73\] Rename the workflow-start skill to workflow-manual](pull-074.md), merged
+- [PR #75: \[#72\] Run Windows stops at the same time and fix three timing tests](pull-075.md), merged
+- [PR #77: \[#76\] Keep the SessionEnd hook inside its timeout when taskkill is slow](pull-077.md), merged
+- [PR #79: \[#63\] Run CI on main after merge and require it before merge](pull-079.md), merged
+- [PR #83: \[#81\] Split the runtime tests into smaller files](pull-083.md), merged
+- [PR #85: \[#82\] Add blind plans and run the code reviews in one round](pull-085.md), merged
+- [PR #87: \[#86\] Judge review findings against the old behaviour](pull-087.md), merged
+- [PR #88: \[#80\] Set up the repo settings, Dependabot and community files](pull-088.md), merged
 - [PR #89: Bump actions/checkout from 6.0.2 to 7.0.1](pull-089.md), open
 - [PR #90: Bump actions/setup-node from 6.3.0 to 7.1.0](pull-090.md), closed
 - [PR #91: build(deps-dev): Bump @types/node from 25.9.9 to 26.6.5](pull-091.md), closed
 - [PR #92: build(deps-dev): Bump typescript from 6.0.3 to 7.0.2](pull-092.md), open
-- [PR #96: [#60] Install dev dependencies in each ticket worktree](pull-096.md), merged
-- [PR #97: [#84] Keep a stopped gate job cancelled when it was saved as failed](pull-097.md), merged
-- [PR #100: [#99] Run stoppable background calls with exec](pull-100.md), merged
-- [PR #101: [#95] Keep a record of rejected findings in the review round](pull-101.md), merged
-- [PR #102: [#78] Read the review verdict when Copilot writes text around the JSON](pull-102.md), merged
-- [PR #104: [#93] Escape backslashes in status table cells](pull-104.md), merged
-- [PR #106: [#105] Add the spec review page to the ticket workflow](pull-106.md), merged
-- [PR #134: [#108] Give Copilot reviews the whole diff of a large change](pull-134.md), merged
-- [PR #142: [#141] Read the workflow rules after a summary and check rejected entries](pull-142.md), merged
-- [PR #143: [#140] Report a dropped Copilot review request in the poll](pull-143.md), merged
-- [PR #144: [#107] Split Copilot JSON events at LF only](pull-144.md), merged
-- [PR #145: [#117] Go past a reclaim lock whose owner is dead](pull-145.md), merged
-- [PR #146: [#112] Use the remote branch when the default branch has no local ref](pull-146.md), merged
-- [PR #147: [#122] Skip reviews with no user and count CodeRabbit's check run](pull-147.md), merged
-- [PR #148: [#110] Skip untracked files whose real path is outside the repo](pull-148.md), merged
-- [PR #150: [#126] Make the state folders and job files owner-only](pull-150.md), merged
-- [PR #152: [#151] Keep the session name free of characters Copilot CLI refuses](pull-152.md), merged
-- [PR #154: [#149] Show an untracked folder link once, with nothing behind it](pull-154.md), merged
+- [PR #96: \[#60\] Install dev dependencies in each ticket worktree](pull-096.md), merged
+- [PR #97: \[#84\] Keep a stopped gate job cancelled when it was saved as failed](pull-097.md), merged
+- [PR #100: \[#99\] Run stoppable background calls with exec](pull-100.md), merged
+- [PR #101: \[#95\] Keep a record of rejected findings in the review round](pull-101.md), merged
+- [PR #102: \[#78\] Read the review verdict when Copilot writes text around the JSON](pull-102.md), merged
+- [PR #104: \[#93\] Escape backslashes in status table cells](pull-104.md), merged
+- [PR #106: \[#105\] Add the spec review page to the ticket workflow](pull-106.md), merged
+- [PR #134: \[#108\] Give Copilot reviews the whole diff of a large change](pull-134.md), merged
+- [PR #142: \[#141\] Read the workflow rules after a summary and check rejected entries](pull-142.md), merged
+- [PR #143: \[#140\] Report a dropped Copilot review request in the poll](pull-143.md), merged
+- [PR #144: \[#107\] Split Copilot JSON events at LF only](pull-144.md), merged
+- [PR #145: \[#117\] Go past a reclaim lock whose owner is dead](pull-145.md), merged
+- [PR #146: \[#112\] Use the remote branch when the default branch has no local ref](pull-146.md), merged
+- [PR #147: \[#122\] Skip reviews with no user and count CodeRabbit's check run](pull-147.md), merged
+- [PR #148: \[#110\] Skip untracked files whose real path is outside the repo](pull-148.md), merged
+- [PR #150: \[#126\] Make the state folders and job files owner-only](pull-150.md), merged
+- [PR #152: \[#151\] Keep the session name free of characters Copilot CLI refuses](pull-152.md), merged
+- [PR #154: \[#149\] Show an untracked folder link once, with nothing behind it](pull-154.md), merged
 - [Release v1.0.0](release-v1.0.0.md), published
 - [Release v1.0.1](release-v1.0.1.md), published
 - [Release v1.0.10](release-v1.0.10.md), published

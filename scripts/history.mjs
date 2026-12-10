@@ -298,10 +298,19 @@ const namesItem = (file, top) => {
   return Number(/-(\d+)$/.exec(base)?.[1]) === top.number;
 };
 
-// Text from GitHub (a title) as plain text of a page. Each backslash and backtick is escaped, so
-// the title starts no code span and ends in no escape; `](` and `]:` are escaped, so it starts no
-// link or definition that `check` would then follow. GitHub shows the title as it is.
-const literal = (text) => text.replace(/[\\`]/g, "\\$&").replace(/\]([(:])/g, "]\\$1");
+// Text from GitHub (a title or tag) as plain text of a page. Each backslash, backtick and square
+// bracket is escaped, so the text starts no code span, link or definition that `check` would then
+// follow, ends no link text early and ends in no escape; a `#` run at the end is escaped, so a
+// heading keeps it. GitHub shows the text as it is.
+const literal = (text) => text.replace(/[\\`[\]]/g, "\\$&").replace(/( )(#+)$/, "$1\\$2");
+
+// Text from GitHub (a label) as a code span: the backtick run around it is longer than any run in
+// it, so the span holds the whole label.
+const codeSpan = (text) => {
+  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(longest + 1);
+  return longest > 0 ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`;
+};
 
 // A hand-written link text: a backslash at its end must not escape the `]` that closes the link.
 const closeSafe = (text) => ((/\\+$/.exec(text)?.[0].length ?? 0) % 2 === 1 ? `${text}\\` : text);
@@ -1465,7 +1474,7 @@ export function computeBuild(root) {
           : "none in the repo";
       const label = issue?.labels.find((name) => TYPE_LABELS.includes(name));
       issueLine = issue
-        ? `${link(file, issue.file, `#${number}`)}, ${label ? `label \`${label}\`` : "no type label"}`
+        ? `${link(file, issue.file, `#${number}`)}, ${label ? `label ${codeSpan(label)}` : "no type label"}`
         : `#${number} (no raw copy)`;
     }
     // A later PR of the same ticket has its own entry, under its own number and title.
@@ -1666,7 +1675,7 @@ export function computeBuild(root) {
   const openPulls = pulls.filter((item) => live(item) && item.state === "open").sort((a, b) => a.number - b.number);
   const openLine = (from, item, prefix = "") =>
     `- ${link(from, item.file, `${prefix}#${item.number} ${item.title}`)}` +
-    `${item.labels.length > 0 ? ` (${item.labels.map((name) => `\`${name}\``).join(", ")})` : ""}` +
+    `${item.labels.length > 0 ? ` (${item.labels.map(codeSpan).join(", ")})` : ""}` +
     `${item.labels.includes("question") ? ": waits for the owner" : ""}`;
   const openFile = `${HISTORY}/open.md`;
   const openList = (from, items) => (items.length > 0 ? items.map((item) => openLine(from, item)).join("\n") : "None.");
@@ -2082,8 +2091,9 @@ export function check(root, { terms = [], exportBase = null, gitShow = null, cha
     if (!copied && !run) {
       problems.push(...deadLinks(root, file, text));
     }
-    // An entry that the build refused has its own message already.
-    const refusedEntry = errors.some((error) => error.includes(file));
+    // An entry that the build refused, or whose PR copy it refused, has its own message already.
+    const pr = entryPull(text ?? "");
+    const refusedEntry = errors.some((error) => error.includes(file) || (pr !== null && new RegExp(`/pull-0*${pr}\\.md: `).test(error)));
     if (file.startsWith(`${HISTORY}/`) && ENTRY_NAME.test(name) && !files.has(file) && !remove.includes(file) && !refusedEntry) {
       problems.push(`${file}: an entry with no merged PR in the raw copies`);
     }
