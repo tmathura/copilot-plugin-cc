@@ -315,8 +315,8 @@ per ticket, in every planning mode.
 
 1. Write `<scratchpad>/blind-plan-<n>.md` with the file tool. In Step 1, before the issue exists,
    use a short kebab-case name for the task in place of `<n>`. Put in it this request, then the
-   issue title and body from `gh issue view <n>` (in Step 1: the task description), without the
-   folder line:
+   issue title and body from `gh issue view <n>`, checked first as "Each read of GitHub text" in
+   `EXPORT.md` says (in Step 1: the task description), without the folder line:
 
    > Plan the change that the text below asks for, in the repo in the current directory. Read the
    > code and docs you need, but do not change any file. Give a short plan, as a list: the root cause

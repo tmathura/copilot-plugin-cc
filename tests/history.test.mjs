@@ -1555,6 +1555,20 @@ test("sensitive text in a label, a branch name or a thread path is found too", (
   assert.equal(both.code, 4, both.log);
   assert.ok(!both.log.includes(TOKEN) && !both.log.toLowerCase().includes("acme"));
   assert.deepEqual(snapshot(fourth), before);
+  // A release that went back to draft is no refused tag: its copy is kept as before.
+  const draftRoot = makeRoot();
+  assert.equal(runExport(draftRoot, { ...ONE(), releases: [release("v1.0", { id: 51 })] }).code, 0);
+  assert.equal(runExport(draftRoot, { ...ONE(), releases: [release("v1.0", { id: 51, draft: true, published_at: null })] }).code, 0);
+  const draftCopy = Object.keys(snapshot(draftRoot)).find((file) => /\/github\/.*release-/.test(file));
+  assert.match(read(draftRoot, draftCopy), /^gone: true$/m);
+  // An old copy with no id of a release whose tag is refused is matched by its tag.
+  const noIdRoot = makeRoot();
+  assert.equal(runExport(noIdRoot, { ...ONE(), releases: [release("v1.0-acme", { id: 52 })] }).code, 0);
+  const oldCopy = Object.keys(snapshot(noIdRoot)).find((file) => /\/github\/.*release-/.test(file));
+  fs.writeFileSync(path.join(noIdRoot, oldCopy), read(noIdRoot, oldCopy).replace(/^id: .*\n/m, ""));
+  const noId = runExport(noIdRoot, { ...ONE(), releases: [release("v1.0-acme", { id: 52 })] }, { finds: path.join(makeTempDir(), "finds.json"), terms });
+  assert.equal(noId.code, 2, noId.log);
+  assert.ok(!noId.log.includes("which GitHub no longer has"), noId.log);
   // A tag with a character that has a meaning in a URL is encoded in the lookup, and a
   // release with no tag does not stop the export with a crash.
   const odd = runExport(makeRoot(), { ...ONE(), releases: [release("v1#rc", { id: 41 }), release("v2", { id: 42, tag_name: null })] });
@@ -2600,6 +2614,9 @@ test("a field points only to a section that holds text, and a gap is a field tha
   // A list or quote marker around a removed value is no text; a list item with text is.
   assert.deepEqual(filled("## Testing\n\n- [removed: email address]\n> 1. [left out: x]\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n- Ran npm test.\n"), { headings: ["Testing"], body_text: false });
+  // Every mark is stripped (a task box too), but not in code.
+  assert.deepEqual(filled("## Testing\n\n- [ ] [removed: email address]\n- > [removed: x]\n"), { headings: [], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n```diff\n-\n+\n```\n"), { headings: ["Testing"], body_text: false });
 
   const root = makeRoot();
   const state = ONE();
@@ -2630,10 +2647,10 @@ test("a body keeps the indent of its first line, and a kept copy gives the same 
   const terms = path.join(out, "terms.txt");
   const root = makeRoot();
   const state = ONE();
-  state.pulls[0].body = "    ```\n\n## Change\n\nAcme\n\n## Testing\n\nT ran.\n\n***\n\n**Comment** by `x`, 2026\n\nCloses #1";
+  state.pulls[0].body = "    ```\n\n## Change\n\nAcme\n\n## Testing\n\nBeta\n\n## Notes\n\n***\n\n**Comment** by `x`, 2026\n\nCloses #1";
   assert.equal(runExport(root, state).code, 0);
   const first = parseTop(read(root, RAW_PULL));
-  assert.deepEqual(first.headings, ["Change", "Testing"]);
+  assert.deepEqual(first.headings, ["Change", "Testing", "Notes"]);
   assert.ok(!/What was checked/.test(read(root, "docs/history/gaps.md")));
 
   // The PR is gone, and a new word empties `## Change`: the kept copy gets its keys again.
@@ -2641,13 +2658,27 @@ test("a body keeps the indent of its first line, and a kept copy gives the same 
   assert.equal(runExport(root, { ...state, pulls: [] }, { terms, finds: path.join(out, "finds.json") }).code, 0);
   const kept = parseTop(read(root, RAW_PULL));
   assert.equal(kept.gone, true);
-  assert.deepEqual(kept.headings, ["Testing"]);
+  assert.deepEqual(kept.headings, ["Testing", "Notes"]);
   const lines = read(root, RAW_PULL).split("\n");
   const end = lines.indexOf("---", 1);
   const body = lines.slice(end + kept.body_lines[0], end + kept.body_lines[1] + 1).join("\n");
   assert.ok(body.startsWith("    ```") && body.endsWith("Closes #1"), body);
   build(root);
   assert.ok(!/What was checked/.test(read(root, "docs/history/gaps.md")));
+
+  // A second export of the kept copy, with a word that empties `## Testing`: its lines stay right,
+  // and the field that pointed to the section is a gap.
+  fs.writeFileSync(terms, "acme\nbeta\n");
+  assert.equal(runExport(root, { ...state, pulls: [] }, { terms, finds: path.join(out, "finds2.json") }).code, 0);
+  const again = parseTop(read(root, RAW_PULL));
+  assert.equal(again.gone, true);
+  assert.deepEqual(again.headings, ["Notes"]);
+  const lines2 = read(root, RAW_PULL).split("\n");
+  const end2 = lines2.indexOf("---", 1);
+  const body2 = lines2.slice(end2 + again.body_lines[0], end2 + again.body_lines[1] + 1).join("\n");
+  assert.ok(body2.startsWith("    ```") && body2.endsWith("Closes #1"), body2);
+  build(root);
+  assert.match(read(root, "docs/history/gaps.md"), /What was checked/);
 });
 
 test("a find in a kept copy keeps its file line, and two finds on one line stay two", () => {
@@ -2727,7 +2758,8 @@ test("scan places and acknowledges a find as the export does, and reports skip w
 
   // A body that starts with a pasted top block is plain text: no value is decoded from it.
   const pasted = path.join(out, "pasted.txt");
-  fs.writeFileSync(pasted, `---\ntitle: "x"\n---\n${key}\n`);
+  // The block has the first line that `check` decodes, and a value that is found only decoded.
+  fs.writeFileSync(pasted, `---\nkind: "issue"\ntitle: "${EMAIL.replace("@", "\\u0040")}"\n---\n${key}\n`);
   scan("--place", place, "--public", "true", "--finds", finds, pasted);
   assert.equal(JSON.parse(fs.readFileSync(finds, "utf8")).length, 1);
 
@@ -2746,6 +2778,7 @@ test("scan places and acknowledges a find as the export does, and reports skip w
     ["--place", place, field],
     ["--place", place, "--public", "yes", field],
     ["--place", place, "--public", "true", "--finds", path.join(dir, "finds.json"), field],
+    ["--place", place, "--public", "true", "--acknowledged", path.join(dir, "acknowledged.json"), field],
     ["--unknown", field]
   ]) {
     assert.equal(scan(...args).status, 2, args.join(" "));
