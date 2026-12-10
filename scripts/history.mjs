@@ -288,7 +288,8 @@ function sections(text) {
       }
       continue;
     }
-    if (fence === null && /^ {0,3}<!--/.test(line) && !line.includes("-->")) {
+    // In doubt (a comment in a nested list item), a block opens at any indent.
+    if (fence === null && /^[ \t]*<!--/.test(line) && !line.includes("-->")) {
       comment = true;
       found[found.length - 1].lines.push(line);
       continue;

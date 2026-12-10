@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const settings = JSON.parse(readFileSync(new URL("../.claude/settings.json", import.meta.url), "utf8"));
@@ -52,5 +52,18 @@ test("the after-compaction hook names the files to read again and the rule for c
     "For a release run step, the release run record is the proof, not the summary: do not run a step again because of the summary, and go on from the record as \"Record\" under \"Release run\" in RELEASE.md says."
   ]) {
     assert.ok(text.includes(part), `missing: ${part}`);
+  }
+});
+
+// The hook makes a session read these files whole; a pasted second copy would split their steps.
+test("each workflow skill file holds one frontmatter and each of its headings once", () => {
+  const root = new URL("../.claude/skills/", import.meta.url);
+  for (const dir of readdirSync(root).filter((name) => name.startsWith("workflow-"))) {
+    for (const file of readdirSync(new URL(`${dir}/`, root)).filter((name) => name.endsWith(".md"))) {
+      const text = readFileSync(new URL(`${dir}/${file}`, root), "utf8");
+      assert.ok((text.match(/^name: /gm) ?? []).length <= 1, `${dir}/${file}: two frontmatter blocks`);
+      const headings = (text.match(/^#{1,3} .+$/gm) ?? []);
+      assert.deepEqual(headings.filter((heading, index) => headings.indexOf(heading) !== index), [], `${dir}/${file}: a heading twice`);
+    }
   }
 });

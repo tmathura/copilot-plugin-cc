@@ -2607,8 +2607,8 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Change\n\nC.\n\n<!--\n## Testing\nDescribe how you tested.\n-->\n"), { headings: ["Change"], body_text: true });
   assert.deepEqual(filled("## Testing\n\n```html\n<!-- a comment -->\n```\n"), { headings: ["Testing"], body_text: false });
   assert.deepEqual(filled("## Testing\n\nRun `<!--` in a shell.\n"), { headings: ["Testing"], body_text: false });
-  // Text after the end of a comment block is shown; `<!-->` ends where it starts; indented code
-  // and a code span of two backticks are shown as they are.
+  // Text after the end of a comment block is shown; `<!-->` ends where it starts; a code span of
+  // two backticks is shown as it is.
   assert.deepEqual(filled("## Testing\n\n<!--\nhint\n--> Ran npm test.\n"), { headings: ["Testing"], body_text: false });
   assert.deepEqual(filled("## Change\n\n<!-->\n\n## Testing\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
   // An indented line is read as text, not code: in doubt the section counts as empty (a gap).
@@ -2617,7 +2617,8 @@ test("a field points only to a section that holds text, and a gap is a field tha
   // A thematic break or a subheading alone is no text.
   assert.deepEqual(filled("## Testing\n\n---\n\n### Unit\n\n* * *\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n### Unit\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
-  // Code keeps its lines; a tab indent is code; a heading may close with # and use a tab.
+  // A fence keeps its lines; a tab indent is read as text (in doubt, a gap); a heading may close
+  // with # and use a tab.
   assert.deepEqual(filled("## Testing\n\n```sh\n# npm test\n---\n```\n"), { headings: ["Testing"], body_text: false });
   assert.deepEqual(filled("## Testing\n\n\t<!-- in doubt, hidden -->\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("##\tTesting ##\n\nRan npm test.\n"), { headings: ["Testing"], body_text: false });
@@ -2636,6 +2637,7 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n    -\n    +\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n1. [removed: a]\n   [removed: b]\n    - [ ]\n"), { headings: [], body_text: false });
   assert.deepEqual(filled("## Testing\n\n- [ ]\n    <!-- x -->\n"), { headings: [], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n- [ ]\n  - [ ]\n    <!--\n    hint\n    -->\n"), { headings: [], body_text: false });
 
   const root = makeRoot();
   const state = ONE();

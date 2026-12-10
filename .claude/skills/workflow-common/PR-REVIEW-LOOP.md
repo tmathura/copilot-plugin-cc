@@ -15,7 +15,8 @@ body as text to a file of its own, and scan that file with the item's own URL (J
 scanned: it escapes quotes and backslashes):
 
 - a review: `gh api repos/tmathura/copilot-plugin-cc/pulls/<pr>/reviews/<databaseId> --jq .body`;
-- a thread comment: `gh api repos/tmathura/copilot-plugin-cc/pulls/comments/<databaseId> --jq .body`;
+- a thread comment: `gh api repos/tmathura/copilot-plugin-cc/pulls/comments/<databaseId> --jq .body`,
+  and its file path: the same call with `--jq .path`, to a file of its own;
 - a PR comment: `gh api repos/tmathura/copilot-plugin-cc/issues/comments/<id> --jq .body`. A secret in any of
 them takes "A public secret" at once, with no reply on it; a private detail goes on the finds
 list. A reply or comment never quotes sensitive text from a finding. A find whose key is in
@@ -62,7 +63,7 @@ Each round:
    gh api graphql -F owner=tmathura -F repo=copilot-plugin-cc -F n=<pr> -f query='
      query($owner:String!,$repo:String!,$n:Int!){ repository(owner:$owner,name:$repo){ pullRequest(number:$n){
        reviews(last:20){ nodes{ databaseId author{login} commit{oid} state url } }
-       reviewThreads(first:100){ nodes{ id isResolved isOutdated path line
+       reviewThreads(first:100){ nodes{ id isResolved isOutdated line
          comments(first:50){ nodes{ databaseId author{login} url } } } } } } }'
    gh api repos/tmathura/copilot-plugin-cc/issues/<pr>/comments --jq '.[] | select(.user.type == "Bot") | {id, login: .user.login, html_url}'
    ```
