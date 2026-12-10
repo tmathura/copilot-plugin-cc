@@ -336,7 +336,8 @@ reviewer: the pattern check (`npm run history -- scan`) and a read, because a pl
 matches no pattern. The patterns are in `scripts/history.mjs`. The checks read UTF-8, and
 UTF-16 with a byte order mark: `scan`, `check`, `build` and the `--terms` file. Any other file
 is an error (exit 2 for `scan` and `build`, a problem for `check`). `export` writes plain
-UTF-8, so a raw copy or a release run entry in any other form stops it with exit 2, after its text is checked as well
+UTF-8, so a raw copy or a release run entry in any other form stops it with exit 2 (UTF-8 with a
+byte order mark is read as UTF-8 and written back without the mark), after its text is checked as well
 as it can be read (a secret in it still gives exit 4). Save such a file as UTF-8, stage it again
 when it is staged, and check it again; a file that must keep its encoding is a stop for the
 owner, who checks it by hand. A find stops the commit: replace
