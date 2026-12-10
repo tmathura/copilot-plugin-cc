@@ -108,8 +108,9 @@ which, and do not create the issue.
 
      Only when you changed the body, check the new one ("Sensitive text" in `EXPORT.md`), then
      run `gh issue edit <n> -R tmathura/copilot-plugin-cc --body-file "<scratchpad>/issue-body.md"`.
-     On every run, also when nothing changed, write the body again to a file and check it in the
-     same way before you read it. Then check that it has exactly one folder line, the expected one, as its last
+     On every run, also when nothing changed, write the body again to
+     `<scratchpad>/issue-body-live.md` and check it as "Each read of GitHub text" in `EXPORT.md`
+     says before you read it. Then check that it has exactly one folder line, the expected one, as its last
      non-blank line, and no old unnumbered path (the first `grep -E` pattern for the files, the
      one with `\.specify/` in front).
      If the old path is still in other text of the body, stop and report it; do not edit that text.

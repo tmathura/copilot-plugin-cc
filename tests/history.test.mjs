@@ -2765,6 +2765,15 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\nTODO <!--\n===\n-->\n").headings, []);
   assert.deepEqual(filled("## Testing\n\nTODO <!--\nmore\nand more\n---\n-->\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n\\`<!--`\nfill\n-->\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n\\`` ` <!-- `\nfill\n-->\n").headings, []);
+  // A fence after a list or quote mark hides the headings in it, and ends with its item.
+  assert.deepEqual(filled("## Change\n\nDone.\n\n- ```md\n  ## Testing\n  Ran it.\n  ```\n\n## State\n\nNothing open.\n").headings, ["Change", "State"]);
+  assert.deepEqual(filled("## Testing\n\n- ```\n\n## State\nall done\n").headings, ["State"]);
+  assert.deepEqual(filled("## Change\n\n> ```\n> ## Testing\n> ```\n\n## State\nok\n").headings, ["Change", "State"]);
+  // The paragraph of an inline comment ends at its `-->` or at a line that starts another block.
+  assert.deepEqual(filled("## Change\n\nTODO <!-- note\nmore -->\n\n<!--\n---\n## Testing\nran it\n-->\n").headings, ["Change"]);
+  assert.deepEqual(filled("## Change\n\nTODO <!--\n```\n---\n## Testing\nran it\n```\n").headings, ["Change"]);
+  assert.deepEqual(filled("## Change\n\nTODO <!--\nmore\n<!-- block\n---\n## Testing\nran it\n-->\n").headings, ["Change"]);
   assert.deepEqual(filled("## Testing\n\nTODO\n\u00A0\nmore\n===\n").headings, []);
   assert.deepEqual(filled("## Testing\n\nTODO\n\u00A0\n===\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n`<!--``\nfill in the tests\n-->\n").headings, []);

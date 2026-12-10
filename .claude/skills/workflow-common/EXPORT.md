@@ -128,8 +128,10 @@ refreshes it. Run every command from the main checkout unless a step names the e
 11. **Merge** by the readiness checks and the merge points 1 to 3 of `workflow-manual` Step 9,
     with no question (see "Rules" for the one exception). The readiness checks for an export PR
     leave out the Codex and Copilot loop: the bot reviewers' loop ended, CI passed, the state
-    checks pass, and step 10 passed on the head. The merge uses the checked title and body, as
-    `workflow-manual` Step 9 says. Check for `$WT_ROOT/history-hold.md` right before the merge:
+    checks pass, and step 10 passed on the head. The live title must be the export title in
+    "Naming" exactly, because a later export knows an export PR by it; if someone changed it, set
+    it back with `gh pr edit <pr> --title '<title>'` first. The merge uses the checked title and
+    body, as `workflow-manual` Step 9 says. Check for `$WT_ROOT/history-hold.md` right before the merge:
     when it exists, take "A public secret". When the branch is behind `main` or conflicts with
     it: run `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`
     (`git merge --no-commit --no-ff origin/main`), take `main`'s side for each conflicted file
