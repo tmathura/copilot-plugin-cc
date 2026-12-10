@@ -183,9 +183,10 @@ export const findKey = (kind, place, hash, isPublic) => `${kind}|${place}|${hash
 export const SKIP_WORDS = /\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks\s*:\s*true/gi;
 
 // The finds in a text, in the order of the text. Finds that overlap become one find.
-// The markers that this script writes in place of a value: `redact` and `leaveOutEncoded`.
+// The markers that this script writes in place of a value: `redact` and `leaveOutEncoded`. A
+// built page escapes the brackets (`literal`), so a backslash before each is part of the marker.
 const OWN_MARKER = new RegExp(
-  `\\[removed: (?:${[...PATTERNS.map((pattern) => pattern.kind), "private term"].map((kind) => kind.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\]|\\[left out: \\d+ characters of encoded text\\]`,
+  `\\\\?\\[removed: (?:${[...PATTERNS.map((pattern) => pattern.kind), "private term"].map((kind) => kind.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\\\?\\]|\\\\?\\[left out: \\d+ characters of encoded text\\\\?\\]`,
   "g"
 );
 
@@ -813,10 +814,12 @@ const itemId = (top) => {
 };
 
 // A file is told by its folder, not only by its name: a release with the tag `run-1` has the
-// raw copy `github/YYYY/MM/release-run-1.md`, which is no release run entry.
-const isRawCopy = (file) => file.startsWith(`${RAW}/`) && /\/(?:issue|pull|release)-[^/]+$/.test(file);
-const isRawRelease = (file) => file.startsWith(`${RAW}/`) && /\/release-[^/]+$/.test(file);
-const isRunEntry = (file) => !file.startsWith(`${RAW}/`) && /\/release-run-[^/]+$/.test(file);
+// raw copy `github/YYYY/MM/release-run-1.md`, which is no release run entry. Letter case does not
+// count in a name: a kept `Issue-001.md` is the same file as `issue-001.md` on a disk that ignores
+// it, so it must reach the export's stop for a capital letter.
+const isRawCopy = (file) => file.startsWith(`${RAW}/`) && /\/(?:issue|pull|release)-[^/]+$/i.test(file);
+const isRawRelease = (file) => file.startsWith(`${RAW}/`) && /\/release-[^/]+$/i.test(file);
+const isRunEntry = (file) => !file.startsWith(`${RAW}/`) && /\/release-run-[^/]+$/i.test(file);
 
 function setGone(text, gone) {
   const lines = text.split("\n");
@@ -857,8 +860,11 @@ class Failure extends Error {
 // Read GitHub
 
 const THREADS_QUERY = `query($owner:String!,$repo:String!,$n:Int!,$after:String){ repository(owner:$owner,name:$repo){ pullRequest(number:$n){
-  reviewThreads(first:100,after:$after){ pageInfo{ hasNextPage endCursor } nodes{ isResolved isOutdated path line
+  reviewThreads(first:100,after:$after){ pageInfo{ hasNextPage endCursor } nodes{ id isResolved isOutdated path line
     comments(first:100){ pageInfo{ hasNextPage } nodes{ author{ login } createdAt url body state } } } } } } }`;
+// The comments of one thread, for a thread with more than one page of them.
+const COMMENTS_QUERY = `query($id:ID!,$after:String){ node(id:$id){ ... on PullRequestReviewThread {
+  comments(first:100,after:$after){ pageInfo{ hasNextPage endCursor } nodes{ author{ login } createdAt url body state } } } } }`;
 
 // Only a branch of this repo, merged or open into `main`, can be an export PR: a fork can use
 // the same branch name, and a deleted fork has no head repo.
@@ -976,27 +982,35 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
       body: lf(review.body),
       pending: review.state === "PENDING"
     }));
-    // The threads come 100 to a page: a PR with many review rounds can have more.
-    const nodes = [];
-    for (let after = null, more = true; more; ) {
-      const data = json(
-        ["api", "graphql", "-F", `owner=${OWNER}`, "-F", `repo=${REPO.split("/")[1]}`, "-F", `n=${pull.number}`, ...(after === null ? [] : ["-f", `after=${after}`]), "-f", `query=${THREADS_QUERY}`],
-        `review threads of #${pull.number}`
+    // The threads, and the comments of a thread, come 100 to a page: a PR with many review
+    // rounds can have more.
+    const graphPages = (args, pick, what) => {
+      const nodes = [];
+      for (let after = null, more = true; more; ) {
+        const list = pick(json(["api", "graphql", ...args, ...(after === null ? [] : ["-f", `after=${after}`])], what));
+        if (!list) {
+          throw new Failure(2, `gh gave no ${what}`);
+        }
+        nodes.push(...list.nodes);
+        more = list.pageInfo.hasNextPage;
+        if (more && (!list.pageInfo.endCursor || list.pageInfo.endCursor === after)) {
+          throw new Failure(2, `gh gave no next page of ${what}`);
+        }
+        after = list.pageInfo.endCursor;
+      }
+      return nodes;
+    };
+    const nodes = graphPages(
+      ["-F", `owner=${OWNER}`, "-F", `repo=${REPO.split("/")[1]}`, "-F", `n=${pull.number}`, "-f", `query=${THREADS_QUERY}`],
+      (data) => data?.data?.repository?.pullRequest?.reviewThreads,
+      `review threads for #${pull.number}`
+    );
+    for (const thread of nodes.filter((node) => node.comments.pageInfo.hasNextPage)) {
+      thread.comments.nodes = graphPages(
+        ["-F", `id=${thread.id}`, "-f", `query=${COMMENTS_QUERY}`],
+        (data) => data?.data?.node?.comments,
+        `thread comments for #${pull.number}`
       );
-      const threads = data?.data?.repository?.pullRequest?.reviewThreads;
-      if (!threads) {
-        throw new Failure(2, `gh gave no review threads for #${pull.number}`);
-      }
-      nodes.push(...threads.nodes);
-      more = threads.pageInfo.hasNextPage;
-      if (more && !threads.pageInfo.endCursor) {
-        throw new Failure(2, `gh gave no next page of review threads for #${pull.number}`);
-      }
-      after = threads.pageInfo.endCursor;
-    }
-    // shortcut: one page of 100 comments in a thread; add paging when a thread reaches it.
-    if (nodes.some((thread) => thread.comments.pageInfo.hasNextPage)) {
-      throw new Failure(2, `#${pull.number} has more thread comments than one page holds`);
     }
     // A pending comment belongs to a review that was not sent. It is checked as text that is not
     // public; the copy leaves it out, and a thread that holds nothing else.
@@ -2310,7 +2324,8 @@ function baseTools(git, ref, find) {
     exportBase: start,
     gitShow: (at, file) => {
       try {
-        // A file saved with a UTF-8 byte order mark is read without it, as on disk (`decodeText`).
+        // A file saved with a UTF-8 byte order mark is read without it, as on disk. Only UTF-8:
+        // a base file in UTF-16 is a hand change, and the compare names it.
         return git(["show", `${at}:${file}`]).replace(/^﻿/, "");
       } catch {
         return null;
