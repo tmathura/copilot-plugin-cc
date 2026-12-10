@@ -657,7 +657,9 @@ export function filled(text) {
 
 // The top block: `key: <JSON value>` lines between two `---` lines.
 export function renderTop(values) {
-  const lines = Object.entries(values).map(([key, value]) => `${key}: ${JSON.stringify(value)}`);
+  // JSON keeps U+2028 and U+2029 as they are, but they end a line for the readers of the block:
+  // they are written as escapes, which JSON.parse reads back.
+  const lines = Object.entries(values).map(([key, value]) => `${key}: ${JSON.stringify(value).replace(/[\u2028\u2029]/g, (mark) => `\\u${mark.charCodeAt(0).toString(16)}`)}`);
   return `---\n${lines.join("\n")}\n---\n`;
 }
 

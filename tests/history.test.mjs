@@ -300,13 +300,15 @@ test("a title with Markdown link text makes no link in the built pages", () => {
   assert.deepEqual(check(root), []);
   assert.match(read(root, "docs/history/open.md"), /Fix \\\[label\\\]\(missing\.md\) rendering\]\(/);
   // Nor does `]:` (a definition after the list mark), or a backslash at the end of a title.
-  const titles = ["[bug]: crash on startup", "Fix path ending with \\", "Support `[ref]: url` lines", "a \\`[x](gone.md) \\` b", "Use ``` fences and `[a](gone.md)`", "Fix ` parsing", "Handle `]` in names", "Count the items in #", "Count the items in\t#", "Count the items in # "];
+  const titles = ["[bug]: crash on startup", "Fix path ending with \\", "Support `[ref]: url` lines", "a \\`[x](gone.md) \\` b", "Use ``` fences and `[a](gone.md)`", "Fix ` parsing", "Handle `]` in names", "Count the items in #", "Count the items in\t#", "Count the items in # ", "Line\u2028and paragraph\u2029marks"];
   for (const other of titles) {
     const more = makeRoot();
     const labels = [{ name: "a](missing.md)" }, { name: "a` [x](gone.md) `b" }];
     const titled = { issues: [issue(1, { title: other }), issue(5, { title: other, labels, state: "open", closed_at: null })], pulls: [pull(2, { title: other })] };
     assert.equal(runExport(more, titled).code, 0);
     assert.deepEqual(check(more), [], other);
+    // The top block gives the title back as it was.
+    assert.equal(parseTop(read(more, "docs/history/github/2026/11/issue-001.md")).title, other);
     // Each backtick, backslash and bracket is escaped, so the link around the title holds.
     if (other === "Handle `]` in names") {
       assert.ok(read(more, "docs/history/open.md").includes("- [#5 Handle \\`\\]\\` in names](github/"), read(more, "docs/history/open.md"));
