@@ -264,9 +264,10 @@ Things to know:
   text, so nobody can check it.
 - A release tag is never changed in a raw copy, because the tag names the release, its file and
   its URL. When a tag holds a private detail, or a word from the private word list, the export
-  stops with exit 2 and writes nothing. The owner then renames the tag on GitHub, or takes the
-  word from the list. For a kept copy of a release that GitHub no longer has, the file is
-  removed in a ticket of its own; that case also gives exit 2. The tag of a release on GitHub
+  stops with exit 2 and writes nothing (it first finishes the files of an earlier run that was
+  cut off, as every run does). The owner then renames the tag on GitHub, or takes the word from
+  the list. For a kept copy of a release that GitHub no longer has, or that is a draft on
+  GitHub, the file is removed in a ticket of its own; that case also gives exit 2. The tag of a release on GitHub
   that matches a secret pattern stops the export with exit 4, as each public secret does.
 - The file name of a release or a release run is in lower case, and a raw copy of a release
   holds GitHub's number of that release (`id`). A release whose tag is renamed keeps its copy

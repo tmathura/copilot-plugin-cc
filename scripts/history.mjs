@@ -279,6 +279,7 @@ function sections(text) {
   const found = [{ name: null, lines: [], shown: [] }];
   let fence = null;
   let comment = false;
+  let list = false; // the lines so far belong to a list item, so an indented line is no code
   for (const line of lf(text).split("\n")) {
     if (comment) {
       comment = !line.includes("-->");
@@ -314,13 +315,17 @@ function sections(text) {
     }
     const section = found[found.length - 1];
     section.lines.push(line);
-    // A fence is shown as it is. An indented line can be code, or a line of a list item: its
-    // comments are shown, and its marks are stripped. Elsewhere a thematic break or a subheading
-    // is no text: a template leaves both, and its text is what is under them.
-    if (fence !== null) {
+    // Code (a fence, or an indented line outside a list item) is shown as it is. Elsewhere a
+    // thematic break or a subheading is no text: a template leaves both, and its text is what is
+    // under them.
+    const indented = /^(?: {0,3}\t| {4})/.test(line);
+    if (fence === null && !indented && line.trim() !== "") {
+      list = /^ {0,3}(?:[-*+]|\d{1,9}[.)])(?=[ \t]|$)/.test(line);
+    }
+    if (fence !== null || (indented && !list)) {
       section.shown.push(line);
-    } else if (/^(?: {0,3}\t| {4})/.test(line)) {
-      section.shown.push(stripMarks(line));
+    } else if (indented) {
+      section.shown.push(stripMarks(hideComments(line)));
     } else {
       section.shown.push(/^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(line) ? "" : stripMarks(hideComments(line)));
     }
@@ -2024,7 +2029,8 @@ export function exportHistory({
           2,
           "A release tag holds sensitive text, and a tag cannot be replaced in the copy. No history file was written. " +
             "For a release on GitHub, the owner renames the tag there. For a kept copy of a release that GitHub " +
-            "no longer has, remove its file in a ticket of its own. Or take the word from the list."
+            "no longer has, or of a release that is a draft on GitHub, remove its file in a ticket of its own. " +
+            "Or take the word from the list."
         );
       }
     };
@@ -2133,7 +2139,7 @@ export function exportHistory({
       // text from GitHub.
       if (top.kind === "release" && scrub(top.tag) !== top.tag) {
         // The release is named by GitHub's number of it: its file name holds the tag.
-        const draft = data.releases.some((release) => release.id != null && release.id === top.id);
+        const draft = data.releases.some((release) => (top.id != null ? release.id === top.id : release.tag === top.tag));
         refused.push(`the kept copy of release ${top.id ?? "(no number)"}, which ${draft ? "is a draft on GitHub" : "GitHub no longer has"}`);
         // The copy is still checked, so that a secret in it is not hidden by the refused tag.
         scrubCopy(text, top, keptPlace(file, top));

@@ -2625,6 +2625,9 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Testing\n\n```diff\n-\n+\n```\n"), { headings: ["Testing"], body_text: false });
   // A nested list item, and the line after a comment end, lose their marks too.
   assert.deepEqual(filled("## Testing\n\n- [removed: a]\n    - [removed: b]\n<!--\nx\n--> - [removed: c]\n"), { headings: [], body_text: false });
+  // An indented line outside a list is code; inside a list item its comment is hidden.
+  assert.deepEqual(filled("## Testing\n\n    -\n    +\n"), { headings: ["Testing"], body_text: false });
+  assert.deepEqual(filled("## Testing\n\n- [ ]\n    <!-- x -->\n"), { headings: [], body_text: false });
 
   const root = makeRoot();
   const state = ONE();
