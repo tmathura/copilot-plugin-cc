@@ -370,8 +370,10 @@ test("a problem that check returns never holds sensitive text of a file", () => 
   // A backtick after a line or paragraph mark (U+2028, U+2029) still makes the line no fence.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```a `b\n[c](gone.md)\n");
   assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1);
-  // A link target that holds one of those marks is read, inline or in a reference definition.
-  for (const line of ["[c](gone .md)", "[c]: gone .md"]) {
+  // A link target that holds one of those marks is read whole, inline or in a reference
+  // definition: its first part names a file that exists, the whole target does not.
+  fs.writeFileSync(path.join(root, "docs/decisions/real"), "x\n");
+  for (const line of ["[c](real .md)", "[c]: real .md"]) {
     fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${line}\n`);
     assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1, JSON.stringify(line));
   }
@@ -1320,7 +1322,12 @@ test("check --export-base accepts generated changes only", () => {
   // A person's citation in the generated form, but of another PR or another section, is
   // hand-written: the build keeps it, and an export that drops it is refused.
   const own = Number(/^- PR: \[#(\d+)\]/m.exec(base)[1]);
-  for (const cite of [`See \`## State\` in [PR #${own + 1}](../../github/2026/11/pull-${own + 1}.md).`, `See \`## Change\` in [PR #${own}](x.md).`]) {
+  const ownCopy = /\]\(([^)]*pull-0*\d+\.md)\)/.exec(base)[1];
+  for (const cite of [
+    `See \`## State\` in [PR #${own + 1}](../../github/2026/11/pull-${own + 1}.md).`,
+    `See \`## Change\` in [PR #${own}](x.md).`,
+    `See \`## State\` in [PR #${own}](${ownCopy}#state).`
+  ]) {
     const cited = setField(base, "Left open", cite);
     fs.writeFileSync(path.join(root, ENTRY), cited);
     build(root);
@@ -1332,6 +1339,9 @@ test("check --export-base accepts generated changes only", () => {
   // for a header line that is gone.
   fs.writeFileSync(path.join(root, ENTRY), setField(base.replace(/^- PR: .*\n/m, ""), "Left open", `\`\`\`\n- PR: [#${own}](x.md)\n\`\`\``));
   assert.ok(check(root).some((problem) => problem.startsWith(`${ENTRY}: `)), check(root).join("\n"));
+  // With a marker line gone, a second `- PR:` line in a field does not hide that fault.
+  fs.writeFileSync(path.join(root, ENTRY), setField(base, "Left open", `\`\`\`\n- PR: [#${own}](x.md)\n\`\`\``).replace(`${FIELDS_MARK}\n`, ""));
+  assert.ok(check(root).includes(`${ENTRY}: a marker line is missing`), check(root).join("\n"));
   fs.writeFileSync(path.join(root, ENTRY), base);
 });
 
@@ -2381,6 +2391,11 @@ test("a bracket placeholder is no secret, and two files for one PR at other path
   // after a comma is looked at.
   assert.deepEqual(findSensitive(["Set-Coo", "kie: lang=en; Domain=www.example.com; Max-Age=31536000; HttpOnly"].join("")), []);
   assert.equal(findSensitive(["Set-Coo", "kie: lang=en; Path=/, session=abcDEF0123456789; HttpOnly"].join("")).length, 1);
+  // Two headers joined with no space after the comma, and a second cookie with the name of an
+  // attribute, are looked at too.
+  for (const rest of ["lang=en; Path=/,session=abcDEF0123456789", "lang=en; Domain=example.com,session=abcDEF0123456789", "a=1; Path=/, Path=abcDEF0123456789"]) {
+    assert.equal(findSensitive(["Set-Coo", `kie: ${rest}`].join("")).length, 1, rest);
+  }
   // More forms that hold a real value: a comma or a `;` in a value, a date or a name with
   // spaces before the cookie, the value on the next line, a cookie with the name of an
   // attribute, and a value after a removal marker.
@@ -2979,7 +2994,8 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Summary\n\n```text x\n## Testing\nran it\n```\n"), { headings: ["Summary"], body_text: true });
   assert.deepEqual(filled("## Testing\n\n<!-- a b -->\n\n### Unit x\n"), { headings: [], body_text: false });
   // The same in a link definition's URL (on its line or the next) and in an HTML instruction or tag.
-  for (const body of ["[a]: http://x y\n", "[a]:\nhttp://x y\n", "[a]: http://x y \"t\n", "- <?x y?>\n", "- <a b\n"]) {
+  // A definition with such a mark escaped in its title, or with an escaped bracket in its label, shows nothing too.
+  for (const body of ["[a]: http://x y\n", "[a]:\nhttp://x y\n", "[a]: http://x y \"t\n", "- <?x y?>\n", "- <a b\n", "[a]: http://x \"a\\ b\"\n", "[a]: http://x\n\"a\\ b\"\n", "[a]:\nhttp://x (a\\ b)\n", "[a\\]b]: http://x\n", "[a\\]b]:\nhttp://x\n"]) {
     assert.deepEqual(filled(`## Testing\n\n${body}`), { headings: [], body_text: false }, JSON.stringify(body));
   }
   // A list or quote marker around a removed value is no text; a list item with text is.

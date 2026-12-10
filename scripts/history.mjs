@@ -130,11 +130,14 @@ function allowed(kind, value) {
   }
   if (kind === "cookie") {
     // Each value is looked at. In a `Set-Cookie` header the first pair is the cookie; a pair
-    // after it with the name of an attribute (`Max-Age`, `Domain`) is no secret.
+    // after it with the name of an attribute (`Max-Age`, `Domain`) is no secret. A pair after a
+    // comma starts another cookie, and an attribute value with a `=` in it can hold one (two
+    // headers joined with no space: `Path=/,session=...`), so neither counts as an attribute.
     const set = /^Set-/i.test(value);
     let first = true;
     for (const pair of value.matchAll(COOKIE_PAIR)) {
-      const attribute = set && !first && COOKIE_ATTRIBUTE.test(pair[1]);
+      const cookie = first || value.slice(0, pair.index).trimEnd().endsWith(",");
+      const attribute = set && !cookie && COOKIE_ATTRIBUTE.test(pair[1]) && !pair[2].includes("=");
       first = false;
       // A value counts without its `[removed: ...]` markers, and needs 8 characters to be a
       // find. A placeholder can be in quotes.
@@ -364,10 +367,11 @@ const HTML_BLOCK = /^ {0,3}<\/?(?:address|article|aside|base|basefont|blockquote
 // An HTML heading element on one line: GitHub shows it as a heading, so its text is no text of
 // the section.
 const HEADING_ELEMENT = /<h([1-6])\b(?:[^"'>]|"[^"]*"|'[^']*')*>.*?<\/h\1\s*>/gi;
-const LINK_TITLE = /^[ \t]*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\))[ \t]*$/;
+const LINK_TITLE = /^[ \t]*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\))[ \t]*$/s;
 // A URL ends at a space or a tab only: `\S` would also stop at U+2028 and U+2029, which a URL can hold.
-const LINK_DESTINATION = /^[ \t]*(?:<[^>]*>|[^ \t]+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
-const LINK_DEFINITION = /^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|[^ \t]+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/;
+const LINK_DESTINATION = /^[ \t]*(?:<[^>]*>|[^ \t]+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/s;
+// A label may hold an escaped bracket (`[a\]b]`); a `^` first makes it a footnote, which shows.
+const LINK_DEFINITION = /^ {0,3}\[(?!\^)(?:[^\]\\]|\\.)+\]:[ \t]*(?:<[^>]*>|[^ \t]+)(?:[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*$/s;
 
 // With `levelOne` (for the text of a PR or an issue, not an entry), a level-one heading ends a
 // section too: the text under it is not that section's, so it starts a section with no name, as
@@ -566,14 +570,14 @@ function sections(text, { levelOne = false } = {}) {
       titleEnd = null;
     }
     const definition = fence === null && LINK_DEFINITION.test(line);
-    afterLabel = fence === null && /^ {0,3}\[[^\]^][^\]]*\]:[ \t]*$/.test(line);
+    afterLabel = fence === null && /^ {0,3}\[(?!\^)(?:[^\]\\]|\\.)+\]:[ \t]*$/s.test(line);
     const destination = wasLabel && fence === null && LINK_DESTINATION.test(line);
     const title = wasDefinition && fence === null && LINK_TITLE.test(line);
     // The start of a title that is not closed on its line: after a label and its URL, after a
     // URL on its own line, or alone on the line after them.
     const start = inTitle || fence !== null
       ? null
-      : (/^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<[^>]*>|[^ \t]+)[ \t]+(["'(])(.*)$/s.exec(line) ??
+      : (/^ {0,3}\[(?!\^)(?:[^\]\\]|\\.)+\]:[ \t]*(?:<[^>]*>|[^ \t]+)[ \t]+(["'(])(.*)$/s.exec(line) ??
         (wasLabel ? /^[ \t]*(?:<[^>]*>|[^ \t]+)[ \t]+(["'(])(.*)$/s.exec(line) : null) ??
         (wasDefinition ? /^[ \t]*(["'(])(.*)$/s.exec(line) : null));
     const opens = start !== null && !closes(start[2], start[1] === "(" ? ")" : start[1]);
@@ -645,7 +649,7 @@ const realLine = (line) =>
   line
     .replace(/\[removed: [^\]\n]*\]|\[left out: [^\]\n]*\]|_\(empty\)_/g, "")
     // A link or an image shows its label, not its target: a link whose label was removed is no text.
-    .replace(/!?\[([^\]\n]*)\](?:\((?:"[^"\n]*"|'[^'\n]*'|\\.|\([^()\n]*\)|[^()"'\\\n])*\)|\([^)\n]*\)|\[[^\]\n]*\])/g, "$1")
+    .replace(/!?\[([^\]\n]*)\](?:\((?:"[^"\n]*"|'[^'\n]*'|\\.|\([^()\n]*\)|[^()"'\\\n])*\)|\([^)\n]*\)|\[[^\]\n]*\])/gs, "$1")
     .replace(/&[#A-Za-z0-9]+;/g, "")
     .replace(HEADING_ELEMENT, "")
     .replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:[^"'>]|"[^"]*"|'[^']*')*>/g, "")
@@ -1320,12 +1324,13 @@ const KNOWN_NAMES = [
 const STRAY_RUN = "a release run entry that is not in a YYYY/MM folder";
 const STRAY_RAW = "a raw copy that is not in a YYYY/MM folder";
 const ENTRY_NAME = /^\d{4}\/\d{2}\/(?:ticket|pr)-\d{3,}\.md$/;
-const GENERATED_FIELD = /^See (?:`## ([^`]+)`(?: and `## ([^`]+)`)? in|the text of) \[PR #(\d+)\]\([^)\s]*\)\.$/;
+const GENERATED_FIELD = /^See (?:`## ([^`]+)`(?: and `## ([^`]+)`)? in|the text of) \[PR #(\d+)\]\(([^)\s]*)\)\.$/;
 
 // Whether a field holds text that the build wrote. With the entry's PR and the field's name, only
 // a pointer that the build can write for that field counts: to the entry's own PR, to the field's
-// own sections (or to the whole text, for the first two fields). A person's citation of another
-// PR or section in the same form is hand-written text, which the build keeps.
+// own sections (or to the whole text, for the first two fields), and to the PR's raw copy file
+// with no anchor (its folder part changes when the entry moves). A person's citation of another
+// PR, section or place in the same form is hand-written text, which the build keeps.
 export const isGenerated = (text, pr = null, field = null) => {
   if (text === NOT_RECORDED) {
     return true;
@@ -1338,6 +1343,7 @@ export const isGenerated = (text, pr = null, field = null) => {
   const named = [match[1], match[2]].filter(Boolean);
   return (
     Number(match[3]) === pr &&
+    new RegExp(`(?:^|/)pull-0*${pr}\\.md$`).test(match[4]) &&
     index !== -1 &&
     (named.length === 0 ? index < 2 : named.every((name) => FIELDS[index][1].includes(name)))
   );
@@ -1376,14 +1382,15 @@ export function parseEntry(text) {
 
 // The number of the PR that an entry is for, from its header (between the two marker lines):
 // a `- PR:` line in a field is text, not the entry's PR. No such line, or two, gives null. With a
-// marker line gone, the whole file is read, so that the build names the missing marker.
+// marker line gone, the first such line of the file counts, so that the build goes on to name the
+// missing marker.
 function entryPull(text) {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   const header = lines.indexOf(HEADER_MARK);
   const fields = lines.indexOf(FIELDS_MARK);
-  const part = header === -1 || fields < header ? lines : lines.slice(header + 1, fields);
-  const found = part.map((line) => /^- PR: \[#(\d+)\]/.exec(line)).filter(Boolean);
-  return found.length === 1 ? Number(found[0][1]) : null;
+  const marked = header !== -1 && fields > header;
+  const found = (marked ? lines.slice(header + 1, fields) : lines).map((line) => /^- PR: \[#(\d+)\]/.exec(line)).filter(Boolean);
+  return found.length === 1 || (!marked && found.length > 1) ? Number(found[0][1]) : null;
 }
 
 // A field points to a section of the PR body only when that section holds text (`headings` of
@@ -1476,7 +1483,7 @@ export function computeBuild(root) {
       } else {
         // The PR line says whose entry the file is. Without it the command cannot move the
         // entry with its PR, and could take its text for another PR.
-        errors.push(`${file}: an entry with no \`- PR: [#n]\` line; put the line back, or delete the file`);
+        errors.push(`${file}: an entry with no \`- PR: [#n]\` line in its header, or with two; keep one such line, or delete the file`);
       }
     }
   }
