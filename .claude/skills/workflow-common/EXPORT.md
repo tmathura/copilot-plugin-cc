@@ -192,7 +192,8 @@ The history of #<n> and of each item that changed since the last export is only 
 
 ## Change
 The files that `npm run history -- export` wrote: <counts: raw copies, entries, release run
-entries>, and the pages it builds. No file was changed by hand.
+entries>, and the pages it builds. No file was changed by hand<, but the raw copy of this PR
+that step 11 removed: name it when step 11 ran>.
 
 ## Testing
 The commands that ran with their results. `npm run history -- export --export-base origin/main`
