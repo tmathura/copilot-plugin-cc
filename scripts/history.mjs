@@ -292,7 +292,8 @@ function link(fromFile, toPath, text) {
 // before it and only spaces or tabs after it.
 // Each section has its `lines`, and the `shown` lines: those that GitHub shows, without an HTML
 // comment. A comment block starts with `<!--` after at most 3 spaces, outside a fence, and ends
-// at the line that holds `-->` (CommonMark); a heading inside it is no heading. An indented
+// at the line that holds `-->` (CommonMark), unless that line opens another `<!--` after its
+// last `-->`; a heading inside it is no heading. An indented
 // `<!--` line, or one after a list or quote mark, can be code or a comment in a list item or a
 // quote: in doubt its block shows no text up to its
 // `-->` or the next heading, and a heading in it still starts a section, so the fields of an entry
@@ -322,7 +323,8 @@ function sections(text) {
     }
     // An in-doubt block: no text, and no fence opens in it; a heading ends it.
     if (fence === null && (hidden || (/^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+|>[ \t]*|\[[ xX]\][ \t]+)*<!--/.test(line) && open(line)))) {
-      if (hidden && heading(line)) {
+      // Only a heading at the left margin ends the list item; one indented into it stays in it.
+      if (hidden && /^##/.test(line) && heading(line)) {
         hidden = false;
         found.push({ name: heading(line)[1] ?? "", lines: [], shown: [] });
         continue;
@@ -347,6 +349,12 @@ function sections(text) {
         const match = heading(line);
         if (match) {
           found.push({ name: match[1] ?? "", lines: [], shown: [] });
+          continue;
+        }
+        // A level-one heading ends the section too: the text under it is not that section's.
+        // It starts a section with no name, as an empty `##` does.
+        if (/^ {0,3}#(?:[ \t]|$)/.test(line)) {
+          found.push({ name: "", lines: [], shown: [] });
           continue;
         }
       }
@@ -1222,8 +1230,12 @@ export function computeBuild(root) {
     let at;
     try {
       at = fs.existsSync(path.join(root, file)) ? entryPull(read(file)) : undefined;
-    } catch {
-      continue; // the loop over the entries above named the file in `errors`
+    } catch (error) {
+      // The loop over the entries above names a file it read; a folder at this path it never saw.
+      if (!errors.some((problem) => problem.startsWith(`${file}: `))) {
+        errors.push(`${file}: ${error.message}`);
+      }
+      continue;
     }
     const paths = entryByPull.get(pull.number) ?? [];
     // Two files for this PR, and neither is at the target path: the command cannot know which
@@ -2117,14 +2129,24 @@ export function exportHistory({
       // A file that the export stops on, or writes again, is in the history of `main`: it is
       // checked first, so that a secret in it gives exit 4.
       const listed = (value, top = null) => listedAsCheck(value, keptPlace(file, top));
-      // A read error goes to the handler of the loop; text in another encoding stops the export.
+      // A read error goes to the handler of the loop. The export writes plain UTF-8, so a copy
+      // in another encoding stops it, after its text is checked as well as it can be read: a
+      // secret in it still gives exit 4.
       const readKept = (name) => {
         const bytes = fs.readFileSync(path.join(root, name));
+        let text;
+        let plain = true;
         try {
-          return decodeText(bytes).replace(/\r\n/g, "\n");
-        } catch (error) {
-          throw new Failure(2, `${name}: ${error.message}`);
+          text = decodeText(bytes);
+        } catch {
+          text = bytes.toString("latin1");
+          plain = false;
         }
+        if (!plain || !bytes.equals(Buffer.from(text, "utf8"))) {
+          listed(text.replace(/\r\n/g, "\n"));
+          throw new Failure(2, `${name}: it is not plain UTF-8 text, as the export writes it; save it as UTF-8, or check it by hand`);
+        }
+        return text.replace(/\r\n/g, "\n");
       };
       if (files.has(file)) {
         // A file that cannot be read stops the export (the handler of the loop): it could hold a
