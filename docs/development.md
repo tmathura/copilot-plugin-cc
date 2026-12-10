@@ -249,6 +249,10 @@ Things to know:
   grow. A new find there is listed with the item's GitHub source and the file line as its
   place; a private detail is replaced, and a secret stops the export with exit 4, because it is
   in the history of `main`.
+- The top block of a kept copy holds only the lines that the export writes. When a person
+  added or changed a line there (a new key, a value that is not plain, a key given twice), the
+  export checks the file as `check` does, then stops with exit 2 and names the line numbers.
+  Move that text below the block, or remove it.
 - Only a PR that merged into `main` gets an entry. A PR that merged into another branch has its
   raw copy; its change reaches `main` with the PR of that branch.
 - A release run table counts only when it is a comment of the owner, on the merged PR that set

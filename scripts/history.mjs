@@ -286,7 +286,8 @@ function sections(text) {
       if (open && !(open[1][0] === "`" && open[2].includes("`"))) {
         fence = { char: open[1][0], length: open[1].length };
       } else {
-        const match = /^## +(.+?)\s*$/.exec(line);
+        // Up to three spaces may come before a heading (CommonMark).
+        const match = /^ {0,3}## +(.+?)\s*$/.exec(line);
         if (match) {
           found.push({ name: match[1], lines: [] });
           continue;
@@ -312,9 +313,11 @@ const realLine = (line) =>
 export function filled(text) {
   const all = sections(text);
   const other = new Set(FIELDS.slice(2).flatMap(([, names]) => names));
+  // An HTML comment is not shown, so it is no text of a section.
+  const hasText = (section) => section.lines.join("\n").replace(/<!--[\s\S]*?-->/g, "").split("\n").some(realLine);
   return {
-    headings: all.slice(1).filter((section) => section.lines.some(realLine)).map((section) => section.name),
-    body_text: all.some((section) => !other.has(section.name) && section.lines.some(realLine))
+    headings: all.slice(1).filter(hasText).map((section) => section.name),
+    body_text: all.some((section) => !other.has(section.name) && hasText(section))
   };
 }
 
@@ -381,12 +384,12 @@ const stringsOf = (value) => {
 };
 
 // The lines of a top block that this script does not write: a key added by hand, a value that
-// is not plain, or a key given a second time. Each with its line number and decoded strings.
+// is not plain, or each line of a key that is given more than once.
 function handLines(text) {
   const lines = text.split("\n");
   const end = lines.indexOf("---", 1);
-  const seen = new Set();
-  const hand = [];
+  const first = new Map();
+  const hand = new Set();
   for (let index = 1; index < end; index += 1) {
     const match = /^([a-z_]+): (.*)$/.exec(lines[index]);
     let parsed;
@@ -395,14 +398,16 @@ function handLines(text) {
     } catch {
       parsed = undefined;
     }
-    if (!match || !OWN_KEYS.has(match[1]) || parsed === undefined || !plainValue(parsed) || seen.has(match[1])) {
-      hand.push({ line: index + 1, strings: stringsOf(parsed) });
+    if (!match || !OWN_KEYS.has(match[1]) || parsed === undefined || !plainValue(parsed)) {
+      hand.add(index + 1);
     }
-    if (match) {
-      seen.add(match[1]);
+    if (match && first.has(match[1])) {
+      hand.add(first.get(match[1])).add(index + 1);
+    } else if (match) {
+      first.set(match[1], index + 1);
     }
   }
-  return hand;
+  return [...hand].sort((a, b) => a - b);
 }
 
 function scanFile(input, terms) {
@@ -464,13 +469,13 @@ function setGone(text, gone) {
   return ["---", ...kept, ...lines.slice(end)].join("\n");
 }
 
-function listFiles(dir) {
+function listFiles(dir, { links = false } = {}) {
   if (!fs.existsSync(dir)) {
     return [];
   }
   return fs
     .readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
+    .filter((entry) => (links ? entry.isSymbolicLink() : entry.isFile()))
     .map((entry) => posix(path.join(entry.parentPath, entry.name)))
     .sort();
 }
@@ -1309,7 +1314,7 @@ export function computeBuild(root) {
   const stamp =
     [...raw, ...runs]
       .flatMap((item) => [item.created_at, item.closed_at, item.merged_at, item.published_at, item.date])
-      .filter((value) => typeof value === "string" && value !== "")
+      .filter((value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value))
       .sort()
       .pop() ?? "";
   // A hand edit can take the publish time away; the time the release was made stands in.
@@ -1570,6 +1575,10 @@ export function check(root, { terms = [], exportBase = null, gitShow = null, cha
   }
   for (const file of remove) {
     problems.push(`${file}: a file that \`build\` would remove; run \`npm run history -- build\``);
+  }
+  // A link is no file of the record: `check` does not follow it, so it would not be checked.
+  for (const dir of [HISTORY, DECISIONS]) {
+    listFiles(path.join(root, dir), { links: true }).forEach((full) => problems.push(`${posix(path.relative(root, full))}: a link, not a file`));
   }
   const historyFiles = listFiles(path.join(root, HISTORY)).map((full) => posix(path.relative(root, full)));
   const decisionFiles = listFiles(path.join(root, DECISIONS)).map((full) => posix(path.relative(root, full)));
@@ -1865,6 +1874,31 @@ export function exportHistory({
       Object.assign(values, filled(pieces[1]), { body_lines: [start, start + pieces[1].split("\n").length - 1] });
       return `${renderTop(values)}${pieces.join("\n")}`;
     };
+    // A kept file is checked as `check` reads it (`scanFile`): each value of a line that this
+    // script writes, decoded; any other line also whole, with its key name; then the text below
+    // the block. A file without a block of this script is one text.
+    const listedAsCheck = (text, place) => {
+      const lines = text.split("\n");
+      const end = lines[0] === "---" && OWN_BLOCK.test(lines[1] ?? "") ? lines.indexOf("---", 1) : -1;
+      if (end === -1) {
+        clean(text, place, { at: 1 });
+        return;
+      }
+      for (let index = 1; index < end; index += 1) {
+        const match = /^([a-z_]+): (.*)$/.exec(lines[index]);
+        let parsed;
+        try {
+          parsed = match ? JSON.parse(match[2]) : undefined;
+        } catch {
+          parsed = undefined;
+        }
+        const own = match && OWN_KEYS.has(match[1]) && parsed !== undefined && plainValue(parsed);
+        for (const value of own ? stringsOf(parsed) : [lines[index], ...stringsOf(parsed)]) {
+          clean(value, place, { line: index + 1 });
+        }
+      }
+      clean(lines.slice(end + 1).join("\n"), place, { at: end + 2 });
+    };
     // Where a find in a kept copy is: its source on GitHub, not its file name, which can hold
     // the value (a release tag). A file with no readable top block is named by its cleaned path.
     const keptPlace = (file, top) => {
@@ -1961,8 +1995,9 @@ export function exportHistory({
     // A failure in this loop must not hide a secret that a kept copy before it holds: the finds
     // are reported first, and exit 4 wins.
     const eachCandidate = (file) => {
-      // A file with a broken top block is checked as one text, with its file lines.
-      const listed = (value) => clean(value, keptPlace(file, null), { at: 1 });
+      // A file that the export stops on, or writes again, is in the history of `main`: it is
+      // checked first, so that a secret in it gives exit 4.
+      const listed = (value, top = null) => listedAsCheck(value, keptPlace(file, top));
       if (files.has(file)) {
         let onDisk = null;
         let diskText = null;
@@ -1989,7 +2024,7 @@ export function exportHistory({
           if (!same && !ids.has(itemId(onDisk))) {
             // The copy on disk is a kept copy: it is checked first, so that a secret in it
             // gives exit 4 and is not hidden by this failure.
-            scrubCopy(diskText, onDisk, keptPlace(file, onDisk));
+            listed(diskText, onDisk);
             throw new Failure(
               2,
               `${file} holds the copy of another release with the same file name; no history file was written. ` +
@@ -2019,13 +2054,12 @@ export function exportHistory({
       // private word.
       const hand = handLines(text);
       if (hand.length > 0) {
-        clean(text, keptPlace(file, top), { at: 1 });
-        hand.forEach(({ line, strings }) => strings.forEach((value) => clean(value, keptPlace(file, top), { line })));
-        throw new Failure(2, `${file}: line ${hand.map(({ line }) => line).join(", ")} of the top block was not written by this script; move its text below the block, or remove it`);
+        listed(text, top);
+        throw new Failure(2, `${file}: line ${hand.join(", ")} of the top block was not written by this script; move its text below the block, or remove it`);
       }
       // A kept release whose tag holds a word that is on the list now: as for a live release.
       if (top.kind === "release" && typeof top.tag !== "string") {
-        clean(text, keptPlace(file, top), { at: 1 }); // a secret in it gives exit 4
+        listed(text, top);
         throw new Failure(2, `${file}: the top block of a release has no \`tag\``);
       }
       // A find in a kept copy is new since the copy was written (a new pattern, a new word). It
