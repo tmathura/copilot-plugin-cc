@@ -371,6 +371,12 @@ test("a problem that check returns never holds sensitive text of a file", () => 
   assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}:`)), []);
   fs.rmSync(path.join(root, "docs/decisions/sub"), { recursive: true });
   fs.rmSync(path.join(root, "docs/decisions/a_b.md"));
+  // A span that the reader would pair in another way than GitHub, around a link: the link is
+  // read. A reference definition after a quote or list mark is read too.
+  for (const line of ["> Use `foo\n> bar` and [c](gone.md) and `x`.", "Run `cmd\n| grep x` then [c](gone.md) and `y`.", "Text `code\n2. more` and [c](gone.md) and `x`.", "> [a]: gone.md\n\n[a]", "- [a]: gone.md"]) {
+    fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${line}\n`);
+    assert.ok(check(root).some((problem) => problem.startsWith(`${record}: the link to gone.md`)), line);
+  }
   // A `](` that check cannot read is reported.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n[a](two words.md)\n");
   assert.ok(check(root).some((problem) => problem.startsWith(`${record}: a link that check cannot read, at line 3`)), check(root).join("\n"));
@@ -447,6 +453,13 @@ test("a raw copy whose top block gives another kind than its file name is a buil
   assert.equal(stopped.code, 2);
   assert.ok(stopped.log.includes(`${RAW_ISSUE}: the top block gives another kind than the file name`), stopped.log);
   assert.deepEqual(snapshot(root), before);
+  // The same for another number: the copy of issue 1 says issue 3, which is on GitHub.
+  fs.writeFileSync(path.join(root, RAW_ISSUE), read(root, RAW_ISSUE).replace(/^kind: "pull"$/m, 'kind: "issue"').replace(/^number: 1$/m, "number: 3"));
+  const renumbered = snapshot(root);
+  const numbered = runExport(root, { issues: [issue(3)], pulls: [pull(2)], threads: { 2: [thread()] } });
+  assert.equal(numbered.code, 2);
+  assert.ok(numbered.log.includes(`${RAW_ISSUE}: the top block names another item than the file name`), numbered.log);
+  assert.deepEqual(snapshot(root), renumbered);
 });
 
 test("a release whose tag starts with run- is a release copy, not a release run entry", () => {
@@ -2977,6 +2990,9 @@ test("a field points only to a section that holds text, and a gap is a field tha
     assert.deepEqual(filled(`## Testing\n\n${line}\n`).headings, [], line);
   }
   assert.deepEqual(filled("## Testing\n\n> Ran ### it\n").headings, ["Testing"]);
+  // A link shows its label: one whose whole label was removed is no text; one with a label is.
+  assert.deepEqual(filled("## Testing\n\n[[removed: private term]](https://example.org/run)\n").headings, []);
+  assert.deepEqual(filled("## Testing\n\n[the run](https://example.org/run)\n").headings, ["Testing"]);
   // A heading tag in a code span puts the rest in doubt too (an accepted gap).
   assert.deepEqual(filled("## Change\n\nThe page uses `<h2>` for each part.\n\n## Testing\n\nRan npm test.\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n&nbsp;<b title='\n`'> <h2> `\nRan it</h2>\n").headings, []);
