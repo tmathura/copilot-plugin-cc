@@ -545,8 +545,13 @@ function sections(text, { levelOne = false } = {}) {
         inline = true;
       }
     }
-    // A heading or a thematic break after a quote or list mark is no text either.
-    if (text && /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(shown)) {
+    // A heading or a thematic break after a quote or list mark (also after a tab) is no text
+    // either. A `===` or `---` line there, or an indented one, can be a setext underline: in
+    // doubt the paragraph above it shows nothing too.
+    if (text && /^[ \t]*(?:=+|-+)[ \t]*$/.test(shown)) {
+      section.shown.fill("", section.paragraph ?? 0);
+      shown = "";
+    } else if (text && /^[ \t]{0,3}(?:([-*_])(?:[ \t]*\1){2,}[ \t]*|#{1,6}(?:[ \t].*)?)$/.test(shown)) {
       shown = "";
     }
     section.shown.push(shown);
@@ -1873,7 +1878,8 @@ function deadLinks(root, file, input) {
     }
     return line;
   }).join("\n");
-  const text = unfenced.replace(CODE_SPAN, (span) => " ".repeat(span.length));
+  // An escaped backtick opens no code span.
+  const text = unfenced.replace(/\\`/g, "  ").replace(CODE_SPAN, (span) => " ".repeat(span.length));
   for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
     const target = match[1].split("#")[0];
     if (target !== "" && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
@@ -2250,7 +2256,8 @@ export function exportHistory({
       if (top?.kind === "release") {
         return releasePlace(top.id, top.created_at);
       }
-      return typeof top?.url === "string" ? top.url : `the kept copy ${scrub(file)}`;
+      // A URL that holds a find itself is not used: the place would show the value.
+      return typeof top?.url === "string" && scrub(top.url) === top.url ? top.url : `the kept copy ${scrub(file)}`;
     };
     const refused = [];
     // A failed render (two items with one file name) must not hide a secret that was found

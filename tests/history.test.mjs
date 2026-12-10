@@ -343,6 +343,9 @@ test("a problem that check returns never holds sensitive text of a file", () => 
   // A link in a fenced code block is an example, not a link.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```markdown\n[a](gone.md)\n```\n\n~~~\n[b](gone.md)\n~~~\n\n[c](gone.md)\n");
   assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [`${record}: the link to gone.md points to no file`]);
+  // An escaped backtick opens no code span: the link after it is read.
+  fs.writeFileSync(path.join(root, record), "# 0001. X\n\nUse \\`[c](gone.md) and `x`.\n");
+  assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1);
   // Code spans pair runs of the same length: a link between them is read.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\nRun ``a`b`` and [c](gone.md) `x`.\n");
   assert.equal(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)).length, 1);
@@ -1004,6 +1007,14 @@ test("an item that GitHub no longer has keeps its raw copy, marked gone, and is 
     [["GitHub token", `${URL}/issues/5`, 4], ["GitHub token", `the kept copy ${broken}`, 5]]
   );
   assert.deepEqual(snapshot(root), withSecret);
+  // A secret in the stored URL itself: the URL is not the place, so the finds file does not hold it.
+  const beforeUrl = read(root, file);
+  fs.writeFileSync(path.join(root, file), beforeUrl.replace(/^url: .*$/m, `url: ${JSON.stringify(`${URL}/issues/5?${TOKEN}`)}`));
+  const urlFinds = path.join(makeTempDir(), "finds.json");
+  assert.equal(runExport(root, gone, { finds: urlFinds }).code, 4);
+  const urlText = fs.readFileSync(urlFinds, "utf8");
+  assert.ok(!urlText.includes(TOKEN) && JSON.parse(urlText).some((find) => find.place === `the kept copy ${file}`), urlText);
+  fs.writeFileSync(path.join(root, file), beforeUrl);
 
   // A kept copy that cannot be read, after the secret: the finds are still reported, and exit 4
   // wins. The log names the file, not the error text of the system, which holds the full path.
@@ -2881,11 +2892,9 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Change\n\n> <h2>Testing</h2>\n").headings, []);
   assert.deepEqual(filled("## Change\n\n<div>\n<h2>\nTesting\n</h2>\n</div>\n").headings, []);
   assert.deepEqual(filled("## Change\n\nDone <h3>x</h3> here.\n").headings, ["Change"]);
-  // A heading tag in a code span is code; a declaration, a processing instruction, CDATA and a
-  // broken closing tag show nothing (after a list mark GitHub shows a broken closing tag as text:
-  // an accepted gap).
-  // A heading or a thematic break after a quote or list mark is no text.
-  for (const line of ["> ### Manual", "> ---", "- ## Steps", "> - * * *"]) {
+  // A heading, a thematic break or a setext underline after a quote or list mark (also after a
+  // tab) is no text, and the text above an underline is heading text.
+  for (const line of ["> ### Manual", "> ---", "- ## Steps", "- ---", "-\t## Steps", ">\t### Steps", "> Manual\n> ---", "> Manual\n> ===", "10. Manual\n    ---"]) {
     assert.deepEqual(filled(`## Testing\n\n${line}\n`).headings, [], line);
   }
   assert.deepEqual(filled("## Testing\n\n> Ran ### it\n").headings, ["Testing"]);
@@ -2893,6 +2902,8 @@ test("a field points only to a section that holds text, and a gap is a field tha
   assert.deepEqual(filled("## Change\n\nThe page uses `<h2>` for each part.\n\n## Testing\n\nRan npm test.\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n&nbsp;<b title='\n`'> <h2> `\nRan it</h2>\n").headings, []);
   assert.deepEqual(filled("## Testing\n\n> <div>\n> `<h2>`\n> Ran it\n> </h2>\n").headings, []);
+  // A declaration, a processing instruction, CDATA and a broken closing tag show nothing (after a
+  // list mark GitHub shows a broken closing tag as text: an accepted gap).
   for (const markup of ["<?xml version=\"1.0\"?>", "<!DOCTYPE html>", "<![CDATA[x]]>", "</ div>", "</>"]) {
     assert.deepEqual(filled(`## Testing\n\n<div>\n${markup}\n</div>\n`).headings, [], markup);
     assert.deepEqual(filled(`## Testing\n\n- ${markup}\n`).headings, [], markup);
