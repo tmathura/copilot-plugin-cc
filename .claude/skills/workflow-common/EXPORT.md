@@ -109,7 +109,8 @@ refreshes it. Run every command from the main checkout unless a step names the e
      `$WT_ROOT/history-terms.txt`, so that the next export replaces it. A secret: "A public
      secret".
    - Steps 4 and 5 of the loop (the Codex and Copilot round, `code-review`) do not run, because
-     no file is changed by hand.
+     no file is changed by hand. The one removal by hand, in step 11, only takes away a raw copy
+     that the export wrote, so they do not run for it either.
    - A reviewer that the loop marks not available (Copilot after two dropped requests) is named
      in the PR body and does not fail the export. A poll that times out twice fails the export.
      It never starts the "Not done" steps of `workflow-auto` for the ticket, which is merged.
@@ -132,9 +133,9 @@ refreshes it. Run every command from the main checkout unless a step names the e
     "Naming" exactly, because a later export knows an export PR by it; if someone changed it, first
     check the live title as "Each read of GitHub text" says, then set it back with
     `gh pr edit <pr> --title '<title>'`. An export that ran while the title was another copied
-    the export PR itself: remove that raw copy (`pull-<pr>.md` under `docs/history/github/`) and
-    the entry whose `- PR:` line names the PR with `git rm`, commit as steps 5 to 9 say, and do
-    step 10 again. The merge uses the checked title and
+    the open export PR itself (an open PR has no entry): remove that raw copy (`pull-<pr>.md`
+    under `docs/history/github/`) with `git rm`, run the export again (step 3) so that the pages
+    are built without it, commit as steps 5 to 9 say, and do step 10 again. The merge uses the checked title and
     body, as `workflow-manual` Step 9 says. Check for `$WT_ROOT/history-hold.md` right before the merge:
     when it exists, take "A public secret". When the branch is behind `main` or conflicts with
     it: run `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`
