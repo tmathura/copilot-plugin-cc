@@ -38,7 +38,8 @@ node "$CODEX" task --prompt-file "<scratchpad>/plan-review.md"                  
 - Branch scope reads commits only. Commit first.
 - Before each call, read `EXPORT.md` (by the read-once rule) and run both checks of its
   "Sensitive text" on all the text the reviewer gets: the prompt file, the focus text, and for a
-  working-tree review the diff and the untracked files. Codex and Copilot are outside services. A
+  working-tree review each changed and untracked text file in full, also one that `.gitattributes`
+  hides from `git diff` (`EXPORT.md` says how). Codex and Copilot are outside services. A
   find is replaced where it is (in the prompt file or focus text, or in the file itself, as before
   a commit), listed, and checked again before the call; a public secret takes "A public secret".
   Never put a session transcript or a memory file in a prompt.
