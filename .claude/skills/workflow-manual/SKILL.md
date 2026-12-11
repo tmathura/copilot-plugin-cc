@@ -264,8 +264,9 @@ The PR is ready when all of these are true:
   reason. Any reviewer marked unavailable is named as not available in the PR body.
 - `gh pr checks <n>` shows every check passed, or there are no checks. Wait for running checks in the
   background with `gh pr checks <n> --watch --interval 30`.
-- `gh pr view <n> --json state,isDraft,mergeable,mergeStateStatus,headRefOid` shows `OPEN`, not a
-  draft, `MERGEABLE`, `CLEAN`, and a `headRefOid` equal to `git rev-parse HEAD`. Read it after the
+- `gh pr view <n> --json state,isDraft,mergeable,mergeStateStatus,headRefOid,baseRefName` shows
+  `OPEN`, not a draft, `MERGEABLE`, `CLEAN`, a `headRefOid` equal to `git rev-parse HEAD`, and the
+  base `main` (someone can change a PR's base after it is opened). Read it after the
   checks have ended: while a required check runs, the state is `BLOCKED`.
 - The working tree is clean.
 
