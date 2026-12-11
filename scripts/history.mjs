@@ -301,10 +301,9 @@ const fieldIs = (value, type) =>
       : typeof value === type;
 
 // Whether a raw copy's or run entry's file name gives the number, tag or version of its top block.
-// A name that holds a removed private word cannot be compared, so it passes. Letter case is
-// left out: a capital letter is a fault of its own, which the export and check name apart.
+// A name that holds a removed private word cannot be compared, so it passes.
 const namesItem = (file, top) => {
-  const base = path.posix.basename(file, ".md").toLowerCase();
+  const base = path.posix.basename(file, ".md");
   if (top.kind === "release-run" || top.kind === "release") {
     const value = top.kind === "release" ? top.tag : top.version;
     if (typeof value !== "string") {
@@ -910,7 +909,6 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
     }
   };
 
-  gitText(["fetch", "origin", "main"], "fetch origin main");
   const comments = new Map();
   for (const comment of pages("issues/comments?per_page=100")) {
     const number = Number(comment.issue_url.split("/").pop());
@@ -953,7 +951,10 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
     }
   };
   const pulls = [];
-  for (const item of pages("pulls?state=all&per_page=100")) {
+  const listed = pages("pulls?state=all&per_page=100");
+  // After the list: a PR merged while the export reads GitHub then has its commit here too.
+  gitText(["fetch", "origin", "main"], "fetch origin main");
+  for (const item of listed) {
     const pull = {
       ...common(item),
       state: item.merged_at ? "merged" : item.state,
@@ -2682,7 +2683,8 @@ export function exportHistory({
         throw new Failure(2, `${file}: the top block gives another kind than the file name`);
       }
       // So would another number, tag or version than the file name gives.
-      if (!namesItem(file, top)) {
+      // A capital letter is named by the stop above, so the name is compared in lowercase.
+      if (!namesItem(file.toLowerCase(), top)) {
         listed(text, top);
         throw new Failure(2, `${file}: the top block names another item than the file name`);
       }

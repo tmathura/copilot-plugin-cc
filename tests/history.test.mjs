@@ -693,6 +693,15 @@ test("text that is not JSON gives exit 2 and no file; threads and their comments
       assert.deepEqual(tree(root), []);
     }
   }
+  // `main` is fetched after the PRs are listed, so a PR merged in between has its commit here.
+  {
+    const root = makeRoot();
+    const { gh, git, calls } = fakes(ONE());
+    assert.equal(exportHistory({ root, gh, git, log: () => {} }), 0);
+    const listing = calls.findIndex((call) => call.includes("pulls?state=all"));
+    const fetch = calls.indexOf("git fetch origin main");
+    assert.ok(listing !== -1 && fetch > listing, calls.join("\n"));
+  }
   {
     const root = makeRoot();
     const { git } = fakes(ONE());
@@ -2306,6 +2315,9 @@ test("a release tag that changes only in letter case leaves one copy, and a kept
   fs.writeFileSync(path.join(upper, upperName), copyText);
   assert.deepEqual(snapshot(upper), beforeUpper);
   assert.ok(check(upper).includes(`${upperName}: a file name that the history folder does not use`));
+  // The build names it too.
+  assert.throws(() => build(upper), /release-V1\.md: the top block names another item than the file name/);
+  assert.deepEqual(snapshot(upper), beforeUpper);
   // The same for a capital letter in the kind part of the name.
   const prefixName = "docs/history/github/2026/11/Release-v1.md";
   fs.rmSync(path.join(upper, upperName));
