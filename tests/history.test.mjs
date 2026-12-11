@@ -1600,6 +1600,7 @@ test("each pattern kind is found, and the allowed forms are not", () => {
     ["connection string", join("Server=x;", "Pwd=", "ab$c{d}ef;")],
     // A quoted value is found whole, spaces too.
     ["password or key value", join("pass", 'wd="', 'correct horse battery"')],
+    ["password or key value", join("pass", 'wd="', 'abcdefghij\\"rest-of-it"')],
     ["email address", EMAIL],
     ["phone number", join("+31 ", "6 1234 ", "5678")],
     ["home folder path", join("C:", "\\Users\\", "janedoe", "\\work")],
@@ -1650,6 +1651,15 @@ test("each pattern kind is found, and the allowed forms are not", () => {
   ];
   for (const text of fine) {
     assert.deepEqual(findSensitive(text), [], text);
+  }
+  // A key inside a value that is let pass, and a key-like word in quotes with more text, are found.
+  for (const text of [
+    join("sec", 'ret: "use api_', 'key=AbC123def456ghi for tests"'),
+    join('"sec', 'ret": "rotate my_', 'token=AbC123def456ghi weekly"'),
+    join("sec", "ret: off,client_sec", "ret=abcdefghijkl"),
+    join("api_", 'key: "AbC123def456ghi ', '# rotated"')
+  ]) {
+    assert.deepEqual(findSensitive(text).map((find) => find.kind), ["password or key value"], text.slice(0, 12));
   }
   assert.deepEqual(findSensitive("line one\nthe Acme project", ["acme", ""]).map((find) => [find.kind, find.line, find.value]), [["private term", 2, "Acme"]]);
   // A listed word inside a marker that the script writes is no find; the same word in text is.
