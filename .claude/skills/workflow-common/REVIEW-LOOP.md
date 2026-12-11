@@ -42,6 +42,7 @@ node "$CODEX" task --prompt-file "<scratchpad>/plan-review.md"                  
   untracked text files in full, with the commands that `EXPORT.md` gives. Codex and Copilot are outside services. A
   find is replaced where it is (in the prompt file or focus text, or in the file itself, as before
   a commit), listed, and checked again before the call; a public secret takes "A public secret".
+  A find on a removed line of a diff is in no file: it stops the call, as `EXPORT.md` says.
   Never put a session transcript or a memory file in a prompt.
 - A plan-mode plan is outside the repo. Write the plan and the request into the prompt file.
 - The focus text names the agreed plan. It asks the reviewer to check that the work does what the
