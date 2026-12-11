@@ -2546,11 +2546,20 @@ export function exportHistory({
       }
     };
     // A merged export PR that an export copied while its title was another can have an entry
-    // built from that copy: the copy stays, written again from GitHub as for any merged PR. A
-    // `.pending` copy counts when the marker is there: `dropLeftovers` below puts it in place.
+    // built from that copy: the copy stays, written again from GitHub as for any merged PR. When
+    // the marker of a cut-off run is there, `dropLeftovers` below finishes that run: a `.pending`
+    // copy counts, and a copy that the marker lists for deletion does not.
     const finishing = fs.existsSync(path.join(root, MARKER));
+    let deleting = [];
+    try {
+      deleting = finishing ? JSON.parse(fs.readFileSync(path.join(root, MARKER), "utf8")) : [];
+    } catch {
+      // `dropLeftovers` stops on a marker it cannot read.
+    }
     const copied = new Set(
-      listFiles(path.join(root, RAW)).map((full) => Number(new RegExp(`^pull-0*(\\d+)\\.md${finishing ? "(?:\\.pending)?" : ""}$`, "i").exec(path.posix.basename(full))?.[1]))
+      listFiles(path.join(root, RAW))
+        .filter((full) => !(Array.isArray(deleting) && deleting.includes(posix(path.relative(root, full)))))
+        .map((full) => Number(new RegExp(`^pull-0*(\\d+)\\.md${finishing ? "(?:\\.pending)?" : ""}$`, "i").exec(path.posix.basename(full))?.[1]))
     );
     for (const pull of data.pulls) {
       if (pull.exported && pull.merge_commit && copied.has(pull.number)) {
@@ -2631,9 +2640,10 @@ export function exportHistory({
       const top = parseTop(text);
       ids.set(itemId(top), file);
     }
-    // An export PR gets no copy. A copy of an open or closed one that an export wrote while its
-    // title was another is deleted, as an old path is (a merged one is written again, above).
-    const exportPulls = new Set(data.pulls.filter((pull) => pull.exported && !pull.merge_commit).map((pull) => itemId({ kind: "pull", number: pull.number })));
+    // An export PR gets no copy. A copy that an export wrote while its title was another is
+    // deleted, as an old path is, and step 10 accepts that delete. A merged one whose copy is on
+    // disk is no longer `exported` here: it is written again (above).
+    const exportPulls = new Set(data.pulls.filter((pull) => pull.exported).map((pull) => itemId({ kind: "pull", number: pull.number })));
     const kept = [];
     const moved = [];
     const candidates = listFiles(path.join(root, HISTORY))

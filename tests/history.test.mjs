@@ -725,6 +725,16 @@ test("after a changed title of an open export PR is set back, removing the copy 
   assert.equal(runExport(root, state).code, 0);
   assert.equal(read(root, mergedPath), mergedText);
   assert.deepEqual(check(root), []);
+  // A copy that the marker lists for deletion does not count: the cut-off run removed it, so no
+  // copy is written again, as after a run that finished. That run removed the copy while the PR
+  // was open, so no entry was built from it.
+  fs.rmSync(path.join(root, "docs/history/2026/11/pr-009.md"));
+  fs.writeFileSync(path.join(root, "docs/history/.all-pending-files-are-complete"), JSON.stringify([mergedPath]));
+  assert.equal(runExport(root, state).code, 0);
+  assert.deepEqual(named(/^github\/.*\/pull-009\.md$/), []);
+  // Step 10 accepts that delete also when `main` holds the old copy.
+  const dropProof = runExport(root, { ...state, base: { [mergedPath]: openCopy }, changed: [mergedPath] }, { exportBase: "origin/main" });
+  assert.equal(dropProof.code, 0, dropProof.log);
 });
 
 test("text that is not JSON gives exit 2 and no file; threads and their comments are read page by page", () => {
