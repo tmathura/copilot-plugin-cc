@@ -301,9 +301,10 @@ const fieldIs = (value, type) =>
       : typeof value === type;
 
 // Whether a raw copy's or run entry's file name gives the number, tag or version of its top block.
-// A name that holds a removed private word cannot be compared, so it passes.
+// A name that holds a removed private word cannot be compared, so it passes. Letter case is
+// left out: a capital letter is a fault of its own, which the export and check name apart.
 const namesItem = (file, top) => {
-  const base = path.posix.basename(file, ".md");
+  const base = path.posix.basename(file, ".md").toLowerCase();
   if (top.kind === "release-run" || top.kind === "release") {
     const value = top.kind === "release" ? top.tag : top.version;
     if (typeof value !== "string") {
@@ -819,7 +820,7 @@ const itemId = (top) => {
 // it, so it must reach the export's stop for a capital letter.
 const isRawCopy = (file) => file.startsWith(`${RAW}/`) && /\/(?:issue|pull|release)-[^/]+$/i.test(file);
 const isRawRelease = (file) => file.startsWith(`${RAW}/`) && /\/release-[^/]+$/i.test(file);
-const isRunEntry = (file) => !file.startsWith(`${RAW}/`) && /\/release-run-[^/]+$/i.test(file);
+const isRunEntry = (file) => file.startsWith(`${HISTORY}/`) && !file.startsWith(`${RAW}/`) && /\/release-run-[^/]+$/i.test(file);
 
 function setGone(text, gone) {
   const lines = text.split("\n");
@@ -915,6 +916,7 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
     const number = Number(comment.issue_url.split("/").pop());
     const list = comments.get(number) ?? [];
     list.push({
+      id: comment.id,
       author: comment.user?.login ?? "ghost",
       created_at: comment.created_at,
       url: comment.html_url,
@@ -1322,17 +1324,18 @@ const releasePlace = (id, createdAt) =>
 
 // The newest release run table on a merged PR, for the version that this PR set. Only the
 // owner's comments count. A table for another version, or on a PR that set no version, is no
-// release run of this PR.
+// release run of this PR. As in RELEASE.md "Table": the whole first line matches, and the newest
+// is the highest comment id (two comments can share a second).
 function releaseRuns(pull) {
   if (pull.state !== "merged" || !pull.version_set) {
     return [];
   }
   const byVersion = new Map();
   for (const comment of pull.comments) {
-    const match = /^Release run (v\S+)$/.exec(comment.body.split("\n")[0].trimEnd());
+    const match = /^Release run (v\S+)$/.exec(comment.body.split("\n")[0]);
     if (match && comment.author === OWNER && match[1] === `v${pull.version_set}`) {
       const earlier = byVersion.get(match[1]);
-      if (!earlier || earlier.created_at < comment.created_at) {
+      if (!earlier || earlier.id < comment.id) {
         byVersion.set(match[1], { ...comment, version: match[1] });
       }
     }
@@ -2325,7 +2328,8 @@ function baseTools(git, ref, find) {
     gitShow: (at, file) => {
       try {
         // A file saved with a UTF-8 byte order mark is read without it, as on disk. Only UTF-8:
-        // a base file in UTF-16 is a hand change, and the compare names it.
+        // a base file in UTF-16 is not read, so it counts as a new file, whose hand-written
+        // fields the compare still names.
         return git(["show", `${at}:${file}`]).replace(/^﻿/, "");
       } catch {
         return null;
@@ -2672,7 +2676,7 @@ export function exportHistory({
       }
       // The kind is the first word of the file name. Another kind would give the id of another
       // item, and the copy could go as its old path: stop on it, as the build does.
-      const nameKind = isRawCopy(file) ? /^(issue|pull|release)-/.exec(path.posix.basename(file))?.[1] : "release-run";
+      const nameKind = isRawCopy(file) ? /^(issue|pull|release)-/.exec(path.posix.basename(file).toLowerCase())?.[1] : "release-run";
       if (top.kind !== nameKind) {
         listed(text, top);
         throw new Failure(2, `${file}: the top block gives another kind than the file name`);

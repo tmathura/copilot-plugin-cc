@@ -422,6 +422,14 @@ test("a problem that check returns never holds sensitive text of a file", () => 
   assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}:`)), []);
   fs.rmSync(path.join(root, "docs/decisions/sub"), { recursive: true });
   fs.rmSync(path.join(root, "docs/decisions/a_b.md"));
+  // A file in the decisions folder with a name like a release run entry is no run entry: its
+  // links are checked too.
+  for (const name of ["release-run-notes.md", "Release-Run-notes.md"]) {
+    const notes = `docs/decisions/${name}`;
+    fs.writeFileSync(path.join(root, notes), "# Notes\n\n[a](gone.md)\n");
+    assert.ok(check(root).some((problem) => problem.startsWith(`${notes}: the link to gone.md`)), check(root).join("\n"));
+    fs.rmSync(path.join(root, notes));
+  }
   // A span that the reader would pair in another way than GitHub, around a link: the link is
   // read. A reference definition after a quote or list mark is read too.
   for (const line of ["Use `x and\n===\n[c](gone.md) and `y`.", "> Use `foo\n> bar` and [c](gone.md) and `x`.", "Run `cmd\n| grep x` then [c](gone.md) and `y`.", "Text `code\n2. more` and [c](gone.md) and `x`.", "> [a]: gone.md\n\n[a]", "- [a]: gone.md"]) {
@@ -828,6 +836,13 @@ test("the release run table of the owner becomes an entry; the newest wins; a mo
   assert.match(read(root, ENTRY), /\(\[release run\]\(release-run-v0\.2\.0\.md\)\)/);
   fs.writeFileSync(path.join(root, ENTRY), setField(read(root, ENTRY), "Left open", "See [the run](release-run-v0.2.0.md)."));
   assert.deepEqual(check(root), []);
+  // As the workflow reads it: in the same second, the higher id is the newer; a first line with
+  // a space at its end is no table.
+  state.comments.push(comment(2, { id: 7, created_at: "2026-12-01T08:00:00Z", body: "Release run v0.2.0\n\n| 1 | pass again |" }));
+  state.comments.push(comment(2, { id: 6, created_at: "2026-12-01T08:00:00Z", body: "Release run v0.2.0\n\n| 1 | older |" }));
+  state.comments.push(comment(2, { id: 8, created_at: "2026-12-02T08:00:00Z", body: "Release run v0.2.0 \n\n| 1 | not a table |" }));
+  assert.equal(runExport(root, state).code, 0);
+  assert.match(read(root, runFile), /\| 1 \| pass again \|/);
 
   // The table comment is deleted on GitHub: the entry file stays, marked gone, and no longer counts.
   state.comments = [];
@@ -2299,6 +2314,7 @@ test("a release tag that changes only in letter case leaves one copy, and a kept
   const prefixRun = runExport(upper, { ...ONE(), releases: [release("v1", { id: 10 })] });
   assert.equal(prefixRun.code, 2);
   assert.ok(prefixRun.log.includes(`${prefixName}: a file name with a capital letter`), prefixRun.log);
+  assert.ok(!/another kind|another item/.test(prefixRun.log), prefixRun.log);
   assert.deepEqual(snapshot(upper), beforePrefix);
 
   // A public secret and two releases with one file name in the same export: the secret wins.

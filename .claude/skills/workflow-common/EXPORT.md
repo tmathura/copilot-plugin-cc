@@ -91,8 +91,13 @@ refreshes it. Run every command from the main checkout unless a step names the e
    git push --force-with-lease=refs/heads/export/<n>-history: -u origin HEAD
    ```
 
-   A rejected push is a failed export, and the remote branch is not this run's. When step 10
-   sends the export through steps 5 to 9 again, this step is a plain `git push`. Before each
+   A rejected push is a failed export, and the remote branch is not this run's. After the first
+   push, run the merged-PR lookup of step 1 again: another run can have merged its export and
+   deleted its branch between step 1 and this push. When it prints anything but `0`, or fails
+   twice, this run's branch is not wanted: delete it on the remote
+   (`git push origin --delete export/<n>-history`; the branch is this run's, made by the push just
+   before), remove the worktree and the local branch as in the failure rule, and report it.
+   When step 10 sends the export through steps 5 to 9 again, this step is a plain `git push`. Before each
    push, check for `$WT_ROOT/history-hold.md`: when it exists, take "A public secret".
 8. **Open the PR** with `workflow-pr`. It writes the export PR body (below), and finds an open
    export PR by `gh pr list --head export/<n>-history --base main --state open`, so the closed
