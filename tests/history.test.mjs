@@ -702,6 +702,7 @@ test("after a changed title of an open export PR is set back, removing the copy 
   Object.assign(exportPull, { title: "[#1] Export the history of #1", state: "closed", closed_at: "2026-11-04T10:00:00Z", merged_at: "2026-11-04T10:00:00Z", merge_commit_sha: SHA("c") });
   const merged = named(/^github\/.*\/pull-009\.md$/);
   const mergedPath = `docs/history/${merged[0].replace(/\\/g, "/")}`;
+  const openCopy = read(root, mergedPath);
   fs.appendFileSync(path.join(root, mergedPath), "Added by hand.\n");
   assert.equal(runExport(root, state).code, 0);
   assert.deepEqual(named(/^github\/.*\/pull-009\.md$/), merged);
@@ -712,6 +713,17 @@ test("after a changed title of an open export PR is set back, removing the copy 
   assert.ok(!read(root, `${path.posix.dirname(mergedPath)}/README.md`).includes("no longer on GitHub"));
   const mergedProof = runExport(root, { ...state, changed: [mergedPath] }, { exportBase: "origin/main" });
   assert.equal(mergedProof.code, 0, mergedProof.log);
+  // Step 10 also passes when `main` holds the copy made while the PR was open.
+  const baseProof = runExport(root, { ...state, base: { [mergedPath]: openCopy }, changed: [mergedPath] }, { exportBase: "origin/main" });
+  assert.equal(baseProof.code, 0, baseProof.log);
+  assert.deepEqual(check(root), []);
+  // A run that was cut off before its renames left the copy as a `.pending` file and the marker:
+  // the next run still counts that copy, so it is written again and not marked gone.
+  const full = path.join(root, mergedPath);
+  fs.renameSync(full, `${full}.pending`);
+  fs.writeFileSync(path.join(root, "docs/history/.all-pending-files-are-complete"), "[]");
+  assert.equal(runExport(root, state).code, 0);
+  assert.equal(read(root, mergedPath), mergedText);
   assert.deepEqual(check(root), []);
 });
 
