@@ -359,8 +359,9 @@ function link(fromFile, toPath, text, { code = false } = {}) {
 // A code span: a run of backticks, then the next run of the same length.
 const CODE_SPAN = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/gs;
 const CODE_OR_COMMENT = new RegExp(`${CODE_SPAN.source}|<!---?>|<!--.*?-->`, "gs");
-// A code fence after a list or quote mark: it ends with its item.
-const LIST_FENCE = /^(?:[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+|[ \t]*>[ \t]?)+(?:`{3,}|~{3,})/;
+// A code fence after a list or quote mark: it ends with its item. Each space is read by one part
+// of the pattern only, so a line of many marks with no fence takes linear time.
+const LIST_FENCE = /^(?:[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t])))+[ \t]*(?:`{3,}|~{3,})/;
 // The start of a raw HTML block that ends at a blank line (CommonMark 0.29, which GitHub follows:
 // type 6, the block tags, but for h1 to h6: a line that starts with a heading tag puts the rest of
 // the text in doubt).
@@ -2085,7 +2086,10 @@ function deadLinks(root, file, input) {
     const target = link.split("#")[0];
     if (target.includes("\\")) {
       dead.push(`${file}: the link to ${link} holds a backslash, which GitHub keeps in the URL`);
-    } else if (target !== "" && !/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(target)) {
+    } else if (/^(?:\/\/|[a-z]:)/i.test(target)) {
+      // `//host/path` names another site, and `C:/...` a path on one disk.
+      dead.push(`${file}: the link to ${link} points outside the repo`);
+    } else if (target !== "" && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
       // As GitHub reads it: a link that starts with `/` is from the root of the repo, any other
       // from the file's folder.
       const rel = path.posix.normalize(target.startsWith("/") ? target.slice(1) || "." : path.posix.join(path.posix.dirname(file), target));
@@ -2615,9 +2619,12 @@ export function exportHistory({
       const top = parseTop(text);
       ids.set(itemId(top), file);
     }
-    // An export PR gets no copy. A copy of one that an export wrote while its title was another
-    // is deleted, as an old path is.
-    const exportPulls = new Set(data.pulls.filter((pull) => pull.exported).map((pull) => itemId({ kind: "pull", number: pull.number })));
+    // An export PR gets no copy. A copy of an open or closed one that an export wrote while its
+    // title was another is deleted, as an old path is. A merged one can have an entry built from
+    // its copy, so its copy is kept.
+    const exportPulls = new Set(
+      data.pulls.filter((pull) => pull.exported && !pull.merge_commit).map((pull) => itemId({ kind: "pull", number: pull.number }))
+    );
     const kept = [];
     const moved = [];
     const candidates = listFiles(path.join(root, HISTORY))

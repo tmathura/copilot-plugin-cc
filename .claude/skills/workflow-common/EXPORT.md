@@ -102,7 +102,7 @@ refreshes it. Run every command from the main checkout unless a step names the e
    (`git push --force-with-lease=refs/heads/export/<n>-history:<the pushed sha> origin :refs/heads/export/<n>-history`),
    leave the worktree with `ExitWorktree` (`keep`), remove the worktree and the local
    branch as in the failure rule, and report it.
-   When step 10 sends the export through steps 5 to 9 again, this step is a plain `git push`. Before each
+   When step 10 or step 11 sends the export through steps 5 to 9 again, this step is a plain `git push`. Before each
    push, check for `$WT_ROOT/history-hold.md`: when it exists, take "A public secret".
 8. **Open the PR** with `workflow-pr`. It writes the export PR body (below), and finds an open
    export PR by `gh pr list --head export/<n>-history --base main --state open`, so the closed
@@ -123,8 +123,8 @@ refreshes it. Run every command from the main checkout unless a step names the e
      `$WT_ROOT/history-terms.txt`, so that the next export replaces it. A secret: "A public
      secret".
    - Steps 4 and 5 of the loop (the Codex and Copilot round, `code-review`) do not run, because
-     no file is changed by hand. The one removal by hand, in step 11, only takes away a raw copy
-     that the export wrote, so they do not run for it either.
+     no file is changed by hand: in step 11, the export itself removes the raw copy of the export
+     PR.
    - A reviewer that the loop marks not available (Copilot after two dropped requests) is named
      in the PR body and does not fail the export. A poll that times out twice fails the export.
      It never starts the "Not done" steps of `workflow-auto` for the ticket, which is merged.
@@ -193,9 +193,10 @@ was never pushed (the files are all generated, so nothing is lost):
 - the remote branch, only when this run's first push in step 7 printed the `*` line (an `=`
   line is a push that exits 0, but the branch is another run's);
 - the PR, only when this run opened it: comment the reason (checked as "Sensitive text" says),
-  then `gh pr close <pr> --delete-branch`. For a pushed branch with no PR, delete it only while
-  it holds this run's last pushed commit:
+  then `gh pr close <pr>`, which keeps the branch. Delete the branch (with a PR or not) only
+  while it holds this run's last pushed commit:
   `git push --force-with-lease=refs/heads/export/<n>-history:<the pushed sha> origin :refs/heads/export/<n>-history`.
+  When the lease fails, another run moved the branch: it stays, and is reported.
 
 What this run did not create is left alone and reported. Report the failure and its reason
 (`workflow-manual`: the Step 9 report; `workflow-auto`: "For you"). The ticket stays done, and
@@ -206,8 +207,8 @@ their output (stdout and stderr) to a scratchpad file, check the state with
 `gh pr view <pr> --json state`, and show the file only after `scan` and a read. A secret there
 takes "A public secret" for the merged ticket. The export PR's state picks the cleanup: `OPEN`
 takes the steps for an open export PR (with its close); `CLOSED` or `MERGED` takes only the
-steps that are left (the export worktree, the local branch, and for `CLOSED` a check that the
-remote branch is gone).
+steps that are left (the export worktree, the local branch, and for `CLOSED` the delete of the
+remote branch with the lease above).
 
 **The export PR body.** `workflow-pr` writes it in this shape, with no other section:
 
@@ -323,11 +324,10 @@ Exit 4 of an export, a public secret that a read or a review finds, one in the o
    - **A merged ticket** (the find came in its export): its PR stays merged. When the export PR
      is open: `ExitWorktree` (`keep`), remove the export worktree (`--force`) and local branch
      (`-D`) from `$MAIN`, then from `$MAIN` comment only "The export is stopped. The owner is
-     told why." and run `gh pr close <pr> --delete-branch`, and check with
-     `git ls-remote --heads origin "export/<n>-history"` that the remote branch is gone (else
-     delete it only while it holds this run's last pushed commit:
+     told why." and run `gh pr close <pr>`, which keeps the branch. Then delete the branch only
+     while it holds this run's last pushed commit:
      `git push --force-with-lease=refs/heads/export/<n>-history:<the pushed sha> origin :refs/heads/export/<n>-history`;
-     a branch with another commit is another run's, and stays). When the export PR is merged or closed
+     when the lease fails, the branch is another run's, and stays. When the export PR is merged or closed
      (the secret was in the output of its `gh pr merge`), do only the cleanup that is left, as
      the paragraph on that output after "A failed export" says. With no export PR yet, remove
      what the run made, as for a failed export, with no comment.
