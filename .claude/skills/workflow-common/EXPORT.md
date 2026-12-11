@@ -196,8 +196,10 @@ was never pushed (the files are all generated, so nothing is lost):
   then `gh pr close <pr>`, which keeps the branch. Delete the branch (with a PR or not) only
   while it holds this run's last pushed commit:
   `git push --force-with-lease=refs/heads/export/<n>-history:<the pushed sha> origin :refs/heads/export/<n>-history`.
-  When the lease fails, run `git ls-remote --heads origin "export/<n>-history"`: a line means
-  another run moved the branch, so it stays and is reported; no line means it is already gone.
+  When the delete fails, run `git ls-remote --heads origin "export/<n>-history"`. No line (with
+  exit 0): the branch is already gone. A line with another commit: another run moved the
+  branch, so it stays and is reported. A line with the pushed commit, or a failed `ls-remote`:
+  the delete failed for another reason; try it once more, then report the branch as left.
 
 What this run did not create is left alone and reported. Report the failure and its reason
 (`workflow-manual`: the Step 9 report; `workflow-auto`: "For you"). The ticket stays done, and
@@ -328,7 +330,7 @@ Exit 4 of an export, a public secret that a read or a review finds, one in the o
      told why." and run `gh pr close <pr>`, which keeps the branch. Then delete the branch only
      while it holds this run's last pushed commit:
      `git push --force-with-lease=refs/heads/export/<n>-history:<the pushed sha> origin :refs/heads/export/<n>-history`;
-     when the lease fails, check the branch with `git ls-remote` as the failure rule says. When the export PR is merged or closed
+     when the delete fails, check the branch with `git ls-remote` as the failure rule says. When the export PR is merged or closed
      (the secret was in the output of its `gh pr merge`), do only the cleanup that is left, as
      the paragraph on that output after "A failed export" says. With no export PR yet, remove
      what the run made, as for a failed export, with no comment.
