@@ -237,8 +237,9 @@ Things to know:
 - An export PR is left out of the copies: a PR from this repo into `main`, on the branch
   `export/<n>-history`, with the title `[#<n>] Export the history of #<n>`, that changes only
   `docs/history/` and `docs/decisions/README.md`. Its text is still checked. A copy that an
-  export wrote while its title was another is deleted, unless the PR is merged: then an entry
-  can be built from it, so it stays, and each export writes it again from GitHub.
+  export wrote while its title was another is deleted, unless the PR is merged and the copy is
+  still on disk: then an entry can be built from it, so it stays, and each export writes it again
+  from GitHub. A copy that a cut-off run was deleting does not count as on disk.
 - A draft release, a pending review and a pending review comment are seen only by their author.
   The export checks their text and never copies it.
 - A merge sets a version only when it raises the version in `package.json` (or brings the first
