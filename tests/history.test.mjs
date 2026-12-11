@@ -17,6 +17,7 @@ import {
   exportHistory,
   filled,
   findSensitive,
+  isGenerated,
   headings,
   parseEntry,
   parseTop,
@@ -2728,6 +2729,25 @@ test("an export that stops at a rename is finished by the build command, old pat
   fs.writeFileSync(path.join(root, "docs/decisions/README.md.pending.partial"), "half");
   build(root);
   assert.ok(!exists(root, "docs/decisions/README.md.pending.partial"));
+
+  // Files with such names in a subfolder of docs/decisions are a person's drafts: no build
+  // removes them or renames them, also with the marker of a finished set of `.pending` files.
+  fs.mkdirSync(path.join(root, "docs/decisions/drafts"), { recursive: true });
+  const drafts = {
+    "docs/decisions/drafts/README.md": "# Drafts\n",
+    "docs/decisions/drafts/README.md.pending": "draft",
+    "docs/decisions/drafts/README.md.pending.partial": "draft",
+    "docs/decisions/drafts/README.md.partial": "draft"
+  };
+  for (const [file, text] of Object.entries(drafts)) {
+    fs.writeFileSync(path.join(root, file), text);
+  }
+  build(root);
+  fs.writeFileSync(path.join(root, "docs/history/.all-pending-files-are-complete"), "[]");
+  build(root);
+  for (const [file, text] of Object.entries(drafts)) {
+    assert.equal(read(root, file), text, file);
+  }
 });
 
 test("an entry that moves onto the path of another entry keeps its own text, and so does the other", () => {
@@ -3473,6 +3493,7 @@ test("the history record of this repo is current, and #156 and #160 can be read 
   for (const number of ["156", "160"]) {
     const file = `docs/history/2026/11/ticket-${number}.md`;
     const { fields } = parseEntry(read(ROOT, file).replace(/\r\n/g, "\n"));
+    const own = Number(/^- PR: \[#(\d+)\]/m.exec(read(ROOT, file))[1]);
     for (const name of ["What changed", "Why", "What was checked"]) {
       // A field is a pointer, or hand-written text; `not recorded` only when its PR's copy has
       // none of its sections.
@@ -3480,6 +3501,11 @@ test("the history record of this repo is current, and #156 and #160 can be read 
         const pr = /^- PR: \[#\d+\]\(([^)]+)\)/m.exec(read(ROOT, file))[1];
         const found = parseTop(read(ROOT, path.posix.join(path.posix.dirname(file), pr)).replace(/\r\n/g, "\n")).headings;
         assert.ok(!new Map(FIELDS).get(name).some((section) => found.includes(section)), `${file}: ${name}`);
+      }
+      // Only a generated pointer is read here: a hand-written citation (with an anchor, of
+      // another PR) is the person's, and `check` above covers its link.
+      if (!isGenerated(fields[name], own, name)) {
+        continue;
       }
       for (const match of fields[name].matchAll(/((?:`## [^`]+`(?: and )?)+) in \[PR #\d+\]\(([^)]+)\)/g)) {
         const raw = path.posix.join(path.posix.dirname(file), match[2]);

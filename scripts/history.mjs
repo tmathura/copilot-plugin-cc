@@ -1984,12 +1984,13 @@ export function defaultWrite(full, text, writeFile = fs.writeFileSync) {
 // What an earlier run left when it stopped. A `.partial` file is half-written: it goes. With the
 // marker, every `.pending` file is complete and the renames are finished here. Without the
 // marker the set of `.pending` files is not complete, so they go and the old files stay.
-// Only the command writes in `docs/history/`. In `docs/decisions/` it writes `README.md` alone,
-// so a person's own draft with such a name is left there.
+// Only the command writes in `docs/history/`. In `docs/decisions/` it writes the top `README.md`
+// alone, so a person's own draft with such a name, or in a subfolder, is left there.
 function dropLeftovers(root, rename = fs.renameSync) {
   const left = [
     ...listFiles(path.join(root, HISTORY)),
-    ...listFiles(path.join(root, DECISIONS)).filter((name) => /\/README\.md\.(?:partial|pending|pending\.partial)$/.test(name))
+    // Only the index at the top of the folder: a draft in a subfolder is a person's.
+    ...[".partial", ".pending", ".pending.partial"].map((end) => path.join(root, DECISIONS, `README.md${end}`)).filter((name) => fs.existsSync(name))
   ];
   for (const full of left.filter((name) => name.endsWith(".partial"))) {
     fs.rmSync(full, { force: true });
@@ -2683,7 +2684,8 @@ export function exportHistory({
         throw new Failure(2, `${file}: the top block gives another kind than the file name`);
       }
       // So would another number, tag or version than the file name gives.
-      // A capital letter is named by the stop above, so the name is compared in lowercase.
+      // A capital letter is named by the capital-letter stop in the candidate loop below, which
+      // runs first for each file, so the name is compared in lowercase here.
       if (!namesItem(file.toLowerCase(), top)) {
         listed(text, top);
         throw new Failure(2, `${file}: the top block names another item than the file name`);
