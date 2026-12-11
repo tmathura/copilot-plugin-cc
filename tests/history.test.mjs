@@ -1142,6 +1142,24 @@ test("a link in the record folders is a problem of check", () => {
   assert.ok(check(root).includes("docs/history/2026/11/link.md: a link, not a file"));
 });
 
+test("export and build write nothing through a folder that is a link", () => {
+  const root = makeRoot();
+  assert.equal(runExport(root, ONE()).code, 0);
+  // The month folder becomes a link (a junction on Windows) to a folder outside the repo.
+  const outside = path.join(makeTempDir(), "month");
+  fs.renameSync(path.join(root, "docs/history/2026/11"), outside);
+  fs.symlinkSync(outside, path.join(root, "docs/history/2026/11"), "junction");
+  const before = Object.fromEntries(fs.readdirSync(outside).map((name) => [name, fs.readFileSync(path.join(outside, name), "utf8")]));
+  // A new issue: the export would write into that folder.
+  const state = ONE();
+  state.issues.push(issue(5));
+  const result = runExport(root, state);
+  assert.equal(result.code, 2, result.log);
+  assert.ok(result.log.includes("docs/history/2026/11: a link, not a folder"), result.log);
+  assert.throws(() => build(root), /a link, not a folder/);
+  assert.deepEqual(Object.fromEntries(fs.readdirSync(outside).map((name) => [name, fs.readFileSync(path.join(outside, name), "utf8")])), before);
+});
+
 test("a release copy with no publish time is dated by the time it was made", () => {
   const root = makeRoot();
   assert.equal(runExport(root, { ...ONE(), releases: [release("v0.1.0")] }).code, 0);
