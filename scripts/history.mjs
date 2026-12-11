@@ -89,18 +89,23 @@ export const PATTERNS = [
     }
   },
   // A value stops at a `[removed:` marker, so `Pwd=[removed: phone number]` in text that was
-  // cleaned before is not read as a value. Any other `[` is part of the value.
+  // cleaned before is not read as a value. Any other `[` is part of the value. A value that
+  // starts with `$` or `{` is a template (`Pwd=${DB_PASSWORD}`); one of them later is a character
+  // of the value.
   {
     kind: "connection string",
     group: "secret",
-    re: /\b(?:Password|Pwd|AccountKey|SharedAccessKey)=(?:(?!\[removed:)[^;\s"'`<>${}]){6,}/gi
+    re: /\b(?:Password|Pwd|AccountKey|SharedAccessKey)=(?![${])(?:(?!\[removed:)[^;\s"'`<>]){6,}/gi
   },
   // A name can have a part before it with `_` (`COPILOT_PROVIDER_API_KEY`), and `_` is a word
   // character, so the name starts after any character that is not a letter or a digit.
   {
     kind: "password or key value",
     group: "secret",
-    re: /(?<![A-Za-z0-9])(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*["']?[^\s"'`<>${}[\]()|,;]{8,}/gi
+    // A quoted value runs to its closing quote, spaces too. An unquoted one starts and ends with a
+    // character that is no punctuation, so a template (`${PASSWORD}`) and the comma after a word
+    // in prose are not part of it; punctuation inside it is (`ab$cd,efgh`).
+    re: /(?<![A-Za-z0-9])(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"[^"\n]{8,}"|'[^'\n]{8,}'|["']?[^\s"'`<>${}[\]()|,;][^\s"'`<>]{6,}[^\s"'`<>${}[\]()|,;])/gi
   },
   // The token of an `Authorization: Bearer` header. A bare `token` name is no pattern: code
   // names a variable that way. A lowercase `bearer` counts only after an `authorization` name,
@@ -162,8 +167,10 @@ function allowed(kind, value) {
     // Prose ("the secret: something") and code (`secret = path.join(...)`) are common. After a
     // colon, and after an equals sign with spaces and no quote, only a value that looks like a
     // key counts.
-    const match = /(\s*)([=:])\s*(["']?)([^\s"']+)$/.exec(value);
-    const keyLike = match[4].length >= 12 && /\d/.test(match[4]) && /[A-Za-z]/.test(match[4]);
+    // The first `=` or `:` ends the name; the value after it can hold either (in quotes).
+    const match = /(\s*)([=:])\s*(["']?)/.exec(value);
+    const rest = value.slice(match.index + match[0].length).replace(/["']$/, "");
+    const keyLike = rest.length >= 12 && !/\s/.test(rest) && /\d/.test(rest) && /[A-Za-z]/.test(rest);
     const config = match[2] === "=" && (match[3] !== "" || match[1] === "");
     return !config && !keyLike;
   }

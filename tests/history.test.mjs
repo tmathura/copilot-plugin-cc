@@ -1593,6 +1593,13 @@ test("each pattern kind is found, and the allowed forms are not", () => {
     ["connection string", join("Server=x;", "Pass", "word=", "s3cretValue;")],
     ["password or key value", join("pass", "word = ", "'correct-horse-9'")],
     ["password or key value", join("api_", "key: ", "abcDEF123456xyz")],
+    // Punctuation inside the value is part of it, also before its 8th character.
+    ["password or key value", join("pass", "wd=", "ab$cdefgh")],
+    ["password or key value", join("sec", 'ret="', 'a,b;cdefgh12"')],
+    ["password or key value", join("client_", "secret=", "x{y}(z)|w[v]u")],
+    ["connection string", join("Server=x;", "Pwd=", "ab$c{d}ef;")],
+    // A quoted value is found whole, spaces too.
+    ["password or key value", join("pass", 'wd="', 'correct horse battery"')],
     ["email address", EMAIL],
     ["phone number", join("+31 ", "6 1234 ", "5678")],
     ["home folder path", join("C:", "\\Users\\", "janedoe", "\\work")],
@@ -1614,6 +1621,10 @@ test("each pattern kind is found, and the allowed forms are not", () => {
   for (const [kind, value] of cases) {
     const finds = findSensitive(`before ${value} after`);
     assert.deepEqual(finds.map((find) => find.kind), [kind], value.slice(0, 12));
+    // The whole value is found, so no part of it stays after the redaction.
+    if (kind === "password or key value") {
+      assert.ok(value.endsWith(finds[0].value.slice(-4)), value.slice(0, 12));
+    }
     const cleaned = redact(`before ${value} after`, finds);
     assert.ok(!cleaned.includes(finds[0].value), kind);
     assert.ok(cleaned.startsWith("before ") && cleaned.includes(`[removed: ${kind}]`) && cleaned.endsWith(" after"), cleaned);
