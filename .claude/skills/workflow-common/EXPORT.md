@@ -282,9 +282,11 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
     text to a scratchpad file with `gh ... --jq`, and run
     `scan --place <its URL> --public true` on it, with `--acknowledged` when the list exists.
   - Before a reviewer starts (a blind plan, a plan review, `task --prompt-file`, a working-tree
-    or branch review): the prompt file, the focus text, and for a working-tree review the diff
-    and the untracked files. Codex and Copilot are outside services. A transcript or a memory
-    file is never put in a prompt.
+    or branch review): the prompt file, the focus text, and for a working-tree review each
+    changed (staged or not) and untracked text file in full. A file is text by its content, not
+    by `.gitattributes`: a `review.html` that `-diff` hides from `git diff` still goes to the
+    reviewer. Codex and Copilot are outside services. A transcript or a memory file is never put
+    in a prompt.
 - **A find.** In text that is not on GitHub yet (a new body, a prompt, a staged file, a commit
   message): replace the value with `[removed: <kind>]`, put the find on the list, and check
   again before the write, the commit or the call. A redaction in a staged file also runs the
