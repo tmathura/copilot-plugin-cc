@@ -1791,9 +1791,11 @@ test("a public secret gives exit 4 also when the finds file cannot be written", 
   }
   // A secret in a kept copy gives exit 4 too, when GitHub has only a private find and the finds
   // file cannot be written, and when two releases on GitHub have one file name.
+  const listed = path.join(makeTempDir(), "terms.txt");
+  fs.writeFileSync(listed, "acme\n");
   for (const [change, more] of [
-    [(state) => (state.issues[0].body = "Mail me at a.person@example.org."), {}],
-    [(state) => (state.issues[0].body = "Mail me at a.person@example.org."), { finds: path.join(makeTempDir(), "finds.json"), write: () => { throw new Error("disk full"); } }],
+    [(state) => (state.issues[0].body = "About Acme."), { terms: listed }],
+    [(state) => (state.issues[0].body = "About Acme."), { terms: listed, finds: path.join(makeTempDir(), "finds.json"), write: () => { throw new Error("disk full"); } }],
     [(state) => (state.releases = [release("v1/rc1", { id: 5 }), release("v1-rc1", { id: 6 })]), {}]
   ]) {
     const root = makeRoot();
@@ -1807,6 +1809,41 @@ test("a public secret gives exit 4 also when the finds file cannot be written", 
     assert.equal(result.code, 4, result.log);
     assert.ok(!result.log.includes(TOKEN));
     assert.deepEqual(snapshot(root), before);
+  }
+  // The first write of the finds file fails and the second, after the kept copies, works: the
+  // file holds every find, so the export goes on.
+  {
+    const root = makeRoot();
+    assert.equal(runExport(root, { ...ONE(), issues: [issue(1), issue(5)] }).code, 0);
+    const kept = tree(root).find((file) => file.endsWith("/issue-005.md"));
+    fs.writeFileSync(path.join(root, kept), `${read(root, kept)}\nAbout Acme.\n`);
+    const out = makeTempDir();
+    const finds = path.join(out, "finds.json");
+    const terms = path.join(out, "terms.txt");
+    fs.writeFileSync(terms, "acme\n");
+    let first = true;
+    const write = (file, text) => {
+      if (file === path.resolve(finds) && first) {
+        first = false;
+        throw new Error("locked for a moment");
+      }
+      defaultWrite(file, text);
+    };
+    const state = ONE();
+    state.issues[0].body = "Acme again.";
+    const result = runExport(root, state, { finds, terms, write });
+    assert.equal(result.code, 0, result.log);
+    assert.equal(JSON.parse(fs.readFileSync(finds, "utf8")).length, 2);
+  }
+  // After a failed render the kept copies are checked, but no other file is named to repair.
+  {
+    const root = makeRoot();
+    assert.equal(runExport(root, ONE()).code, 0);
+    const copy = tree(root).find((file) => file.endsWith("/issue-001.md"));
+    fs.renameSync(path.join(root, copy), path.join(root, "docs/history/github/issue-001.md"));
+    const clash = runExport(root, { ...ONE(), releases: [release("v1/rc1", { id: 5 }), release("v1-rc1", { id: 6 })] });
+    assert.equal(clash.code, 2, clash.log);
+    assert.ok(!clash.log.includes("issue-001.md"), clash.log);
   }
 });
 
@@ -3519,15 +3556,24 @@ test("the history record of this repo is current, and #156 and #160 can be read 
   assert.deepEqual(check(ROOT), []);
   // The PR that set v1.0.26 has its release run table as an entry of its own.
   const run = parseTop(read(ROOT, "docs/history/2026/11/release-run-v1.0.26.md").replace(/\r\n/g, "\n"));
-  assert.deepEqual([run.kind, run.pr, run.ticket], ["release-run", 157, 156]);
-  // The state and the fields follow GitHub, which can change (a release deleted or made a draft,
-  // a tag moved, a PR body edited): a later export then rewrites them, and this test must still
-  // pass. So none is pinned: `check` above fails when an entry does not match the raw copies,
-  // and the fields are checked against those copies below.
-  for (const number of ["156", "160"]) {
-    const file = `docs/history/2026/11/ticket-${number}.md`;
+  assert.deepEqual([run.kind, run.pr], ["release-run", 157]);
+  // The state, the fields and the file name follow GitHub, which can change (a release deleted
+  // or made a draft, a tag moved, a PR body edited, a title without its ticket number): a later
+  // export then rewrites them, and this test must still pass. So none is pinned: `check` above
+  // fails when an entry does not match the raw copies, and the fields are checked against those
+  // copies below. An entry is found by its PR, which does not change; the month folder is the
+  // month of the merge.
+  const month = "docs/history/2026/11";
+  const entryOf = (pr) => {
+    const found = fs.readdirSync(path.join(ROOT, month))
+      .map((name) => `${month}/${name}`)
+      .filter((file) => new RegExp(`^- PR: \\[#${pr}\\]`, "m").test(read(ROOT, file)));
+    assert.equal(found.length, 1, `the entry of PR #${pr}`);
+    return found[0];
+  };
+  for (const own of [157, 161]) {
+    const file = entryOf(own);
     const { fields } = parseEntry(read(ROOT, file).replace(/\r\n/g, "\n"));
-    const own = Number(/^- PR: \[#(\d+)\]/m.exec(read(ROOT, file))[1]);
     for (const name of ["What changed", "Why", "What was checked"]) {
       // A field is a pointer, or hand-written text; `not recorded` only when its PR's copy has
       // none of its sections.

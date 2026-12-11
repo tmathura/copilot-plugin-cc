@@ -2538,6 +2538,8 @@ export function exportHistory({
           throw new Error("no --finds file was given");
         }
         write(path.resolve(findsPath), text);
+        // The file now holds every find, so an earlier failed write no longer counts.
+        writeFailure = null;
         const count = (group) => fresh.filter((find) => find.group === group).length;
         // The second message, after the kept copies, gives the total, not a number to add.
         log(
@@ -2549,11 +2551,11 @@ export function exportHistory({
           log(`find: ${find.kind} (${find.group}) at ${find.place}${find.line === undefined ? "" : `, line ${find.line}`}, public: ${find.public}`);
         }
         // A public secret keeps its own exit code, so the workflow still stops and tells the owner.
-        writeFailure = new Failure(2, `cannot write the finds file: ${error.message}. No history file was written.`);
+        writeFailure = new Failure(2, `cannot write the finds file: ${error.message}. No file of this run was written.`);
         log(`cannot write the finds file: ${error.message}`);
       }
       if (blocked) {
-        throw new Failure(4, "A secret is public, on GitHub or in a kept copy in the repo. No history file was written. Tell the owner now.");
+        throw new Failure(4, "A secret is public, on GitHub or in a kept copy in the repo. No file of this run was written. Tell the owner now.");
       }
       if (final && writeFailure !== null) {
         throw writeFailure;
@@ -2567,7 +2569,7 @@ export function exportHistory({
         refused.forEach((place) => log(`a release tag holds sensitive text: ${place}`));
         throw new Failure(
           2,
-          "A release tag holds sensitive text, and a tag cannot be replaced in the copy. No history file was written. " +
+          "A release tag holds sensitive text, and a tag cannot be replaced in the copy. No file of this run was written. " +
             "For a release on GitHub, the owner renames the tag there. For a kept copy of a release that GitHub " +
             "no longer has, or of a release that is a draft on GitHub, remove its file in a ticket of its own. " +
             "Or take the word from the list."
@@ -2740,7 +2742,14 @@ export function exportHistory({
     };
     // Every file is read, also after a failure, so that the order of the files hides no find.
     // Each failure is named in the log as it happens, so one run names every file to repair.
+    // After a failed render the loop only checks the text: with no rendered files, every copy
+    // looks kept, so its other stops would name files that need no repair.
     let loopFailure = null;
+    const logStop = (message) => {
+      if (renderFailure === null) {
+        log(message);
+      }
+    };
     for (const file of candidates) {
       // The export writes file names in lowercase. On a disk that ignores letter case, a kept
       // name with a capital letter is the same file as the one written, which the move of an old
@@ -2749,7 +2758,7 @@ export function exportHistory({
       const base = path.posix.basename(file);
       if ((isRawCopy(file) || isRunEntry(file)) && base !== base.toLowerCase()) {
         const capital = new Failure(2, `${file}: a file name with a capital letter, which the export never writes; rename it in lowercase`);
-        log(capital.message);
+        logStop(capital.message);
         loopFailure ??= capital;
       }
       // A read error of the system is a failure of this file too, so the finds before it are
@@ -2771,7 +2780,7 @@ export function exportHistory({
         }
       });
       if (failure !== null) {
-        log(failure.message);
+        logStop(failure.message);
         loopFailure ??= failure;
       }
     }
@@ -2782,7 +2791,7 @@ export function exportHistory({
     if (loopFailure !== null) {
       // One run names every thing to repair: a refused tag too.
       refused.forEach((place) => log(`a release tag holds sensitive text: ${place}`));
-      throw new Failure(loopFailure.code, "The export stopped on the files that are named above. No history file was written.");
+      throw new Failure(loopFailure.code, "The export stopped on the files that are named above. No file of this run was written.");
     }
     stopOnRefused();
     // The old path of a moved item goes only after every new file has its name.
