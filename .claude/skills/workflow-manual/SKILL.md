@@ -311,7 +311,9 @@ To merge:
    own file with `gh`, so no quote in the title passes through the shell
    (`gh pr view <n> --json title,number --jq '"\(.title) (#\(.number))"' > "<subject file>"`).
    If a read fails, or the subject file or the body file is empty, do not merge: read both
-   again, and stop and report if it happens again. Then run the checks of "Sensitive text" in `EXPORT.md` on the subject file and the body, with
+   again, and stop and report if it happens again. For an export PR, the subject file must hold
+   exactly `<export title> (#<n>)`, with the export title of "Naming" in `EXPORT.md`; if not,
+   do not merge, and go back to the title repair of `EXPORT.md` step 11. Then run the checks of "Sensitive text" in `EXPORT.md` on the subject file and the body, with
    `scan --merge-message --place <PR url> --public true`. Pass no `--acknowledged`: this text
    becomes a commit, so an acknowledged find stops the merge too. A skip word is removed by a PR edit, checked again, and
    then merged. This text is on GitHub already, so a find in it is not edited and the PR is not

@@ -2545,6 +2545,14 @@ export function exportHistory({
         return error;
       }
     };
+    // A merged export PR that an export copied while its title was another can have an entry
+    // built from that copy: the copy stays, written again from GitHub as for any merged PR.
+    const copied = new Set(listFiles(path.join(root, RAW)).map((full) => Number(/^pull-0*(\d+)\.md$/i.exec(path.posix.basename(full))?.[1])));
+    for (const pull of data.pulls) {
+      if (pull.exported && pull.merge_commit && copied.has(pull.number)) {
+        pull.exported = false;
+      }
+    }
     const renderFailure = failureOf(() => {
       files = renderRaw(data, clean, refused);
     });
@@ -2620,14 +2628,9 @@ export function exportHistory({
       ids.set(itemId(top), file);
     }
     // An export PR gets no copy. A copy of an open or closed one that an export wrote while its
-    // title was another is deleted, as an old path is. A merged one can have an entry built from
-    // its copy, so its copy stays: GitHub still has the PR, so it is not marked gone.
-    const pullId = (pull) => itemId({ kind: "pull", number: pull.number });
-    const exportPulls = new Set(data.pulls.filter((pull) => pull.exported && !pull.merge_commit).map(pullId));
-    const mergedExports = new Set(data.pulls.filter((pull) => pull.exported && pull.merge_commit).map(pullId));
+    // title was another is deleted, as an old path is (a merged one is written again, above).
+    const exportPulls = new Set(data.pulls.filter((pull) => pull.exported && !pull.merge_commit).map((pull) => itemId({ kind: "pull", number: pull.number })));
     const kept = [];
-    // The copies of merged export PRs that stay (above).
-    const exportCopies = [];
     const moved = [];
     const candidates = listFiles(path.join(root, HISTORY))
       .map((full) => posix(path.relative(root, full)))
@@ -2754,11 +2757,6 @@ export function exportHistory({
         listed(text, top);
         throw new Failure(2, `${file}: line ${hand.join(", ")} of the top block was not written by this script; move its text below the block, or remove it`);
       }
-      if (mergedExports.has(itemId(top))) {
-        files.set(file, setGone(scrubCopy(text, top, keptPlace(file, top)), false));
-        exportCopies.push(file);
-        return;
-      }
       // The copy of a release that GitHub still has, whose tag was refused: its text is checked,
       // and the stop after this loop names the tag. A secret in a kept copy then still wins.
       if (top.kind === "release" && refusedLive.some((release) => (top.id != null ? release.id === top.id : release.tag === top.tag))) {
@@ -2846,10 +2844,7 @@ export function exportHistory({
     if (exportBase !== null) {
       const base = baseTools(git, exportBase, (text) => findSensitive(text, terms));
       const problems = [];
-      // A kept copy must be the base's copy. So must the copy of a merged export PR, which the
-      // export does not write from GitHub, when the base holds one; with none, this branch's
-      // export wrote it.
-      for (const file of [...kept, ...exportCopies]) {
+      for (const file of kept) {
         const before = base.gitShow(base.exportBase, file);
         // A private word that was added to the list since the base is replaced in both texts.
         let cleaned = null;
@@ -2859,13 +2854,8 @@ export function exportHistory({
         } catch {
           cleaned = null; // no base file, or one with a broken top block
         }
-        const isKept = kept.includes(file);
-        if ((isKept || before !== null) && cleaned !== setGone(files.get(file), false)) {
-          problems.push(
-            isKept
-              ? `${file}: GitHub no longer has this item, and the file differs from ${exportBase}`
-              : `${file}: the copy of a merged export PR differs from ${exportBase}`
-          );
+        if (cleaned === null || cleaned !== setGone(files.get(file), false)) {
+          problems.push(`${file}: GitHub no longer has this item, and the file differs from ${exportBase}`);
         }
       }
       problems.push(...check(root, { terms, ...base, dropped: exportPulls }));
