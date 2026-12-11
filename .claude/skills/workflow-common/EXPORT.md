@@ -52,10 +52,16 @@ refreshes it. Run every command from the main checkout unless a step names the e
    since (a run table too). If the command fails twice, make no export and report it. Otherwise
    run `git -C "$MAIN" fetch origin`. Then look at the remote first: when `git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"` (the full ref name, so a branch whose name only ends the same is not matched)
    prints a line, the branch belongs to another run. Create nothing, delete nothing, report it,
-   and leave the export for the next run. Only when it prints nothing, run
+   and leave the export for the next run. Then check the local side: when
+   `git -C "$MAIN" branch --list "export/<n>-history"` prints a line, or the folder
+   `$WT_ROOT/export-<n>-history` exists, they belong to another run too: create nothing, delete
+   nothing, report it, and leave the export for the next run. Only when neither is there, run
    `git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" origin/main`.
-   That command fails when the folder or the local branch exists. Then they belong to another
-   run too: create nothing, delete nothing, report it, and leave the export for the next run.
+   When that command fails, git can have made the branch before it stopped (on a folder or
+   checkout error). If `git -C "$MAIN" branch --list "export/<n>-history"` now prints a line and
+   `git -C "$MAIN" worktree list --porcelain` names no worktree on that branch, this run made it:
+   delete it with `git -C "$MAIN" branch -D "export/<n>-history"`. Report the failure, and leave
+   the export for the next run.
    The export worktree gets no `.env` copy.
 2. **Install and enter:** `npm ci --include=dev --prefix "<worktree path>"`, then enter the
    worktree ("Worktrees").
