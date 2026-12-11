@@ -2021,6 +2021,25 @@ export function build(root, { write = defaultWrite, rename = fs.renameSync } = {
 // ---------------------------------------------------------------------------------------------
 // Check
 
+// Whether a path of the repo names a file or folder in exactly this letter case: GitHub's paths
+// are case-sensitive, and a disk on Windows or macOS is not.
+function existsExactly(root, rel) {
+  let dir = root;
+  for (const part of rel.split("/").filter((name) => name !== "" && name !== ".")) {
+    let names;
+    try {
+      names = fs.readdirSync(dir);
+    } catch {
+      return false;
+    }
+    if (!names.includes(part)) {
+      return false;
+    }
+    dir = path.join(dir, part);
+  }
+  return true;
+}
+
 function deadLinks(root, file, input) {
   const dead = [];
   // Text in a code block or a code span is no link in Markdown (an example, or a label name
@@ -2066,14 +2085,16 @@ function deadLinks(root, file, input) {
     const target = link.split("#")[0];
     if (target.includes("\\")) {
       dead.push(`${file}: the link to ${link} holds a backslash, which GitHub keeps in the URL`);
-    } else if (target !== "" && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
-      const full = path.join(root, path.posix.dirname(file), target);
+    } else if (target !== "" && !/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(target)) {
+      // As GitHub reads it: a link that starts with `/` is from the root of the repo, any other
+      // from the file's folder.
+      const rel = path.posix.normalize(target.startsWith("/") ? target.slice(1) || "." : path.posix.join(path.posix.dirname(file), target));
       // A link that leaves the repo goes nowhere on GitHub, even when a file is there on this
-      // disk (a worktree sits inside the main checkout).
-      const rel = path.relative(root, full);
-      if (rel.startsWith("..") || path.isAbsolute(rel)) {
+      // disk (a worktree sits inside the main checkout), and also when it comes back in by the
+      // name of the checkout's folder.
+      if (rel === ".." || rel.startsWith("../")) {
         dead.push(`${file}: the link to ${link} points outside the repo`);
-      } else if (!fs.existsSync(full)) {
+      } else if (!existsExactly(root, rel)) {
         dead.push(`${file}: the link to ${link} points to no file`);
       }
     }
@@ -2135,7 +2156,7 @@ function blankCode(text) {
 
 // The problems that `check` reports. `gitShow(ref, file)` gives a file's text at a ref, or null;
 // `changedPaths(ref)` gives the paths that differ from the ref.
-export function check(root, { terms = [], exportBase = null, gitShow = null, changedPaths = null } = {}) {
+export function check(root, { terms = [], exportBase = null, gitShow = null, changedPaths = null, dropped = new Set() } = {}) {
   const { files, remove, errors } = computeBuild(root);
   const problems = [...errors];
   const onDisk = (file) => {
@@ -2227,9 +2248,10 @@ export function check(root, { terms = [], exportBase = null, gitShow = null, cha
       if (id?.startsWith("entry|")) {
         baseEntries.set(id, before);
       }
-      // An export deletes a file only when its item moved to another path.
-      if (before !== null && gone && (id === null || !idsOnDisk.has(id))) {
-        problems.push(`${file}: deleted, but an export deletes only the old path of an item that moved`);
+      // An export deletes a file only when its item moved to another path, or when it is the copy
+      // of an export PR (`dropped`).
+      if (before !== null && gone && (id === null || (!idsOnDisk.has(id) && !dropped.has(id)))) {
+        problems.push(`${file}: deleted, but an export deletes only the old path of an item that moved, or the copy of an export PR`);
       } else if (before !== null && !gone && id !== null && !idsOnDisk.has(id)) {
         // The file is still there, but it now holds another item.
         problems.push(
@@ -2386,7 +2408,7 @@ export function exportHistory({
     try {
       terms = termsPath === null ? [] : readTerms(termsPath);
       if (acknowledgedPath !== null) {
-        const list = JSON.parse(fs.readFileSync(acknowledgedPath, "utf8"));
+        const list = JSON.parse(readText(acknowledgedPath));
         acknowledged = new Set(list.map((find) => findKey(find.kind, find.place, find.sha256, find.public)));
       }
     } catch (error) {
@@ -2593,6 +2615,9 @@ export function exportHistory({
       const top = parseTop(text);
       ids.set(itemId(top), file);
     }
+    // An export PR gets no copy. A copy of one that an export wrote while its title was another
+    // is deleted, as an old path is.
+    const exportPulls = new Set(data.pulls.filter((pull) => pull.exported).map((pull) => itemId({ kind: "pull", number: pull.number })));
     const kept = [];
     const moved = [];
     const candidates = listFiles(path.join(root, HISTORY))
@@ -2705,7 +2730,7 @@ export function exportHistory({
         listed(text, top);
         throw new Failure(2, `${file}: the top block names another item than the file name`);
       }
-      if (ids.has(itemId(top))) {
+      if (ids.has(itemId(top)) || exportPulls.has(itemId(top))) {
         // An old path goes, but its text stays in the history of `main`: it is checked first.
         listed(text, top);
         moved.push(file);
@@ -2718,7 +2743,7 @@ export function exportHistory({
       const hand = handLines(text);
       if (hand.length > 0) {
         listed(text, top);
-        throw Object.assign(new Failure(2, `${file}: line ${hand.join(", ")} of the top block was not written by this script; move its text below the block, or remove it`), { keptOnly: true });
+        throw new Failure(2, `${file}: line ${hand.join(", ")} of the top block was not written by this script; move its text below the block, or remove it`);
       }
       // The copy of a release that GitHub still has, whose tag was refused: its text is checked,
       // and the stop after this loop names the tag. A secret in a kept copy then still wins.
@@ -2747,11 +2772,12 @@ export function exportHistory({
     };
     // Every file is read, also after a failure, so that the order of the files hides no find.
     // Each failure is named in the log as it happens, so one run names every file to repair.
-    // After a failed render there are no rendered files, so every copy looks kept: a stop that
-    // only a kept copy gets (`keptOnly`) would name a file that needs no repair, and is left out.
+    // After a failed render there are no rendered files, so the loop cannot tell the copy of an
+    // item that GitHub still has (which a good run writes again) from a kept one: it only checks
+    // the text, and names no file. The run after the fix names any file that is left to repair.
     let loopFailure = null;
     const logStop = (failure) => {
-      if (renderFailure === null || !failure.keptOnly) {
+      if (renderFailure === null) {
         log(failure.message);
       }
     };
@@ -2777,7 +2803,7 @@ export function exportHistory({
           const inMonth = (folder) => /^\d{4}\/\d{2}\/[^/]+$/.test(file.slice(folder.length + 1));
           const stray = isRawCopy(file) ? !inMonth(RAW) && `${STRAY_RAW} of ${RAW}` : isRunEntry(file) && !inMonth(HISTORY) && `${STRAY_RUN} of ${HISTORY}`;
           if (stray && !moved.includes(file)) {
-            throw Object.assign(new Failure(2, `${file}: ${stray}`), { keptOnly: true });
+            throw new Failure(2, `${file}: ${stray}`);
           }
         } catch (error) {
           // Only an error of the system has a `syscall`; a bug in this script is not a read error.
@@ -2820,7 +2846,7 @@ export function exportHistory({
           problems.push(`${file}: GitHub no longer has this item, and the file differs from ${exportBase}`);
         }
       }
-      problems.push(...check(root, { terms, ...base }));
+      problems.push(...check(root, { terms, ...base, dropped: exportPulls }));
       if (problems.length > 0) {
         problems.forEach((problem) => log(problem));
         throw new Failure(5, "The branch holds a change that the export did not generate.");
@@ -2957,7 +2983,7 @@ function scanCommand(names, options, terms, outside) {
   let acknowledged = new Set();
   if (options.acknowledged !== undefined) {
     try {
-      acknowledged = new Set(JSON.parse(fs.readFileSync(options.acknowledged, "utf8")).map((find) => findKey(find.kind, find.place, find.sha256, find.public)));
+      acknowledged = new Set(JSON.parse(readText(options.acknowledged)).map((find) => findKey(find.kind, find.place, find.sha256, find.public)));
     } catch (error) {
       throw new Failure(2, `cannot read the --acknowledged file: ${unquoted(error)}`);
     }

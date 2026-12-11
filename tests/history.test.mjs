@@ -390,9 +390,25 @@ test("a problem that check returns never holds sensitive text of a file", () => 
   // inside the main checkout).
   const outside = `${path.basename(root)}-outside.md`;
   fs.writeFileSync(path.join(root, "..", outside), "x\n");
-  fs.writeFileSync(path.join(root, record), `# 0001. X\n\n[o](../../../${outside})\n`);
-  assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [`${record}: the link to ../../../${outside} points outside the repo`]);
-  fs.rmSync(path.join(root, "..", outside));
+  try {
+    // Out and back in by the name of the root folder is outside too.
+    fs.writeFileSync(path.join(root, record), `# 0001. X\n\n[o](../../../${outside}) [b](../../../${path.basename(root)}/${record})\n`);
+    assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [
+      `${record}: the link to ../../../${outside} points outside the repo`,
+      `${record}: the link to ../../../${path.basename(root)}/${record} points outside the repo`
+    ]);
+  } finally {
+    fs.rmSync(path.join(root, "..", outside), { force: true });
+  }
+  // A link that starts with a slash is from the root of the repo; a name in another letter case
+  // is no file on GitHub; a name that starts with two dots is in the repo.
+  fs.writeFileSync(path.join(root, "docs/decisions/..notes.md"), "x\n");
+  fs.writeFileSync(path.join(root, record), `# 0001. X\n\n[r](/${record}) [s](/${path.posix.basename(record)}) [c](${path.posix.basename(record).toUpperCase()}) [d](..notes.md)\n`);
+  assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [
+    `${record}: the link to /${path.posix.basename(record)} points to no file`,
+    `${record}: the link to ${path.posix.basename(record).toUpperCase()} points to no file`
+  ]);
+  fs.rmSync(path.join(root, "docs/decisions/..notes.md"));
   // A link in a fenced code block is an example, not a link.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```markdown\n[a](gone.md)\n```\n\n~~~\n[b](gone.md)\n~~~\n\n[c](gone.md)\n");
   assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [`${record}: the link to gone.md points to no file`]);
@@ -655,12 +671,15 @@ test("after a changed title of an open export PR is set back, removing the copy 
   assert.equal(copy.length, 1);
   // An open PR has no entry.
   assert.ok(!named(/\.md$/).some((name) => !name.startsWith("github") && fs.readFileSync(path.join(history, name), "utf8").includes("- PR: [#9]")));
-  // EXPORT.md step 11: the title is set back, the copy is removed, and step 10 runs again.
-  fs.rmSync(path.join(history, copy[0]));
+  // EXPORT.md step 11: the title is set back, and the export removes the copy, also when `main`
+  // holds it (another export merged it while the title was another); step 10 then passes.
+  const copyPath = `docs/history/${copy[0].replace(/\\/g, "/")}`;
+  const copyText = read(root, copyPath);
   exportPull.title = "[#1] Export the history of #1";
   assert.equal(runExport(root, state).code, 0);
-  assert.equal(runExport(root, state, { exportBase: "origin/main" }).code, 0);
   assert.deepEqual(named(/pull-009\.md$/), []);
+  const proof = runExport(root, { ...state, base: { [copyPath]: copyText }, changed: [copyPath] }, { exportBase: "origin/main" });
+  assert.equal(proof.code, 0, proof.log);
   assert.deepEqual(check(root), []);
 });
 
@@ -1607,10 +1626,16 @@ test("a private detail is replaced and listed once; a later value in the same pl
   assert.deepEqual(check(root), []);
 
   // The owner was told: the finds are acknowledged, and a run with the same text lists nothing.
-  fs.writeFileSync(acknowledged, JSON.stringify(listed));
+  // The list is saved with a UTF-8 byte order mark, as an editor on Windows can save it.
+  fs.writeFileSync(acknowledged, `﻿${JSON.stringify(listed)}`);
   fs.rmSync(finds);
   assert.equal(runExport(root, state, { finds, acknowledged, terms }).code, 0);
   assert.ok(!fs.existsSync(finds));
+  // `scan` reads it the same way.
+  const commentText = path.join(out, "comment.txt");
+  fs.writeFileSync(commentText, `Ask ${EMAIL} at Acme Corp.\n`);
+  const scanned = run(process.execPath, [SCRIPT, "scan", "--place", place, "--public", "true", "--acknowledged", acknowledged, "--terms", terms, commentText], { cwd: root, timeout: 30_000 });
+  assert.equal(scanned.status, 0, scanned.stdout + scanned.stderr);
 
   // Another address in the same comment gives the same replaced text, and is still a new find.
   state.comments[0].body = `Ask ${EMAIL_2} at Acme Corp.`;
@@ -1851,13 +1876,16 @@ test("a public secret gives exit 4 also when the finds file cannot be written", 
     const clash = runExport(root, { ...ONE(), releases: [release("v1/rc1", { id: 5 }), release("v1-rc1", { id: 6 })] });
     assert.equal(clash.code, 2, clash.log);
     assert.ok(!clash.log.includes("issue-001.md"), clash.log);
-    // A fault of the file itself is still named: one run names every file to repair.
+    // A broken file is not named either (the run after the fix names it), but its text is
+    // still checked: a secret in it gives exit 4.
     const broken = "docs/history/github/2026/10/issue-004.md";
     fs.mkdirSync(path.join(root, "docs/history/github/2026/10"), { recursive: true });
     fs.writeFileSync(path.join(root, broken), '---\nkind: "issue"\nno value\n---\n');
     const both = runExport(root, { ...ONE(), releases: [release("v1/rc1", { id: 5 }), release("v1-rc1", { id: 6 })] });
     assert.equal(both.code, 2, both.log);
-    assert.ok(both.log.includes(`${broken}: line 3 of the top block`), both.log);
+    assert.ok(!both.log.includes(broken), both.log);
+    fs.writeFileSync(path.join(root, broken), `---\nkind: "issue"\nno value\n---\nToken ${TOKEN}\n`);
+    assert.equal(runExport(root, { ...ONE(), releases: [release("v1/rc1", { id: 5 }), release("v1-rc1", { id: 6 })] }).code, 4);
   }
 });
 
@@ -2100,7 +2128,7 @@ test("--export-base finds a history file that was deleted, unless its item moved
   assert.equal(runExport(root, ONE()).code, 0);
   const before = read(root, RAW_ISSUE);
   const run = (changed) => check(root, { exportBase: "branch-start", changedPaths: () => changed, gitShow: (ref, file) => (file === RAW_ISSUE ? before : null) });
-  const message = `${RAW_ISSUE}: deleted, but an export deletes only the old path of an item that moved`;
+  const message = `${RAW_ISSUE}: deleted, but an export deletes only the old path of an item that moved, or the copy of an export PR`;
   fs.rmSync(path.join(root, RAW_ISSUE));
   assert.ok(run([RAW_ISSUE]).includes(message));
   // The same item at another path: the old path may go.

@@ -130,10 +130,10 @@ refreshes it. Run every command from the main checkout unless a step names the e
      It never starts the "Not done" steps of `workflow-auto` for the ticket, which is merged.
 10. **Prove that the branch holds only generated changes,** just before the merge. First check
     the live title, and repair it and its copy, as step 11 says: else each run of this step
-    copies the renamed PR again, and the steps 5 to 9 that follow never reach step 11. Also
-    remove the PR's own copy (`pull-<pr>.md` under `docs/history/github/`) as step 11 says when
-    the branch holds one, whatever the title is now: an export that ran while the title was
-    another wrote it. Then:
+    copies the renamed PR again, and the steps 5 to 9 that follow never reach step 11. With the
+    title set back, the export removes the PR's own copy (`pull-<pr>.md` under
+    `docs/history/github/`) that an export wrote while the title was another, also when `main`
+    holds it. Then:
 
     ```bash
     npm run history -- export --finds "<scratchpad>/export-finds-<n>-10-<k>.json" --export-base origin/main
@@ -156,9 +156,9 @@ refreshes it. Run every command from the main checkout unless a step names the e
     "Naming" exactly, because a later export knows an export PR by it; if someone changed it, first
     check the live title as "Each read of GitHub text" says, then set it back with
     `gh pr edit <pr> --title '<title>'`. An export that ran while the title was another copied
-    the open export PR itself (an open PR has no entry): remove that raw copy (`pull-<pr>.md`
-    under `docs/history/github/`) with `git rm`, run the export again (step 3) so that the pages
-    are built without it, commit as steps 5 to 9 say, and do step 10 again. The merge uses the checked title and
+    the open export PR itself (an open PR has no entry): run the export again (step 3), which
+    removes that raw copy (`pull-<pr>.md` under `docs/history/github/`), also when `main` holds
+    it, commit as steps 5 to 9 say, and do step 10 again. The merge uses the checked title and
     body, as `workflow-manual` Step 9 says. Check for `$WT_ROOT/history-hold.md` right before the merge:
     when it exists, take "A public secret". When the branch is behind `main` or conflicts with
     it: run `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`
@@ -325,7 +325,9 @@ Exit 4 of an export, a public secret that a read or a review finds, one in the o
      (`-D`) from `$MAIN`, then from `$MAIN` comment only "The export is stopped. The owner is
      told why." and run `gh pr close <pr> --delete-branch`, and check with
      `git ls-remote --heads origin "export/<n>-history"` that the remote branch is gone (else
-     `git push origin --delete "export/<n>-history"`). When the export PR is merged or closed
+     delete it only while it holds this run's last pushed commit:
+     `git push --force-with-lease=refs/heads/export/<n>-history:<the pushed sha> origin :refs/heads/export/<n>-history`;
+     a branch with another commit is another run's, and stays). When the export PR is merged or closed
      (the secret was in the output of its `gh pr merge`), do only the cleanup that is left, as
      the paragraph on that output after "A failed export" says. With no export PR yet, remove
      what the run made, as for a failed export, with no comment.
