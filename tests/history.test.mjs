@@ -1149,6 +1149,13 @@ test("export and build write nothing through a folder that is a link", () => {
   const outside = path.join(makeTempDir(), "month");
   fs.renameSync(path.join(root, "docs/history/2026/11"), outside);
   fs.symlinkSync(outside, path.join(root, "docs/history/2026/11"), "junction");
+  // Leftovers of a cut-off run in that folder, and its marker with an old path in it: they are
+  // neither deleted nor renamed through the link, and the marker stays.
+  fs.writeFileSync(path.join(outside, "notes.md.partial"), "partial\n");
+  fs.writeFileSync(path.join(outside, "plan.md.pending"), "pending\n");
+  const marker = path.join(root, "docs/history/.all-pending-files-are-complete");
+  fs.writeFileSync(marker, JSON.stringify(["docs/history/2026/11/old.md"]));
+  fs.writeFileSync(path.join(outside, "old.md"), "old\n");
   const before = Object.fromEntries(fs.readdirSync(outside).map((name) => [name, fs.readFileSync(path.join(outside, name), "utf8")]));
   // A new issue: the export would write into that folder.
   const state = ONE();
@@ -1158,6 +1165,29 @@ test("export and build write nothing through a folder that is a link", () => {
   assert.ok(result.log.includes("docs/history/2026/11: a link, not a folder"), result.log);
   assert.throws(() => build(root), /a link, not a folder/);
   assert.deepEqual(Object.fromEntries(fs.readdirSync(outside).map((name) => [name, fs.readFileSync(path.join(outside, name), "utf8")])), before);
+  assert.ok(fs.existsSync(marker));
+  // With no leftover in the linked folder, a delete that the marker lists through it stops the
+  // run too, and the marker stays for the run after the fix.
+  fs.rmSync(path.join(outside, "notes.md.partial"));
+  fs.rmSync(path.join(outside, "plan.md.pending"));
+  assert.throws(() => build(root), /a link, not a folder, on the way to docs\/history\/2026\/11\/old\.md/);
+  assert.ok(fs.existsSync(path.join(outside, "old.md")) && fs.existsSync(marker));
+});
+
+test("the end of a cut-off run changes nothing through a linked history or decisions folder", () => {
+  for (const folder of ["docs/decisions", "docs/history"]) {
+    const root = makeRoot();
+    assert.equal(runExport(root, ONE()).code, 0);
+    const outside = path.join(makeTempDir(), "linked");
+    fs.renameSync(path.join(root, folder), outside);
+    fs.symlinkSync(outside, path.join(root, folder), "junction");
+    // Only a marker in the history folder, and a pending index of the decision records.
+    fs.writeFileSync(path.join(root, "docs/history/.all-pending-files-are-complete"), "[]");
+    fs.writeFileSync(path.join(root, "docs/decisions/README.md.pending"), "pending\n");
+    const before = tree(outside).map((name) => [name, fs.readFileSync(path.join(outside, name), "utf8")]);
+    assert.throws(() => build(root), new RegExp(`${folder}: a link, not a folder`), folder);
+    assert.deepEqual(tree(outside).map((name) => [name, fs.readFileSync(path.join(outside, name), "utf8")]), before, folder);
+  }
 });
 
 test("a release copy with no publish time is dated by the time it was made", () => {

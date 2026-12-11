@@ -1964,7 +1964,12 @@ function finishPending(root, targets, rename = fs.renameSync) {
   }
   for (const file of remove) {
     // Only a file of the history folder, whatever the marker says.
-    if (typeof file === "string" && file.startsWith(`${HISTORY}/`) && !file.includes("\\") && path.posix.normalize(file) === file && linkedFolder(root, file) === null) {
+    if (typeof file === "string" && file.startsWith(`${HISTORY}/`) && !file.includes("\\") && path.posix.normalize(file) === file) {
+      const link = linkedFolder(root, file);
+      if (link !== null) {
+        // The marker stays, so the delete is done after the link is replaced by a folder.
+        throw new Failure(2, `${link}: a link, not a folder, on the way to ${file}; replace it with a folder, then run the command again to finish`);
+      }
       try {
         fs.rmSync(path.join(root, file), { force: true });
       } catch (error) {
@@ -2014,6 +2019,14 @@ function dropLeftovers(root, rename = fs.renameSync) {
     // Only the index at the top of the folder: a draft in a subfolder is a person's.
     ...[".partial", ".pending", ".pending.partial"].map((end) => path.join(root, DECISIONS, `README.md${end}`)).filter((name) => fs.lstatSync(name, { throwIfNoEntry: false })?.isFile())
   ];
+  // The listing goes into a folder that is a link: nothing is deleted or renamed through one,
+  // also not the marker or the index of the decision records.
+  for (const file of [MARKER, `${DECISIONS}/README.md`, ...left.filter((name) => /\.(?:partial|pending)$/.test(name)).map((full) => posix(path.relative(root, full)))]) {
+    const link = linkedFolder(root, file);
+    if (link !== null) {
+      throw new Failure(2, `${link}: a link, not a folder, on the way to ${file}; no file of this run was written`);
+    }
+  }
   for (const full of left.filter((name) => name.endsWith(".partial"))) {
     fs.rmSync(full, { force: true });
   }
