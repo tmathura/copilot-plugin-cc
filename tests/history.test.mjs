@@ -1789,6 +1789,25 @@ test("a public secret gives exit 4 also when the finds file cannot be written", 
     assert.ok(!result.log.includes(TOKEN));
     assert.deepEqual(tree(root), []);
   }
+  // A secret in a kept copy gives exit 4 too, when GitHub has only a private find and the finds
+  // file cannot be written, and when two releases on GitHub have one file name.
+  for (const [change, more] of [
+    [(state) => (state.issues[0].body = "Mail me at a.person@example.org."), {}],
+    [(state) => (state.issues[0].body = "Mail me at a.person@example.org."), { finds: path.join(makeTempDir(), "finds.json"), write: () => { throw new Error("disk full"); } }],
+    [(state) => (state.releases = [release("v1/rc1", { id: 5 }), release("v1-rc1", { id: 6 })]), {}]
+  ]) {
+    const root = makeRoot();
+    assert.equal(runExport(root, { ...ONE(), issues: [issue(1), issue(5)] }).code, 0);
+    const kept = tree(root).find((file) => file.endsWith("/issue-005.md"));
+    fs.writeFileSync(path.join(root, kept), `${read(root, kept)}\nToken ${TOKEN}\n`);
+    const before = snapshot(root);
+    const state = ONE();
+    change(state);
+    const result = runExport(root, state, more);
+    assert.equal(result.code, 4, result.log);
+    assert.ok(!result.log.includes(TOKEN));
+    assert.deepEqual(snapshot(root), before);
+  }
 });
 
 test("a private word that overlaps a secret does not hide it, and a letter that grows in lower case does not move a find", () => {
@@ -2754,7 +2773,8 @@ test("an export that stops at a rename is finished by the build command, old pat
   for (const [file, text] of Object.entries(drafts)) {
     assert.equal(read(root, file), text, file);
   }
-  // A folder with such a name at the top is a person's too: it stays, and the build runs.
+  // A folder with such a name at the top is a person's too: it stays, and a build that has no
+  // new README.md to write runs. (One that has stops, with an error that names the folder.)
   fs.mkdirSync(path.join(root, "docs/decisions/README.md.partial"));
   fs.mkdirSync(path.join(root, "docs/decisions/README.md.pending"));
   fs.writeFileSync(path.join(root, "docs/history/.all-pending-files-are-complete"), "[]");

@@ -329,9 +329,10 @@ To merge:
    and points 4 to 8 wait for the owner. For an export PR, the paragraph on the output of
    `gh pr merge` after "A failed export" in `EXPORT.md` says what its state takes. A new private detail in it goes on the list, and the run
    goes on.
-3. Whatever exit code point 2 gave, check that `gh pr view <n> --json state,mergeable,mergeStateStatus`
-   shows `MERGED`. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date and ask again.
-   Otherwise, if it is not `MERGED`, stop and report.
+3. Whatever exit code point 2 gave, check that `gh pr view <n> --json state,mergeable,mergeStateStatus,baseRefName`
+   shows `MERGED` with the base `main`. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date and ask again.
+   Otherwise, if it is not `MERGED`, or it was merged into another base (changed after point 1),
+   stop and report: the change is not on `main`.
 4. `ExitWorktree` with `action: "keep"`.
 5. Run the "Cleanup" commands in `workflow-branch`. `git branch -D` is safe only after the check
    in point 3. A squash merge makes the branch look unmerged to `git branch -d`.

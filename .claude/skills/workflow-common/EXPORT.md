@@ -124,7 +124,9 @@ refreshes it. Run every command from the main checkout unless a step names the e
    - A reviewer that the loop marks not available (Copilot after two dropped requests) is named
      in the PR body and does not fail the export. A poll that times out twice fails the export.
      It never starts the "Not done" steps of `workflow-auto` for the ticket, which is merged.
-10. **Prove that the branch holds only generated changes,** just before the merge:
+10. **Prove that the branch holds only generated changes,** just before the merge. First check
+    the live title, and repair it and its copy, as step 11 says: else each run of this step
+    copies the renamed PR again, and the steps 5 to 9 that follow never reach step 11. Then:
 
     ```bash
     npm run history -- export --finds "<scratchpad>/export-finds-<n>-10-<k>.json" --export-base origin/main
