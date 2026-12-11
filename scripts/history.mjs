@@ -1885,7 +1885,26 @@ function rawState(item) {
 // rename fails, or the process stops, the next run finds the marker and finishes the renames.
 const MARKER = `${HISTORY}/.all-pending-files-are-complete`;
 
+// The first folder on the way to a file of the repo that is a link (or a Windows junction), or
+// null. A write or a delete through it could reach a file outside the repo.
+function linkedFolder(root, file) {
+  let at = root;
+  for (const part of path.posix.dirname(file).split("/").filter((name) => name !== "" && name !== ".")) {
+    at = path.join(at, part);
+    if (fs.lstatSync(at, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      return posix(path.relative(root, at));
+    }
+  }
+  return null;
+}
+
 function writeAll(root, files, write, rename = fs.renameSync, remove = []) {
+  for (const file of [...files.keys(), ...remove, MARKER]) {
+    const link = linkedFolder(root, file);
+    if (link !== null) {
+      throw new Failure(2, `${link}: a link, not a folder, on the way to ${file}; no file of this run was written`);
+    }
+  }
   const pending = [];
   try {
     for (const [file, text] of files) {
@@ -1945,7 +1964,7 @@ function finishPending(root, targets, rename = fs.renameSync) {
   }
   for (const file of remove) {
     // Only a file of the history folder, whatever the marker says.
-    if (typeof file === "string" && file.startsWith(`${HISTORY}/`) && !file.includes("\\") && path.posix.normalize(file) === file) {
+    if (typeof file === "string" && file.startsWith(`${HISTORY}/`) && !file.includes("\\") && path.posix.normalize(file) === file && linkedFolder(root, file) === null) {
       try {
         fs.rmSync(path.join(root, file), { force: true });
       } catch (error) {

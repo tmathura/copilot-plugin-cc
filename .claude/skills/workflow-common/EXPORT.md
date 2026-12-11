@@ -54,14 +54,19 @@ refreshes it. Run every command from the main checkout unless a step names the e
    prints a line, the branch belongs to another run. Create nothing, delete nothing, report it,
    and leave the export for the next run. Then check the local side: when
    `git -C "$MAIN" branch --list "export/<n>-history"` prints a line, or the folder
-   `$WT_ROOT/export-<n>-history` exists, they belong to another run too: create nothing, delete
-   nothing, report it, and leave the export for the next run. Only when neither is there, run
+   `$WT_ROOT/export-<n>-history` exists and is not empty, they belong to another run too: create
+   nothing, delete nothing, report it, and leave the export for the next run. (An empty folder
+   can stay behind on Windows after a cleanup; git uses it.) Only when neither is there, run
    `git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" origin/main`.
-   When that command fails, git can have made the branch before it stopped (on a folder or
-   checkout error). If `git -C "$MAIN" branch --list "export/<n>-history"` now prints a line and
-   `git -C "$MAIN" worktree list --porcelain` names no worktree on that branch, this run made it:
-   delete it with `git -C "$MAIN" branch -D "export/<n>-history"`. Report the failure, and leave
-   the export for the next run.
+   When that command fails, git can have made the branch, and even the worktree, before it
+   stopped (on a folder or checkout error, or a `post-checkout` hook that fails). If its error
+   does not say that the branch or the folder already exists, what git made is this run's: when
+   `git -C "$MAIN" worktree list --porcelain` names `$WT_ROOT/export-<n>-history`, remove it with
+   `git -C "$MAIN" worktree remove --force "$WT_ROOT/export-<n>-history"`; then, when
+   `git -C "$MAIN" branch --list "export/<n>-history"` prints a line, delete it with
+   `git -C "$MAIN" branch -D "export/<n>-history"`. An error that the branch or the folder
+   already exists means another run made it in the meantime: it stays. Report the failure, and
+   leave the export for the next run.
    The export worktree gets no `.env` copy.
 2. **Install and enter:** `npm ci --include=dev --prefix "<worktree path>"`, then enter the
    worktree ("Worktrees").

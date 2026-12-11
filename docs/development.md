@@ -239,8 +239,8 @@ Things to know:
   `docs/history/` and `docs/decisions/README.md`. Its text is still checked. A copy that an
   export wrote while its title was another is deleted, unless the PR is merged and the copy is
   still on disk: then an entry can be built from it, so it stays, and each export writes it again
-  from GitHub. For a cut-off run, a copy that it was about to write (a `.pending` file) counts
-  as on disk, and a copy that it was deleting does not.
+  from GitHub. For a run that was cut off after it wrote its marker, a copy that it was about to
+  write (a `.pending` file) counts as on disk, and a copy that it was deleting does not.
 - A draft release, a pending review and a pending review comment are seen only by their author.
   The export checks their text and never copies it.
 - A merge sets a version only when it raises the version in `package.json` (or brings the first
