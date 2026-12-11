@@ -180,7 +180,11 @@ function fakes(state) {
       if (!tag) {
         throw httpError("gh: Not Found (HTTP 404)");
       }
-      return JSON.stringify({ object: typeof tag === "string" ? { type: "commit", sha: tag } : { type: "tag", sha: tag.object } });
+      if (tag === "list") {
+        // GitHub's answer when other tags start with this name.
+        return JSON.stringify([{ ref: `refs/tags/${match[1]}.1`, object: { type: "commit", sha: SHA("e") } }]);
+      }
+      return JSON.stringify({ ref: `refs/tags/${decodeURIComponent(match[1])}`, object: typeof tag === "string" ? { type: "commit", sha: tag } : { type: "tag", sha: tag.object } });
     }
     match = /^git\/tags\/(.+)$/.exec(api);
     if (match) {
@@ -763,6 +767,8 @@ test("the tag commit decides the release state", () => {
     [{ versions: { [SHA("a")]: "0.2.0" }, releases: [release("v0.2.0")], tags: { "v0.2.0": SHA("f") } }, {}, "merged with version 0.2.0, not released"],
     // The tag is not found (HTTP 404): no tag commit, and no failed export.
     [{ versions: { [SHA("a")]: "0.2.0" }, releases: [release("v0.2.0")] }, {}, "merged with version 0.2.0, not released"],
+    // A list of other tags that start with the name: no tag commit either.
+    [{ versions: { [SHA("a")]: "0.2.0" }, releases: [release("v0.2.0")], tags: { "v0.2.0": "list" } }, {}, "merged with version 0.2.0, not released"],
     [{ versions: { [SHA("a")]: "0.2.0" } }, {}, "merged with version 0.2.0, not released"]
   ];
   for (const [more, , want] of cases) {
@@ -2748,6 +2754,14 @@ test("an export that stops at a rename is finished by the build command, old pat
   for (const [file, text] of Object.entries(drafts)) {
     assert.equal(read(root, file), text, file);
   }
+  // A folder with such a name at the top is a person's too: it stays, and the build runs.
+  fs.mkdirSync(path.join(root, "docs/decisions/README.md.partial"));
+  fs.mkdirSync(path.join(root, "docs/decisions/README.md.pending"));
+  fs.writeFileSync(path.join(root, "docs/history/.all-pending-files-are-complete"), "[]");
+  build(root);
+  build(root);
+  assert.ok(fs.statSync(path.join(root, "docs/decisions/README.md.partial")).isDirectory());
+  assert.ok(fs.statSync(path.join(root, "docs/decisions/README.md.pending")).isDirectory());
 });
 
 test("an entry that moves onto the path of another entry keeps its own text, and so does the other", () => {
@@ -3502,8 +3516,9 @@ test("the history record of this repo is current, and #156 and #160 can be read 
         const found = parseTop(read(ROOT, path.posix.join(path.posix.dirname(file), pr)).replace(/\r\n/g, "\n")).headings;
         assert.ok(!new Map(FIELDS).get(name).some((section) => found.includes(section)), `${file}: ${name}`);
       }
-      // Only a generated pointer is read here: a hand-written citation (with an anchor, of
-      // another PR) is the person's, and `check` above covers its link.
+      // Only a generated pointer is read here. A hand-written citation (with an anchor, of
+      // another PR) is the person's: `check` above covers the file of its link, and nothing
+      // checks the section it names.
       if (!isGenerated(fields[name], own, name)) {
         continue;
       }

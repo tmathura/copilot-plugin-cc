@@ -1054,12 +1054,14 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
       try {
         // Each part of the tag is encoded: a `#` or `%` in it must not change the path.
         const tagPath = tagName.split("/").map(encodeURIComponent).join("/");
-        let { object } = json(["api", `repos/${REPO}/git/ref/tags/${tagPath}`], `the tag of release ${item.id}`);
+        const ref = json(["api", `repos/${REPO}/git/ref/tags/${tagPath}`], `the tag of release ${item.id}`);
+        // Only the exact tag counts: a list (other tags that start with this name) is no tag.
+        let object = !Array.isArray(ref) && ref?.ref === `refs/tags/${tagName}` ? ref.object : null;
         // An annotated tag can point to another annotated tag: follow them to the commit.
-        while (object.type === "tag") {
-          object = json(["api", `repos/${REPO}/git/tags/${object.sha}`], `the tag object of release ${item.id}`).object;
+        while (object?.type === "tag") {
+          object = json(["api", `repos/${REPO}/git/tags/${object.sha}`], `the tag object of release ${item.id}`)?.object ?? null;
         }
-        tagCommit = object.sha;
+        tagCommit = object?.type === "commit" && typeof object.sha === "string" ? object.sha : null;
       } catch (error) {
         if (!error.notFound) {
           throw error;
@@ -1990,7 +1992,7 @@ function dropLeftovers(root, rename = fs.renameSync) {
   const left = [
     ...listFiles(path.join(root, HISTORY)),
     // Only the index at the top of the folder: a draft in a subfolder is a person's.
-    ...[".partial", ".pending", ".pending.partial"].map((end) => path.join(root, DECISIONS, `README.md${end}`)).filter((name) => fs.existsSync(name))
+    ...[".partial", ".pending", ".pending.partial"].map((end) => path.join(root, DECISIONS, `README.md${end}`)).filter((name) => fs.lstatSync(name, { throwIfNoEntry: false })?.isFile())
   ];
   for (const full of left.filter((name) => name.endsWith(".partial"))) {
     fs.rmSync(full, { force: true });
