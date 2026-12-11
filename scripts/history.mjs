@@ -2520,8 +2520,14 @@ export function exportHistory({
 
     // Lists every new find, then stops on a secret. It runs again when a kept copy adds a find.
     let reported = 0;
-    const reportFinds = () => {
+    // A finds file that cannot be written stops the export only after the kept copies are
+    // checked (`final`): a public secret in one of them must still give exit 4.
+    let writeFailure = null;
+    const reportFinds = (final = false) => {
       if (fresh.length === reported) {
+        if (final && writeFailure !== null) {
+          throw writeFailure;
+        }
         return;
       }
       const again = reported > 0;
@@ -2543,19 +2549,19 @@ export function exportHistory({
           log(`find: ${find.kind} (${find.group}) at ${find.place}${find.line === undefined ? "" : `, line ${find.line}`}, public: ${find.public}`);
         }
         // A public secret keeps its own exit code, so the workflow still stops and tells the owner.
-        if (!blocked) {
-          throw new Failure(2, `cannot write the finds file: ${error.message}. No history file was written.`);
-        }
+        writeFailure = new Failure(2, `cannot write the finds file: ${error.message}. No history file was written.`);
         log(`cannot write the finds file: ${error.message}`);
       }
       if (blocked) {
         throw new Failure(4, "A secret is public, on GitHub or in a kept copy in the repo. No history file was written. Tell the owner now.");
       }
+      if (final && writeFailure !== null) {
+        throw writeFailure;
+      }
     };
+    // A public secret on GitHub stops the export here. Any other stop of the render waits until
+    // the kept copies are checked, as above.
     reportFinds();
-    if (renderFailure !== null) {
-      throw renderFailure;
-    }
     const stopOnRefused = () => {
       if (refused.length > 0) {
         refused.forEach((place) => log(`a release tag holds sensitive text: ${place}`));
@@ -2769,7 +2775,10 @@ export function exportHistory({
         loopFailure ??= failure;
       }
     }
-    reportFinds();
+    reportFinds(true);
+    if (renderFailure !== null) {
+      throw renderFailure;
+    }
     if (loopFailure !== null) {
       // One run names every thing to repair: a refused tag too.
       refused.forEach((place) => log(`a release tag holds sensitive text: ${place}`));
