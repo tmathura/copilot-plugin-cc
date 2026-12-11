@@ -88,15 +88,19 @@ refreshes it. Run every command from the main checkout unless a step names the e
    overwrite a branch of another run:
 
    ```bash
-   git push --force-with-lease=refs/heads/export/<n>-history: -u origin HEAD
+   git push --porcelain --force-with-lease=refs/heads/export/<n>-history: -u origin HEAD
    ```
 
-   A rejected push is a failed export, and the remote branch is not this run's. After the first
+   The branch is this run's only when the line for `refs/heads/export/<n>-history` in its output
+   starts with `*` (a new branch). A rejected push, or a line that starts with `=` (another run
+   pushed the same commit first, so git made nothing), is a failed export, and the remote branch
+   is not this run's. After the first
    push, run the merged-PR lookup of step 1 again: another run can have merged its export and
    deleted its branch between step 1 and this push. When it prints anything but `0`, or fails
-   twice, this run's branch is not wanted: delete it on the remote
-   (`git push origin --delete export/<n>-history`; the branch is this run's, made by the push just
-   before), leave the worktree with `ExitWorktree` (`keep`), remove the worktree and the local
+   twice, this run's branch is not wanted: delete it on the remote, only while it still holds
+   this run's commit
+   (`git push --force-with-lease=refs/heads/export/<n>-history:<the pushed sha> origin :refs/heads/export/<n>-history`),
+   leave the worktree with `ExitWorktree` (`keep`), remove the worktree and the local
    branch as in the failure rule, and report it.
    When step 10 sends the export through steps 5 to 9 again, this step is a plain `git push`. Before each
    push, check for `$WT_ROOT/history-hold.md`: when it exists, take "A public secret".
@@ -126,7 +130,10 @@ refreshes it. Run every command from the main checkout unless a step names the e
      It never starts the "Not done" steps of `workflow-auto` for the ticket, which is merged.
 10. **Prove that the branch holds only generated changes,** just before the merge. First check
     the live title, and repair it and its copy, as step 11 says: else each run of this step
-    copies the renamed PR again, and the steps 5 to 9 that follow never reach step 11. Then:
+    copies the renamed PR again, and the steps 5 to 9 that follow never reach step 11. Also
+    remove the PR's own copy (`pull-<pr>.md` under `docs/history/github/`) as step 11 says when
+    the branch holds one, whatever the title is now: an export that ran while the title was
+    another wrote it. Then:
 
     ```bash
     npm run history -- export --finds "<scratchpad>/export-finds-<n>-10-<k>.json" --export-base origin/main
@@ -139,8 +146,10 @@ refreshes it. Run every command from the main checkout unless a step names the e
     write the body's Testing line about this step ("The export PR body"), with the checks of
     "Sensitive text" on the body.
 11. **Merge** by the readiness checks and the merge points 1 to 3 of `workflow-manual` Step 9,
-    with no question (see "Rules" for the one exception). The readiness checks for an export PR
-    leave out the Codex and Copilot loop: the bot reviewers' loop ended, CI passed, the state
+    with no question (see "Rules" for the one exception). An export PR that point 3 finds merged
+    into another base than `main` is a failed export (below): the history is not on `main`, and
+    the next export copies it. The readiness checks for an export PR leave out the Codex and
+    Copilot loop: the bot reviewers' loop ended, CI passed, the state
     checks pass, and step 10 passed on the head. The live title must be the export title in
     "Naming" exactly, because a later export knows an export PR by it; if someone changed it, first
     check the live title as "Each read of GitHub text" says, then set it back with
