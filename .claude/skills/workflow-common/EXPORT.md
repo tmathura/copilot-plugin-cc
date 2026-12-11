@@ -71,7 +71,7 @@ refreshes it. Run every command from the main checkout unless a step names the e
    ("Sensitive text", below). Right after the command returns, also on a failure, add its finds
    to the list of the run ("Sensitive text"). Handle the exit code:
    - 0: go on. If it wrote the `--finds` file, see "Sensitive text".
-   - 4: a secret is public, on GitHub or in a kept copy, and no history file was written: "A
+   - 4: a secret is public, on GitHub or in a kept copy, and no file of this run was written: "A
      public secret".
    - any other code: the export failed (below).
 4. **Look at the result.** `git status --porcelain`: when it is empty, there is nothing to
@@ -147,8 +147,10 @@ refreshes it. Run every command from the main checkout unless a step names the e
     "Sensitive text" on the body.
 11. **Merge** by the readiness checks and the merge points 1 to 3 of `workflow-manual` Step 9,
     with no question (see "Rules" for the one exception). An export PR that point 3 finds merged
-    into another base than `main` is a failed export (below): the history is not on `main`, and
-    the next export copies it. The readiness checks for an export PR leave out the Codex and
+    into another base than `main` failed, but it is merged, so the failure rule below does not
+    apply: leave the worktree with `ExitWorktree` (`keep`), remove the worktree and the local
+    branch as step 12 does, and report that the history is not on `main`; the next export copies
+    it. The readiness checks for an export PR leave out the Codex and
     Copilot loop: the bot reviewers' loop ended, CI passed, the state
     checks pass, and step 10 passed on the head. The live title must be the export title in
     "Naming" exactly, because a later export knows an export PR by it; if someone changed it, first
@@ -188,10 +190,12 @@ was never pushed (the files are all generated, so nothing is lost):
 - the worktree and the local branch, only when this run's `git worktree add` in step 1
   succeeded: `git -C "$MAIN" worktree remove --force "$WT_ROOT/export-<n>-history"` and
   `git -C "$MAIN" branch -D "export/<n>-history"`;
-- the remote branch, only when this run's push in step 7 succeeded;
+- the remote branch, only when this run's first push in step 7 printed the `*` line (an `=`
+  line is a push that exits 0, but the branch is another run's);
 - the PR, only when this run opened it: comment the reason (checked as "Sensitive text" says),
-  then `gh pr close <pr> --delete-branch`. For a pushed branch with no PR:
-  `git push origin --delete "export/<n>-history"`.
+  then `gh pr close <pr> --delete-branch`. For a pushed branch with no PR, delete it only while
+  it holds this run's last pushed commit:
+  `git push --force-with-lease=refs/heads/export/<n>-history:<the pushed sha> origin :refs/heads/export/<n>-history`.
 
 What this run did not create is left alone and reported. Report the failure and its reason
 (`workflow-manual`: the Step 9 report; `workflow-auto`: "For you"). The ticket stays done, and

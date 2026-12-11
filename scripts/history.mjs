@@ -1144,7 +1144,7 @@ export function renderRaw(data, clean, refused = []) {
   const put = (file, text) => {
     const key = file.toLowerCase();
     if (taken.has(key)) {
-      clash ??= `two items give the same file (${taken.get(key)} and ${file}); no history file was written`;
+      clash ??= `two items give the same file (${taken.get(key)} and ${file}); no file of this run was written`;
       return;
     }
     taken.set(key, file);
@@ -1289,7 +1289,7 @@ export function renderRaw(data, clean, refused = []) {
     // GitHub gives each release a tag. Without one there is no file name for its copy. The
     // stop comes at the end, as for a clash, so that all text is checked first.
     if (tag === "") {
-      clash ??= `release ${release.id} has no tag; no history file was written`;
+      clash ??= `release ${release.id} has no tag; no file of this run was written`;
       continue;
     }
     const file = `${RAW}/${month(release.created_at)}/release-${safeTag(tag)}.md`;
@@ -2068,7 +2068,12 @@ function deadLinks(root, file, input) {
       dead.push(`${file}: the link to ${link} holds a backslash, which GitHub keeps in the URL`);
     } else if (target !== "" && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
       const full = path.join(root, path.posix.dirname(file), target);
-      if (!fs.existsSync(full)) {
+      // A link that leaves the repo goes nowhere on GitHub, even when a file is there on this
+      // disk (a worktree sits inside the main checkout).
+      const rel = path.relative(root, full);
+      if (rel.startsWith("..") || path.isAbsolute(rel)) {
+        dead.push(`${file}: the link to ${link} points outside the repo`);
+      } else if (!fs.existsSync(full)) {
         dead.push(`${file}: the link to ${link} points to no file`);
       }
     }
@@ -2655,7 +2660,7 @@ export function exportHistory({
           if (onDisk === null) {
             throw new Failure(
               2,
-              `${file}: its top block cannot be read, so it could be the copy of another release; no history file was written. ` +
+              `${file}: its top block cannot be read, so it could be the copy of another release; no file of this run was written. ` +
                 "Repair or remove that file in a ticket of its own, then run the export again."
             );
           }
@@ -2669,7 +2674,7 @@ export function exportHistory({
             listed(diskText, onDisk);
             throw new Failure(
               2,
-              `${file} holds the copy of another release with the same file name; no history file was written. ` +
+              `${file} holds the copy of another release with the same file name; no file of this run was written. ` +
                 "Remove that file in a ticket of its own if the old release is not needed, then run the export again."
             );
           }
@@ -2713,7 +2718,7 @@ export function exportHistory({
       const hand = handLines(text);
       if (hand.length > 0) {
         listed(text, top);
-        throw new Failure(2, `${file}: line ${hand.join(", ")} of the top block was not written by this script; move its text below the block, or remove it`);
+        throw Object.assign(new Failure(2, `${file}: line ${hand.join(", ")} of the top block was not written by this script; move its text below the block, or remove it`), { keptOnly: true });
       }
       // The copy of a release that GitHub still has, whose tag was refused: its text is checked,
       // and the stop after this loop names the tag. A secret in a kept copy then still wins.
@@ -2742,12 +2747,12 @@ export function exportHistory({
     };
     // Every file is read, also after a failure, so that the order of the files hides no find.
     // Each failure is named in the log as it happens, so one run names every file to repair.
-    // After a failed render the loop only checks the text: with no rendered files, every copy
-    // looks kept, so its other stops would name files that need no repair.
+    // After a failed render there are no rendered files, so every copy looks kept: a stop that
+    // only a kept copy gets (`keptOnly`) would name a file that needs no repair, and is left out.
     let loopFailure = null;
-    const logStop = (message) => {
-      if (renderFailure === null) {
-        log(message);
+    const logStop = (failure) => {
+      if (renderFailure === null || !failure.keptOnly) {
+        log(failure.message);
       }
     };
     for (const file of candidates) {
@@ -2758,7 +2763,7 @@ export function exportHistory({
       const base = path.posix.basename(file);
       if ((isRawCopy(file) || isRunEntry(file)) && base !== base.toLowerCase()) {
         const capital = new Failure(2, `${file}: a file name with a capital letter, which the export never writes; rename it in lowercase`);
-        logStop(capital.message);
+        logStop(capital);
         loopFailure ??= capital;
       }
       // A read error of the system is a failure of this file too, so the finds before it are
@@ -2772,7 +2777,7 @@ export function exportHistory({
           const inMonth = (folder) => /^\d{4}\/\d{2}\/[^/]+$/.test(file.slice(folder.length + 1));
           const stray = isRawCopy(file) ? !inMonth(RAW) && `${STRAY_RAW} of ${RAW}` : isRunEntry(file) && !inMonth(HISTORY) && `${STRAY_RUN} of ${HISTORY}`;
           if (stray && !moved.includes(file)) {
-            throw new Failure(2, `${file}: ${stray}`);
+            throw Object.assign(new Failure(2, `${file}: ${stray}`), { keptOnly: true });
           }
         } catch (error) {
           // Only an error of the system has a `syscall`; a bug in this script is not a read error.
@@ -2780,7 +2785,7 @@ export function exportHistory({
         }
       });
       if (failure !== null) {
-        logStop(failure.message);
+        logStop(failure);
         loopFailure ??= failure;
       }
     }

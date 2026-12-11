@@ -386,6 +386,13 @@ test("a problem that check returns never holds sensitive text of a file", () => 
   assert.equal(named.length, 1);
   assert.ok(!named[0].includes("none") && named[0].includes("[removed: private term]"), named[0]);
   assert.ok(problems.includes(`${record}: the link to missing.md points to no file`));
+  // A link that leaves the repo is dead, also when a file is there on this disk (a worktree sits
+  // inside the main checkout).
+  const outside = `${path.basename(root)}-outside.md`;
+  fs.writeFileSync(path.join(root, "..", outside), "x\n");
+  fs.writeFileSync(path.join(root, record), `# 0001. X\n\n[o](../../../${outside})\n`);
+  assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [`${record}: the link to ../../../${outside} points outside the repo`]);
+  fs.rmSync(path.join(root, "..", outside));
   // A link in a fenced code block is an example, not a link.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```markdown\n[a](gone.md)\n```\n\n~~~\n[b](gone.md)\n~~~\n\n[c](gone.md)\n");
   assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [`${record}: the link to gone.md points to no file`]);
@@ -1844,6 +1851,13 @@ test("a public secret gives exit 4 also when the finds file cannot be written", 
     const clash = runExport(root, { ...ONE(), releases: [release("v1/rc1", { id: 5 }), release("v1-rc1", { id: 6 })] });
     assert.equal(clash.code, 2, clash.log);
     assert.ok(!clash.log.includes("issue-001.md"), clash.log);
+    // A fault of the file itself is still named: one run names every file to repair.
+    const broken = "docs/history/github/2026/10/issue-004.md";
+    fs.mkdirSync(path.join(root, "docs/history/github/2026/10"), { recursive: true });
+    fs.writeFileSync(path.join(root, broken), '---\nkind: "issue"\nno value\n---\n');
+    const both = runExport(root, { ...ONE(), releases: [release("v1/rc1", { id: 5 }), release("v1-rc1", { id: 6 })] });
+    assert.equal(both.code, 2, both.log);
+    assert.ok(both.log.includes(`${broken}: line 3 of the top block`), both.log);
   }
 });
 
@@ -3567,7 +3581,8 @@ test("the history record of this repo is current, and #156 and #160 can be read 
   const entryOf = (pr) => {
     const found = fs.readdirSync(path.join(ROOT, month))
       .map((name) => `${month}/${name}`)
-      .filter((file) => new RegExp(`^- PR: \\[#${pr}\\]`, "m").test(read(ROOT, file)));
+      // Only the header names the entry's PR: a field can cite another PR in the same form.
+      .filter((file) => new RegExp(`^- PR: \\[#${pr}\\]`, "m").test(read(ROOT, file).replace(/\r\n/g, "\n").split(`\n${FIELDS_MARK}\n`)[0]));
     assert.equal(found.length, 1, `the entry of PR #${pr}`);
     return found[0];
   };
