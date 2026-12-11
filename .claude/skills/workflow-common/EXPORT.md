@@ -50,7 +50,7 @@ refreshes it. Run every command from the main checkout unless a step names the e
    prints anything but `0`, make no export, and report it (a PR from a fork, or one into another
    branch, does not count); the next ticket's export copies what changed
    since (a run table too). If the command fails twice, make no export and report it. Otherwise
-   run `git -C "$MAIN" fetch origin`. Then look at the remote first: when `git -C "$MAIN" ls-remote --heads origin "export/<n>-history"`
+   run `git -C "$MAIN" fetch origin`. Then look at the remote first: when `git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"` (the full ref name, so a branch whose name only ends the same is not matched)
    prints a line, the branch belongs to another run. Create nothing, delete nothing, report it,
    and leave the export for the next run. Only when it prints nothing, run
    `git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" origin/main`.
@@ -196,7 +196,7 @@ was never pushed (the files are all generated, so nothing is lost):
   then `gh pr close <pr>`, which keeps the branch. Delete the branch (with a PR or not) only
   while it holds this run's last pushed commit:
   `git push --force-with-lease=refs/heads/export/<n>-history:<the pushed sha> origin :refs/heads/export/<n>-history`.
-  When the delete fails, run `git ls-remote --heads origin "export/<n>-history"`. No line (with
+  When the delete fails, run `git ls-remote origin "refs/heads/export/<n>-history"`. No line (with
   exit 0): the branch is already gone. A line with another commit: another run moved the
   branch, so it stays and is reported. A line with the pushed commit, or a failed `ls-remote`:
   the delete failed for another reason; try it once more, then report the branch as left.

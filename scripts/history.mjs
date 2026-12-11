@@ -2546,8 +2546,12 @@ export function exportHistory({
       }
     };
     // A merged export PR that an export copied while its title was another can have an entry
-    // built from that copy: the copy stays, written again from GitHub as for any merged PR.
-    const copied = new Set(listFiles(path.join(root, RAW)).map((full) => Number(/^pull-0*(\d+)\.md$/i.exec(path.posix.basename(full))?.[1])));
+    // built from that copy: the copy stays, written again from GitHub as for any merged PR. A
+    // `.pending` copy counts when the marker is there: `dropLeftovers` below puts it in place.
+    const finishing = fs.existsSync(path.join(root, MARKER));
+    const copied = new Set(
+      listFiles(path.join(root, RAW)).map((full) => Number(new RegExp(`^pull-0*(\\d+)\\.md${finishing ? "(?:\\.pending)?" : ""}$`, "i").exec(path.posix.basename(full))?.[1]))
+    );
     for (const pull of data.pulls) {
       if (pull.exported && pull.merge_commit && copied.has(pull.number)) {
         pull.exported = false;
