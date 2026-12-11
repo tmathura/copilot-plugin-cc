@@ -409,6 +409,16 @@ test("a problem that check returns never holds sensitive text of a file", () => 
     `${record}: the link to ${path.posix.basename(record).toUpperCase()} points to no file`
   ]);
   fs.rmSync(path.join(root, "docs/decisions/..notes.md"));
+  // A link that starts with two slashes names another site, and one with a drive letter a disk.
+  fs.writeFileSync(path.join(root, record), `# 0001. X\n\n[h](//${record}) [w](C:/${record}) [u](https://example.com/x)\n`);
+  assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [
+    `${record}: the link to //${record} points outside the repo`,
+    `${record}: the link to C:/${record} points outside the repo`
+  ]);
+  // A line of many nested marks with no fence is read in linear time.
+  const marks = Date.now();
+  filled(`${"> ".repeat(5000)}x\n${"-  ".repeat(5000)}x\n`);
+  assert.ok(Date.now() - marks < 2000, `${Date.now() - marks} ms`);
   // A link in a fenced code block is an example, not a link.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```markdown\n[a](gone.md)\n```\n\n~~~\n[b](gone.md)\n~~~\n\n[c](gone.md)\n");
   assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [`${record}: the link to gone.md points to no file`]);
@@ -680,6 +690,16 @@ test("after a changed title of an open export PR is set back, removing the copy 
   assert.deepEqual(named(/pull-009\.md$/), []);
   const proof = runExport(root, { ...state, base: { [copyPath]: copyText }, changed: [copyPath] }, { exportBase: "origin/main" });
   assert.equal(proof.code, 0, proof.log);
+  assert.deepEqual(check(root), []);
+
+  // A merged export PR copied while its title was another has an entry built from that copy:
+  // when the title is set back, the copy stays, so the record stays clean.
+  Object.assign(exportPull, { title: "Changed title", state: "closed", closed_at: "2026-11-04T10:00:00Z", merged_at: "2026-11-04T10:00:00Z", merge_commit_sha: SHA("c") });
+  assert.equal(runExport(root, state).code, 0);
+  assert.equal(named(/^github\/.*\/pull-009\.md$/).length, 1);
+  exportPull.title = "[#1] Export the history of #1";
+  assert.equal(runExport(root, state).code, 0);
+  assert.equal(named(/^github\/.*\/pull-009\.md$/).length, 1);
   assert.deepEqual(check(root), []);
 });
 
