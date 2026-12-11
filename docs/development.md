@@ -236,7 +236,9 @@ Things to know:
   stays the same, so git shows only real changes.
 - An export PR is left out of the copies: a PR from this repo into `main`, on the branch
   `export/<n>-history`, with the title `[#<n>] Export the history of #<n>`, that changes only
-  `docs/history/` and `docs/decisions/README.md`. Its text is still checked.
+  `docs/history/` and `docs/decisions/README.md`. Its text is still checked. A copy that an
+  export wrote while its title was another is deleted, unless the PR is merged: then an entry
+  can be built from it, so it stays.
 - A draft release, a pending review and a pending review comment are seen only by their author.
   The export checks their text and never copies it.
 - A merge sets a version only when it raises the version in `package.json` (or brings the first

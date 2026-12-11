@@ -410,10 +410,11 @@ test("a problem that check returns never holds sensitive text of a file", () => 
   ]);
   fs.rmSync(path.join(root, "docs/decisions/..notes.md"));
   // A link that starts with two slashes names another site, and one with a drive letter a disk.
-  fs.writeFileSync(path.join(root, record), `# 0001. X\n\n[h](//${record}) [w](C:/${record}) [u](https://example.com/x)\n`);
+  fs.writeFileSync(path.join(root, record), `# 0001. X\n\n[h](//${record}) [w](C:/${record}) [f](file:///C:/${record}) [u](https://example.com/x)\n`);
   assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [
     `${record}: the link to //${record} points outside the repo`,
-    `${record}: the link to C:/${record} points outside the repo`
+    `${record}: the link to C:/${record} points outside the repo`,
+    `${record}: the link to file:///C:/${record} points outside the repo`
   ]);
   // A line of many nested marks with no fence is read in linear time.
   const marks = Date.now();
@@ -699,8 +700,24 @@ test("after a changed title of an open export PR is set back, removing the copy 
   assert.equal(named(/^github\/.*\/pull-009\.md$/).length, 1);
   exportPull.title = "[#1] Export the history of #1";
   assert.equal(runExport(root, state).code, 0);
-  assert.equal(named(/^github\/.*\/pull-009\.md$/).length, 1);
+  const merged = named(/^github\/.*\/pull-009\.md$/);
+  assert.equal(merged.length, 1);
+  // GitHub still has the PR: its copy is not marked gone, and step 10 passes on a branch that
+  // wrote the copy.
+  const mergedPath = `docs/history/${merged[0].replace(/\\/g, "/")}`;
+  assert.ok(!read(root, mergedPath).includes("gone: true"), read(root, mergedPath));
+  assert.ok(!read(root, `${path.posix.dirname(mergedPath)}/README.md`).includes("no longer on GitHub"));
+  const mergedProof = runExport(root, { ...state, changed: [mergedPath] }, { exportBase: "origin/main" });
+  assert.equal(mergedProof.code, 0, mergedProof.log);
   assert.deepEqual(check(root), []);
+  // The export does not write that copy from GitHub, so a hand edit of it fails step 10 when the
+  // base holds the copy.
+  const mergedText = read(root, mergedPath);
+  assert.equal(runExport(root, { ...state, base: { [mergedPath]: mergedText }, changed: [mergedPath] }, { exportBase: "origin/main" }).code, 0);
+  fs.writeFileSync(path.join(root, mergedPath), `${mergedText}Added by hand.\n`);
+  const edited = runExport(root, { ...state, base: { [mergedPath]: mergedText }, changed: [mergedPath] }, { exportBase: "origin/main" });
+  assert.equal(edited.code, 5, edited.log);
+  assert.ok(edited.log.includes(`${mergedPath}: the copy of a merged export PR differs from`), edited.log);
 });
 
 test("text that is not JSON gives exit 2 and no file; threads and their comments are read page by page", () => {
