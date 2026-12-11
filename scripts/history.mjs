@@ -102,10 +102,12 @@ export const PATTERNS = [
   {
     kind: "password or key value",
     group: "secret",
-    // A quoted value runs to its closing quote, spaces and escaped quotes too. An unquoted one starts and ends with a
+    // A quoted value runs to its closing quote, spaces and escaped quotes too (or, when no quote
+    // closes it that way, to the next quote: a `\` before the end is then a plain character, as
+    // in a shell). An unquoted one starts and ends with a
     // character that is no punctuation, so a template (`${PASSWORD}`) and the comma after a word
     // in prose are not part of it; punctuation inside it is (`ab$cd,efgh`).
-    re: /(?<![A-Za-z0-9])(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\.){8,}"|'(?:[^'\\\n]|\\.){8,}'|["']?[^\s"'`<>${}[\]()|,;][^\s"'`<>]{6,}[^\s"'`<>${}[\]()|,;])/gi
+    re: /(?<![A-Za-z0-9])(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\.){8,}"|'(?:[^'\\\n]|\\.){8,}'|"[^"\n]{8,}"|'[^'\n]{8,}'|["']?[^\s"'`<>${}[\]()|,;][^\s"'`<>]{6,}[^\s"'`<>${}[\]()|,;])/gi
   },
   // The token of an `Authorization: Bearer` header. A bare `token` name is no pattern: code
   // names a variable that way. A lowercase `bearer` counts only after an `authorization` name,
@@ -201,13 +203,21 @@ export function findSensitive(text, terms = []) {
   const finds = [];
   for (const { kind, group, re, trim } of PATTERNS) {
     const search = new RegExp(re.source, re.flags);
+    // A value that is let pass can hold a key with its own name (`secret: "use api_key=..."`).
+    // Then the whole outer value is the find: removing only the inner key could move the end of
+    // the outer value, and a check of the cleaned text would find more.
+    let outer = null;
     let match;
     while ((match = search.exec(text)) !== null) {
       const value = trim ? trim(match[0]) : match[0];
+      const inside = outer !== null && match.index < outer.index + outer.value.length;
       if (!allowed(kind, value)) {
-        finds.push({ kind, group, index: match.index, value });
+        const index = inside ? outer.index : match.index;
+        finds.push({ kind, group, index, value: text.slice(index, Math.max(match.index + value.length, inside ? outer.index + outer.value.length : 0)) });
       } else if (kind === "password or key value") {
-        // A value that is let pass can hold a key with its own name (`secret: "use api_key=..."`).
+        if (!inside) {
+          outer = { index: match.index, value };
+        }
         search.lastIndex = match.index + 1;
       }
     }

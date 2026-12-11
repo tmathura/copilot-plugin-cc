@@ -1657,9 +1657,16 @@ test("each pattern kind is found, and the allowed forms are not", () => {
     join("sec", 'ret: "use api_', 'key=AbC123def456ghi for tests"'),
     join('"sec', 'ret": "rotate my_', 'token=AbC123def456ghi weekly"'),
     join("sec", "ret: off,client_sec", "ret=abcdefghijkl"),
-    join("api_", 'key: "AbC123def456ghi ', '# rotated"')
+    join("api_", 'key: "AbC123def456ghi ', '# rotated"'),
+    // A backslash before the closing quote is a plain character when no other quote closes it.
+    join("pass", 'word = "correct horse battery\\', '"'),
+    join("PASS", "WORD='correct horse\\", "' # note"),
+    // The inner key's value closes the outer quote: the whole outer value is the find, so the
+    // cleaned text has nothing left to find.
+    join("sec", 'ret: "x api_', 'key="Abc123def456ghi" then build 20261211abcd"')
   ]) {
     assert.deepEqual(findSensitive(text).map((find) => find.kind), ["password or key value"], text.slice(0, 12));
+    assert.deepEqual(findSensitive(redact(text, findSensitive(text))), [], text.slice(0, 12));
   }
   assert.deepEqual(findSensitive("line one\nthe Acme project", ["acme", ""]).map((find) => [find.kind, find.line, find.value]), [["private term", 2, "Acme"]]);
   // A listed word inside a marker that the script writes is no find; the same word in text is.
