@@ -1902,7 +1902,7 @@ function writeAll(root, files, write, rename = fs.renameSync, remove = []) {
   for (const file of [...files.keys(), ...remove, MARKER]) {
     const link = linkedFolder(root, file);
     if (link !== null) {
-      throw new Failure(2, `${link}: a link, not a folder, on the way to ${file}; no file of this run was written`);
+      throw new Failure(2, `${link}: a link, not a folder, on the way to ${file}; no file of this run was written. Replace it with a folder, then run the command again.`);
     }
   }
   const pending = [];
@@ -2024,7 +2024,7 @@ function dropLeftovers(root, rename = fs.renameSync) {
   for (const file of [MARKER, `${DECISIONS}/README.md`, ...left.filter((name) => /\.(?:partial|pending)$/.test(name)).map((full) => posix(path.relative(root, full)))]) {
     const link = linkedFolder(root, file);
     if (link !== null) {
-      throw new Failure(2, `${link}: a link, not a folder, on the way to ${file}; no file of this run was written`);
+      throw new Failure(2, `${link}: a link, not a folder, on the way to ${file}; no file of this run was written. Replace it with a folder, then run the command again.`);
     }
   }
   for (const full of left.filter((name) => name.endsWith(".partial"))) {
