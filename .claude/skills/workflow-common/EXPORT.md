@@ -287,16 +287,19 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
     other than ASCII letters is printed as it is. Write to scratchpad files
     `git diff --cached --no-ext-diff --submodule=diff` and
     `git diff --no-ext-diff --submodule=diff` (the staged and the unstaged changes, also removed
-    lines, and the converted text of a file that a `textconv` driver shows, which Codex gets) and
-    `git status --short --untracked-files=all` (the path names). A binary file, and a file that
+    lines, and the converted text of a file that a `textconv` driver shows, which Codex gets),
+    the same two with `--no-textconv` added (the raw lines of such a file, which Copilot gets),
+    and `git status --short --untracked-files=all` (the path names). A binary file, and a file that
     `.gitattributes` marks `-diff` (such as `review.html`), shows there only as
     `Binary files ... differ`, but the reviewer still gets it, its old text too. So also check
     in full each text file (text by its content, as before a commit) among the staged copies
-    (`git show :<path>` of each path from `git diff --cached --name-only --diff-filter=du`), the
-    changed files on disk (`git diff --name-only --diff-filter=d`, which also lists a file with
-    a merge conflict), the untracked files (`git ls-files --others --exclude-standard`), and the
-    copy in the last commit (`git show HEAD:<path>`) of each path, deleted ones too, that a diff
-    shows as `Binary files ... differ`: a word can come to the list after that commit. A find on a
+    (`git show :<path>` of each path from `git diff --cached --name-only --diff-filter=du`, not
+    a submodule), the changed files on disk (`git diff --name-only --diff-filter=d`, which also
+    lists a file with a merge conflict), the untracked files
+    (`git ls-files --others --exclude-standard`), and the copy in the last commit
+    (`git show HEAD:<path>`) of each path, deleted ones too, that a diff shows as
+    `Binary files a/<path> and ... differ`: a word can come to the list after that commit. A new
+    file (`/dev/null` in that place) has no such copy. A find on a
     removed line (`-`) is text of the last commit or of the index, not of a file: put it on the
     list with that place, and stop before the call. A secret that is pushed takes "A public
     secret"; for anything else, the owner decides. Codex and Copilot are outside services. A
