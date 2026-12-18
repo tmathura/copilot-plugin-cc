@@ -1663,7 +1663,9 @@ test("each pattern kind is found, and the allowed forms are not", () => {
     join("PASS", "WORD='correct horse\\", "' # note"),
     // The inner key's value closes the outer quote: the whole outer value is the find, so the
     // cleaned text has nothing left to find.
-    join("sec", 'ret: "x api_', 'key="Abc123def456ghi" then build 20261211abcd"')
+    join("sec", 'ret: "x api_', 'key="Abc123def456ghi" then build 20261211abcd"'),
+    // One level deeper: a value let pass inside the outer one runs past its end.
+    join("sec", 'ret: "a pass', 'wd: "b api_', 'key="Abc123def456ghi" then build 20261211abcd"')
   ]) {
     assert.deepEqual(findSensitive(text).map((find) => find.kind), ["password or key value"], text.slice(0, 12));
     assert.deepEqual(findSensitive(redact(text, findSensitive(text))), [], text.slice(0, 12));

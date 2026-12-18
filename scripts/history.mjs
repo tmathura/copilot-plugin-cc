@@ -217,6 +217,9 @@ export function findSensitive(text, terms = []) {
       } else if (kind === "password or key value") {
         if (!inside) {
           outer = { index: match.index, value };
+        } else if (match.index + value.length > outer.index + outer.value.length) {
+          // A value let pass inside it that runs past its end makes the outer span longer.
+          outer = { index: outer.index, value: text.slice(outer.index, match.index + value.length) };
         }
         search.lastIndex = match.index + 1;
       }
