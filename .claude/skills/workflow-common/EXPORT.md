@@ -284,7 +284,8 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
   - Before a reviewer starts (a blind plan, a plan review, `task --prompt-file`, a working-tree
     or branch review): the prompt file, the focus text, and for a working-tree review what the
     reviewer gets of the changes. Below, `git` is `git -c core.quotePath=false`, so a path with
-    other than ASCII letters is printed as it is. Write to scratchpad files
+    other than ASCII letters is printed as it is. The repo has no submodules (no `.gitmodules`);
+    a ticket that adds one checks its files by hand. Write to scratchpad files
     `git diff --cached --no-ext-diff --submodule=diff` and
     `git diff --no-ext-diff --submodule=diff` (the staged and the unstaged changes, also removed
     lines, and the converted text of a file that a `textconv` driver shows, which Codex gets),
@@ -293,14 +294,13 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
     `.gitattributes` marks `-diff` (such as `review.html`), shows there only as
     `Binary files ... differ`, but the reviewer still gets it, its old text too. So also check
     in full each text file (text by its content, as before a commit) among the staged copies
-    (`git show :<path>` of each path from `git diff --cached --name-only --diff-filter=du`, not
-    a submodule), the changed files on disk (`git diff --name-only --diff-filter=d`, which also
-    lists a file with a merge conflict), the untracked files
-    (`git ls-files --others --exclude-standard`), and the copy in the last commit
-    (`git show HEAD:<path>`) of each path, deleted ones too, that a diff shows as
-    `Binary files a/<path> and ... differ`, when `git cat-file -e HEAD:<path>` succeeds: a word
-    can come to the list after that commit. A new file has no such copy (`/dev/null` there, or,
-    in the unstaged diff, an `a/` side that is the index copy, which the staged copies cover). A find on a
+    (`git show :<path>` of each path from `git diff --cached --name-only -z --diff-filter=du`,
+    not a submodule), the changed files on disk (`git diff --name-only -z --diff-filter=d`,
+    which also lists a file with a merge conflict), the untracked files
+    (`git ls-files -z --others --exclude-standard`), and the copies in the last commit
+    (`git show HEAD:<path>` of each path from `git diff HEAD --name-only -z --no-renames` that
+    the commit holds, deleted ones too, not a submodule): a word can come to the list after that
+    commit. `-z` gives each path as it is, never in quotes. A find on a
     removed line (`-`) is text of the last commit or of the index, not of a file: put it on the
     list with that place, and stop before the call. A secret that is pushed takes "A public
     secret"; for anything else, the owner decides. Codex and Copilot are outside services. A
