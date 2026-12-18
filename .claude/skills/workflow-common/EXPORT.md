@@ -298,8 +298,9 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
     lists a file with a merge conflict), the untracked files
     (`git ls-files --others --exclude-standard`), and the copy in the last commit
     (`git show HEAD:<path>`) of each path, deleted ones too, that a diff shows as
-    `Binary files a/<path> and ... differ`: a word can come to the list after that commit. A new
-    file (`/dev/null` in that place) has no such copy. A find on a
+    `Binary files a/<path> and ... differ`, when `git cat-file -e HEAD:<path>` succeeds: a word
+    can come to the list after that commit. A new file has no such copy (`/dev/null` there, or,
+    in the unstaged diff, an `a/` side that is the index copy, which the staged copies cover). A find on a
     removed line (`-`) is text of the last commit or of the index, not of a file: put it on the
     list with that place, and stop before the call. A secret that is pushed takes "A public
     secret"; for anything else, the owner decides. Codex and Copilot are outside services. A
