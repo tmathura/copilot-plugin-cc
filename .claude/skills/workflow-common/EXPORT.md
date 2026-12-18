@@ -300,10 +300,12 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
     (`git ls-files -z --others --exclude-standard`), and the copies in the last commit
     (`git show HEAD:<path>` of each path from `git diff HEAD --name-only -z --no-renames` that
     the commit holds, deleted ones too, not a submodule): a word can come to the list after that
-    commit. `-z` gives each path as it is, never in quotes, with a NUL after each: read a list
-    with `while IFS= read -r -d '' p; do ...; done < <(git ... -z)`, never with `$(...)`, which
-    drops the NULs and joins the names. The commit holds a path when
-    `git cat-file -e "HEAD:$p"` succeeds; any other failed read stops the check. A find on a
+    commit. `-z` gives each path as it is, never in quotes, with a NUL after each: write a list
+    to a scratchpad file (`git ... -z > <file>`; a git command that fails stops the check), then
+    read it with `while IFS= read -r -d '' p; do ...; done < <file>`, never with `$(...)`, which
+    drops the NULs and joins the names. Whether the commit holds a path, `git ls-tree -z HEAD --
+    "$p"` says: no output, it does not; a failed command stops the check; a `commit` entry is a
+    submodule. Any other failed read stops the check too. A find on a
     removed line (`-`) is text of the last commit or of the index, not of a file: put it on the
     list with that place, and stop before the call. A secret that is pushed takes "A public
     secret"; for anything else, the owner decides. Codex and Copilot are outside services. A
