@@ -3701,6 +3701,13 @@ test("scan places and acknowledges a find as the export does, and reports skip w
   scan("--place", place, "--public", "true", "--finds", finds, pasted);
   assert.equal(JSON.parse(fs.readFileSync(finds, "utf8")).length, 1);
 
+  // A file that cannot be read after one with a find: exit 2, and the find is still written.
+  const partFinds = path.join(out, "part-finds.json");
+  const partial = scan("--place", place, "--public", "true", "--finds", partFinds, field, path.join(out, "missing.txt"));
+  assert.equal(partial.status, 2);
+  assert.match(partial.stderr, /cannot read .*missing\.txt/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(partFinds, "utf8")).map((find) => find.kind), ["email address", "private key"]);
+
   // Skip words, only with --merge-message.
   const message = path.join(out, "message.txt");
   fs.writeFileSync(message, "Fix it [Skip CI]\n\nskip-checks:true\n");

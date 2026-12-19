@@ -3073,18 +3073,16 @@ function scanCommand(names, options, terms, outside) {
   }
   const listed = [];
   let found = 0;
+  // A file that cannot be read stops the scan with exit 2, but only after the finds of the
+  // other files are written, so a find that was printed is never missing from --finds.
+  let unread = null;
   for (const name of names) {
-    let bytes;
-    try {
-      bytes = fs.readFileSync(name);
-    } catch (error) {
-      throw new Failure(2, `cannot read ${name}: ${error.message}`);
-    }
     let text;
     try {
-      text = decodeText(bytes);
+      text = decodeText(fs.readFileSync(name));
     } catch (error) {
-      throw new Failure(2, `cannot read ${name}: ${error.message}`);
+      unread ??= `cannot read ${name}: ${error.message}`;
+      continue;
     }
     if (place === undefined) {
       for (const find of scanFile(text, terms)) {
@@ -3119,6 +3117,9 @@ function scanCommand(names, options, terms, outside) {
     } catch (error) {
       throw new Failure(2, `cannot write the --finds file: ${error.message}`);
     }
+  }
+  if (unread !== null) {
+    throw new Failure(2, unread);
   }
   return found > 0 ? 1 : 0;
 }

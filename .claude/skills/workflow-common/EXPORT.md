@@ -200,9 +200,12 @@ refreshes it. Run every command from the main checkout unless a step names the e
     `git add -- docs/history docs/decisions/README.md`, which also stages the files that the
     export deleted and marks each conflict as resolved. Then run the commands, read the staged
     diff, write the message file (the description `Merge origin/main`, as `workflow-commit`
-    writes it) and run the checks of "Sensitive text" before a commit on the staged files, the
-    staged path names and the message file, with the word list; a find stops the export before
-    the commit. Commit with `git commit -F <file>`,
+    writes it) and run the checks of "Sensitive text" before a commit, with the word list, on
+    the message file, the staged path names, and the staged files that differ from `main`
+    (`git diff --cached --name-only -z --diff-filter=d origin/main`, read as that section says
+    for `-z` lists: the export's result and the resolved conflicts; a file that only `main`
+    changed is `main`'s text, public already, and is not in the list); a find stops the export
+    before the commit. Commit with `git commit -F <file>`,
     check for `$WT_ROOT/history-hold.md` again (when it exists, take "A public secret"), push,
     and do steps 9 and 10 again on the new head. A failed merge after the one retry that
     point 1 of `workflow-manual` Step 9 gives is a failed export; it never makes the merged ticket
