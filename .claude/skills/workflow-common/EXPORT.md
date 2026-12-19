@@ -148,8 +148,10 @@ refreshes it. Run every command from the main checkout unless a step names the e
     `docs/history/github/`) that an export wrote while the title was another, also when `main`
     holds it. Then, before any code of the branch runs (the command below runs the branch's own
     `scripts/history.mjs`), check with git alone that the branch changes nothing else: every path
-    that `git diff --name-only -z origin/main HEAD` lists (written to a file and read as "Sensitive
-    text" says for `-z` lists) is under `docs/history/` or is `docs/decisions/README.md`. Any
+    that `git diff --name-only --no-renames -z origin/main...HEAD` lists (from the merge base, so
+    a later change on `main` is not counted; with `--no-renames`, so a moved file shows its old
+    path too; written to a file and read as "Sensitive text" says for `-z` lists) is under
+    `docs/history/` or is `docs/decisions/README.md`. Any
     other path is a failed export. Then:
 
     ```bash
