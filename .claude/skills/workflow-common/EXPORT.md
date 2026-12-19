@@ -107,7 +107,11 @@ refreshes it. Run every command from the main checkout unless a step names the e
    The branch is this run's only when the line for `refs/heads/export/<n>-history` in its output
    starts with `*` (a new branch). A rejected push, or a line that starts with `=` (another run
    pushed the same commit first, so git made nothing), is a failed export, and the remote branch
-   is not this run's. After the first
+   is not this run's. A push whose output has no line for the branch (the connection dropped)
+   is checked with `git ls-remote origin refs/heads/export/<n>-history`, run once more if it
+   fails: a branch at this run's commit (`git rev-parse HEAD`) is this run's, as for `*`; no
+   branch is a failed export with nothing on the remote; another commit is not this run's; a
+   second failure is a failed export, with the branch named in the report. After the first
    push, run the merged-PR lookup of step 1 again: another run can have merged its export and
    deleted its branch between step 1 and this push. When it prints anything but `0`, or fails
    twice, this run's branch is not wanted: delete it on the remote, only while it still holds
