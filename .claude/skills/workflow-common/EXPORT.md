@@ -146,7 +146,11 @@ refreshes it. Run every command from the main checkout unless a step names the e
     copies the renamed PR again, and the steps 5 to 9 that follow never reach step 11. With the
     title set back, the export removes the PR's own copy (`pull-<pr>.md` under
     `docs/history/github/`) that an export wrote while the title was another, also when `main`
-    holds it. Then:
+    holds it. Then, before any code of the branch runs (the command below runs the branch's own
+    `scripts/history.mjs`), check with git alone that the branch changes nothing else: every path
+    that `git diff --name-only -z origin/main HEAD` lists (written to a file and read as "Sensitive
+    text" says for `-z` lists) is under `docs/history/` or is `docs/decisions/README.md`. Any
+    other path is a failed export. Then:
 
     ```bash
     npm run history -- export --finds "<scratchpad>/export-finds-<n>-10-<k>.json" --export-base origin/main
@@ -304,7 +308,7 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
     to a scratchpad file (`git ... -z > <file>`; a git command that fails stops the check), then
     read it with `while IFS= read -r -d '' p; do ...; done < <file>`, never with `$(...)`, which
     drops the NULs and joins the names. Whether the commit holds a path, `git ls-tree -z HEAD --
-    "$p"` says: no output, it does not; a failed command stops the check; a `commit` entry is a
+    ":(literal)$p"` says (`:(literal)` reads a name that starts with `:` as a name): no output, it does not; a failed command stops the check; a `commit` entry is a
     submodule. Any other failed read stops the check too. A find on a
     removed line (`-`) is text of the last commit or of the index, not of a file: put it on the
     list with that place, and stop before the call. A secret that is pushed takes "A public
