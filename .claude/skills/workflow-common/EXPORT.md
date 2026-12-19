@@ -121,14 +121,17 @@ refreshes it. Run every command from the main checkout unless a step names the e
    leave the worktree with `ExitWorktree` (`keep`), remove the worktree and the local
    branch as in the failure rule, and report it.
    When step 10 or step 11 sends the export through steps 5 to 9 again, this step is a plain `git push`. Before each
-   push, check for `$WT_ROOT/history-hold.md`: when it exists, take "A public secret". Before a
-   later push, also check that this run's export PR is still open
-   (`gh pr view <pr> --json state`): when it is merged (the owner merged it by hand), push
-   nothing, do all of step 12 for that merge (it leaves the worktree first, pulls `main` and
-   checks the CI run on the merge commit), and report that the newer changes wait for the next
-   export. Check the state again right after that push, before step 8: a PR merged in between
-   means the push may have made the deleted branch again, so delete it with the lease on the
-   pushed sha (as the failure rule does), then do the same; when it is closed, it is a failed export. A later
+   push, check for `$WT_ROOT/history-hold.md`: when it exists, take "A public secret".
+   **The PR state on a later pass.** Before and right after each later push (this one, or step
+   11's), read `gh pr view <pr> --json state,baseRefName,headRefOid`. Anything but `OPEN` ends
+   the run with no more pushes and no new PR. Merged (the owner merged it by hand): a push
+   after the merge may have made the deleted branch again, so delete it with the lease on the
+   pushed sha (as the failure rule does) when `headRefOid` is not the pushed sha; then, with the
+   base `main`, do all of step 12 for that merge (it leaves the worktree first, pulls `main` and
+   checks the CI run on the merge commit), and with another base, take step 11's rule for that
+   case. The report says whether the merged head is the pushed commit (then it reached `main`
+   without step 10's proof) or an older one (the newer changes wait for the next export).
+   Closed: a failed export. On a later pass, step 8 only edits this PR, and never creates one. A later
    push (this one, or step 11's) that fails is checked with the same `git ls-remote`, run once
    more if it fails: a branch at the commit it pushed means the push is done, and that commit is
    the pushed sha from then on. Every other result is a failed export: the commit that was there
@@ -136,7 +139,8 @@ refreshes it. Run every command from the main checkout unless a step names the e
    failed `ls-remote` (the branch is named in the report).
 8. **Open the PR** with `workflow-pr`. It writes the export PR body (below), and finds an open
    export PR by `gh pr list --head export/<n>-history --base main --state open`, so the closed
-   PR of a failed attempt is never edited.
+   PR of a failed attempt is never edited. On a later pass, it edits only this run's PR; when the
+   lookup finds no open PR, "The PR state on a later pass" in step 7 applies.
 9. **Run the PR review loop** ("PR review loop"), with these changes:
    - A finding on wording that a raw copy under `docs/history/github/`, or the table in a release
      run entry, holds as its source holds it (a typo in an issue comment) is rejected by rule,

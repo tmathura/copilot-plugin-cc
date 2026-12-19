@@ -23,8 +23,9 @@ Stop and report if one of these fails:
 ## Push
 
 Run `git push -u origin HEAD`. If the push is rejected, stop and report. Do not rebase or force.
-A push that GitHub's push protection refuses stops the run ("Commit and push rules"). The first
-push of an export branch is `EXPORT.md` step 7, not this one.
+A push that GitHub's push protection refuses stops the run ("Commit and push rules"). An export
+branch is never pushed here: each of its pushes is `EXPORT.md` step 7 (or step 11), with its
+checks of the PR state, so skip this section for it.
 
 ## Body
 
