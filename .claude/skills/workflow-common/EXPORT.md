@@ -122,9 +122,11 @@ refreshes it. Run every command from the main checkout unless a step names the e
    branch as in the failure rule, and report it.
    When step 10 or step 11 sends the export through steps 5 to 9 again, this step is a plain `git push`. Before each
    push, check for `$WT_ROOT/history-hold.md`: when it exists, take "A public secret". A later
-   push (this one, or step 11's) that fails is checked with the same `git ls-remote`: a branch
-   at the commit it pushed means the push is done, and that commit is the pushed sha from then
-   on; the commit that was there before means it was not; any other commit is not this run's.
+   push (this one, or step 11's) that fails is checked with the same `git ls-remote`, run once
+   more if it fails: a branch at the commit it pushed means the push is done, and that commit is
+   the pushed sha from then on. Every other result is a failed export: the commit that was there
+   before (the push did not happen), no branch, another commit (not this run's), or a second
+   failed `ls-remote` (the branch is named in the report).
 8. **Open the PR** with `workflow-pr`. It writes the export PR body (below), and finds an open
    export PR by `gh pr list --head export/<n>-history --base main --state open`, so the closed
    PR of a failed attempt is never edited.
@@ -149,18 +151,19 @@ refreshes it. Run every command from the main checkout unless a step names the e
    - A reviewer that the loop marks not available (Copilot after two dropped requests) is named
      in the PR body and does not fail the export. A poll that times out twice fails the export.
      It never starts the "Not done" steps of `workflow-auto` for the ticket, which is merged.
-10. **Prove that the branch holds only generated changes,** just before the merge. First check
-    the live title, and repair it and its copy, as step 11 says: else each run of this step
-    copies the renamed PR again, and the steps 5 to 9 that follow never reach step 11. With the
-    title set back, the export removes the PR's own copy (`pull-<pr>.md` under
-    `docs/history/github/`) that an export wrote while the title was another, also when `main`
-    holds it. Then, before any code of the branch runs (the command below runs the branch's own
-    `scripts/history.mjs`), check with git alone that the branch changes nothing else: every path
-    that `git diff --name-only --no-renames -z origin/main...HEAD` lists (from the merge base, so
+10. **Prove that the branch holds only generated changes,** just before the merge. First, before
+    any code of the branch runs (the title repair and the command below run the branch's own
+    `scripts/history.mjs`), check with git alone that the branch changes nothing else:
+    `git status --porcelain` is empty, and every path that
+    `git diff --name-only --no-renames -z origin/main...HEAD` lists (from the merge base, so
     a later change on `main` is not counted; with `--no-renames`, so a moved file shows its old
     path too; written to a file and read as "Sensitive text" says for `-z` lists) is under
-    `docs/history/` or is `docs/decisions/README.md`. Any
-    other path is a failed export. Then:
+    `docs/history/` or is `docs/decisions/README.md`. Anything else is a failed export. Then
+    check the live title, and repair it and its copy, as step 11 says: else each run of this
+    step copies the renamed PR again, and the steps 5 to 9 that follow never reach step 11.
+    With the title set back, the export removes the PR's own copy (`pull-<pr>.md` under
+    `docs/history/github/`) that an export wrote while the title was another, also when `main`
+    holds it. Then:
 
     ```bash
     npm run history -- export --finds "<scratchpad>/export-finds-<n>-10-<k>.json" --export-base origin/main
@@ -185,7 +188,8 @@ refreshes it. Run every command from the main checkout unless a step names the e
     `gh pr edit <pr> --title '<title>'`. An export that ran while the title was another copied
     the open export PR itself (an open PR has no entry): run the export again (step 3), which
     removes that raw copy (`pull-<pr>.md` under `docs/history/github/`), also when `main` holds
-    it, commit as steps 5 to 9 say, and do step 10 again. The merge uses the checked title and
+    it, commit as steps 5 to 9 say (when `git status --porcelain` is empty after the export,
+    because no copy had been written, skip steps 5 to 9), and do step 10 again. The merge uses the checked title and
     body, as `workflow-manual` Step 9 says. Check for `$WT_ROOT/history-hold.md` right before the merge:
     when it exists, take "A public secret". When the branch is behind `main` or conflicts with
     it: run `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`
