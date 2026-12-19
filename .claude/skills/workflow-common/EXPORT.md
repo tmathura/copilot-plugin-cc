@@ -105,7 +105,8 @@ refreshes it. Run every command from the main checkout unless a step names the e
    ```
 
    The branch is this run's only when the line for `refs/heads/export/<n>-history` in its output
-   starts with `*` (a new branch). A rejected push, or a line that starts with `=` (another run
+   starts with `*` (a new branch). A rejected push (a `!` line that is not marked
+   `[remote failure]`, below), or a line that starts with `=` (another run
    pushed the same commit first, so git made nothing), is a failed export, and the remote branch
    is not this run's. A push whose output has no line for the branch, or a `!` line marked
    `[remote failure]` (the connection dropped, and GitHub may have made the branch), is checked with `git ls-remote origin refs/heads/export/<n>-history`, run once more if it
@@ -120,7 +121,10 @@ refreshes it. Run every command from the main checkout unless a step names the e
    leave the worktree with `ExitWorktree` (`keep`), remove the worktree and the local
    branch as in the failure rule, and report it.
    When step 10 or step 11 sends the export through steps 5 to 9 again, this step is a plain `git push`. Before each
-   push, check for `$WT_ROOT/history-hold.md`: when it exists, take "A public secret".
+   push, check for `$WT_ROOT/history-hold.md`: when it exists, take "A public secret". A later
+   push (this one, or step 11's) that fails is checked with the same `git ls-remote`: a branch
+   at the commit it pushed means the push is done, and that commit is the pushed sha from then
+   on; the commit that was there before means it was not; any other commit is not this run's.
 8. **Open the PR** with `workflow-pr`. It writes the export PR body (below), and finds an open
    export PR by `gh pr list --head export/<n>-history --base main --state open`, so the closed
    PR of a failed attempt is never edited.
