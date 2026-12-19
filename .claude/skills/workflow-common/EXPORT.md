@@ -121,7 +121,11 @@ refreshes it. Run every command from the main checkout unless a step names the e
    leave the worktree with `ExitWorktree` (`keep`), remove the worktree and the local
    branch as in the failure rule, and report it.
    When step 10 or step 11 sends the export through steps 5 to 9 again, this step is a plain `git push`. Before each
-   push, check for `$WT_ROOT/history-hold.md`: when it exists, take "A public secret". A later
+   push, check for `$WT_ROOT/history-hold.md`: when it exists, take "A public secret". Before a
+   later push, also check that this run's export PR is still open
+   (`gh pr view <pr> --json state`): when it is merged (the owner merged it by hand), push
+   nothing, remove the worktree and the local branch as step 12 does, and report that the
+   newer changes wait for the next export; when it is closed, it is a failed export. A later
    push (this one, or step 11's) that fails is checked with the same `git ls-remote`, run once
    more if it fails: a branch at the commit it pushed means the push is done, and that commit is
    the pushed sha from then on. Every other result is a failed export: the commit that was there

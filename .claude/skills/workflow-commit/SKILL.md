@@ -40,10 +40,14 @@ any file is staged, changed or new, stop and report it. Skip steps 3, 4 and 5, a
    before this skill ran, so step 4 staged nothing. No secret and no private detail may reach a
    commit in any file, so do the two checks of "Sensitive text" in `EXPORT.md` now, after the
    staging, on each staged text file. A file is text by its content, not by `.gitattributes`,
-   so `review.html` is checked too. The commit takes the staged content, which a clean filter
-   or an index flag can make differ from the file on disk, so check the staged copy: write
-   `git cat-file -p :<path>` of each staged file to a scratchpad file (a symlink gives the
-   path it points to) and check those files; a read that fails stops the commit. List the staged
+   so `review.html` is checked too. Check each staged file twice: the file on disk (an LFS
+   file's real text is only there), and its staged copy, which the commit takes and which a
+   clean filter or an index flag can make differ from the disk: write
+   `git cat-file -p :<path>` to `<scratchpad>/staged/<path>` (the same path under a fresh
+   folder, so no two copies share a name and a find points back to its file). A staged symlink
+   (mode `120000` in `git ls-files -s -- <path>`) is checked by its copy only, which holds the
+   path it points to. Write the copies from the final list, after the last `git add` of
+   this step, and again after each later `git add`. A read that fails stops the commit. List the staged
    files with `git -c core.quotePath=false diff --staged --name-only --diff-filter=d` (a file
    that the commit deletes has no text to check; the option keeps a name with special letters
    as it is), and write that list to a scratchpad file: these are the files to check, and the
