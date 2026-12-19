@@ -107,8 +107,8 @@ refreshes it. Run every command from the main checkout unless a step names the e
    The branch is this run's only when the line for `refs/heads/export/<n>-history` in its output
    starts with `*` (a new branch). A rejected push, or a line that starts with `=` (another run
    pushed the same commit first, so git made nothing), is a failed export, and the remote branch
-   is not this run's. A push whose output has no line for the branch (the connection dropped)
-   is checked with `git ls-remote origin refs/heads/export/<n>-history`, run once more if it
+   is not this run's. A push whose output has no line for the branch, or a `!` line marked
+   `[remote failure]` (the connection dropped, and GitHub may have made the branch), is checked with `git ls-remote origin refs/heads/export/<n>-history`, run once more if it
    fails: a branch at this run's commit (`git rev-parse HEAD`) is this run's, as for `*`; no
    branch is a failed export with nothing on the remote; another commit is not this run's; a
    second failure is a failed export, with the branch named in the report. After the first
@@ -213,8 +213,9 @@ was never pushed (the files are all generated, so nothing is lost):
 - the worktree and the local branch, only when this run's `git worktree add` in step 1
   succeeded: `git -C "$MAIN" worktree remove --force "$WT_ROOT/export-<n>-history"` and
   `git -C "$MAIN" branch -D "export/<n>-history"`;
-- the remote branch, only when this run's first push in step 7 printed the `*` line (an `=`
-  line is a push that exits 0, but the branch is another run's);
+- the remote branch, only when this run's first push in step 7 printed the `*` line, or step
+  7's `git ls-remote` check found the branch at this run's commit (an `=` line is a push that
+  exits 0, but the branch is another run's);
 - the PR, only when this run opened it: comment the reason (checked as "Sensitive text" says),
   then `gh pr close <pr>`, which keeps the branch. Delete the branch (with a PR or not) only
   while it holds this run's last pushed commit:
