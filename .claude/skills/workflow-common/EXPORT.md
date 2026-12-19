@@ -189,7 +189,8 @@ refreshes it. Run every command from the main checkout unless a step names the e
     the open export PR itself (an open PR has no entry): run the export again (step 3), which
     removes that raw copy (`pull-<pr>.md` under `docs/history/github/`), also when `main` holds
     it, commit as steps 5 to 9 say (when `git status --porcelain` is empty after the export,
-    because no copy had been written, skip steps 5 to 9), and do step 10 again. The merge uses the checked title and
+    because no copy had been written, skip steps 4 to 9: step 4's empty-status rule is for the
+    first export only), and do step 10 again. The merge uses the checked title and
     body, as `workflow-manual` Step 9 says. Check for `$WT_ROOT/history-hold.md` right before the merge:
     when it exists, take "A public secret". When the branch is behind `main` or conflicts with
     it: run `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`
@@ -199,7 +200,9 @@ refreshes it. Run every command from the main checkout unless a step names the e
     `git add -- docs/history docs/decisions/README.md`, which also stages the files that the
     export deleted and marks each conflict as resolved. Then run the commands, read the staged
     diff, write the message file (the description `Merge origin/main`, as `workflow-commit`
-    writes it) and run the checks of "Sensitive text" on it, commit with `git commit -F <file>`,
+    writes it) and run the checks of "Sensitive text" before a commit on the staged files, the
+    staged path names and the message file, with the word list; a find stops the export before
+    the commit. Commit with `git commit -F <file>`,
     check for `$WT_ROOT/history-hold.md` again (when it exists, take "A public secret"), push,
     and do steps 9 and 10 again on the new head. A failed merge after the one retry that
     point 1 of `workflow-manual` Step 9 gives is a failed export; it never makes the merged ticket
@@ -229,8 +232,10 @@ was never pushed (the files are all generated, so nothing is lost):
   while it holds this run's last pushed commit:
   `git push --force-with-lease=refs/heads/export/<n>-history:<the pushed sha> origin :refs/heads/export/<n>-history`.
   When the delete fails, run `git ls-remote origin "refs/heads/export/<n>-history"`. No line (with
-  exit 0): the branch is already gone. A line with another commit: another run moved the
-  branch, so it stays and is reported. A line with the pushed commit, or a failed `ls-remote`:
+  exit 0): the branch is already gone. A line with the commit of this run's last push that
+  failed (one that step 7's check could not confirm): that push landed; delete once more with
+  that commit as the lease. A line with any other commit: another run moved the branch, so it
+  stays and is reported. A line with the pushed commit, or a failed `ls-remote`:
   the delete failed for another reason; try it once more, then report the branch as left.
 
 What this run did not create is left alone and reported. Report the failure and its reason
