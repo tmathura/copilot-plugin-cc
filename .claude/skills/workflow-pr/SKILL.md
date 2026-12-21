@@ -48,7 +48,7 @@ checks of the PR state, so skip this section for it.
 ## Create or update
 
 Look for a PR: `gh pr view --json number,state,url,isDraft`. For an export branch, look with
-`gh pr list --head export/<n>-history --base main --state open --json number,url,headRepository,headRepositoryOwner`
+`gh pr list --head export/<n>-history --base main --state open --json number,url,headRefOid,headRepository,headRepositoryOwner`
 (and this repo as the head repo: `headRepositoryOwner.login` is `tmathura` and
 `headRepository.name` is `copilot-plugin-cc`, as a fork can use the same branch name), because `gh pr view` can return the closed PR of a failed
 attempt; with no open PR, create a new one. An export PR is created only by the first call, in
