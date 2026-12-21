@@ -174,10 +174,10 @@ function allowed(kind, value, next = "") {
     const match = /(\s*)([=:])\s*(["']?)/.exec(value);
     const rest = value.slice(match.index + match[0].length).replace(/["']$/, "");
     // A value that is only markers this script wrote holds nothing: else a later check fails on
-    // the script's own output (a quoted password that holds only `[removed: private term]`). Text right after the
-    // closing quote goes on with the value in a shell, so then the value is checked.
+    // the script's own output (a quoted password that holds only `[removed: private term]`). A letter or digit right
+    // after the closing quote goes on with the value in a shell, so then the value is checked.
     const markers = rest.match(OWN_MARKER);
-    if (markers !== null && rest.replace(OWN_MARKER, "").trim() === "" && /^(?:$|[\s;&|<>),\]}])/.test(next)) {
+    if (markers !== null && rest.replace(OWN_MARKER, "").trim() === "" && !/^[\p{L}\p{N}]/u.test(next)) {
       return true;
     }
     const keyLike = rest.split(/\s+/).some((word) => word.length >= 12 && /\d/.test(word) && /[A-Za-z]/.test(word));

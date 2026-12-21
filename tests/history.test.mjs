@@ -3825,4 +3825,6 @@ test("a password value that is only a marker the script wrote is no find, so a c
   assert.equal(findSensitive(`${name} = "        "`).length, 1);
   assert.equal(findSensitive(`${name}="[removed: private term]"rest-of-it`).length, 1);
   assert.deepEqual(findSensitive(`${name}="[removed: private term]"; next`), []);
+  // Markdown often puts a backtick or a full stop right after the quote.
+  assert.deepEqual(findSensitive(`\`${once}\`.`), []);
 });
