@@ -107,7 +107,7 @@ export const PATTERNS = [
     // in a shell). An unquoted one starts and ends with a
     // character that is no punctuation, so a template (`${PASSWORD}`) and the comma after a word
     // in prose are not part of it; punctuation inside it is (`ab$cd,efgh`).
-    re: /(?<![A-Za-z0-9])(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\.){8,}"|'(?:[^'\\\n]|\\.){8,}'|"[^"\n]{8,}"|'[^'\n]{8,}'|["']?[^\s"'`<>${}[\]()|,;][^\s"'`<>]{6,}[^\s"'`<>${}[\]()|,;])/gi
+    re: /(?<![A-Za-z0-9])(?:password|passwd|secret[_-]?(?:access[_-]?)?key|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\.){8,}"|'(?:[^'\\\n]|\\.){8,}'|"[^"\n]{8,}"|'[^'\n]{8,}'|["']?[^\s"'`<>${}[\]()|,;][^\s"'`<>]{6,}[^\s"'`<>${}[\]()|,;])/gi
   },
   // The token of an `Authorization: Bearer` header. A bare `token` name is no pattern: code
   // names a variable that way. A lowercase `bearer` counts only after an `authorization` name,

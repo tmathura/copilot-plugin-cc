@@ -3828,3 +3828,13 @@ test("a password value that is only a marker the script wrote is no find, so a c
   // Markdown often puts a backtick or a full stop right after the quote.
   assert.deepEqual(findSensitive(`\`${once}\`.`), []);
 });
+
+test("an AWS secret access key is found by its name (also secret_key), with no key id next to it", () => {
+  // The sample is built at run time, so that the scan of this file finds no sample.
+  const value = ["wJalrXUtnFEMI", "K7MDENG", "bPxRfiCYEXAMPLEKEY"].join("/");
+  const name = ["aws", "secret", "access", "key"].join("_");
+  const short = ["secret", "key"].join("_");
+  for (const text of [`${name} = ${value}`, `${name.toUpperCase()}="${value}"`, `"${name}": "${value}"`, `${short} = "${value}"`]) {
+    assert.deepEqual(findSensitive(text).map((find) => find.kind), ["password or key value"], text);
+  }
+});
