@@ -145,7 +145,11 @@ refreshes it. Run every command from the main checkout unless a step names the e
    failed `ls-remote` (the branch is named in the report).
 8. **Open the PR** with `workflow-pr`. It writes the export PR body (below), and finds an open
    export PR by `gh pr list --head export/<n>-history --base main --state open`, so the closed
-   PR of a failed attempt is never edited. Only this first call may create the PR; every later
+   PR of a failed attempt is never edited. A `gh pr create` that fails (GitHub may have made the
+   PR and lost the answer) is followed by the same lookup, run once more if it fails: an open
+   export PR whose `headRefOid` is the pushed sha is this run's PR, as if the create had
+   worked; none is a failed export; a second failed lookup is a failed export, with the branch
+   and a possible PR named in the report. Only this first call may create the PR; every later
    call of `workflow-pr` (a later pass, or the PR review loop) edits only this run's PR, and when
    the lookup finds no open PR, "The PR state on a later pass" in step 7 applies.
 9. **Run the PR review loop** ("PR review loop"), with these changes:
