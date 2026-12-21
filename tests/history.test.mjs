@@ -207,6 +207,11 @@ function fakes(state) {
     if (args[0] === "fetch" || args[0] === "ls-files") {
       return "";
     }
+    if (args[0] === "ls-tree" && args.includes("--full-tree")) {
+      // The export base reader: a path that the ref does not have lists nothing, as in git.
+      const file = args.at(-1).replace(/^:\(literal\)/, "");
+      return state.base?.[file] === undefined ? "" : `100644 blob ${SHA("0")}\t${file}\0`;
+    }
     if (args[0] === "ls-tree") {
       return state.noPackage?.includes(args[1]) ? "" : `100644 blob ${SHA("0")}\tpackage.json\n`;
     }
