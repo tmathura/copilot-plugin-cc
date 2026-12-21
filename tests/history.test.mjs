@@ -11,6 +11,7 @@ import {
   NOT_RECORDED,
   OWN_KEYS,
   REPO,
+  baseTools,
   build,
   check,
   defaultWrite,
@@ -3786,4 +3787,17 @@ test("a command that hangs is stopped at its time limit and throws", () => {
   const started = Date.now();
   assert.throws(() => runCommand(process.execPath, 500)(["-e", "setTimeout(() => {}, 60000)"]), { code: "ETIMEDOUT" });
   assert.ok(Date.now() - started < 30000);
+});
+
+test("a base file read that fails is no missing file, unless the tree has no such path", () => {
+  const timedOut = Object.assign(new Error("spawnSync git ETIMEDOUT"), { code: "ETIMEDOUT" });
+  const fake = (listed) => (args) => {
+    if (args[0] === "merge-base") return "base\n";
+    if (args[0] === "show") throw timedOut;
+    if (args[0] === "ls-tree") return listed;
+    throw new Error(`unexpected git ${args[0]}`);
+  };
+  const file = "docs/history/github/issues/0001.md";
+  assert.throws(() => baseTools(fake(`100644 blob ${SHA("a")}\t${file}\0`), "origin/main").gitShow("base", file), { code: 2 });
+  assert.equal(baseTools(fake(""), "origin/main").gitShow("base", file), null);
 });

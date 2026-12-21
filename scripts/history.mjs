@@ -2408,7 +2408,7 @@ function inRepo(root, file, git) {
 // What `check` needs to compare the checkout with a ref. The compare is with the commit where
 // the branch left the ref, not with the tip of the ref: a file that `main` got after that is no
 // change of this branch.
-function baseTools(git, ref, find) {
+export function baseTools(git, ref, find) {
   let start;
   try {
     start = git(["merge-base", ref, "HEAD"]).trim();
@@ -2423,8 +2423,19 @@ function baseTools(git, ref, find) {
         // a base file in UTF-16 is not read, so it counts as a new file, whose hand-written
         // fields the compare still names.
         return git(["show", `${at}:${file}`]).replace(/^﻿/, "");
-      } catch {
-        return null;
+      } catch (error) {
+        // Null only when the tree of that commit has no such path. A read that fails or hangs
+        // must not look like a missing file, which would let a deleted kept copy pass.
+        let listed;
+        try {
+          listed = git(["ls-tree", "-z", "--full-tree", at, "--", `:(literal)${file}`]);
+        } catch (inner) {
+          throw new Failure(2, `git failed (a file at the export base): ${errorText(inner, find)}`);
+        }
+        if (listed === "") {
+          return null;
+        }
+        throw new Failure(2, `git failed (a file at the export base): ${errorText(error, find)}`);
       }
     },
     changedPaths: (at) => {
@@ -2948,8 +2959,11 @@ export function exportHistory({
 // ---------------------------------------------------------------------------------------------
 // Command line
 
-// A command that hangs (a stalled gh or git fetch) is stopped and throws, so the export fails
-// with its exit code and does not wait for ever.
+// A command that hangs is stopped and throws, so the export fails with its exit code and does
+// not wait for ever. The git variables make a stalled fetch or ls-remote end by itself.
+// shortcut: the time limit kills only the direct child, so a hung grandchild that holds the
+// pipes (git's https helper, or git.exe behind the Windows launcher) still blocks; start the
+// command async and stop its whole process tree if a stall other than a slow transfer is seen.
 export function run(command, timeout = 10 * 60 * 1000) {
   return (args) =>
     execFileSync(command, args, {
@@ -2957,7 +2971,8 @@ export function run(command, timeout = 10 * 60 * 1000) {
       maxBuffer: 256 * 1024 * 1024,
       stdio: ["ignore", "pipe", "pipe"],
       timeout,
-      killSignal: "SIGKILL"
+      killSignal: "SIGKILL",
+      env: { ...process.env, GIT_HTTP_LOW_SPEED_LIMIT: "1", GIT_HTTP_LOW_SPEED_TIME: "300" }
     });
 }
 
