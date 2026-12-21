@@ -1503,7 +1503,8 @@ test("check reads UTF-16 with its mark, and reports a file in another encoding",
   assert.equal(runExport(root, ONE()).code, 0);
   const entry = Object.keys(snapshot(root)).find((file) => /\/ticket-\d+\.md$/.test(file));
   const entryText = read(root, entry);
-  fs.writeFileSync(path.join(root, entry), Buffer.from(entryText.replace("\n", " caf\xe9\n"), "latin1"));
+  const cut = entryText.indexOf("\n");
+  fs.writeFileSync(path.join(root, entry), Buffer.from(`${entryText.slice(0, cut)} caf\xe9${entryText.slice(cut)}`, "latin1"));
   assert.ok(check(root).includes(`${entry}: it is not UTF-8 or UTF-16 text; check it by hand`), check(root).join("\n"));
   fs.writeFileSync(path.join(root, entry), entryText);
   // A level-one heading in a hand-written field is text of that field: the entry still parses.
@@ -1683,7 +1684,7 @@ test("each pattern kind is found, and the allowed forms are not", () => {
   assert.deepEqual(findSensitive(marked, ["home", "term", "encoded"]).map((find) => find.value), ["home"]);
   assert.equal(redact(marked, findSensitive(marked, ["home"])), marked.replace(/home$/, "[removed: private term]"));
   // A built page escapes the brackets of a title: the marker is still the script's own.
-  const escaped = marked.replace(/[[\]]/g, "\\$&");
+  const escaped = marked.replace(/[\\[\]]/g, "\\$&");
   assert.deepEqual(findSensitive(escaped, ["home", "term", "encoded"]).map((find) => find.value), ["home"]);
   // A marker with another kind is not the script's own, so a word in it is still found.
   assert.equal(findSensitive("[removed: home town]", ["home"]).length, 1);
