@@ -1,0 +1,56 @@
+---
+kind: "issue"
+number: 109
+title: "Tick the acceptance criteria when a ticket is done"
+state: "open"
+state_reason: null
+labels: ["enhancement"]
+author: "tmathura"
+created_at: "2026-10-21T08:04:22Z"
+closed_at: null
+url: "https://github.com/tmathura/copilot-plugin-cc/issues/109"
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+body_text: true
+body_lines: [10,35]
+---
+
+# Issue #109: Tick the acceptance criteria when a ticket is done
+
+Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this file.
+
+***
+
+**Body** by `tmathura`, 2026-10-21T08:04:22Z, https://github.com/tmathura/copilot-plugin-cc/issues/109
+
+## Problem
+
+No closed issue has a ticked acceptance box. An audit of all 50 closed issues found every box under `## Acceptance criteria` is `- [ ]`. (#64 shows one `- [x]`, but that text is in its requirements, not in a box.) This is on purpose today: `docs/development.md:117` says "Do not tick the acceptance boxes", a rule #64 wrote down from earlier practice. So a closed issue does not show which criteria were met, and a reader has to open the PR to find out.
+
+## Expected behaviour
+
+When a ticket's PR merges, every acceptance criterion it met is ticked on the issue. Every closed issue follows the same rule.
+
+## Solution requirements
+
+- Planning: Claude plan mode. No file under `plugins/copilot/` changes, so this is not a release.
+- `docs/development.md` "Tickets", **Closing**: replace "Do not tick the acceptance boxes" with this rule. After the merge, tick each criterion the change met. A criterion that was not met stays unticked, and the issue gets a comment that says why. An issue closed with no change of its own (`duplicate`, `invalid`, `wontfix`) keeps its boxes unticked.
+- `workflow-manual` Step 9:
+  - The PR is ready only when each acceptance criterion is met, or is recorded as not met with its reason.
+  - After the merge is confirmed, tick the boxes. Edit only `- [ ]` lines under `## Acceptance criteria`. Read the current body first, and stop if the read fails or the body is empty. Check the body after the edit. Running the step again changes nothing.
+- Fix the closed issues with a throwaway script in the scratchpad that calls `gh` without a shell, with the same safe-edit rules as above:
+  - For each issue closed as completed (49 issues, #1 to #105), compare each criterion with what its merged PR shows (body, diff, tests). Tick the criteria that were met. Leave the others unticked and add one comment that says why.
+  - #35 (duplicate): no change.
+- Run the #64 audit again on every issue, with one change: a closed, completed issue has no unticked box unless it has a "not met" comment.
+
+## Acceptance criteria
+
+- [ ] `docs/development.md` "Tickets" says when to tick the boxes and when to leave them unticked.
+- [ ] `workflow-manual` Step 9 checks the criteria before the merge question and ticks them after the merge.
+- [ ] Every closed issue follows the new rule, and the audit passes for every issue.
+- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+***
+
+**Comment** by `tmathura`, 2026-10-26T17:59:00Z, https://github.com/tmathura/copilot-plugin-cc/issues/109#issuecomment-6423517074
+
+Overlap note: #141 edits the same files (`.claude/skills/workflow-common/REFERENCE.md` "PR review loop" and `.claude/skills/workflow-manual/SKILL.md`). Run the two one after another, not at the same time, to avoid merge conflicts.

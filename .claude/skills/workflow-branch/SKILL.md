@@ -77,6 +77,8 @@ git -C "$MAIN" fetch --prune
 
 - If the ticket has work that was never pushed, ask before you remove anything.
 - `git worktree remove` refuses when the worktree has changes. Do not add `--force` unless the user
-  says so.
+  says so. The one exception is the export worktree `$WT_ROOT/export-<n>-history` and its branch
+  `export/<n>-history` (`EXPORT.md`): it holds only command output, so it is removed with
+  `--force`, with no question about work that was never pushed.
 - On Windows the folder can stay behind, empty and locked by VS Code. The worktree is still removed
   from git. Go on, and tell the user to delete the folder later.

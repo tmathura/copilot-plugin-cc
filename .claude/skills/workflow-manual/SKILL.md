@@ -27,10 +27,18 @@ Also stop and ask when:
 - a review finding is unclear, or the blind plans differ in a way that needs a decision;
 - a loop reaches its round limit;
 - untracked files appear that this ticket did not create;
-- a step skill fails.
+- a step skill fails (a step skill that `EXPORT.md` calls follows `EXPORT.md`'s failure rules
+  instead, with no question);
+- a sensitive-text check finds a secret that is already public: take "A public secret" in
+  `EXPORT.md`, and tell the owner at once.
 
 Do everything else without asking: the branch, tests, review, commits, the Codex and Copilot loop, applying
-confirmed findings, push, PR, the PR review loop, and cleanup after the merge.
+confirmed findings, push, PR, the PR review loop, cleanup after the merge, and the export PR of
+the ticket with its merge (`EXPORT.md`): the answer to the merge question covers it.
+
+At the start, and before a ticket starts, read `EXPORT.md`. If `$WT_ROOT/history-hold.md` exists,
+report the hold and stop. Go on only when the owner confirms that the secret is revoked and that
+this ticket clears the hold ("A public secret" in `EXPORT.md`).
 
 At each step, print one status line, for example "Step 7: round 1 found nothing; opening the PR."
 
@@ -47,11 +55,13 @@ Step 9's readiness checks and `--match-head-commit` still apply.
 `$ARGUMENTS` is a ticket id (`12` or `#12`), or empty, or `new`.
 
 - **A ticket id with a branch:** resume it (see below).
-- **A ticket id with no branch:** read the issue with `gh issue view <n>`, assign it with
+- **A ticket id with no branch:** read the issue (write it to a file and check it first, as
+  "Each read of GitHub text" in `EXPORT.md` says), assign it with
   `gh issue edit <n> -R tmathura/copilot-plugin-cc --add-assignee @me`. Classify it with
   REFERENCE.md "Planning mode". Before the branch, check the issue against "Tickets" in the repo's
   `docs/development.md`. If it does not match, fix it with `gh issue edit`: the title, the
   sections (keep the author's text), and exactly one type label (remove any other type label).
+  Check the live text and the new text first ("Sensitive text" in `EXPORT.md`).
   If the planning in Step 4 shows that the type label is wrong, fix it then. Then start at Step 2. At the start of Step 4,
   ask which planning mode to use, with the one the rule picks marked (Recommended): **Bug triage**
   / **Spec flow** if it touches the plugin, otherwise **Claude plan mode**. Plan once, in the
@@ -77,13 +87,14 @@ planning folder.
    `workflow-branch` to add one.
 3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and
    `gh pr view --json number,state,url,reviewDecision,isDraft`. Having no PR is fine.
-4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` (its branch was made
-   before the workflow skills were in the repo under these names), bring them in before anything
-   else:
+4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` or no
+   `.claude/skills/workflow-common/EXPORT.md` (its branch was made before the workflow skills, or
+   before the history record and its checks of sensitive text, were in the repo), bring them in
+   before anything else:
    - `git status --porcelain` must be empty. If not, stop and ask.
    - Run `git fetch origin`, then `git merge origin/main`. If the merge stops on a conflict, run
      `git merge --abort`, then stop and report.
-   - Check that the file now exists. If not, stop and report.
+   - Check that both files now exist. If not, stop and report.
 5. Say in one line where you resume, for example "Resuming #12 at Step 7: 2 commits, no PR yet."
    Then go on from that step. If the work touches the plugin and has no planning notes, stop and ask
    (REFERENCE.md "Planning mode").
@@ -154,6 +165,11 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
   the repo's `docs/development.md` ("Keeping the spec current") before you commit. Spec files that
   change this way do not count toward the 3-file limit below.
 - When the scope of the ticket changes, add the dated scope line to the issue ("Tickets").
+- When the session makes a decision that no ticket records, or drops an idea with no ticket,
+  write a decision record in `docs/decisions/` and commit it with this ticket ("History" in the
+  repo's `docs/development.md`). The record does not count toward the 3-file limit below.
+- A confirmed defect in the export command becomes a ticket draft that the owner approves, as for
+  any new ticket.
 - Make one change per ticket. Do not change things nobody asked for.
 - If more than 3 hand-written files must change, stop and suggest separate tickets. Generated files
   and lockfiles do not count.
@@ -213,13 +229,18 @@ starts a new round on the current head.
 
 ## Step 8. Push and PR
 
-Invoke `workflow-pr`. The PR body gets a short **Review rounds** section from the Step 7 commit
-bodies, and the **Plan comparison** from the issue.
+Invoke `workflow-pr`. The PR body is the record of the ticket that `main` keeps, so it follows
+"PR body" in REFERENCE.md: **Testing** says what was checked and what was not, **Plan
+comparison** comes from the issue with the options dropped later, **Review rounds** holds each
+rejected finding of both loops from its three sources, and **State** says what is left open.
 
 A draft PR needs a check, because bot reviewers skip drafts and Step 9 needs a PR that is not a
 draft. Read `isDraft` with `gh pr view <n> --json isDraft`, and the comments from all pages with
-`gh api --paginate repos/tmathura/copilot-plugin-cc/issues/<n>/comments --jq '.[] | {login: .user.login, created_at, body}'`
-(`gh pr view` gives only the first 100).
+`gh api --paginate repos/tmathura/copilot-plugin-cc/issues/<n>/comments --jq '.[] | {id, login: .user.login, created_at, html_url}'`
+(`gh pr view` gives only the first 100). Before you read a comment's body, write it as text to a
+file of its own (`gh api repos/tmathura/copilot-plugin-cc/issues/comments/<id> --jq .body`) and
+check it with `scan --place <html_url> --public true`, with `--acknowledged` when the list exists
+("Sensitive text" in `EXPORT.md`). JSON output is not checked: it escapes quotes and backslashes.
 
 - Look only at the comments `workflow-auto: made draft` and `workflow-auto: resumed` that the
   owner's login posted (`gh api user --jq .login`); anyone else can type them. If the PR is
@@ -244,8 +265,9 @@ The PR is ready when all of these are true:
   reason. Any reviewer marked unavailable is named as not available in the PR body.
 - `gh pr checks <n>` shows every check passed, or there are no checks. Wait for running checks in the
   background with `gh pr checks <n> --watch --interval 30`.
-- `gh pr view <n> --json state,isDraft,mergeable,mergeStateStatus,headRefOid` shows `OPEN`, not a
-  draft, `MERGEABLE`, `CLEAN`, and a `headRefOid` equal to `git rev-parse HEAD`. Read it after the
+- `gh pr view <n> --json state,isDraft,mergeable,mergeStateStatus,headRefOid,baseRefName` shows
+  `OPEN`, not a draft, `MERGEABLE`, `CLEAN`, a `headRefOid` equal to `git rev-parse HEAD`, and the
+  base `main` (someone can change a PR's base after it is opened). Read it after the
   checks have ended: while a required check runs, the state is `BLOCKED`.
 - The working tree is clean.
 
@@ -261,8 +283,10 @@ is `BEHIND` (`main` has moved on), or `mergeable` is `CONFLICTING`, "Fix first" 
    already: read the state again. If it still shows `BEHIND` or `CONFLICTING`, stop and report.
    Otherwise skip point 4 and run the readiness checks again.
 4. Step 5 on the staged merge. Stage each fix (`git add -u`, or `git add <path>` for a new file).
-   Then commit with `git commit -F <file>`, with a message in the "Naming" format and the
-   description `Merge origin/main` (as `workflow-commit` writes it). Git makes the merge commit even
+   Run the checks of "Sensitive text" in `EXPORT.md` on each staged text file that the conflict
+   resolution or a fix changed, and on the message file. Then commit with `git commit -F <file>`,
+   with a message in the "Naming" format and the description `Merge origin/main` (as
+   `workflow-commit` writes it). Git makes the merge commit even
    when the merge changes no file. Then do Steps 7, 8 and 8b on the new head: Step 7 reviews the
    merge commit with the rest of the branch. Run the readiness checks again.
 
@@ -282,12 +306,36 @@ To merge:
 1. Keep the `headRefOid` that the readiness check saw; the user approved that commit. Run the
    readiness checks above again. If `headRefOid` changed, or a check now fails, do not merge: report
    it, go back to the review loops for the new head (for `BEHIND`: "Bring the branch up to date"),
-   and ask again.
-2. Run `gh pr merge <n> --squash --delete-branch --match-head-commit <approved headRefOid>`. GitHub
-   then refuses the merge if anything was pushed after the approval.
-3. Whatever exit code point 2 gave, check that `gh pr view <n> --json state,mergeable,mergeStateStatus`
-   shows `MERGED`. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date and ask again.
-   Otherwise, if it is not `MERGED`, stop and report.
+   and ask again. Then, after the last body edit, read the live title and body into scratchpad
+   files (`gh pr view <n> --json title,body --jq ...`). Write the subject `<title> (#<n>)` to its
+   own file with `gh`, so no quote in the title passes through the shell
+   (`gh pr view <n> --json title,number --jq '"\(.title) (#\(.number))"' > "<subject file>"`).
+   If a read fails, or the subject file or the body file is empty, do not merge: read both
+   again, and stop and report if it happens again. For an export PR, the subject file must hold
+   exactly `<export title> (#<PR number>)`, with the export title of "Naming" in `EXPORT.md`; if not,
+   do not merge, and go back to the title repair of `EXPORT.md` step 11. Then run the checks of "Sensitive text" in `EXPORT.md` on the subject file and the body, with
+   `scan --merge-message --place <PR url> --public true`. Pass no `--acknowledged`: this text
+   becomes a commit, so an acknowledged find stops the merge too. A skip word is removed by a PR edit, checked again, and
+   then merged. This text is on GitHub already, so a find in it is not edited and the PR is not
+   merged: a private detail makes the ticket wait for the owner (in an export PR, the export
+   fails), and a secret takes "A public secret".
+2. Run `gh pr merge <n> --squash --delete-branch --match-head-commit <approved headRefOid> --subject "$(cat "<subject file>")" --body-file <checked body file>`.
+   The subject comes from its file, so a quote or a dollar sign in the title is never read by the
+   shell.
+   GitHub then refuses the merge if anything was pushed after the approval, and an edit made
+   after the check cannot reach the squash commit. Send its output and its errors (`2>&1`) to a
+   scratchpad file, and show it only after `scan --place <PR url> --public true` (with
+   `--acknowledged` when the list exists) and a read, because it prints the live title. A secret
+   in it takes "A public secret" at once, and the run does not go on to point 3: read the state
+   with `gh pr view <n> --json state` to pick the case of its step 3. For a ticket PR, `MERGED`
+   is a merged ticket with no export PR yet: leave the worktree with `ExitWorktree` (`keep`),
+   and points 4 to 8 wait for the owner. For an export PR, the paragraph on the output of
+   `gh pr merge` after "A failed export" in `EXPORT.md` says what its state takes. A new private detail in it goes on the list, and the run
+   goes on.
+3. Whatever exit code point 2 gave, check that `gh pr view <n> --json state,mergeable,mergeStateStatus,baseRefName`
+   shows `MERGED` with the base `main`. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date and ask again.
+   Otherwise, if it is not `MERGED`, or it was merged into another base (changed after point 1),
+   stop and report: the change is not on `main`.
 4. `ExitWorktree` with `action: "keep"`.
 5. Run the "Cleanup" commands in `workflow-branch`. `git branch -D` is safe only after the check
    in point 3. A squash merge makes the branch look unmerged to `git branch -d`.
@@ -295,14 +343,22 @@ To merge:
 7. If the PR raised the plugin version, it is a release (see "Is this ticket a release?" in
    REFERENCE.md). For a release, read `RELEASE.md` before this step. Do the release run ("Release
    run" there) on the merge commit, without asking. Only when its
-   result allows publishing, show the `CHANGELOG.md` summary and the generated notes preview, and
-   ask: **Publish (Recommended)** / **Not now**. On **Publish**, run the publish command from
-   "Publishing" in `RELEASE.md`. Otherwise follow "Result" in "Release run".
-8. Report the PR URL, the merge commit on `main`, the release URL if there is one, and the fix
+   result allows publishing, show the checked notes file ("Publishing" in `RELEASE.md`) as the
+   preview, and ask: **Publish (Recommended)** / **Not now**. On **Publish**, run the publish
+   command from "Publishing" in `RELEASE.md`. Otherwise follow "Result" in "Release run". A stop
+   in `RELEASE.md` Setup step 1 or "Table as proof" returns here: do point 8, then stop. A public
+   secret still stops at once.
+8. Do the history export (`EXPORT.md`): the export PR for this ticket. Do it after point 7
+   whatever the release run gave, also when the release waits or failed. Do not ask before its
+   merge: the answer to the merge question above covers it. If it fails, the ticket is still
+   done; only a public secret holds it ("A public secret" in `EXPORT.md`).
+9. Report the PR URL, the merge commit on `main`, the release URL if there is one, and the fix
    ticket for a failed release. When a `release-run-*.md` record exists in `$WT_ROOT`, read
    `RELEASE.md`, and report each release run record that is not finished ("Record" there), with
    what it asks of the owner. Report the rounds
-   of each loop, any rejected findings, and the issue that `Closes #<n>` closed. If the defect also
+   of each loop, any rejected findings, and the issue that `Closes #<n>` closed. Report the
+   export PR with its merge commit, or why there is none, a red CI run on the export's merge
+   commit, and each new sensitive find by its kind and place. If the defect also
    exists in codex-plugin-cc and upstream has not fixed it ("Tickets", Upstream), say so. The owner
    reports it upstream, or finds the upstream issue that already reports it. Give the owner the
    command to run with that upstream issue number:

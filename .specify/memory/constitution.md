@@ -121,7 +121,12 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
 ## Development workflow
 
 - Each change has one GitHub issue and one branch, `<type>/<n>-<slug>`, in its own worktree. Commit
-  subjects are `[#n] Imperative description`. PRs are squash-merged into `main`.
+  subjects are `[#n] Imperative description`. PRs are squash-merged into `main`, and the squash
+  commit holds the PR body.
+- One exception, the export PR: after its own PR is merged, a ticket MAY have one more branch,
+  `export/<n>-history`, and one more PR. An export PR MUST hold only files that the history
+  export command wrote (`docs/development.md`, "History"). A PR that holds a hand-written change
+  is not an export PR and follows every rule of this section.
 - A plan's Constitution Check MUST mark each principle as met (with the planned proof), not relevant
   (with the reason), or not met. "Not met" is allowed only where a principle allows a change. It then
   needs the owner's approval and a line in Complexity Tracking. Anything else needs an amendment.
@@ -131,11 +136,21 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
   - the Codex and Copilot review loop and the review loop of every bot reviewer on the PR have
     finished, or the PR says a reviewer was not available;
   - each finding is fixed, or recorded with the reason it was rejected.
+- An export PR is merged without the Codex and Copilot review loop, because it holds no
+  hand-written change. Tests and CI MUST still pass, the review loop of every bot reviewer on the
+  PR MUST still finish, and the PR MUST say which loop did not run and why.
+- Private details MUST NOT reach the repo, a spec or bug folder, the history record, a commit
+  message or a PR: an email address, a phone number, a home folder path that holds a user name,
+  a machine name, and a name or data of an employer, a customer or another project. Credentials
+  are covered by Principle IV, and the history record and PR text count as the repo for it. A PR
+  body is checked before it is created or edited, because the squash commit keeps it for good.
 - `UPSTREAM.md` records the upstream commit that was last checked. It gives each upstream change a
   status: ported, pending, or skipped with a reason. The checked commit moves forward only when every
   change has a status.
 - Pushes need the owner's approval. So does `--allow-all-tools` outside the test repo. Starting the
-  ticket workflow counts as approval for that ticket's own pushes and PR.
+  ticket workflow counts as approval for that ticket's own pushes and PR, and for the pushes and
+  the PR of its export PR. A merge needs the owner's answer, or a run of `workflow-auto` that the
+  owner started without `--ask-merge`. The answer for a ticket's PR also covers its export PR.
 
 ## Governance
 
@@ -166,4 +181,4 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
 Why: the agent trusts the spec folder at the start of each session. A decision changed in one file
 only leaves stale copies in the others, and reviews then find them one at a time.
 
-**Version**: 3.1.1 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-11-15
+**Version**: 3.2.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-09

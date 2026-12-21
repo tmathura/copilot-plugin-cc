@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const settings = JSON.parse(readFileSync(new URL("../.claude/settings.json", import.meta.url), "utf8"));
@@ -39,9 +39,11 @@ test("the after-compaction hook names the files to read again and the rule for c
     "If this session does not run workflow-auto, workflow-manual or a step skill that one of them calls, do nothing.",
     "only when you ran it after this compaction, or when the summary quotes its output",
     "Do this before you go on with the current step",
-    "1. Read again .claude/skills/workflow-common/REFERENCE.md, the files next to it that the step you are on names (REVIEW-LOOP.md, PR-REVIEW-LOOP.md, RELEASE.md, BUG-TRIAGE.md), the SKILL.md of the skill whose step you are on,",
-    "Under workflow-auto, it always includes .claude/skills/workflow-auto/SKILL.md, .claude/skills/workflow-manual/SKILL.md and .claude/skills/workflow-common/RELEASE.md.",
-    "Before you run a check again, read the file that holds its rules: BUG-TRIAGE.md for a Spec Kit bug check, REVIEW-LOOP.md or PR-REVIEW-LOOP.md for a reviewer.",
+    "1. Read again .claude/skills/workflow-common/REFERENCE.md, the files next to it that the step you are on names (REVIEW-LOOP.md, PR-REVIEW-LOOP.md, RELEASE.md, BUG-TRIAGE.md, EXPORT.md), the SKILL.md of the skill whose step you are on,",
+    "Under workflow-auto, it always includes .claude/skills/workflow-auto/SKILL.md, .claude/skills/workflow-manual/SKILL.md, .claude/skills/workflow-common/RELEASE.md and .claude/skills/workflow-common/EXPORT.md.",
+    "Before you run a check again, read the file that holds its rules: BUG-TRIAGE.md for a Spec Kit bug check, REVIEW-LOOP.md or PR-REVIEW-LOOP.md for a reviewer, EXPORT.md for a history command.",
+    "(also npm run history -- check and scan, and export --export-base)",
+    "run it again only in the export worktree of an open export PR, and only as the whole of EXPORT.md step 10",
     "the SKILL.md of each workflow skill that called it",
     "For a step skill that workflow-manual called, that includes .claude/skills/workflow-manual/SKILL.md.",
     "2. Read again the scratchpad files",
@@ -50,5 +52,19 @@ test("the after-compaction hook names the files to read again and the rule for c
     "For a release run step, the release run record is the proof, not the summary: do not run a step again because of the summary, and go on from the record as \"Record\" under \"Release run\" in RELEASE.md says."
   ]) {
     assert.ok(text.includes(part), `missing: ${part}`);
+  }
+});
+
+// The hook makes a session read these files whole; a pasted second copy would split their steps.
+test("each workflow skill file holds one frontmatter and each of its headings once", () => {
+  const root = new URL("../.claude/skills/", import.meta.url);
+  for (const dir of readdirSync(root).filter((name) => name.startsWith("workflow-"))) {
+    for (const file of readdirSync(new URL(`${dir}/`, root)).filter((name) => name.endsWith(".md"))) {
+      const text = readFileSync(new URL(`${dir}/${file}`, root), "utf8");
+      assert.ok((text.match(/^---\r?\nname: /gm) ?? []).length <= 1, `${dir}/${file}: two frontmatter blocks`);
+      // Headings outside fenced code only: a shell comment in a fence is no heading.
+      const headings = text.replace(/^(`{3,}|~{3,}).*\r?\n[\s\S]*?^\1[ \t]*$/gm, "").match(/^#{1,2} .+$/gm) ?? [];
+      assert.deepEqual(headings.filter((heading, index) => headings.indexOf(heading) !== index), [], `${dir}/${file}: a heading twice`);
+    }
   }
 });
