@@ -145,8 +145,9 @@ refreshes it. Run every command from the main checkout unless a step names the e
    failed `ls-remote` (the branch is named in the report).
 8. **Open the PR** with `workflow-pr`. It writes the export PR body (below), and finds an open
    export PR by `gh pr list --head export/<n>-history --base main --state open`, so the closed
-   PR of a failed attempt is never edited. On a later pass, it edits only this run's PR; when the
-   lookup finds no open PR, "The PR state on a later pass" in step 7 applies.
+   PR of a failed attempt is never edited. Only this first call may create the PR; every later
+   call of `workflow-pr` (a later pass, or the PR review loop) edits only this run's PR, and when
+   the lookup finds no open PR, "The PR state on a later pass" in step 7 applies.
 9. **Run the PR review loop** ("PR review loop"), with these changes:
    - A finding on wording that a raw copy under `docs/history/github/`, or the table in a release
      run entry, holds as its source holds it (a typo in an issue comment) is rejected by rule,
@@ -223,7 +224,8 @@ refreshes it. Run every command from the main checkout unless a step names the e
     for `-z` lists: the export's result and the resolved conflicts; a file that only `main`
     changed is `main`'s text, public already, and is not in the list); a find stops the export
     before the commit. Commit with `git commit -F <file>`,
-    check for `$WT_ROOT/history-hold.md` again (when it exists, take "A public secret"), push,
+    check for `$WT_ROOT/history-hold.md` again (when it exists, take "A public secret"), push with
+    step 7's later-pass command (`git push --porcelain origin HEAD:refs/heads/export/<n>-history`),
     and do steps 9 and 10 again on the new head. A failed merge after the one retry that
     point 1 of `workflow-manual` Step 9 gives is a failed export; it never makes the merged ticket
     Not done.
