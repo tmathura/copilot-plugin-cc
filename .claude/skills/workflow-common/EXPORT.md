@@ -120,11 +120,17 @@ refreshes it. Run every command from the main checkout unless a step names the e
    (`git push --force-with-lease=refs/heads/export/<n>-history:<the pushed sha> origin :refs/heads/export/<n>-history`),
    leave the worktree with `ExitWorktree` (`keep`), remove the worktree and the local
    branch as in the failure rule, and report it.
-   When step 10 or step 11 sends the export through steps 5 to 9 again, this step is a plain `git push`. Before each
+   When step 10 or step 11 sends the export through steps 5 to 9 again, this step is
+   `git push --porcelain origin HEAD:refs/heads/export/<n>-history`, which names the branch, so
+   it works also when a recovered first push never recorded the upstream. Before each
    push, check for `$WT_ROOT/history-hold.md`: when it exists, take "A public secret".
-   **The PR state on a later pass.** Before and right after each later push (this one, or step
-   11's), read `gh pr view <pr> --json state,baseRefName,headRefOid`. Anything but `OPEN` ends
-   the run with no more pushes and no new PR. Merged (the owner merged it by hand): a push
+   **The PR state on a later pass.** Read `gh pr view <pr> --json state,baseRefName,headRefOid`
+   before and right after each later push (this one, or step 11's; after a push that failed,
+   only once its `git ls-remote` check below has settled the pushed sha), and also whenever
+   the run finds no open export PR into `main`: in step 8, in the PR review loop of step 9, in
+   step 11's readiness checks, and before the failure rule. Anything but `OPEN` with the base
+   `main` ends the run with no more pushes and no new PR; `OPEN` with another base is a failed
+   export. Merged (the owner merged it by hand): a push
    after the merge may have made the deleted branch again, so delete it with the lease on the
    pushed sha (as the failure rule does) when `headRefOid` is not the pushed sha; then, with the
    base `main`, do all of step 12 for that merge (it leaves the worktree first, pulls `main` and
