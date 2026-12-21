@@ -15,7 +15,7 @@ base: "main"
 url: "https://github.com/tmathura/copilot-plugin-cc/pull/178"
 headings: []
 body_text: true
-body_lines: [10,42]
+body_lines: [10,17]
 version_set: null
 release_runs: []
 ---
@@ -36,31 +36,6 @@ Bumps [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD
 </ul>
 </details>
 <br />
-
-
-[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=@types/node&package-manager=npm_and_yarn&previous-version=25.9.9&new-version=26.6.12)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)
-
-Dependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.
-
-[//]: # (dependabot-automerge-start)
-[//]: # (dependabot-automerge-end)
-
----
-
-<details>
-<summary>Dependabot commands and options</summary>
-<br />
-
-You can trigger Dependabot actions by commenting on this PR:
-- `@dependabot rebase` will rebase this PR
-- `@dependabot recreate` will recreate this PR, overwriting any edits that have been made to it
-- `@dependabot show <dependency name> ignore conditions` will show all of the ignore conditions of the specified dependency
-- `@dependabot ignore this major version` will close this PR and stop Dependabot creating any more for this major version (unless you reopen the PR or upgrade to it yourself)
-- `@dependabot ignore this minor version` will close this PR and stop Dependabot creating any more for this minor version (unless you reopen the PR or upgrade to it yourself)
-- `@dependabot ignore this dependency` will close this PR and stop Dependabot creating any more for this dependency (unless you reopen the PR or upgrade to it yourself)
-
-
-</details>
 
 ***
 
@@ -92,7 +67,7 @@ You can trigger Dependabot actions by commenting on this PR:
 > - **Layers**: Organization UI
 > - **Review profile**: CHILL
 > - **Plan**: Advanced
-> - **Run ID**: `0abeab00-1f52-4511-9a34-3ca1499339df`
+> - **Run ID**: `f872cc67-452c-4ed4-aff1-dde2704af12d`
 > 
 > </dd>
 > </dl>
@@ -127,3 +102,20 @@ Thanks for using [CodeRabbit](https://coderabbit.ai?utm_source=oss&utm_medium=gi
 </details>
 
 <!-- tips_end -->
+
+<!-- verify_invitation_start -->
+<details>
+<summary><strong>CodeRabbit Verify</strong></summary>
+<dl>
+<dd>
+<br>
+
+<!-- verify-organization-approval -->
+<!-- verify-funding-notice:start -->
+Verify needs a billing update. Ask a billing admin to review Agent access. [Open billing](<https://app.coderabbit.ai/settings/billing?orgId=0b20bd7d-0a87-4a0b-9360-a3dc3b53d982&orgProvider=github>)
+<!-- verify-funding-notice:end -->
+
+</dd>
+</dl>
+</details>
+<!-- verify_invitation_end -->
