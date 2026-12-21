@@ -24,6 +24,7 @@ import {
   raisedVersion,
   redact,
   renderTop,
+  run as runCommand,
   sha256
 } from "../scripts/history.mjs";
 
@@ -3779,4 +3780,10 @@ test("the history record of this repo is current, and #156 and #160 can be read 
       }
     }
   }
+});
+
+test("a command that hangs is stopped at its time limit and throws", () => {
+  const started = Date.now();
+  assert.throws(() => runCommand(process.execPath, 500)(["-e", "setTimeout(() => {}, 60000)"]), { code: "ETIMEDOUT" });
+  assert.ok(Date.now() - started < 30000);
 });

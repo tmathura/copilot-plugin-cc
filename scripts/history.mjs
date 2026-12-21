@@ -2948,9 +2948,17 @@ export function exportHistory({
 // ---------------------------------------------------------------------------------------------
 // Command line
 
-function run(command) {
+// A command that hangs (a stalled gh or git fetch) is stopped and throws, so the export fails
+// with its exit code and does not wait for ever.
+export function run(command, timeout = 10 * 60 * 1000) {
   return (args) =>
-    execFileSync(command, args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+    execFileSync(command, args, {
+      encoding: "utf8",
+      maxBuffer: 256 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout,
+      killSignal: "SIGKILL"
+    });
 }
 
 function main(argv) {
