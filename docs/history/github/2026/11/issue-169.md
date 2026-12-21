@@ -89,3 +89,13 @@ repo does not need that part, because each ticket merges before the next one sta
       "To verify".
 - [ ] `docs/development.md`, the `description` and the `argument-hint` match the new form.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+***
+
+**Comment** by `tmathura`, 2026-12-18T23:42:38Z, https://github.com/tmathura/copilot-plugin-cc/issues/169#issuecomment-7856533992
+
+Points from another repo with a similar workflow that this issue does not cover yet:
+
+- Pass the instructions, marked as the owner's, into every prompt that a fresh session reads: the blind-plan file, the plan-review prompt, the `speckit-specify` and `speckit-bug-assess` input, each subagent prompt, each reviewer's focus text and the `code-review` call. Otherwise a reviewer flags work that follows an instruction as a defect.
+- Check the instructions again once the planning mode is picked. An instruction aimed at a mode or step the run skips holds the ticket. Until that check, the stored block tags it `(not yet checked)`.
+- Let an instruction skip a reviewer. Record it as "skipped on owner instruction", never as approve. Only if the constitution allows it: today `workflow-auto` says both local reviewers must run (`.claude/skills/workflow-auto/SKILL.md:144`).

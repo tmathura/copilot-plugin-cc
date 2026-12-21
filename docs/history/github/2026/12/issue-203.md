@@ -1,0 +1,72 @@
+---
+kind: "issue"
+number: 203
+title: "Build the spec review page as Markdown that GitHub shows"
+state: "open"
+state_reason: null
+labels: ["enhancement"]
+author: "tmathura"
+created_at: "2026-12-18T23:41:48Z"
+closed_at: null
+url: "https://github.com/tmathura/copilot-plugin-cc/issues/203"
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+body_text: true
+body_lines: [10,57]
+---
+
+# Issue #203: Build the spec review page as Markdown that GitHub shows
+
+Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this file.
+
+***
+
+**Body** by `tmathura`, 2026-12-18T23:41:48Z, https://github.com/tmathura/copilot-plugin-cc/issues/203
+
+## Problem
+
+- `.claude/skills/spec-review-page/build.py` and `template.html` write `review.html` into each planning folder (`.claude/skills/spec-review-page/SKILL.md:16-19`).
+- GitHub shows an `.html` file as source text, so a reviewer must download the file or check out the branch to read the page.
+- The page also needs network access for the mermaid script and the fonts.
+
+Another repo with a similar workflow changed its page to `review.md`, which GitHub shows as a formatted page with diagrams and collapsed parts (2026-12-04).
+
+## Expected behaviour
+
+- The skill writes `review.md`. The sections, the word budget and the writing rules stay the same.
+- Diagrams are `mermaid` code blocks, and collapsed parts use `<details>`.
+- The author writes each citation as a token, `[[cite file:line]]` or `[[cite file:line label]]`. The build checks the file and the line, and writes a link that opens that line on GitHub (`?plain=1#L<n>`).
+- Before it writes the page, the build sends it to GitHub's renderer (`gh api markdown`). It fails when a citation does not show as a link, or when the Sources list is missing or inside a `<details>` part. Without `gh` signed in, the build writes nothing.
+- These guards stay: the build refuses a folder that is a link or holds one, and never overwrites a file it did not write.
+- A marked old `review.html` gives the baseline for the first "What moved" section.
+
+## Solution requirements
+
+- Planning: Claude plan mode. No file under `plugins/copilot/` changes, so this is not a release.
+- Change `.claude/skills/spec-review-page/` (`SKILL.md` and `build.py`) and delete `template.html`.
+- Update the page step in `.claude/skills/workflow-common/REFERENCE.md:224-285`, `workflow-manual` Step 6, and every other place that names `review.html`.
+- Convert the pages in `.specify/specs/*/` and `.specify/bugs/*/`.
+- Tests do not use the network (`docs/conventions.md:57`). In `tests/spec-review-page.test.mjs`, use a fake `gh` for the renderer, or add a separate CI step that has a token.
+- Decide what happens to #135 to #139 (points on the HTML builder) before the rewrite.
+- **The page is itself Markdown.** Leave `review.md` out of every rule that reads or reacts to the Markdown files of a folder. Otherwise each page commit starts a new refresh, without end. The places:
+  - the page step trigger "a commit changed a Markdown file in it" (`REFERENCE.md:226`);
+  - the bug-folder files that go into the code commit (`workflow-manual/SKILL.md:185`): name the bug notes (`assessment.md`, `fix.md`, `test.md`) one by one;
+  - the skill's `-wip` status check and its "read every Markdown file" step (`spec-review-page/SKILL.md:63`, `:81`, `:91`);
+  - the build's Sources list.
+- **Page step check.** The page step checks for exit code 0 and a last line `wrote …review.md`, not `missing anchors: 0`, and uses a scratch file `content.md`. A build that refuses the content can still print a zero count, so the count alone proves nothing.
+- **One output place.** Drop `--out`: the page is always `<dir>/review.md`, because its relative links work only there. The build refuses a content file inside the planning folder. Replace the preview tests that use `--out`.
+- **Find `gh` safely.** The build looks for `gh` (`gh.exe` on Windows) only in absolute `PATH` folders, so a `gh` file inside the repo can never run instead.
+- **Missing snapshot.** When the previous page's snapshot commit no longer exists in git (squash merges removed 6 of the 9 current snapshots), or the folder did not exist at it, leave out "What moved" and say why in the first section.
+- **Quoting.** The usage line at `build.py:4` shows `--title "..."` in double quotes, which breaks the shell rule at `REFERENCE.md:64-68` and can be copied as a template. Show it in single quotes, and do the same for `'<spec dir>'` in the skill's command examples.
+
+## Acceptance criteria
+
+- [ ] A page built for an existing spec folder shows on GitHub with its headings, tables, diagrams and collapsed parts.
+- [ ] Each citation link opens the cited line on GitHub.
+- [ ] The build fails on a citation whose file or line does not exist.
+- [ ] No workflow skill tells a step to build or commit `review.html` for a new page.
+- [ ] A page commit does not start another page refresh, and `review.md` is not counted as a source or as a bug note.
+- [ ] The page step checks the exit code and the `wrote …review.md` line.
+- [ ] The build has no `--out`, refuses a content file inside the folder, and finds `gh` only in absolute `PATH` folders. Tests cover each.
+- [ ] A page whose old snapshot is gone builds with "What moved" left out and the reason given.
+- [ ] The `build.py` usage line and the skill's command examples put the title and the folder in single quotes.
+- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.

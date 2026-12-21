@@ -3,4 +3,39 @@
 Built by `npm run history`. Do not edit.
 
 - [Issue #177: Read only the changed items in a history export](issue-177.md), open
+- [Issue #179: Do not stop every later round on one malformed rejected entry](issue-179.md), open
+- [Issue #180: Record the reviewer and the outcome of every review finding in the round commits](issue-180.md), open
+- [Issue #181: Keep every review record of a spec or bug folder in a review-rounds.md file](issue-181.md), open
+- [Issue #182: Add a command that counts review rounds and findings per reviewer](issue-182.md), open
+- [Issue #183: End a review loop when no finding changes a requirement or a contract](issue-183.md), open
+- [Issue #184: Keep the spec review page out of what the reviewers read](issue-184.md), open
+- [Issue #185: Read every review thread and every finding in a Copilot review body](issue-185.md), open
+- [Issue #186: Time the Copilot drop check of a re-trigger from the re-trigger itself](issue-186.md), open
+- [Issue #187: Keep polling for reviews through a short gh outage](issue-187.md), open
+- [Issue #188: Keep the reviewers in one list, with one file per reviewer and a way to add or remove one](issue-188.md), open
+- [Issue #189: Stop workflow-pr from committing changes that no review round saw](issue-189.md), open
+- [Issue #190: Make workflow-pr look only for an open PR on the branch](issue-190.md), open
+- [Issue #191: Resume a ticket whose PR has merged, and stop on a closed issue](issue-191.md), open
+- [Issue #192: Find a ticket's remote branch on resume and catch up with it first](issue-192.md), open
+- [Issue #193: Give workflow-manual resume a table of where each ticket state resumes](issue-193.md), open
+- [Issue #194: Bound the CI wait before a merge, and rerun an unrelated failed job in a manual run](issue-194.md), open
+- [Issue #195: Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings](issue-195.md), open
+- [Issue #196: Let workflow-auto start from a new task text](issue-196.md), open
+- [Issue #197: Keep the owner's answer to a hold when a later resume reaches the same question](issue-197.md), open
+- [Issue #198: Run implementation, tests and finding checks in subagents that name their model](issue-198.md), open
+- [Issue #199: Remove rules for rare cases from the workflow skills](issue-199.md), open
+- [Issue #200: Print short test output in the ticket workflow](issue-200.md), open
+- [Issue #201: State each spec fact in one file and keep runbook steps out of the spec](issue-201.md), open
+- [Issue #202: Allow a refactor that a change needs, and make code reuse a rule](issue-202.md), open
+- [Issue #203: Build the spec review page as Markdown that GitHub shows](issue-203.md), open
+- [Issue #204: Colour the changed diagram boxes and add alert boxes to the spec review page](issue-204.md), open
+- [Issue #205: Split workflow-manual into step files read at the step that needs them](issue-205.md), open
+- [Issue #206: Give the spec and assessment reviews their own focus text, and have reviewers read large spec files directly](issue-206.md), open
+- [Issue #207: Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto](issue-207.md), open
+- [Issue #208: Add the reproducing test, the move to the spec flow and the test.md order to bug triage](issue-208.md), open
+- [Issue #209: Read the ticket's spec or bug notes at session start and after a summary](issue-209.md), open
+- [Issue #210: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-210.md), open
 - [PR #176: build(deps): Bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
+- [PR #178: build(deps-dev): Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
+- [PR #211: build(deps-dev): Bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
+- [PR #212: \[#162\] Keep the history of each change in the repo, and backfill it](pull-212.md), merged

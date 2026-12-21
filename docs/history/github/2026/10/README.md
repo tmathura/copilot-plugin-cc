@@ -137,7 +137,7 @@ Built by `npm run history`. Do not edit.
 - [PR #89: Bump actions/checkout from 6.0.2 to 7.0.1](pull-089.md), open
 - [PR #90: Bump actions/setup-node from 6.3.0 to 7.1.0](pull-090.md), closed
 - [PR #91: build(deps-dev): Bump @types/node from 25.9.9 to 26.6.5](pull-091.md), closed
-- [PR #92: build(deps-dev): Bump typescript from 6.0.3 to 7.0.2](pull-092.md), open
+- [PR #92: build(deps-dev): Bump typescript from 6.0.3 to 7.0.2](pull-092.md), closed
 - [PR #96: \[#60\] Install dev dependencies in each ticket worktree](pull-096.md), merged
 - [PR #97: \[#84\] Keep a stopped gate job cancelled when it was saved as failed](pull-097.md), merged
 - [PR #100: \[#99\] Run stoppable background calls with exec](pull-100.md), merged
