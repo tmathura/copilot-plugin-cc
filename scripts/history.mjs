@@ -127,7 +127,8 @@ export const PATTERNS = [
 const ALLOWED_EMAIL = /@(?:users\.noreply\.github\.com|example\.(?:com|org|net))$|^(?:noreply|git|actions?)@github\.com$|^noreply@anthropic\.com$/i;
 const GENERIC_HOME = /[\\/](?:runner|runneradmin|you|user|username|name|me|public|default|shared)$/i;
 
-function allowed(kind, value) {
+// `next` is the character of the text right after the value.
+function allowed(kind, value, next = "") {
   // A value that is only a bracket placeholder, as in docs: `Password=[your-password]`, or a
   // Markdown link `[key](url)`. A value with more text than that is still a find.
   // The bracket must be the whole value, right after the name, and hold plain words only.
@@ -172,6 +173,13 @@ function allowed(kind, value) {
     // The first `=` or `:` ends the name; the value after it can hold either (in quotes).
     const match = /(\s*)([=:])\s*(["']?)/.exec(value);
     const rest = value.slice(match.index + match[0].length).replace(/["']$/, "");
+    // A value that is only markers this script wrote holds nothing: else a later check fails on
+    // the script's own output (a quoted password that holds only `[removed: private term]`). Text right after the
+    // closing quote goes on with the value in a shell, so then the value is checked.
+    const markers = rest.match(OWN_MARKER);
+    if (markers !== null && rest.replace(OWN_MARKER, "").trim() === "" && /^(?:$|[\s;&|<>),\]}])/.test(next)) {
+      return true;
+    }
     const keyLike = rest.split(/\s+/).some((word) => word.length >= 12 && /\d/.test(word) && /[A-Za-z]/.test(word));
     const config = match[2] === "=" && (match[3] !== "" || match[1] === "");
     return !config && !keyLike;
@@ -211,7 +219,7 @@ export function findSensitive(text, terms = []) {
     while ((match = search.exec(text)) !== null) {
       const value = trim ? trim(match[0]) : match[0];
       const inside = outer !== null && match.index < outer.index + outer.value.length;
-      if (!allowed(kind, value)) {
+      if (!allowed(kind, value, text.charAt(match.index + value.length))) {
         const index = inside ? outer.index : match.index;
         finds.push({ kind, group, index, value: text.slice(index, Math.max(match.index + value.length, inside ? outer.index + outer.value.length : 0)) });
       } else if (kind === "password or key value") {

@@ -3807,3 +3807,22 @@ test("a base file read that fails is no missing file, unless the tree has no suc
   assert.throws(() => baseTools(fake(`100644 blob ${SHA("a")}\t${file}\0`), "origin/main").gitShow("base", file), { code: 2 });
   assert.equal(baseTools(fake(""), "origin/main").gitShow("base", file), null);
 });
+
+test("a password value that is only a marker the script wrote is no find, so a check after the export passes", () => {
+  // The names are built at run time, so that the scan of this file finds no sample.
+  const name = ["pass", "word"].join("");
+  const key = ["sec", "ret"].join("");
+  const once = redact(`${name} = "acme"`, findSensitive(`${name} = "acme"`, ["acme"]));
+  assert.equal(once, `${name} = "[removed: private term]"`);
+  assert.deepEqual(findSensitive(once, ["acme"]), []);
+  assert.deepEqual(findSensitive(`${key} = '[removed: email address]'`), []);
+  // A built page escapes the brackets of the marker.
+  assert.deepEqual(findSensitive(`${key} = "\\[removed: private term\\]"`), []);
+  // A marker with a kind that the script never writes is no marker: its text is still checked.
+  assert.equal(findSensitive(`${name} = "[removed: not a kind]"`).length, 1);
+  // Only a real marker counts: a value of spaces is still a find, and so is text that goes on
+  // right after the closing quote, as it does in a shell.
+  assert.equal(findSensitive(`${name} = "        "`).length, 1);
+  assert.equal(findSensitive(`${name}="[removed: private term]"rest-of-it`).length, 1);
+  assert.deepEqual(findSensitive(`${name}="[removed: private term]"; next`), []);
+});
