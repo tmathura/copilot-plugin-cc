@@ -6,7 +6,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #158: Move the spec folders to .specify/specs](issue-158.md), closed
 - [Issue #159: Get a verdict when Copilot ends its last review turn with no answer](issue-159.md), open
 - [Issue #160: Accept the release run table on the PR when the local record is missing](issue-160.md), closed
-- [Issue #162: Keep the history of each change in the repo, and backfill it](issue-162.md), open
+- [Issue #162: Keep the history of each change in the repo, and backfill it](issue-162.md), closed
 - [Issue #163: Fill the history record from the first PC's memory and session transcripts](issue-163.md), closed
 - [Issue #165: Add badges and a note on AI use to the README](issue-165.md), open
 - [Issue #166: Add the after-compaction hook and the 400k compaction window to the shared settings](issue-166.md), closed
@@ -22,5 +22,5 @@ Built by `npm run history`. Do not edit.
 - [PR #170: \[#166\] Add the after-compaction hook and the 400k compaction window](pull-170.md), merged
 - [PR #171: \[#167\] Split the workflow reference into files read at their step](pull-171.md), merged
 - [PR #174: \[#168\] Build the spec review page in a Sonnet subagent](pull-174.md), merged
-- [PR #175: build(deps-dev): Bump @types/node from 25.9.9 to 26.6.11](pull-175.md), open
+- [PR #175: build(deps-dev): Bump @types/node from 25.9.9 to 26.6.11](pull-175.md), closed
 - [Release v1.0.26](release-v1.0.26.md), published

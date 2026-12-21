@@ -2,12 +2,12 @@
 kind: "pull"
 number: 92
 title: "build(deps-dev): Bump typescript from 6.0.3 to 7.0.2"
-state: "open"
+state: "closed"
 draft: false
 labels: ["dependencies","javascript"]
 author: "dependabot[bot]"
 created_at: "2026-10-19T21:24:41Z"
-closed_at: null
+closed_at: "2026-12-21T12:13:07Z"
 merged_at: null
 merge_commit: null
 head: "dependabot/npm_and_yarn/typescript-7.0.2"
@@ -319,3 +319,9 @@ Reviewing files that changed from the base of the PR and between 619f9721a53f84c
 </h6>
 
 <!-- recent_review_end -->
+
+***
+
+**Comment** by `dependabot[bot]`, 2026-12-21T12:13:06Z, https://github.com/tmathura/copilot-plugin-cc/pull/92#issuecomment-7911609792
+
+Superseded by #211.

@@ -71,3 +71,11 @@ was staged before the check. A commit never silently leaves out files from the p
 - [ ] No step stages a change that was left out of the commit on purpose.
 - [ ] `workflow-commit` does not silently leave out files from a passed file list.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+***
+
+**Comment** by `tmathura`, 2026-12-18T23:42:39Z, https://github.com/tmathura/copilot-plugin-cc/issues/173#issuecomment-7856534347
+
+A related gap, from another repo with a similar workflow:
+
+`.claude/skills/workflow-commit/SKILL.md:35` offers **Pick files**. That can leave ticket changes out of a commit, so the review round never sees them. The other repo removed the option. With a file list it always also stages the remaining tracked changes (`git add -u`). After staging, it checks that nothing of the ticket's is left unstaged or untracked, unless `--only` is given.

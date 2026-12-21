@@ -2,12 +2,12 @@
 kind: "pull"
 number: 175
 title: "build(deps-dev): Bump @types/node from 25.9.9 to 26.6.11"
-state: "open"
+state: "closed"
 draft: false
 labels: ["dependencies","javascript"]
 author: "dependabot[bot]"
 created_at: "2026-11-30T12:15:20Z"
-closed_at: null
+closed_at: "2026-12-14T12:12:57Z"
 merged_at: null
 merge_commit: null
 head: "dependabot/npm_and_yarn/types/node-26.6.11"
@@ -127,3 +127,9 @@ Thanks for using [CodeRabbit](https://coderabbit.ai?utm_source=oss&utm_medium=gi
 </details>
 
 <!-- tips_end -->
+
+***
+
+**Comment** by `dependabot[bot]`, 2026-12-14T12:12:56Z, https://github.com/tmathura/copilot-plugin-cc/pull/175#issuecomment-7698397004
+
+Superseded by #178.

@@ -54,3 +54,23 @@ When a ticket's PR merges, every acceptance criterion it met is ticked on the is
 **Comment** by `tmathura`, 2026-10-26T17:59:00Z, https://github.com/tmathura/copilot-plugin-cc/issues/109#issuecomment-6423517074
 
 Overlap note: #141 edits the same files (`.claude/skills/workflow-common/REFERENCE.md` "PR review loop" and `.claude/skills/workflow-manual/SKILL.md`). Run the two one after another, not at the same time, to avoid merge conflicts.
+
+***
+
+**Comment** by `tmathura`, 2026-12-18T23:42:40Z, https://github.com/tmathura/copilot-plugin-cc/issues/109#issuecomment-7856534603
+
+Checks from another repo with a similar workflow, to run before the ticket counts as done. They fit "ready only when each criterion is met":
+
+- no unticked task in `tasks.md`;
+- a bug `fix.md` that is not `partial` or `not-applied`;
+- a `test.md` that is `verified`;
+- no ticket it depends on that is still open;
+- no PR of the ticket closed without a merge.
+
+Today the Step 9 readiness checks (`.claude/skills/workflow-manual/SKILL.md:241-250`) check none of these. #191 adds a closed-issue check after the merge in the same step.
+
+***
+
+**Comment** by `tmathura`, 2026-12-19T01:14:03Z, https://github.com/tmathura/copilot-plugin-cc/issues/109#issuecomment-7858149410
+
+One more point from another repo with a similar workflow: when the plan review loop ends, update the issue body from the reviewed `spec.md` or `assessment.md` (the summary, the acceptance criteria and the decisions taken). Today an issue that already exists only gets `## Plan comparison` and the folder line (`.claude/skills/workflow-manual/SKILL.md:55-62`), so its acceptance criteria can disagree with the agreed spec. This issue ticks those criteria, so they must match the spec first.

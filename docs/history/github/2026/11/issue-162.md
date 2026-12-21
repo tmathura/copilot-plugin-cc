@@ -2,12 +2,12 @@
 kind: "issue"
 number: 162
 title: "Keep the history of each change in the repo, and backfill it"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-15T00:11:49Z"
-closed_at: null
+closed_at: "2026-12-21T20:19:11Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/162"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Sensitive information","The devlog video","Plan comparison"]
 body_text: true
@@ -1071,3 +1071,149 @@ workflow-auto: plan review ended (2026-12-09).
 - The owner chose in chat to end the plan review after round 38 and build. The two "Port plan for #162" comments above hold the plan as it is now.
 - Next: the build in section 7 of the plan, on the branch `feature/162-keep-change-history-in-repo`.
 - This machine's session transcripts start on 2026-11-13, so it is not the first PC. As the owner's decision above says, the run does everything up to the PR review loop, then holds the ticket for Part 5.
+
+***
+
+**Comment** by `tmathura`, 2026-12-10T05:07:46Z, https://github.com/tmathura/copilot-plugin-cc/issues/162#issuecomment-7575742139
+
+workflow-auto: waits for the owner
+
+Where it stopped: Step 7 (code review round), after round 18. The branch `feature/162-keep-change-history-in-repo` (head 9620d4e, 19 commits) is only in the local worktree on the second PC. It is not pushed, and there is no PR yet.
+
+Why: in round 18 the Copilot review call failed twice (exit 1). By "Background calls" in `REVIEW-LOOP.md`, Copilot is then not ready for the rest of this ticket, and workflow-auto holds a ticket when a local reviewer becomes not ready. The same thing happened once in rounds 15 and 16, where the retry worked. Copilot approved rounds 11 and 16. In round 18, `code-review` and Codex raised findings, and all of them are fixed or rejected with a reason.
+
+This ticket also waits for Part 5 on the first PC, as the decision of 2026-12-09 says.
+
+Decision needed:
+1. When Copilot works again, resume the review loop at Step 7 on this PC (run `/workflow-auto 162` again). Recommended.
+2. Or push the branch from this PC first, so that the first PC can fetch it for Part 5.
+
+Answer with a comment that starts with `decision:`, then remove the `question` label. Only a comment from the owner's account counts.
+
+***
+
+**Comment** by `tmathura`, 2026-12-10T21:16:04Z, https://github.com/tmathura/copilot-plugin-cc/issues/162#issuecomment-7600696976
+
+workflow-auto: handoff (2026-12-10), so that a run on another PC can go on with this ticket.
+
+**Where it is:** Step 7 (code review round of `REVIEW-LOOP.md`). The branch `feature/162-keep-change-history-in-repo` is pushed; its head is `5616a2c` (`[#162] Address review round 49`). There is no PR yet.
+
+- Review rounds 1 to 49 are committed. In round 49 the findings of `code-review` and Codex were fixed. The Copilot call of round 49 was stopped for this handoff, so round 50 runs all three reviewers again.
+- Every rejected finding, with its reason, is in the commit messages of the branch: `node .claude/skills/workflow-common/collect-rejected.mjs 162` prints them. Give that list to `code-review` each round, as `REVIEW-LOOP.md` says.
+- The `code-review` call also got these rules in each late round. Pass them again:
+  - For `sections()` and `filled()`: a case that only makes a section look emptier than GitHub shows it (a false gap, which a person checks in `gaps.md`) is accepted. Only a case that makes an empty section look filled is a defect.
+  - For `check`: a correct link that `check` reports in a hand-written file is accepted. A dead link that `check` passes is a defect, and so is a false failure on a page that the build writes from GitHub text.
+  - A file that the script wrote and a person then changed by hand only has to be named by `build` and `check`.
+  - How a built page shows GitHub text is not a defect, unless it hides a fact, breaks a link or makes `check` fail.
+  - From round 3 on, a finding that is wording only is rejected.
+- The last checks, on the tree of `5616a2c`: `npm ci --include=dev`, `npm run build`, `npm test` (614 tests: 572 pass, 0 fail, 42 skipped), `npm run check-version`, `claude plugin validate .`, `npm run history -- build` and `npm run history -- check`: all exit 0. No raw copy changes with the round 49 code.
+- Copilot's review call failed with exit 1 in rounds 8, 15, 16, 18 (twice), 31 and 42; a retry worked each time but in round 18.
+
+**Next steps:**
+1. Run code review rounds from round 50 until every reviewer approves, or every finding left was rejected in an earlier round.
+2. Step 8: push and open the PR. Name Part 5 under "Not checked" in its Testing section.
+3. Step 8b: the PR review loop.
+4. Step 9: merge, then the export (`EXPORT.md`) and the checks after the merge.
+
+**Before the run on the other PC:**
+- The private word list of this run is on the second PC only, and the repo cannot hold it (`EXPORT.md`, "Sensitive text"). On the other PC, put a list at `.claude/worktrees/history-terms.txt` before the run, or a scan cannot find those words.
+- Sensitive text: the run found finds of 6 kinds so far (email address, password or key value, private term, home folder path, cookie, private key). They are reported to the owner. None of the finds in the reviewers' output is public, and no find is a public secret that holds the ticket.
+
+**Decision needed:** whether the next run takes this ticket first and goes on until it is merged, with Part 5 no longer a gate for the merge. Answer with a comment that starts with `decision:`, then remove the `question` label. Only a comment from the owner's account counts.
+
+***
+
+**Comment** by `tmathura`, 2026-12-10T21:36:24Z, https://github.com/tmathura/copilot-plugin-cc/issues/162#issuecomment-7601300262
+
+decision: The next workflow-auto run takes #162 first. Go on from round 50 of the code review loop until every reviewer is green, then open the PR, run the PR review loop and merge. Part 5 is no longer a gate for the merge: name it under "Not checked" in the PR and leave it for #163. Do not ask after each round whether to end the loop.
+
+(Posted by Claude at the owner's request in the Claude Code session of 2026-12-10, which gave this decision in chat: "no continue till green and merged".)
+
+***
+
+**Comment** by `tmathura`, 2026-12-11T13:18:17Z, https://github.com/tmathura/copilot-plugin-cc/issues/162#issuecomment-7621729238
+
+workflow-auto: waits for the owner
+
+**Why it stopped.** The code review loop reached round 79 (commit `7acd0f1`). In round 79 Copilot approved and code-review's findings were fixed, but Codex gave no verdict twice: the first call ended with no result, and the second hit the Codex usage limit, which resets on 2026-12-16 at 10:32. By the workflow rules a reviewer whose round call fails twice is not ready, and workflow-auto holds a ticket when a local reviewer is not ready.
+
+**Where the work is.** The branch `feature/162-keep-change-history-in-repo` and its worktree are on the first PC. Rounds 53 to 79 are local commits there; GitHub still has the branch at `5616a2c` (round 49). There is no PR yet.
+
+**The decision needed.**
+
+1. Wait for the Codex reset (recommended). After 2026-12-16 10:32, run `/workflow-auto 162` on the first PC. It starts round 80 with all three reviewers and goes on as your decision of 2026-12-10 says.
+2. Go on without Codex. Round 80 runs with Copilot and code-review only, and the PR names Codex as not available.
+
+Answer with a comment that starts with `decision:`, then remove the `question` label. Only a comment from the owner's account counts.
+
+***
+
+**Comment** by `tmathura`, 2026-12-11T21:36:49Z, https://github.com/tmathura/copilot-plugin-cc/issues/162#issuecomment-7635710214
+
+decision: Go on with #162 on the second PC with `/workflow-auto 162`. The owner asked for this in chat on 2026-12-11; the first PC's session wrote this comment and removed the `question` label at the owner's request. It answers the hold in comment 7621729238. The owner's decision of 2026-12-10 (comment 7601300262) still holds: run the code review loop until every reviewer is green, then open the PR, run the PR review loop and merge. Part 5 is not a gate for the merge: name it under "Not checked" in the PR and leave it for #163. Do not ask after each round whether to end the loop.
+
+**Where the work is**
+- Branch `feature/162-keep-change-history-in-repo` is pushed with every round: rounds 1 to 79, head `7acd0f1`. No PR yet.
+- The first PC has nothing that is not on GitHub. Its worktree stays there; the second PC does not need it.
+
+**Before you go on (second PC)**
+1. The second PC's local branch and worktree stop at round 49 (`5616a2c`). In that worktree, check that `git status --porcelain` is empty, then run `git fetch origin` and `git merge --ff-only origin/feature/162-keep-change-history-in-repo`. If the merge is not a fast-forward (the local branch has commits that are not on GitHub), stop and report; do not merge or reset. With no local branch, `workflow-branch` makes the worktree from the remote branch.
+2. Run the commands of `REFERENCE.md` "Commands" once on round 79. On the first PC they passed: build, `npm test` (617 tests, 575 pass, 0 fail, 42 skipped), check-version, plugin validate, `history -- build` and `history -- check`.
+3. Pass that PC's private word list to every `history -- check` and `scan` with `--terms <file>`. The list stays outside the repo.
+
+**Code review loop: round 80 is next**
+- All three reviewers run in each round: `code-review` (with the docs check), Codex and Copilot, as `REVIEW-LOOP.md` "Code review round" says. Round 80's `code-review` range is `7acd0f1^..HEAD` (that is `5725d8d..7acd0f1`), which the rule in that section finds by itself (the last `Address review round` commit is round 79, `7acd0f1`).
+- Give `code-review` the rejected list (`node .claude/skills/workflow-common/collect-rejected.mjs 162`) and these design rules:
+  1. For `sections()` and `filled()`: a case that only makes a section look emptier than GitHub shows it (a false gap, which a person checks in `gaps.md`) is accepted; only a case that makes an empty section look filled is a defect.
+  2. For `check`: a correct link that `check` reports in a hand-written file is accepted; a dead link that `check` passes is a defect, and so is a false failure on a page that the build writes from GitHub text.
+  3. A file that the script wrote and a person then changed by hand only has to be named by `build` and `check`.
+  4. How a built page shows GitHub text is not a defect, unless it hides a fact, breaks a link or makes `check` fail.
+  5. For `findSensitive`: a case that only finds more (a false find) is accepted; a value that it misses is a defect.
+  6. This is round N: a finding that is wording only (style, plain language, length) is rejected; report only wrong facts, contradictions, steps that would fail, or bugs.
+- The focus text for Codex and Copilot: "Issue #162: keep the history of each change in the repo (a port of claude-runway #24). The agreed plan is what the branch docs say: .claude/skills/workflow-common/EXPORT.md, the History section of docs/development.md, docs/decisions/0001 to 0007 and the constitution change. Check that scripts/history.mjs, tests/history.test.mjs and the workflow skills do what those docs say and nothing more, and look for failure paths that have no test. This is round N; the commit messages of the Address review round commits give the findings that were fixed or rejected before."
+- Before each new test is committed, check that it fails on the code of the round before.
+- **A Codex usage limit is not a failed call.** Wait for the reset, then run the call again; the ticket is not held for it. On the first PC's account the limit resets on 2026-12-16 at 10:32. A call that fails twice for any other reason follows `REVIEW-LOOP.md` as usual.
+- Latest results (round 79): Copilot approved; `code-review`'s 7 findings were fixed; Codex gave no verdict (usage limit). Copilot has approved most rounds after reading only part of the code. Codex and `code-review` still find real edge cases, mostly in the sensitive-text patterns and the export's failure paths.
+
+**After the loop (online reviewers included)**
+- Step 8: `workflow-pr` opens the PR with the body in `REFERENCE.md` "PR body". "Review rounds" takes every rejected finding from `collect-rejected.mjs 162`. "Testing" names Part 5 under "Not checked:".
+- Step 8b: the PR review loop with the bot reviewers on GitHub (CodeRabbit and Copilot code review) and a Codex and Copilot round on each fix, as `PR-REVIEW-LOOP.md` says. Then Step 9 (merge), the export of `EXPORT.md`, and the after-merge checks.
+
+**For the final report (no values)**
+- Sensitive finds of the first PC's run: 2 made-up sample values in new tests (a home folder path in round 56, a password value in round 78). The check before each commit stopped them, and neither reached a commit. Also the git author email address on every commit, which is the owner's own setting and is already public; it is not a secret.
+- Possible leftover Copilot processes on the first PC from stopped plan-review calls (2026-12-08 and 2026-12-09).
+- New ticket made in this run: #177.
+
+***
+
+**Comment** by `tmathura`, 2026-12-11T22:01:15Z, https://github.com/tmathura/copilot-plugin-cc/issues/162#issuecomment-7636265699
+
+decision: Before round 80, change the author of the branch commits that use the owner's work email address to the owner's personal GitHub account, then force-push the branch. Leave `main` as it is. The owner asked for this in chat on 2026-12-11; a Claude Code session wrote this comment at the owner's request. It adds to the decision in the comment above and replaces no part of it.
+
+**Why**
+- The first 50 commits of `feature/162-keep-change-history-in-repo` (from `d361070` to round 49, `5616a2c`) have the owner's work email address as author. Rounds 50 to 79 have `[removed: email address]`.
+- GitHub links the work address to a second account. On a squash merge GitHub can add a `Co-authored-by:` line for that address, and then the second account shows on the commit on `main`. This happened on the squash commits of PRs #161, #164, #170, #171 and #174.
+
+**What to do (once, before round 80)**
+1. In the worktree, check that `git status --porcelain` is empty and that the branch is equal to `origin/feature/162-keep-change-history-in-repo`. If not, stop and report.
+2. Check the identity of this clone: `git config user.email` must print `[removed: email address]`. If not, run `git config --local user.name tmathura` and `git config --local user.email [removed: email address]`. Do not change the global config.
+3. Record the old head: `git rev-parse HEAD`.
+4. Rewrite only the commits of this branch (`origin/main..HEAD`). For each commit whose author or committer email is not `[removed: email address]`, set the name to `tmathura` and the email to `[removed: email address]`. Keep each commit's dates, message and files. `git filter-branch --env-filter` on the range `origin/main..HEAD` does this. `git log --format=%ae origin/main..HEAD | sort | uniq -c` shows the addresses before and after.
+5. Check the result:
+   - `git diff <old head> HEAD` prints nothing;
+   - the commit count of `origin/main..HEAD` is the same as before;
+   - `git log --format='%ae %ce' origin/main..HEAD | sort -u` prints only `[removed: email address] [removed: email address]`.
+6. Push with `git push --force-with-lease=feature/162-keep-change-history-in-repo:<old head>`. This is the only force-push that this decision allows.
+7. Delete the backup refs under `refs/original/` that `git filter-branch` leaves.
+
+**What changes for the rest of the run**
+- Every commit hash on the branch changes. The hashes in older comments on this issue (`5616a2c`, `7acd0f1` and others) are then old names. The rule that finds a round by its commit subject still works.
+- The files do not change, so the checks that passed on round 79 need no extra run for this step.
+- A worktree on another PC still has the old commits. There, do not merge or push the old branch. With a clean worktree, run `git fetch origin` and `git reset --hard origin/feature/162-keep-change-history-in-repo`.
+
+**After the merge**
+- Check that the squash commit on `main` has no `Co-authored-by:` line with the work address. If it has one, report it under "For you". Do not rewrite `main`.
+
+**Do not rewrite `main`**
+- The five squash commits named above keep their `Co-authored-by:` line. The owner accepted this on 2026-12-11.
+- Reasons: a ruleset forbids a force-push to `main`; the five commits would lose their "Verified" mark; and `scripts/history.mjs` takes each `merge_commit` from GitHub, which keeps the old hash of a merged PR, so the history files would name commits that are not on `main`.

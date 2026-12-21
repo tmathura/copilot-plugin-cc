@@ -61,3 +61,9 @@ and "Publishing". It loads only the parts that it uses.
 - [ ] The word diff in the PR shows that no rule text changed, only pointers.
 - [ ] No pointer to a moved part names the old place (search result in the PR).
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+***
+
+**Comment** by `tmathura`, 2026-12-19T01:14:02Z, https://github.com/tmathura/copilot-plugin-cc/issues/172#issuecomment-7858149113
+
+Also remove the old-ticket story at `.claude/skills/workflow-common/RELEASE.md:10`: "Claude does it as in PR #24 ("Manual run (T083)"), with no new script." A rule should stand without the story of the ticket that made it. #199 leaves `RELEASE.md` to this issue, so it is not removed anywhere else.
