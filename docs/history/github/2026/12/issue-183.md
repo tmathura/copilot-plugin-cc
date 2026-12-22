@@ -2,16 +2,16 @@
 kind: "issue"
 number: 183
 title: "End a review loop when no finding changes a requirement or a contract"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:41Z"
-closed_at: null
+closed_at: "2026-12-22T08:39:25Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/183"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,44]
+body_lines: [10,55]
 ---
 
 # Issue #183: End a review loop when no finding changes a requirement or a contract
@@ -57,3 +57,14 @@ A round whose verified findings change no requirement and no contract applies it
 - [ ] The wording-only rule is gone.
 - [ ] The PR body shows where the new rule would have ended the longest past loops.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+
+## Plan comparison
+
+- **Plans:** Claude and Codex. Copilot's blind plan is missing: its call failed twice, because Copilot CLI 1.0.122 started a search tool named `rg`, which the plugin does not allow in a read-only run. The plan reviews by Copilot worked, with a prompt that names the tools to use.
+- **Agree:** both change only the workflow text. The end conditions become an ordered list in `REVIEW-LOOP.md`, the wording-only rule goes, `workflow-manual` gets the question, `workflow-auto` gets the answer, and the end line goes in the record that the round already has. Neither adds a script for the rule, because it is a judgement.
+- **Differ:** Codex takes past loops only from the squash bodies on `main`. Claude also shows #212, the longest one, apart and with its source, because its round commits are only on its PR head. Claude adds one test that the collector leaves the new lines out.
+- **Taken from Codex:** an empty round commit when only the end line is new, and the end rule for the Codex and Copilot part of PR review loop step 4 with the later steps unchanged.
+- **Plan review (Codex, Copilot):** 14 rounds, last result: both approve.
+- **Options dropped:** a script that tests the rule (it is a judgement), a cap on rounds (not asked for), and rules on what a later round does with a `not applied:` line (#180 owns them).

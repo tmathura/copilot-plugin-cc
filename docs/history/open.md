@@ -35,6 +35,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#139 Use contextlib.suppress for the temp file cleanup in the builder](github/2026/10/issue-139.md) (`enhancement`)
 - [#153 Keep Copilot's review tools out of the .git folder](github/2026/10/issue-153.md) (`bug`)
 - [#159 Get a verdict when Copilot ends its last review turn with no answer](github/2026/11/issue-159.md) (`bug`)
+- [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
 - [#165 Add badges and a note on AI use to the README](github/2026/11/issue-165.md) (`documentation`)
 - [#169 Let workflow-auto take an issue number with instructions from the owner](github/2026/11/issue-169.md) (`enhancement`)
 - [#172 Load only the release run parts that workflow-auto needs at its start](github/2026/11/issue-172.md) (`enhancement`)
@@ -44,7 +45,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#180 Record the reviewer and the outcome of every review finding in the round commits](github/2026/12/issue-180.md) (`enhancement`)
 - [#181 Keep every review record of a spec or bug folder in a review-rounds.md file](github/2026/12/issue-181.md) (`enhancement`)
 - [#182 Add a command that counts review rounds and findings per reviewer](github/2026/12/issue-182.md) (`enhancement`)
-- [#183 End a review loop when no finding changes a requirement or a contract](github/2026/12/issue-183.md) (`enhancement`)
 - [#184 Keep the spec review page out of what the reviewers read](github/2026/12/issue-184.md) (`enhancement`)
 - [#185 Read every review thread and every finding in a Copilot review body](github/2026/12/issue-185.md) (`enhancement`)
 - [#186 Time the Copilot drop check of a re-trigger from the re-trigger itself](github/2026/12/issue-186.md) (`bug`)
@@ -72,6 +72,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#208 Add the reproducing test, the move to the spec flow and the test.md order to bug triage](github/2026/12/issue-208.md) (`enhancement`)
 - [#209 Read the ticket's spec or bug notes at session start and after a summary](github/2026/12/issue-209.md) (`enhancement`)
 - [#210 Run speckit-analyze until it is clean, and stop to ask after three passes](github/2026/12/issue-210.md) (`enhancement`)
+- [#215 Let read-only Copilot runs use the search tool named rg](github/2026/12/issue-215.md) (`bug`)
 
 ## PRs
 

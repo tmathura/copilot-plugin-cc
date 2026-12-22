@@ -7,7 +7,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #159: Get a verdict when Copilot ends its last review turn with no answer](issue-159.md), open
 - [Issue #160: Accept the release run table on the PR when the local record is missing](issue-160.md), closed
 - [Issue #162: Keep the history of each change in the repo, and backfill it](issue-162.md), closed
-- [Issue #163: Fill the history record from the first PC's memory and session transcripts](issue-163.md), closed
+- [Issue #163: Fill the history record from the first PC's memory and session transcripts](issue-163.md), open
 - [Issue #165: Add badges and a note on AI use to the README](issue-165.md), open
 - [Issue #166: Add the after-compaction hook and the 400k compaction window to the shared settings](issue-166.md), closed
 - [Issue #167: Split the workflow reference into files read at the step that needs them](issue-167.md), closed
