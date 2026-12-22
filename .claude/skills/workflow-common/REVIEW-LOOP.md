@@ -47,6 +47,14 @@ node "$CODEX" task --prompt-file "<scratchpad>/plan-review.md"                  
 - A plan-mode plan is outside the repo. Write the plan and the request into the prompt file.
 - The focus text names the agreed plan. It asks the reviewer to check that the work does what the
   plan says and nothing more, and to look for failure paths that have no test.
+- **The spec review page is not reviewed.** It is a generated copy of the files in its folder. The
+  skill built a page when every version of it that the branch has or had carries the skill's marker
+  (Step 1 of `spec-review-page` gives the marker test; read an old version with `git show`). When the ticket's spec or bug folder has or had such a
+  page, each focus text and each prompt file says, with the real path:
+  `Skip <folder>/review.html. It is generated from the other files in its folder. Do not read it and
+  report no finding on it, also when the review context shows it.` `code-review` and the docs check
+  get the same instruction in every round. Any other `review.html` is reviewed like the rest
+  of the files, with no such instruction.
 - Each round: run the reviewers, then check the findings of both (see "Checking review findings" in `REFERENCE.md`). Tag each finding with
   its reviewer. When both find the same thing, check it once.
 
@@ -226,7 +234,18 @@ in. So the round keeps its own record:
   other words; raise one only with new evidence:`. The docs check and the `code-review` run in the
   PR review loop step 5 (`PR-REVIEW-LOOP.md`) use the same list. When PR review loop step 5 repeats within one PR
   review loop round, the list also holds the findings that it rejected earlier in that round.
-  Every finding that is still reported is checked as "Checking review findings" in `REFERENCE.md` says. In a Step 7 round, when
-  `git diff --quiet <range>` succeeds, the range holds no change: skip `code-review` and the docs
-  check in that round. As an exception to the rule above, they then count as `approve`.
+  Every finding that is still reported is checked as "Checking review findings" in `REFERENCE.md` says.
+- **A range with nothing to review.** In a Step 7 round on `<sha>^..HEAD`, skip `code-review` and
+  the docs check when every commit of the range is exempt: it changes nothing, or only a review page
+  that the skill built. That is so when this command succeeds and prints nothing:
 
+  ```bash
+  git log --first-parent --format=%h <sha>^..HEAD -- ':(top)' ':(top,exclude)<folder>/review.html'
+  ```
+
+  Leave out the exclude when the skill built no page in the folder ("The spec review page is not
+  reviewed", above). A round that reviews the whole branch never skips. As an exception to the rule
+  above, the two then count as `approve`. Record `code-review: skipped, every commit exempt` and
+  `docs check: skipped, every commit exempt` in the report of the round, in the round commit when the
+  round makes one (each with a blank line after it, as for an entry), and in the PR body's **Review
+  rounds** when it is the last round. These lines alone make no round commit.

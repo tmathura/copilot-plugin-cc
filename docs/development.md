@@ -51,8 +51,12 @@ How work moves from an idea to `main`. The rules behind these steps are in the
 7. Review the branch in rounds. In each round, run three reviews at the same time:
    `/codex:adversarial-review` and `/copilot:adversarial-review`, both with
    `--scope branch --base origin/main`, and a code review of the diff with its check against
-   `CLAUDE.md` and the docs it links to. Fix the confirmed findings, record rejected ones with the
-   reason, test, and commit. Stop when each finding of the round was rejected in an earlier round and is rejected again, when all
+   `CLAUDE.md` and the docs it links to. Tell all three to skip the `review.html` that
+   `spec-review-page` built in the ticket's spec or bug folder, here and in step 9. A round that
+   reviews only the commits since the last round skips the code review and its check when each of
+   these commits changes nothing but that page ("A range with nothing
+   to review" in `.claude/skills/workflow-common/REVIEW-LOOP.md`). Fix the confirmed findings,
+   record rejected ones with the reason, test, and commit. Stop when each finding of the round was rejected in an earlier round and is rejected again, when all
    three approve with no finding to fix, or when no finding of the round changes a requirement or a contract (the rule is
    in `.claude/skills/workflow-common/REVIEW-LOOP.md`). If Codex or Copilot is not set up, run this step and step 9 without it, and
    say so in the PR.
