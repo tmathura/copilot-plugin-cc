@@ -48,9 +48,9 @@ node "$CODEX" task --prompt-file "<scratchpad>/plan-review.md"                  
 - The focus text names the agreed plan. It asks the reviewer to check that the work does what the
   plan says and nothing more, and to look for failure paths that have no test.
 - **The spec review page is not reviewed.** It is a generated copy of the files in its folder. The
-  skill built a page when its last version carries the skill's marker; for a page that the branch
-  removed, that is the version before the removal. When the ticket's spec or bug folder has or had
-  such a page, each focus text and each prompt file says, with the real path:
+  skill built a page when every version of it that the branch has or had carries the skill's marker
+  (Step 1 of `spec-review-page` gives the marker test; read an old version with `git show`). When the ticket's spec or bug folder has or had such a
+  page, each focus text and each prompt file says, with the real path:
   `Skip <folder>/review.html. It is generated from the other files in its folder. Do not read it and
   report no finding on it, also when the review context shows it.` `code-review` and the docs check
   get the same instruction in every round. Any other `review.html` is reviewed like the rest
