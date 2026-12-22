@@ -143,6 +143,7 @@ as a decision. With no decision, the ticket runs as before, and the same stop ho
 | More than 3 hand-written files | Go on. The limit holds only when the owner runs `workflow-manual` alone. |
 | A test would need changing, an environment problem, or a fix still fails after 3 tries | Not done |
 | An unclear review finding, or a blind-plan difference that needs the owner's decision | Not done |
+| No finding of a review round changes a requirement or a contract (`REVIEW-LOOP.md`, end condition 3) | End the loop. List the round's applied and rejected findings under "To verify". |
 | A review loop reaches its round limit | One more round. There is no cap. |
 | Untracked files that this ticket did not create | Not done |
 | A step skill fails | Retry once, then Not done |
