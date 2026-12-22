@@ -7,7 +7,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #180: Record the reviewer and the outcome of every review finding in the round commits](issue-180.md), open
 - [Issue #181: Keep every review record of a spec or bug folder in a review-rounds.md file](issue-181.md), open
 - [Issue #182: Add a command that counts review rounds and findings per reviewer](issue-182.md), open
-- [Issue #183: End a review loop when no finding changes a requirement or a contract](issue-183.md), open
+- [Issue #183: End a review loop when no finding changes a requirement or a contract](issue-183.md), closed
 - [Issue #184: Keep the spec review page out of what the reviewers read](issue-184.md), open
 - [Issue #185: Read every review thread and every finding in a Copilot review body](issue-185.md), open
 - [Issue #186: Time the Copilot drop check of a re-trigger from the re-trigger itself](issue-186.md), open
@@ -35,7 +35,9 @@ Built by `npm run history`. Do not edit.
 - [Issue #208: Add the reproducing test, the move to the spec flow and the test.md order to bug triage](issue-208.md), open
 - [Issue #209: Read the ticket's spec or bug notes at session start and after a summary](issue-209.md), open
 - [Issue #210: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-210.md), open
+- [Issue #215: Let read-only Copilot runs use the search tool named rg](issue-215.md), open
 - [PR #176: build(deps): Bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: build(deps-dev): Bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
 - [PR #212: \[#162\] Keep the history of each change in the repo, and backfill it](pull-212.md), merged
+- [PR #214: \[#183\] End a review loop when no finding changes a contract](pull-214.md), merged

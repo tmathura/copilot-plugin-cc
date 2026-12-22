@@ -2,12 +2,12 @@
 kind: "issue"
 number: 163
 title: "Fill the history record from the first PC's memory and session transcripts"
-state: "closed"
-state_reason: "not_planned"
+state: "open"
+state_reason: "reopened"
 labels: ["documentation","duplicate"]
 author: "tmathura"
 created_at: "2026-11-15T00:28:57Z"
-closed_at: "2026-12-09T09:49:44Z"
+closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/163"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Sensitive information"]
 body_text: true
@@ -95,3 +95,9 @@ Add to the acceptance criteria:
 **Comment** by `tmathura`, 2026-12-09T09:49:41Z, https://github.com/tmathura/copilot-plugin-cc/issues/163#issuecomment-7547050706
 
 Duplicate of #162. This PC did the original work, so the work of this ticket is now Part 5 of #162, on the owner's request.
+
+***
+
+**Comment** by `tmathura`, 2026-12-21T21:10:30Z, https://github.com/tmathura/copilot-plugin-cc/issues/163#issuecomment-7926674838
+
+Reopened: #162 merged in #212 without Part 5 (the transcripts and memory files), as the owner decided on #162. That part is this ticket's work.
