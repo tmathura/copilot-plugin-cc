@@ -2,16 +2,16 @@
 kind: "issue"
 number: 184
 title: "Keep the spec review page out of what the reviewers read"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:44Z"
-closed_at: null
+closed_at: "2026-12-22T22:58:44Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/184"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,32]
+body_lines: [10,52]
 ---
 
 # Issue #184: Keep the spec review page out of what the reviewers read
@@ -45,3 +45,23 @@ No reviewer reviews the review page, and a commit that only refreshes the page g
 - [ ] The focus texts and the `code-review` prompt say to skip the review page.
 - [ ] A range of page commits only skips `code-review` and the docs check.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+Blind plans: Codex and Copilot each gave one. Copilot's first call stopped on the tool `rg` (#215). Its second call, told to use only `view` and `glob`, worked.
+
+- **Agreed:** the rule goes in `REVIEW-LOOP.md` once, with short pointers in `workflow-manual` Step 7 and `PR-REVIEW-LOOP.md`. It covers the focus texts, `code-review` and the docs check. No plugin file changes, so there is no release.
+- **Different, the skip test:** Codex and Copilot inspect each commit of the range. Claude first compared the two ends of the range. The plan review showed that this skips a change that a later commit undoes. The plan now lists the commits that touch anything but the page, with one `git log`.
+- **Different, a script:** Copilot adds `review-range.mjs` with tests. Claude does not: git does the test in one command. #181 plans a script for its own, harder test.
+- **Taken from Copilot:** the exact page path of the ticket's folder, not every file named `review.html`.
+- **Taken from Codex:** the bot reviewers on GitHub have their own settings and are not part of this change.
+
+Plan review (Codex, Copilot): 2 rounds.
+
+- **Fixed:** the skip test looks at each commit; a page that the skill did not build is reviewed; `npm test` runs, as the acceptance criteria say; the whole-branch range uses two dots; the sentence in `docs/development.md` covers step 9 too.
+- **Rejected, Copilot and Codex:** the skip lines can get lost on a resume or in a later PR body. A resume at Step 7 starts a new round, which runs the same test. The lines are a reviewer's result, and the "last result" line of the body carries those today.
+- **Rejected, Codex and Copilot:** a hand-written page can hide behind the exclude. The rule leaves the exclude out for such a page, and the skill's build never replaces one.
+- **Rejected, Codex and Copilot:** the bot reviewers on GitHub still see the page. The requirements and the acceptance criteria name only the focus texts, `code-review` and the docs check. A bot finding on the page is checked like any other.
+
+loop ended: no finding changed a requirement or a contract
