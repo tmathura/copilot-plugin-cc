@@ -84,7 +84,8 @@ Each round:
    end line goes in the commit body of step 5.
 5. **Review the diff:** Read "Code review round" in `REVIEW-LOOP.md` before this step. `code-review` on the working diff, with the list of rejected findings
    ("Code review round"), then the docs check of `workflow-manual` Step 7. Check the findings, fix the confirmed ones, run the commands from "Commands" in `REFERENCE.md` again, and
-   repeat until no confirmed finding is left. Then **commit** with `workflow-commit`. The body lists
+   repeat until no confirmed finding is left. A finding with a `not applied:` line from step 4 is not applied here either, and
+   this step does not repeat because of it. Then **commit** with `workflow-commit`. The body lists
    each finding and what happened to it.
 6. **Push and rewrite the PR body** with `workflow-pr`. Before the push, build, refresh or
    remove the spec review page, where it applies ("Checking review findings" in `REFERENCE.md`).
