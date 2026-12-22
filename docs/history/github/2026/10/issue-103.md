@@ -98,3 +98,11 @@ Answer with a comment that starts with `decision:` and then remove the `question
 **Comment** by `tmathura`, 2026-10-26T23:56:56Z, https://github.com/tmathura/copilot-plugin-cc/issues/103#issuecomment-6430187911
 
 Seen again on 2026-10-27: the CI run on `main` for the #107 merge commit 48df75f (run 40422272973, attempt 1, job `CI (windows-latest)`) failed in "SessionEnd stops three running jobs within 5 s, also a Copilot whose companion is dead, and removes only those jobs". PR #144 changed the Copilot event reader in `prompt-mode.mjs`, not the SessionEnd path. That makes 2 failures in the last 3 merge runs on `main`.
+
+***
+
+**Comment** by `tmathura`, 2026-12-22T22:55:01Z, https://github.com/tmathura/copilot-plugin-cc/issues/103#issuecomment-7970874692
+
+Seen again on 2026-12-22, twice in a row: PR #230 (#184), run 51188945261, job `CI (windows-latest)`, attempts 1 and 2. Both failed in "SessionEnd stops three running jobs within 5 s, also a Copilot whose companion is dead, and removes only those jobs", with `Condition not met within 2000 ms` at `tests/runtime-hooks.test.mjs:419` (the wait for every stopped pid to be gone). The Linux and macOS jobs of the run passed. The PR changes only workflow text, and the same job passed on its previous commit (run 51186854044).
+
+One rerun was not enough this time, so the test blocked a finished PR until the owner allowed more reruns.
