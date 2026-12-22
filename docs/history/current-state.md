@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-22T08:39:25Z
+- Newest event in the raw copies: 2026-12-22T20:57:03Z
 - Last release: [v1.0.26](github/2026/11/release-v1.0.26.md), published 2026-11-09
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
@@ -10,23 +10,23 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-22: [#200 Print short test output in the ticket workflow](2026/12/ticket-200.md), merged, not a release
 - 2026-12-22: [#183 End a review loop when no finding changes a requirement or a contract](2026/12/ticket-183.md), merged, not a release
 - 2026-12-21: [#162 Keep the history of each change in the repo, and backfill it](2026/12/ticket-162.md), merged, not a release
 - 2026-11-18: [#168 Build the spec review page with a Sonnet subagent](2026/11/ticket-168.md), merged, not a release
 - 2026-11-18: [#167 Split the workflow reference into files read at the step that needs them](2026/11/ticket-167.md), merged, not a release
-- 2026-11-18: [#166 Add the after-compaction hook and the 400k compaction window to the shared settings](2026/11/ticket-166.md), merged, not a release
 
-## Open (69 issues, 4 PRs)
+## Open (79 issues, 4 PRs)
 
-- [#215 Let read-only Copilot runs use the search tool named rg](github/2026/12/issue-215.md) (`bug`)
-- [PR #211 build(deps-dev): Bump typescript from 6.0.3 to 7.1.2](github/2026/12/pull-211.md) (`dependencies`, `javascript`)
-- [#210 Run speckit-analyze until it is clean, and stop to ask after three passes](github/2026/12/issue-210.md) (`enhancement`)
-- [#209 Read the ticket's spec or bug notes at session start and after a summary](github/2026/12/issue-209.md) (`enhancement`)
-- [#208 Add the reproducing test, the move to the spec flow and the test.md order to bug triage](github/2026/12/issue-208.md) (`enhancement`)
-- [#207 Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto](github/2026/12/issue-207.md) (`enhancement`)
-- [#206 Give the spec and assessment reviews their own focus text, and have reviewers read large spec files directly](github/2026/12/issue-206.md) (`enhancement`)
-- [#205 Split workflow-manual into step files read at the step that needs them](github/2026/12/issue-205.md) (`enhancement`)
-- [#204 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-204.md) (`enhancement`)
-- [#203 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-203.md) (`enhancement`)
+- [#227 Fix the problem in the open draft security advisory](github/2026/12/issue-227.md) (`bug`)
+- [#226 Delete the files of a removed job that were locked](github/2026/12/issue-226.md) (`bug`)
+- [#225 Use one job list for a workspace that is opened by another name](github/2026/12/issue-225.md) (`bug`)
+- [#224 Free a state lock that another program holds for a moment on Windows](github/2026/12/issue-224.md) (`bug`)
+- [#223 Limit how much text of new files a review reads into memory](github/2026/12/issue-223.md) (`bug`)
+- [#222 Review against the default branch when a tag has the same name](github/2026/12/issue-222.md) (`bug`)
+- [#221 Pick the right review target when the working tree has nothing to review](github/2026/12/issue-221.md) (`bug`)
+- [#220 Accept a taskkill failure for an ended process on Windows in any language](github/2026/12/issue-220.md) (`bug`)
+- [#219 Save the final job status when the job file cannot be written](github/2026/12/issue-219.md) (`bug`)
+- [#218 Show the job status when one job log cannot be read](github/2026/12/issue-218.md) (`bug`)
 
-The newest 10 of 73. All of them: [open issues and PRs](open.md).
+The newest 10 of 83. All of them: [open issues and PRs](open.md).

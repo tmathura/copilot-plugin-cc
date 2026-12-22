@@ -61,7 +61,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#197 Keep the owner's answer to a hold when a later resume reaches the same question](github/2026/12/issue-197.md) (`enhancement`)
 - [#198 Run implementation, tests and finding checks in subagents that name their model](github/2026/12/issue-198.md) (`enhancement`)
 - [#199 Remove rules for rare cases from the workflow skills](github/2026/12/issue-199.md) (`enhancement`)
-- [#200 Print short test output in the ticket workflow](github/2026/12/issue-200.md) (`enhancement`)
 - [#201 State each spec fact in one file and keep runbook steps out of the spec](github/2026/12/issue-201.md) (`documentation`)
 - [#202 Allow a refactor that a change needs, and make code reuse a rule](github/2026/12/issue-202.md) (`documentation`)
 - [#203 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-203.md) (`enhancement`)
@@ -73,6 +72,17 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#209 Read the ticket's spec or bug notes at session start and after a summary](github/2026/12/issue-209.md) (`enhancement`)
 - [#210 Run speckit-analyze until it is clean, and stop to ask after three passes](github/2026/12/issue-210.md) (`enhancement`)
 - [#215 Let read-only Copilot runs use the search tool named rg](github/2026/12/issue-215.md) (`bug`)
+- [#217 Keep a run going when its job log cannot be written](github/2026/12/issue-217.md) (`bug`)
+- [#218 Show the job status when one job log cannot be read](github/2026/12/issue-218.md) (`bug`)
+- [#219 Save the final job status when the job file cannot be written](github/2026/12/issue-219.md) (`bug`)
+- [#220 Accept a taskkill failure for an ended process on Windows in any language](github/2026/12/issue-220.md) (`bug`)
+- [#221 Pick the right review target when the working tree has nothing to review](github/2026/12/issue-221.md) (`bug`)
+- [#222 Review against the default branch when a tag has the same name](github/2026/12/issue-222.md) (`bug`)
+- [#223 Limit how much text of new files a review reads into memory](github/2026/12/issue-223.md) (`bug`)
+- [#224 Free a state lock that another program holds for a moment on Windows](github/2026/12/issue-224.md) (`bug`)
+- [#225 Use one job list for a workspace that is opened by another name](github/2026/12/issue-225.md) (`bug`)
+- [#226 Delete the files of a removed job that were locked](github/2026/12/issue-226.md) (`bug`)
+- [#227 Fix the problem in the open draft security advisory](github/2026/12/issue-227.md) (`bug`)
 
 ## PRs
 

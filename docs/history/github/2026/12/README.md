@@ -24,7 +24,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #197: Keep the owner's answer to a hold when a later resume reaches the same question](issue-197.md), open
 - [Issue #198: Run implementation, tests and finding checks in subagents that name their model](issue-198.md), open
 - [Issue #199: Remove rules for rare cases from the workflow skills](issue-199.md), open
-- [Issue #200: Print short test output in the ticket workflow](issue-200.md), open
+- [Issue #200: Print short test output in the ticket workflow](issue-200.md), closed
 - [Issue #201: State each spec fact in one file and keep runbook steps out of the spec](issue-201.md), open
 - [Issue #202: Allow a refactor that a change needs, and make code reuse a rule](issue-202.md), open
 - [Issue #203: Build the spec review page as Markdown that GitHub shows](issue-203.md), open
@@ -36,8 +36,20 @@ Built by `npm run history`. Do not edit.
 - [Issue #209: Read the ticket's spec or bug notes at session start and after a summary](issue-209.md), open
 - [Issue #210: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-210.md), open
 - [Issue #215: Let read-only Copilot runs use the search tool named rg](issue-215.md), open
+- [Issue #217: Keep a run going when its job log cannot be written](issue-217.md), open
+- [Issue #218: Show the job status when one job log cannot be read](issue-218.md), open
+- [Issue #219: Save the final job status when the job file cannot be written](issue-219.md), open
+- [Issue #220: Accept a taskkill failure for an ended process on Windows in any language](issue-220.md), open
+- [Issue #221: Pick the right review target when the working tree has nothing to review](issue-221.md), open
+- [Issue #222: Review against the default branch when a tag has the same name](issue-222.md), open
+- [Issue #223: Limit how much text of new files a review reads into memory](issue-223.md), open
+- [Issue #224: Free a state lock that another program holds for a moment on Windows](issue-224.md), open
+- [Issue #225: Use one job list for a workspace that is opened by another name](issue-225.md), open
+- [Issue #226: Delete the files of a removed job that were locked](issue-226.md), open
+- [Issue #227: Fix the problem in the open draft security advisory](issue-227.md), open
 - [PR #176: build(deps): Bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: build(deps-dev): Bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
 - [PR #212: \[#162\] Keep the history of each change in the repo, and backfill it](pull-212.md), merged
 - [PR #214: \[#183\] End a review loop when no finding changes a contract](pull-214.md), merged
+- [PR #228: \[#200\] Print short test output in the ticket workflow](pull-228.md), merged
