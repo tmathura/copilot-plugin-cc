@@ -47,13 +47,14 @@ node "$CODEX" task --prompt-file "<scratchpad>/plan-review.md"                  
 - A plan-mode plan is outside the repo. Write the plan and the request into the prompt file.
 - The focus text names the agreed plan. It asks the reviewer to check that the work does what the
   plan says and nothing more, and to look for failure paths that have no test.
-- **The spec review page is not reviewed.** It is a generated copy of the files in its folder. When
-  the ticket's spec or bug folder has a page with the skill's marker, or the branch removed that page,
-  each focus text and each prompt file says, with the real path:
+- **The spec review page is not reviewed.** It is a generated copy of the files in its folder. The
+  skill built a page when its last version carries the skill's marker; for a page that the branch
+  removed, that is the version before the removal. When the ticket's spec or bug folder has or had
+  such a page, each focus text and each prompt file says, with the real path:
   `Skip <folder>/review.html. It is generated from the other files in its folder. Do not read it and
   report no finding on it, also when the review context shows it.` `code-review` and the docs check
-  get the same instruction in every round. A `review.html` without the marker ("Spec review page" in
-  `REFERENCE.md`) is reviewed like any other file, with no such instruction.
+  get the same instruction in every round. Any other `review.html` is reviewed like the rest
+  of the files, with no such instruction.
 - Each round: run the reviewers, then check the findings of both (see "Checking review findings" in `REFERENCE.md`). Tag each finding with
   its reviewer. When both find the same thing, check it once.
 
@@ -242,8 +243,8 @@ in. So the round keeps its own record:
   git log --first-parent --format=%h <sha>^..HEAD -- ':(top)' ':(top,exclude)<folder>/review.html'
   ```
 
-  Leave out the exclude when the ticket has no planning folder, or the folder has a page without the
-  skill's marker. A page that the branch removed keeps the exclude. A round that reviews the whole branch never skips. As an exception to the rule
+  Leave out the exclude when the skill built no page in the folder ("The spec review page is not
+  reviewed", above). A round that reviews the whole branch never skips. As an exception to the rule
   above, the two then count as `approve`. Record `code-review: skipped, every commit exempt` and
   `docs check: skipped, every commit exempt` in the report of the round, in the round commit when the
   round makes one (each with a blank line after it, as for an entry), and in the PR body's **Review
