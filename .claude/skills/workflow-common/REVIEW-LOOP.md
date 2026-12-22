@@ -105,10 +105,10 @@ trailer comes after it. The record is:
   `reviewed head: <sha>`, the head noted before the reviewers started, with a blank line after it.
   `workflow-commit` can stop on a question, and the head can move there. So the end line counts
   only when `<sha>` is the parent of the round commit. If it is not, the next round
-  reviews the whole branch. Before Step 8, the running session makes the same test as a resume
-  (below). It also reads the round commit with `git show`. If the commit holds a change that the round
-  did not make itself, such as an edit of the owner, the end line does not count either: run the
-  checks, then the next round;
+  reviews the whole branch. The end line does not count either when the round commit
+  (`git show`) holds a change that no finding in its body explains, such as an edit of the owner: run
+  the checks, then the next round. Before Step 8, the running session makes the same tests as a
+  resume (below);
 - PR review loop step 4: the body of the commit of step 5. The line speaks of the loop of step 4
   only.
 
