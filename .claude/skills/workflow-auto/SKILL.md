@@ -11,6 +11,9 @@ First read the repo's `.claude/skills/workflow-common/REFERENCE.md`, as its "Rea
 says, and `.claude/skills/workflow-manual/SKILL.md`. Read them again after each summary of the
 conversation. This skill does not repeat their steps or rules. It only
 gives the answers to their questions, so later changes to the workflow apply here too.
+`workflow-manual` has three parts in files next to its `SKILL.md`: `resume.md` (a ticket that has a
+branch), `plan.md` (the Spec Kit parts of Step 1) and `pr-and-merge.md` (Steps 8, 8b and 9). Read each
+one at the step that needs it, not at the start.
 
 This skill also reads three files of `.claude/skills/workflow-common/` at its start, by the same
 rule: `REVIEW-LOOP.md` (for the reviewers' `setup --json`, see "Input"), `RELEASE.md` (for the
