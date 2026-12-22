@@ -95,6 +95,7 @@ Track the steps of this run with the session's todo tool, or print a checklist i
 Ask which planning mode to use. Mark the mode that REFERENCE.md "Planning mode" picks as
 (Recommended), and give the reason in one line. For a change that touches the plugin, offer only the
 two Spec Kit modes, and read `BUG-TRIAGE.md` before you ask: it says when bug triage may be offered.
+Read `plan.md` before you ask too.
 
 Pull `main` in the main checkout (`git -C "$MAIN" pull --ff-only origin main`; if it fails, stop
 and report). Read `REVIEW-LOOP.md` before the blind plan. Then start the blind plan (REFERENCE.md)

@@ -60,7 +60,10 @@ test("the after-compaction hook names the files to read again and the rule for c
 });
 
 test("each skill file that the after-compaction hook names by path exists", () => {
-  const paths = compactHook().command.match(/\.claude\/skills\/[\w-]+\/[\w-]+\.md/g);
+  const text = compactHook().command;
+  // A worktree from before the split has no moved files.
+  assert.ok(text.includes("A checkout from before the split has none of the three: its workflow-manual SKILL.md holds these parts."));
+  const paths = text.match(/\.claude\/skills\/[\w-]+\/[\w-]+\.md/g);
   assert.ok(paths.includes(".claude/skills/workflow-manual/pr-and-merge.md"));
   for (const file of new Set(paths)) {
     assert.ok(existsSync(new URL(`../${file}`, import.meta.url)), `missing file: ${file}`);
