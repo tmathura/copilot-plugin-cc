@@ -233,17 +233,17 @@ in. So the round keeps its own record:
   PR review loop step 5 (`PR-REVIEW-LOOP.md`) use the same list. When PR review loop step 5 repeats within one PR
   review loop round, the list also holds the findings that it rejected earlier in that round.
   Every finding that is still reported is checked as "Checking review findings" in `REFERENCE.md` says.
-- **A range with nothing to review.** In a Step 7 round, skip `code-review` and the docs check when
-  every commit of the range is exempt: it changes nothing, or only a review page that the skill
-  built. That is so when this command succeeds and prints nothing:
+- **A range with nothing to review.** In a Step 7 round on `<sha>^..HEAD`, skip `code-review` and
+  the docs check when every commit of the range is exempt: it changes nothing, or only a review page
+  that the skill built. That is so when this command succeeds and prints nothing:
 
   ```bash
-  git log --first-parent --format=%h <range> -- . ':(exclude)<folder>/review.html'
+  git log --first-parent --format=%h <sha>^..HEAD -- ':(top)' ':(top,exclude)<folder>/review.html'
   ```
 
-  Leave out the exclude when the ticket has no such page. For the whole branch, write the range with
-  two dots here, `origin/main..HEAD`. As an exception to the rule above, the two then count as
-  `approve`. Record `code-review: skipped, every commit exempt` and
+  Leave out the exclude when the ticket has no planning folder, or its page does not carry the
+  skill's marker. A round that reviews the whole branch never skips. As an exception to the rule
+  above, the two then count as `approve`. Record `code-review: skipped, every commit exempt` and
   `docs check: skipped, every commit exempt` in the report of the round, in the round commit when the
-  round makes one, and in the PR body's **Review rounds** when it is the last round. These lines
-  alone make no round commit.
+  round makes one (each with a blank line after it, as for an entry), and in the PR body's **Review
+  rounds** when it is the last round. These lines alone make no round commit.
