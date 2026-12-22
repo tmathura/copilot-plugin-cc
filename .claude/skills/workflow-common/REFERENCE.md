@@ -231,9 +231,10 @@ on what the issue asks for, or one that says this branch broke that behaviour, i
 
 Mark each finding:
 
-- **confirmed**: it is true, and the rule above does not reject it. Apply it without asking.
-- **rejected**: it is not true, or the rule above rejects it, or "Code review round" in `REVIEW-LOOP.md` rejects it as
-  wording only. Write the reason in one line.
+- **confirmed**: it is true, and the rule above does not reject it. Apply it without asking. The one
+  exception is a fix that changes an existing test, in a review that "No requirement or contract
+  change" in `REVIEW-LOOP.md` covers.
+- **rejected**: it is not true, or the rule above rejects it. Write the reason in one line.
 - **unclear**: you cannot tell. Ask: **Apply the confirmed findings, skip the unclear (Recommended)** /
   **Choose which** / **Stop the loop**.
 
@@ -395,7 +396,7 @@ planning (in the work or a review round), with its reason, or "No option was dro
 planning."
 
 ## Review rounds
-Review round (`code-review`, Codex, Copilot): <n> rounds, last result <result per reviewer>. Rejected findings: <reviewer: finding: reason>.
+Review round (`code-review`, Codex, Copilot): <n> rounds, last result <result per reviewer><, ended because no finding changed a requirement or a contract>. Rejected findings: <reviewer: finding: reason>.
 PR review: <n> rounds, <state> (per reviewer). Rejected findings: <reviewer: finding: reason>.
 
 ## State

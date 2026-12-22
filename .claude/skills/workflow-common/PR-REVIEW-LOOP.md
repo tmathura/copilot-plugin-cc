@@ -80,9 +80,13 @@ Each round:
    in them stops the edit.
 4. **Run a Codex and Copilot round on the fixes** (`REVIEW-LOOP.md`) with `--scope working-tree` and the findings as the focus.
    Check its findings too. If you fix any of them, run the commands from "Commands" in `REFERENCE.md` again.
+   Repeat this step until the loop ends by the end conditions of `REVIEW-LOOP.md`. When condition 3 ends it, its
+   end line goes in the commit body of step 5.
 5. **Review the diff:** Read "Code review round" in `REVIEW-LOOP.md` before this step. `code-review` on the working diff, with the list of rejected findings
    ("Code review round"), then the docs check of `workflow-manual` Step 7. Check the findings, fix the confirmed ones, run the commands from "Commands" in `REFERENCE.md` again, and
-   repeat until no confirmed finding is left. Then **commit** with `workflow-commit`. The body lists
+   repeat until no confirmed finding is left. A finding with a `not applied:` line from step 4 is not applied here either, and
+   this step does not repeat because of it. If it comes back with new evidence, handle it as a new
+   finding, but a fix that the owner refused still needs the owner's answer. Then **commit** with `workflow-commit`. The body lists
    each finding and what happened to it.
 6. **Push and rewrite the PR body** with `workflow-pr`. Before the push, build, refresh or
    remove the spec review page, where it applies ("Checking review findings" in `REFERENCE.md`).
@@ -114,7 +118,7 @@ marked it unavailable, or a second drop marked Copilot unavailable for that head
   each thread got a reply and is resolved, and nothing was pushed after that head.
 
 Keep going without asking while every finding is confirmed and fixed, including rounds started by a
-push the user asked for. Ask only for an unclear finding, or when 20 rounds have run: **One more
-round (Recommended)** / **Reject the open findings, each with its reason** / **Stop**. A finding is
-never left open (see the Codex and Copilot loop in `REVIEW-LOOP.md`).
+push the user asked for. In this bot loop, ask only for an unclear finding, or when 20 rounds have run: **One more
+round (Recommended)** / **Reject the open findings, each with its reason** / **Stop**. No finding
+is open at the merge (see the Codex and Copilot loop in `REVIEW-LOOP.md`).
 
