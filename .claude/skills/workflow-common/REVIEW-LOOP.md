@@ -52,9 +52,8 @@ node "$CODEX" task --prompt-file "<scratchpad>/plan-review.md"                  
 
 The loop ends when one of these is true. Test them in this order:
 
-1. Every finding left was rejected in an earlier round.
-2. Every reviewer that ran says `approve`, and no finding of the round is confirmed or unclear. A
-   round with no finding ends here.
+1. The round has findings, and each one was rejected in an earlier round.
+2. Every reviewer that ran says `approve`, and no finding of the round is confirmed or unclear.
 3. No finding of the round changes a requirement or a contract ("No requirement or contract
    change", below). Test this after the round's fixes and checks, and before its record.
 
@@ -85,8 +84,8 @@ When it is true, `workflow-manual` asks: **End the loop here (Recommended)** / *
 `workflow-auto` ends the loop, and lists the round's applied and rejected findings under "To
 verify".
 
-**An existing test.** This rule never applies a fix that changes a test that `origin/main` has.
-Before such a fix, `workflow-manual` asks, also when no test failed. `workflow-auto` takes its row
+**An existing test.** In the reviews that end condition 3 covers, a fix that changes a test that
+`origin/main` has is never applied by this rule. Before such a fix, `workflow-manual` asks, also when no test failed. `workflow-auto` takes its row
 "A test would need changing".
 
 **A finding that is not applied.** A confirmed or unclear finding that is skipped, or whose fix the

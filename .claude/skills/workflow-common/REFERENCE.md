@@ -231,8 +231,9 @@ on what the issue asks for, or one that says this branch broke that behaviour, i
 
 Mark each finding:
 
-- **confirmed**: it is true, and the rule above does not reject it. Apply it without asking, unless
-  its fix changes an existing test ("No requirement or contract change" in `REVIEW-LOOP.md`).
+- **confirmed**: it is true, and the rule above does not reject it. Apply it without asking. The one
+  exception is a fix that changes an existing test, in a review that "No requirement or contract
+  change" in `REVIEW-LOOP.md` covers.
 - **rejected**: it is not true, or the rule above rejects it. Write the reason in one line.
 - **unclear**: you cannot tell. Ask: **Apply the confirmed findings, skip the unclear (Recommended)** /
   **Choose which** / **Stop the loop**.
