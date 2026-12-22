@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const settings = JSON.parse(readFileSync(new URL("../.claude/settings.json", import.meta.url), "utf8"));
@@ -46,12 +46,27 @@ test("the after-compaction hook names the files to read again and the rule for c
     "run it again only in the export worktree of an open export PR, and only as the whole of EXPORT.md step 10",
     "the SKILL.md of each workflow skill that called it",
     "For a step skill that workflow-manual called, that includes .claude/skills/workflow-manual/SKILL.md.",
+    ".claude/skills/workflow-manual/resume.md for Resume,",
+    ".claude/skills/workflow-manual/plan.md for planning with Spec Kit or bug triage,",
+    ".claude/skills/workflow-manual/pr-and-merge.md for Steps 8, 8b and 9 and for EXPORT.md step 11.",
+    "or that a step which sent you there needs (Step 9 sends you to Step 5 on a merge of main)",
     "2. Read again the scratchpad files",
     "is not its output: run the check again.",
     "When /speckit-bug-test then asks to overwrite test.md, confirm it.",
     "For a release run step, the release run record is the proof, not the summary: do not run a step again because of the summary, and go on from the record as \"Record\" under \"Release run\" in RELEASE.md says."
   ]) {
     assert.ok(text.includes(part), `missing: ${part}`);
+  }
+});
+
+test("each skill file that the after-compaction hook names by path exists", () => {
+  const text = compactHook().command;
+  // A worktree from before the split has no moved files.
+  assert.ok(text.includes("A checkout from before the split has none of the three: its workflow-manual SKILL.md holds these parts."));
+  const paths = text.match(/\.claude\/skills\/[\w-]+\/[\w-]+\.md/g);
+  assert.ok(paths.includes(".claude/skills/workflow-manual/pr-and-merge.md"));
+  for (const file of new Set(paths)) {
+    assert.ok(existsSync(new URL(`../${file}`, import.meta.url)), `missing file: ${file}`);
   }
 });
 

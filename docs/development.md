@@ -92,7 +92,8 @@ The `workflow-*` Claude Code skills in `.claude/skills/` run these steps. Start 
 `/workflow-manual`. `/workflow-auto` runs the open tickets, or one, from plan to merge without asking,
 and reports what is not done; which tickets it takes and its options are in its skill. The skills'
 shared rules are in `.claude/skills/workflow-common/REFERENCE.md` and the files that its index
-names. Each of those files is read at the step that needs it.
+names. Each of those files is read at the step that needs it. So are the three long parts of
+`workflow-manual`, which are next to its `SKILL.md`: `resume.md`, `plan.md` and `pr-and-merge.md`.
 The skills load only when this repo is open as the project in Claude Code. You can also follow the
 steps by hand.
 

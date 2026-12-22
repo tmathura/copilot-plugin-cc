@@ -3,7 +3,8 @@
 Ported from the "History export" section of tmathura/claude-runway's `REFERENCE.md` (#162).
 "Reading these files" in `REFERENCE.md` says when to read this file. In this file, "Naming",
 "Worktrees", "Commands" and "Commit and push rules" are sections of `REFERENCE.md`; "PR review
-loop" is in `PR-REVIEW-LOOP.md`; "step 9 of the release run" is in `RELEASE.md`.
+loop" is in `PR-REVIEW-LOOP.md`; "step 9 of the release run" is in `RELEASE.md`; `workflow-manual`
+Step 9 is in `.claude/skills/workflow-manual/pr-and-merge.md`.
 
 ## History export
 
