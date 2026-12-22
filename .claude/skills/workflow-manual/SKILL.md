@@ -89,7 +89,7 @@ planning folder.
    `workflow-branch` to add one.
 3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and
    `gh pr view --json number,state,url,reviewDecision,isDraft`. Having no PR is fine. A review loop
-   whose record has the end line is not opened again ("Resume" under "No requirement or contract
+   whose record has an end line that counts is not opened again ("Resume" under "No requirement or contract
    change" in `REVIEW-LOOP.md`).
 4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` or no
    `.claude/skills/workflow-common/EXPORT.md` (its branch was made before the workflow skills, or

@@ -112,8 +112,9 @@ trailer comes after it. The record is:
 - PR review loop step 4: the body of the commit of step 5. The line speaks of the loop of step 4
   only.
 
-**Resume.** A resume does not reopen a loop whose newest record has the end line. The line says
-only that the loop is not run again. The resume still goes on from where the run stopped:
+**Resume.** A resume does not reopen a loop whose newest record has an end line that counts. For a
+code review round, first make the two tests above: the parent of the round commit, and what the
+commit holds. The line says only that the loop is not run again. The resume still goes on from where the run stopped:
 
 - plan review: go on with the step after it;
 - code review round: skip Step 7, and go on with the first step after it that is not done, with a
