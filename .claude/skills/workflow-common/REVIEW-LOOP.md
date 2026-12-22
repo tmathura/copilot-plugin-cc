@@ -52,7 +52,7 @@ node "$CODEX" task --prompt-file "<scratchpad>/plan-review.md"                  
 
 The loop ends when one of these is true. Test them in this order:
 
-1. The round has findings, and each one was rejected in an earlier round.
+1. The round has findings, and each one was rejected in an earlier round and is rejected again.
 2. Every reviewer that ran says `approve`, and no finding of the round is confirmed or unclear.
 3. No finding of the round changes a requirement or a contract ("No requirement or contract
    change", below). Test this after the round's fixes and checks, and before its record.
@@ -70,10 +70,12 @@ PR review loop step 4. It does not cover the bot PR review loop.
 It is true when the round has no unclear finding, and no confirmed finding changes a requirement,
 an acceptance criterion, a decision, the scope, a published contract or an output shape. In a code
 round, a finding that shows that the code breaks one of these counts as such a change. A fix that
-only adds a test, or only corrects wording, does not.
+only adds a test does not. A fix that only corrects wording does not either, as long as each rule,
+step and contract still says the same.
 
 It is not true when:
 
+- a reviewer that is ready gave no report in the round (its call failed, or it gave no verdict);
 - the round leaves a `not applied:` line (below);
 - the round reviews commits, and `HEAD` is not the head that `git rev-parse HEAD` gave before the
   reviewers started. Read it again just before you write the record, also after an answer of the
@@ -91,6 +93,8 @@ verify".
 **A finding that is not applied.** A confirmed or unclear finding that is skipped, or whose fix the
 owner does not allow, gets the line `not applied: <reviewer>: <finding>: <reason>` in the round's
 record, with a blank line after it. It is still open, and no finding is open at the merge (above).
+A fix that the owner did not allow in PR review loop step 4 is not applied in step 5 either, and
+step 5 does not repeat because of it.
 
 **The end line.** The record of a round that ends the loop by this rule ends with this line, after
 a blank line: `loop ended: no finding changed a requirement or a contract`. In a commit, the
