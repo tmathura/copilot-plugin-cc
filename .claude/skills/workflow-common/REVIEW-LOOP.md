@@ -81,7 +81,10 @@ It is not true when:
 - the round reviews commits, and `HEAD` is not the head that `git rev-parse HEAD` gave before the
   reviewers started. Read it again just before you write the record, also after an answer of the
   owner. Then write the line `head moved: the next round reviews the whole branch` in the record,
-  and run that round.
+  and run that round;
+- the round reviews commits, and `git diff HEAD` just before the record is not what it was when the
+  round's checks passed. Someone else changed a file, and no reviewer saw that change. Run the
+  checks again, and then the next round.
 
 When it is true, `workflow-manual` asks: **End the loop here (Recommended)** / **Run one more round**.
 `workflow-auto` ends the loop, and lists the round's applied and rejected findings under "To
