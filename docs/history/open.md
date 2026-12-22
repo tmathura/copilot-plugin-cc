@@ -64,7 +64,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#202 Allow a refactor that a change needs, and make code reuse a rule](github/2026/12/issue-202.md) (`documentation`)
 - [#203 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-203.md) (`enhancement`)
 - [#204 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-204.md) (`enhancement`)
-- [#205 Split workflow-manual into step files read at the step that needs them](github/2026/12/issue-205.md) (`enhancement`)
 - [#206 Give the spec and assessment reviews their own focus text, and have reviewers read large spec files directly](github/2026/12/issue-206.md) (`enhancement`)
 - [#207 Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto](github/2026/12/issue-207.md) (`enhancement`)
 - [#208 Add the reproducing test, the move to the spec flow and the test.md order to bug triage](github/2026/12/issue-208.md) (`enhancement`)
