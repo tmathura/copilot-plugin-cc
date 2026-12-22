@@ -81,10 +81,7 @@ It is not true when:
 - the round reviews commits, and `HEAD` is not the head that `git rev-parse HEAD` gave before the
   reviewers started. Read it again just before you write the record, also after an answer of the
   owner. Then write the line `head moved: the next round reviews the whole branch` in the record,
-  and run that round;
-- the round reviews commits, and `git diff HEAD` just before the record is not what it was when the
-  round's checks passed. Someone else changed a file, and no reviewer saw that change. Run the
-  checks again, and then the next round.
+  and run that round.
 
 When it is true, `workflow-manual` asks: **End the loop here (Recommended)** / **Run one more round**.
 `workflow-auto` ends the loop, and lists the round's applied and rejected findings under "To
@@ -109,7 +106,9 @@ trailer comes after it. The record is:
   `workflow-commit` can stop on a question, and the head can move there. So the end line counts
   only when `<sha>` is the parent of the round commit. If it is not, the next round
   reviews the whole branch. Before Step 8, the running session makes the same test as a resume
-  (below);
+  (below). It also reads the round commit with `git show`. If the commit holds a change that the round
+  did not make itself, such as an edit of the owner, the end line does not count either: run the
+  checks, then the next round;
 - PR review loop step 4: the body of the commit of step 5. The line speaks of the loop of step 4
   only.
 
