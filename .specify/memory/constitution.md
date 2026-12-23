@@ -171,8 +171,10 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
 - Each fact (a number, a rule, a contract shape, a decision) MUST be stated in one file of the spec
   folder. The other files link to it or cite its id. The generated `review.html` does not count. Two
   things are not a restated fact: the dated record of a changed decision (the entry in `research.md`
-  and the entry under "Clarifications" in `spec.md`), and a copy that a `speckit-*` skill needs, such
-  as the field limits that `/speckit-tasks` quotes into a task.
+  and the entry under "Clarifications" in `spec.md`), and a copy that a `speckit-*` skill needs. That
+  is only a copy that the skill's text asks for word for word, such as the field limits that
+  `/speckit-tasks` quotes into a task. Text that a template asks for in other words, such as the
+  Summary of `plan.md`, cites the id of the fact and does not repeat it.
 - When a fact changes, the file that states it MUST be changed, and the dated record MUST be written.
   In every other file of the folder, also one that the feature added, such as a call-site map, a
   restated copy MUST be replaced with a reference. A copy that a `speckit-*` skill needs, and any
