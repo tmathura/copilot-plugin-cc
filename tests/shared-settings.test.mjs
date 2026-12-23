@@ -87,3 +87,60 @@ test("each workflow skill file holds one frontmatter and each of its headings on
     }
   }
 });
+
+const SKILLS = new URL("../.claude/skills/", import.meta.url);
+const COMMON = new URL("workflow-common/", SKILLS);
+const skillFiles = [
+  ...readdirSync(SKILLS)
+    .filter((dir) => dir.startsWith("workflow-"))
+    .flatMap((dir) => readdirSync(new URL(`${dir}/`, SKILLS), { recursive: true }).map((name) => `${dir}/${name.replaceAll("\\", "/")}`)),
+  "spec-review-page/SKILL.md"
+].filter((name) => name.endsWith(".md"));
+
+function flat(text) {
+  return text.replace(/\s+/g, " ");
+}
+
+function namesSection(text, section) {
+  const headings = (text.match(/^#{1,6} .+$/gm) ?? []).map((line) => line.replace(/^#+ /, "").trim());
+  const labels = [...flat(text).matchAll(/\*\*(.+?)\*\*/g)].map(([, label]) => label.replace(/[.,:]$/, ""));
+  return [...headings, ...labels].includes(section);
+}
+
+test("each workflow skill says once to stop and ask in a case it does not cover", () => {
+  const skills = skillFiles.filter((name) => name.endsWith("/SKILL.md"));
+  assert.equal(skills.length, 7);
+  for (const file of skills) {
+    const text = flat(readFileSync(new URL(file, SKILLS), "utf8"));
+    assert.equal(text.split("A case not covered here: stop and ask.").length - 1, 1, file);
+  }
+});
+
+test("each file next to REFERENCE.md has a row in its table of files", () => {
+  const table = readFileSync(new URL("REFERENCE.md", COMMON), "utf8").split("## Reading these files")[1].split("\n## ")[0];
+  for (const file of readdirSync(COMMON).filter((name) => name.endsWith(".md") && name !== "REFERENCE.md")) {
+    assert.ok(table.includes(`\n| \`${file}\` |`), `no row: ${file}`);
+  }
+});
+
+test("each pointer to a section of a file names a heading or a bold label there", () => {
+  const texts = new Map(skillFiles.map((file) => [file, readFileSync(new URL(file, SKILLS), "utf8")]));
+  texts.set("docs/development.md", readFileSync(new URL("../docs/development.md", import.meta.url), "utf8"));
+  const sources = [...texts].filter(([file]) => !file.startsWith("docs/"));
+  sources.push(["settings.json", compactHook().command]);
+  let count = 0;
+  for (const [source, text] of sources) {
+    for (const [, section, path] of flat(text).matchAll(/"([^"]+)" in `?([\w$./-]+\.md)\b/g)) {
+      // The template's sections of a bug folder's own files.
+      if (/^(assessment|fix|test)\.md$/.test(path)) {
+        continue;
+      }
+      const sameFolder = `${source.split("/")[0]}/${path}`;
+      const target = texts.has(sameFolder) ? sameFolder : [...texts.keys()].find((file) => file.endsWith(`/${path.split("/").at(-1)}`));
+      assert.ok(target, `${source}: no file ${path}`);
+      assert.ok(namesSection(texts.get(target), section), `${source}: no section "${section}" in ${target}`);
+      count += 1;
+    }
+  }
+  assert.ok(count > 50, `only ${count} pointers found`);
+});

@@ -6,12 +6,12 @@ argument-hint: "[issue number to resume or start from | new]"
 
 # workflow: manual
 
-First read the repo's `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files" says: once, and again after each summary of the conversation or change of checkout. It holds the repo facts, the names,
-the commands and the index of the files with the loop rules. This file does not repeat them.
+First read the repo's `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files" says.
+It holds the repo facts, the names, the commands and the index of the files with the loop rules. Three
+parts of this skill are in files next to this one: `resume.md`, `plan.md` and `pr-and-merge.md`. A
+stub below says when to read each.
 
-Three parts of this skill are in files next to this one: `resume.md`, `plan.md` and
-`pr-and-merge.md`. A stub below says when to read each. A checkout from before this split does not
-have them: there, read the part in its own `SKILL.md`.
+A case not covered here: stop and ask.
 
 ## When to ask the user
 
@@ -29,18 +29,16 @@ Also stop and ask when:
 - a test failure needs a test changed, is an environment problem, or still fails after 3 fixes
   (Step 5);
 - a review finding is unclear, or the blind plans differ in a way that needs a decision;
-- a loop reaches its round limit;
-- no finding of a review round changes a requirement or a contract, so that the loop can end, or a
-  fix would change an existing test (`REVIEW-LOOP.md` "No requirement or contract change");
+- a loop reaches its round limit, or can end because no finding changes a requirement or a contract,
+  or a fix would change an existing test (`REVIEW-LOOP.md` "No requirement or contract change");
 - untracked files appear that this ticket did not create;
-- a step skill fails (a step skill that `EXPORT.md` calls follows `EXPORT.md`'s failure rules
-  instead, with no question);
-- a sensitive-text check finds a secret that is already public: take "A public secret" in
-  `EXPORT.md`, and tell the owner at once.
+- a step skill fails (one that `EXPORT.md` calls follows `EXPORT.md`'s failure rules instead, with no
+  question);
+- a check finds a secret that is already public: take "A public secret" in `EXPORT.md`.
 
 Do everything else without asking: the branch, tests, review, commits, the local review loop, applying
 confirmed findings, push, PR, the PR review loop, cleanup after the merge, and the export PR of
-the ticket with its merge (`EXPORT.md`): the answer to the merge question covers it.
+the ticket with its merge (`EXPORT.md`).
 
 At the start, and before a ticket starts, read `EXPORT.md`. If `$WT_ROOT/history-hold.md` exists,
 report the hold and stop. Go on only when the owner confirms that the secret is revoked and that
@@ -52,32 +50,32 @@ Do not end the turn between steps. Do not write "continue?" in chat. End the tur
 questions above, for a background wait (say in one line what you are waiting for), or at the end of
 the run. If the user says to stop at a step, ask at that step.
 
-When `workflow-auto` runs this skill, the answers in `workflow-auto` replace these questions, and
-the turn does not end to ask. With `--ask-merge`, the merge and release questions are still asked.
-Step 9's readiness checks and `--match-head-commit` still apply.
+When `workflow-auto` runs this skill, its answers replace these questions, and the turn does not end to
+ask. With `--ask-merge`, the merge and release questions are still asked. Step 9's readiness checks and
+`--match-head-commit` still apply.
 
 ## Input
 
 `$ARGUMENTS` is a ticket id (`12` or `#12`), or empty, or `new`.
 
 - **A ticket id with a branch:** resume it (see "Resume").
-- **A ticket id with no branch:** read the issue (write it to a file and check it first, as
-  "Each read of GitHub text" in `EXPORT.md` says), assign it with
-  `gh issue edit <n> -R tmathura/copilot-plugin-cc --add-assignee @me`. Classify it with
-  REFERENCE.md "Planning mode". Before the branch, check the issue against "Tickets" in the repo's
-  `docs/development.md`. If it does not match, fix it with `gh issue edit`: the title, the
-  sections (keep the author's text), and exactly one type label (remove any other type label).
-  Check the live text and the new text first ("Sensitive text" in `EXPORT.md`).
-  If the planning in Step 4 shows that the type label is wrong, fix it then. Then start at Step 2. At the start of Step 4,
-  ask which planning mode to use, with the one the rule picks marked (Recommended): **Bug triage**
-  / **Spec flow** if it touches the plugin, otherwise **Claude plan mode**. Plan once, in the
-  worktree, with the issue text. With Spec Kit, the folder has the issue number from the start
-  (`slug=NNN-<slug>` or `SPECIFY_FEATURE_DIRECTORY=.specify/specs/NNN-<name>`), and you add its `Bug notes:` or
-  `Spec:` line to the issue (REFERENCE.md "Planning mode"). Run the blind plan, write the
-  Constitution Check, and run the local review loop on the merged plan, as in Step 1, before the
-  code. Read `REVIEW-LOOP.md` before the blind plan. For an issue that touches the plugin, read
-  `BUG-TRIAGE.md` before the planning mode question: it says when bug triage may be offered. Read
-  `plan.md` before that question too.
+- **A ticket id with no branch:**
+  - Read the issue (write it to a file and check it first, as "Each read of GitHub text" in `EXPORT.md`
+    says), and assign it with `gh issue edit <n> -R tmathura/copilot-plugin-cc --add-assignee @me`.
+    Classify it with REFERENCE.md "Planning mode".
+  - Check the issue against "Tickets" in the repo's `docs/development.md`. If it does not match, fix it
+    with `gh issue edit`: the title, the sections (keep the author's text), and exactly one type label
+    (remove any other type label). Check the live text and the new text first ("Sensitive text" in
+    `EXPORT.md`). If the planning in Step 4 shows that the type label is wrong, fix it then.
+  - Start at Step 2. At the start of Step 4, ask which planning mode to use, with the one the rule
+    picks marked (Recommended): **Bug triage** / **Spec flow** if it touches the plugin, otherwise
+    **Claude plan mode**. For an issue that touches the plugin, read `BUG-TRIAGE.md` and `plan.md`
+    before you ask.
+  - Plan once, in the worktree, with the issue text. With Spec Kit, the folder has the issue number
+    from the start (`slug=NNN-<slug>` or `SPECIFY_FEATURE_DIRECTORY=.specify/specs/NNN-<name>`), and you
+    add its `Bug notes:` or `Spec:` line to the issue (REFERENCE.md "Planning mode"). Run the blind
+    plan (read `REVIEW-LOOP.md` first), write the Constitution Check, and run the local review loop on
+    the merged plan, as in Step 1, before the code.
 - **Empty or `new`:** start at Step 1. If no task was described, ask: **Describe and plan
   (Recommended)** / **Give an issue number** / **Abort**.
 
@@ -94,30 +92,25 @@ Track the steps of this run with the session's todo tool, or print a checklist i
 
 Ask which planning mode to use. Mark the mode that REFERENCE.md "Planning mode" picks as
 (Recommended), and give the reason in one line. For a change that touches the plugin, offer only the
-two Spec Kit modes, and read `BUG-TRIAGE.md` before you ask: it says when bug triage may be offered.
-Read `plan.md` before you ask too.
+two Spec Kit modes, and read `BUG-TRIAGE.md` and `plan.md` before you ask.
 
 Pull `main` in the main checkout (`git -C "$MAIN" pull --ff-only origin main`; if it fails, stop
-and report). Read `REVIEW-LOOP.md` before the blind plan. Then start the blind plan (REFERENCE.md)
-with the task description, and plan in the chosen mode while it runs; REFERENCE.md says what you may write in the checkout before it ends.
-Before you show the plan, write the comparison and merge what you take into the plan (Spec Kit files
-by hand). Show the comparison with the plan for approval.
+and report). Read `REVIEW-LOOP.md`. Then start the blind plan (REFERENCE.md) with the task
+description, and plan in the chosen mode while it runs. Before you show the plan, write the comparison
+and merge what you take into the plan (Spec Kit files by hand). Show the comparison with the plan for
+approval.
 
 - **Claude plan mode**: once the blind plan has started, `EnterPlanMode`, read the code, write the
   plan, then `ExitPlanMode` for approval.
-- **Spec Kit spec flow** and **Spec Kit bug triage**: read `plan.md` before you offer or use one of
-  them. It holds how each one plans in Step 1.
+- **Spec Kit spec flow** and **Spec Kit bug triage**: `plan.md` says how each one plans in Step 1.
 
 Run the local review loop on the approved plan (`REVIEW-LOOP.md`). Before each round, read
-REFERENCE.md "Checking review findings". A bug triage plan goes in a
-prompt file, as a plan-mode plan does. Apply confirmed findings to the plan. Correct Spec Kit files
-by hand.
+REFERENCE.md "Checking review findings". A bug triage plan goes in a prompt file, as a plan-mode plan
+does. Apply confirmed findings to the plan. Correct Spec Kit files by hand.
 
 Draft the ticket from the plan: its title, body and one type label, as "Tickets" in the repo's
 `docs/development.md` says, with the `## Plan comparison` section. Pass the type label to
-`workflow-ticket` apart from the body, not as a line in it.
-
-With Spec Kit, also pass the planning folder, as `plan.md` says.
+`workflow-ticket` apart from the body. With Spec Kit, also pass the planning folder, as `plan.md` says.
 
 Ask: **Create as drafted (Recommended)** / **Edit first** / **Stop**. Say what the reviewers changed in the
 plan. Then invoke `workflow-ticket` with the draft and keep the issue number.
@@ -137,35 +130,33 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
 - For an existing issue that has not been planned yet, plan it first (see "Input", a ticket id with
   no branch), and add the comparison to the issue (REFERENCE.md "Blind plan").
 - Before you write code, say in a few lines which files you will change and why.
-- The implementation runs in a subagent with its model: read "Subagents" in REFERENCE.md. That is
-  the `tasks.md` work, `/speckit-bug-fix` or the edits of a plan-mode plan. The decisions below stay
-  in the main session.
+- The implementation (`tasks.md`, `/speckit-bug-fix` or the edits of a plan-mode plan) runs in a
+  subagent with its model: read "Subagents" in REFERENCE.md. The decisions below stay in the main
+  session.
 - With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
 - With bug triage, read `BUG-TRIAGE.md` before this step. Run `/speckit-bug-fix slug=NNN-<slug>`,
-  then handle its result ("Bug triage" there). For an upstream port with verdict `invalid`, skip fix and test, and update the
-  `UPSTREAM.md` row instead.
-- When a decision, a count, the scope, the approach or the shape of a test departs from the spec, do the sweep in
-  the repo's `docs/development.md` ("Keeping the spec current") before you commit. Spec files that
+  then handle its result ("Bug triage" there). For an upstream port with verdict `invalid`, skip fix
+  and test, and update the `UPSTREAM.md` row instead.
+- When a decision, a count, the scope, the approach or the shape of a test departs from the spec, do
+  the sweep in "Keeping the spec current" in `docs/development.md` before you commit. Spec files that
   change this way do not count toward the 3-file limit below.
 - When the scope of the ticket changes, add the dated scope line to the issue ("Tickets").
-- When the session makes a decision that no ticket records, or drops an idea with no ticket,
-  write a decision record in `docs/decisions/` and commit it with this ticket ("History" in the
-  repo's `docs/development.md`). The record does not count toward the 3-file limit below.
-- A confirmed defect in the export command becomes a ticket draft that the owner approves, as for
-  any new ticket.
+- When the session makes a decision that no ticket records, or drops an idea with no ticket, write a
+  decision record in `docs/decisions/` and commit it with this ticket ("History" in
+  `docs/development.md`). The record does not count toward the 3-file limit below.
+- A confirmed defect in the export command becomes a ticket draft that the owner approves.
 - Make one change per ticket. Do not change things nobody asked for.
 - If more than 3 hand-written files must change, stop and suggest separate tickets. Generated files
   and lockfiles do not count.
 - When behaviour changes, update the docs in the same change.
-- Decide whether the ticket is a release ("Is this ticket a release?" in REFERENCE.md). Say in one
-  line which it is, and for a release the level and why. A release ticket bumps the version and
-  adds its `CHANGELOG.md` entry in this PR; read `RELEASE.md` ("Publishing") before that entry.
+- Decide whether the ticket is a release ("Is this ticket a release?" in REFERENCE.md). Say in one line
+  which it is, and for a release the level and why. A release ticket bumps the version and adds its
+  `CHANGELOG.md` entry in this PR; read "Publishing" in `RELEASE.md` before that entry.
 
 ## Step 5. Test
 
 Run the commands from "Commands" in REFERENCE.md, and `/speckit-bug-test` below, in a subagent
-("Subagents" there). It returns a failure and fixes nothing. If none are set, say "No build, format or test
-commands are configured" and go on.
+("Subagents" there). It returns a failure and fixes nothing. If none are set, say so and go on.
 
 With bug triage, read `BUG-TRIAGE.md` before this step. Then run `/speckit-bug-test slug=NNN-<slug>`
 and handle its result ("Bug triage" there).
@@ -180,11 +171,10 @@ Never hide a timing problem with a sleep or a retry in a test.
 
 ## Step 6. Commit
 
-Invoke `workflow-commit` with a one-line description of the diff and the list of files this
-ticket changed. With bug triage, read `BUG-TRIAGE.md` before this step (its "Input" rule checks the
-folder before each commit). The list includes the Markdown files of `.specify/bugs/NNN-<slug>/`,
-the path in the issue's `Bug notes:` line. List a planning folder's files by name, not the folder,
-so a `review.html` or a leftover build file is not swept in; the page gets its own commit.
+Invoke `workflow-commit` with a one-line description of the diff and the list of files this ticket
+changed. With bug triage, read `BUG-TRIAGE.md` before this step (its "Input" rule checks the folder
+before each commit), and include the Markdown files of the folder in the issue's `Bug notes:` line.
+List a planning folder's files by name, not the folder; `review.html` gets its own commit.
 
 With the spec flow or bug triage, after the commit, build, refresh or remove the planning folder's
 spec review page as "Spec review page" in REFERENCE.md ("Checking review findings") says.
@@ -193,9 +183,9 @@ spec review page as "Spec review page" in REFERENCE.md ("Checking review finding
 
 Read `REVIEW-LOOP.md` before this step. Run the code review round ("Code review round" there) with
 the plan in the focus text. Before each round, read REFERENCE.md "Checking review findings" and
-`REVIEW-LOOP.md` "Code review round". With bug triage, also read `BUG-TRIAGE.md` before this step. A resume at this step
-starts a new round on the current head, unless the loop has ended (`resume.md`, point 3). Note
-`git rev-parse HEAD` before the reviewers of a round start.
+`REVIEW-LOOP.md` "Code review round". With bug triage, also read `BUG-TRIAGE.md` before this step. A
+resume at this step starts a new round on the current head, unless the loop has ended (`resume.md`,
+point 3). Note `git rev-parse HEAD` before the reviewers of a round start.
 
 1. The docs check: check the diff against `CLAUDE.md` and the docs it links to. With Spec
    Kit feature planning, also check it against `spec.md` and `plan.md`. With bug triage, check it
@@ -206,13 +196,12 @@ starts a new round on the current head, unless the loop has ended (`resume.md`, 
    in every round, also in one that skips the docs check. First check that `.specify/feature.json`
    points to the ticket's spec folder (`docs/development.md` says how to write it). Give the prompt the
    list of rejected findings, as for `code-review`.
-3. Report the checks that ran and the findings, with `path:lines` and their source, or "No
-   deviations found".
-4. Check the findings of all of them together (REFERENCE.md). "Subagents" there says what a subagent
-   does here: the first check of the findings, and each fix to code. Fix the confirmed ones by the rules of
-   Step 4, and run Step 5 again. With bug triage, a round that changed the fix also updates
-   `fix.md` (`BUG-TRIAGE.md`, Edits). Then test the end conditions of `REVIEW-LOOP.md`, before the
-   commit. Commit with `workflow-commit`, the description
+3. Report the checks that ran and the findings, with `path:lines` and their source, or "No deviations
+   found".
+4. Check the findings of all of them together (REFERENCE.md "Checking review findings" and
+   "Subagents"). Fix the confirmed ones by the rules of Step 4, and run Step 5 again. With bug triage, a
+   round that changed the fix also updates `fix.md` (`BUG-TRIAGE.md`, Edits). Then test the end
+   conditions of `REVIEW-LOOP.md`, before the commit. Commit with `workflow-commit`, the description
    `Address review round <k>` and a body that gives the outcome of each finding, with the record
    that `REVIEW-LOOP.md` "Code review round" describes. A round that fixes nothing commits as that
    section says. After the round commit, build, refresh or remove the spec review page where it applies
@@ -221,6 +210,5 @@ starts a new round on the current head, unless the loop has ended (`resume.md`, 
 
 ## Steps 8, 8b and 9. Push and PR, PR review loop, merge
 
-Read `pr-and-merge.md` at Step 8. It holds these three steps, with "Bring the branch up to date", the
-merge, the cleanup, the release and the export. A resume that starts after Step 8 reads it at once,
-for the draft check of Step 8.
+Read `pr-and-merge.md` at Step 8. A resume that starts after Step 8 reads it at once, for the draft
+check of Step 8.
