@@ -59,7 +59,8 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    them approve with no finding to fix, or when no finding of the round changes a requirement or a contract (the rule is
    in `.claude/skills/workflow-common/REVIEW-LOOP.md`). If a local reviewer is not set up, run this step and step 9 without it, and
    say so in the PR.
-8. Open a PR into `main`. The online reviewers review each push. The
+8. Open a PR into `main`. Just before each push, here and in step 9, do the page step ("Spec review
+   page" in `.claude/skills/workflow-common/REFERENCE.md`). The online reviewers review each push. The
    PR body is the record of the ticket that `main` keeps ("History", below), so it says what
    changed and why, what was checked and what was not, each rejected finding with its reason, and
    what is left open. Check it for sensitive text before each create and each edit.
@@ -486,11 +487,10 @@ Things to know:
   "Deviations from Assessment" in `fix.md`, in the same commit.
 - The skills ask before they overwrite a report. Do not run `/speckit-bug-fix` again when `fix.md`
   exists.
-- The bug folder gets a `review.html` as a spec folder does, by the same rule, which builds the
-  first page and refreshes it ("Spec review page" under "Checking review findings" in
-  `.claude/skills/workflow-common/REFERENCE.md`). An upstream port with verdict `invalid` gets
-  none: its PR holds only `assessment.md` and the `UPSTREAM.md` row. If a review round changes the
-  verdict, the same rule builds or removes the page after that round's commit.
+- The bug folder gets a `review.html` as a spec folder does, by the same rule, just before each push
+  ("Spec review page" in `.claude/skills/workflow-common/REFERENCE.md`). An upstream port with
+  verdict `invalid` gets none: its PR holds only `assessment.md` and the `UPSTREAM.md` row. If a
+  review round changes the verdict, the same rule builds or removes the page before the next push.
 
 ### Keeping the spec current
 
@@ -516,8 +516,8 @@ one sweep before you push:
    suffixed task, such as `T053b`, to `tasks.md`.
 3. Run `/speckit-analyze` and fix what it finds.
 4. Commit the spec changes with the code, in the same commit.
-5. Then build or refresh the spec review page where it applies ("Spec review page" under "Checking review
-   findings" in `.claude/skills/workflow-common/REFERENCE.md`).
+5. Just before each push, do the page step ("Spec review page" in
+   `.claude/skills/workflow-common/REFERENCE.md`).
 
 A change written only in a PR body or a commit message does not count.
 

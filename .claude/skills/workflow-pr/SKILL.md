@@ -20,8 +20,11 @@ Stop and report if one of these fails:
    `export/<n>-history` (`EXPORT.md`). Take `<n>` from it.
 3. `gh auth status` shows a login, and `gh api repos/tmathura/copilot-plugin-cc --jq .permissions.push`
    prints `true`.
-4. `git status --porcelain` is empty. If not, run `workflow-commit` first.
+4. `git status --porcelain` is empty. When it lists the `review.html` of the ticket's planning folder,
+   this check fails: commit nothing. For any other change, run `workflow-commit` first.
 5. After `git fetch origin`, `git log origin/main..HEAD` shows at least one commit.
+6. Not for an export branch: "Spec review page" in REFERENCE.md has nothing left to do on this `HEAD`.
+   Only check it here. Do not build, remove or put back a page.
 
 ## Push
 

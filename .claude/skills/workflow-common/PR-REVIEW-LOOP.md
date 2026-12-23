@@ -74,8 +74,8 @@ Each round:
    it. If it comes back with new evidence, handle it as a new finding, but a fix that the owner refused
    still needs the owner's answer. Then **commit** with `workflow-commit`. The body lists each finding
    and what happened to it.
-7. **Push and rewrite the PR body** with `workflow-pr`. Before the push, build, refresh or
-   remove the spec review page, where it applies ("Checking review findings" in `REFERENCE.md`).
+7. **Push and rewrite the PR body.** Do "Spec review page" in `REFERENCE.md`, then invoke
+   `workflow-pr`.
 8. **Reply to every thread and resolve it.** Say what was done, or why the finding was rejected. Write
    the reply to a file, check it for sensitive text, and pass it with `-F body=@<file>`:
 

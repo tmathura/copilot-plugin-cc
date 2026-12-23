@@ -367,26 +367,35 @@ words) and the same evidence is rejected again with the earlier reason, with no 
 new evidence is checked again: the text it points at changed, it names a new case, or the issue now
 asks for the change. If you cannot tell, check it again.
 
-**Spec review page.** It applies to the ticket's own planning folder, the one in the issue's `Spec:`
-or `Bug notes:` line, when a commit changed a Markdown file in it: in a review round, any commit of
-the round (a local review round of step 5 in `PR-REVIEW-LOOP.md` is part of its PR review loop
-round); otherwise the commit itself, such as the commit of `workflow-manual` Step 6 or of a spec sweep
-outside a review round (`docs/development.md`, "Keeping the spec current"). Leave the page of a merged
-ticket alone. Do one of these once for each such round or commit, after its last commit and before
-the next round or the push, with every change in the folder in a commit:
+**Spec review page.** Run this step just before each push of the ticket branch, after the last other
+commit: `workflow-manual` Step 8 and step 7 of `PR-REVIEW-LOOP.md` do. `<folder>` is the ticket's own
+planning folder, the one in the issue's `Spec:` or `Bug notes:` line, without the `/` at its end. With
+no such line, do nothing.
+
+If the only change that is not committed is `<folder>/review.html`, look for the skill's marker in it
+(Step 1 of `spec-review-page`), or in its copy in HEAD when the file is deleted. With the marker, a page
+step was cut off: copy the changed file, if it exists, to the scratchpad and name the copy in the
+report. Then put the page back as point 2 of "A failed page build" in `RECOVERY.md` says, with the
+current HEAD, and go on. With no marker, stop and report it.
+
+Run `git fetch origin`. The step applies only when a commit of the branch changed a Markdown file in the
+folder: `git log --format=%h origin/main..HEAD -- ':(icase)<folder>/*.md'` prints something. If one of
+these two commands fails, stop and report. Then take the first case that fits:
 
 - **An upstream port whose `assessment.md` verdict is now `invalid`** has no page. If the folder
   has a page the skill built, `git rm` it and commit with `workflow-commit`, the description
   `Remove the spec review page` and the file list `<folder>/review.html`. Otherwise do nothing.
-  Skip steps 1 and 2 below.
-- **Any other folder:** if it has no `review.html`, build its first page; otherwise refresh the
-  page. Do steps 1 and 2 below.
+- **A `review.html` with no marker of the skill:** do nothing. It was written by hand.
+- **No `review.html`:** build the first page with steps 1 and 2 below.
+- **A current page:** do nothing. `<hash>` is the snapshot in the page's `spec-review-snapshot` meta
+  tag. The page is current when `<hash>` does not end in `-wip` and
+  `git diff --name-only <hash> HEAD -- ':(icase)<folder>/*.md'` succeeds and prints nothing.
+- **Any other page:** refresh it with steps 1 and 2 below.
 
 1. Run `spec-review-page` on the folder in a subagent: an Agent call with `model: sonnet`
    ("Subagents").
    - Before the call, note `git rev-parse HEAD` and `git branch --show-current`. Below, "status"
-     is `git status --porcelain --untracked-files=all`, and `<folder>` is the folder's path
-     without the `/` at its end. Status must print nothing now, and
+     is `git status --porcelain --untracked-files=all`. Status must print nothing now, and
      `git check-ignore -q -- <folder>/review.html` must exit with 1 (not ignored). If not, stop and
      report it. Delete `<scratchpad>/content.html` if it exists.
    - The prompt gives the checkout's absolute path, the folder's path relative to it, and the session's
@@ -394,6 +403,10 @@ the next round or the push, with every change in the folder in a commit:
      build the page with the `spec-review-page` skill (`.claude/skills/spec-review-page/SKILL.md`). Do
      not stage or commit. Report the build's exit code and its line `missing anchors: <n>`. Where the
      skill says to ask, stop and report the question.
+   - The prompt also names the previous page: the last pushed one,
+     `git show origin/<branch>:<folder>/review.html`. It says that there is no previous page when that
+     one does not exist, when the folder has no page now, or when git does not find its snapshot
+     (without `-wip`).
    - Wait for the report. Check each report in this order:
      - If HEAD or the branch changed, or status lists any file but `<folder>/review.html`, do not
        retry. Stop and report what changed, so that the owner decides what happens to it.
@@ -407,9 +420,6 @@ the next round or the push, with every change in the folder in a commit:
 2. Commit the page on its own: `workflow-commit` with the description `Refresh the spec review page`
    and the file list `<folder>/review.html`. This rule is the request to commit that
    `spec-review-page` Step 5 waits for.
-
-A round that changed no Markdown in the folder leaves the page alone. So does any step when the
-`review.html` has no marker of the skill (its Step 1): it was written by hand.
 
 ## Blind plan
 

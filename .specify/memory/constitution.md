@@ -183,7 +183,7 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
   the commands for it) MUST NOT be in it, also not in `quickstart.md`. A task writes them to
   `docs/operations.md` during implementation. The setup and test commands in `quickstart.md` that
   prove that the feature works are not operating steps.
-- A page built from the spec folder MUST be rebuilt in the same change.
+- A page built from the spec folder MUST match the folder's Markdown at each push of the branch.
 - `/speckit-analyze` MUST run on the result.
 - A change recorded only in a PR body or a commit message is a silent change. It is not allowed.
 - Once the feature has merged, its spec folder is history. Later work does not update it.
@@ -191,4 +191,4 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
 Why: the agent trusts the spec folder at the start of each session. A copy of a fact can go stale
 when the fact changes, and reviews then find the stale copies one at a time.
 
-**Version**: 3.3.1 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-23
+**Version**: 3.3.2 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-23
