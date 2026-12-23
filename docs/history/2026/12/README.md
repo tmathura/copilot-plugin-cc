@@ -15,5 +15,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-23: [#244 Pause the macOS job in CI](ticket-244.md). Commit `4405a7a`, PR #245, merged, not a release.
 - 2026-12-23: [#227 Fix the problem in the open draft security advisory](ticket-227.md). Commit `52f2a7a`, PR #256, released as v1.0.27 (release, release run).
 - 2026-12-23: [Release run v1.0.27](release-run-v1.0.27.md), PR #256.
+- 2026-12-23: [#258 Build the spec review page once, just before each push](ticket-258.md). Commit `e83f853`, PR #259, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
