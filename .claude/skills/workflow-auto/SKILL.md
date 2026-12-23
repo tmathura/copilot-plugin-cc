@@ -16,10 +16,12 @@ branch), `plan.md` (the Spec Kit parts of Step 1) and `pr-and-merge.md` (Steps 8
 one at the step that needs it, not at the start.
 
 This skill also reads three files of `.claude/skills/workflow-common/` at its start, by the same
-rule: `REVIEW-LOOP.md` (for the reviewers' `setup --json`, see "Input"), `RELEASE.md` (for the
+rule: `REVIEW-LOOP.md` (for the reviewers' `setup --json`, see "Input"), `RELEASE-RECORD.md` (for the
 release run records, the version check and the CI run on `main` after each merge) and `EXPORT.md`
 (the history export, sensitive text, and the hold file). Below,
-"Release run", "Record", "Setup" and "Result" are sections of `RELEASE.md`.
+"Record", "Setup step 1" and step 9 of the release run are in `RELEASE-RECORD.md`; the rest of
+"Release run", with "Result", is in `RELEASE.md`. The start does not need
+`RELEASE.md`: "Reading these files" in REFERENCE.md says when to read it.
 
 ## Input
 
@@ -84,7 +86,7 @@ After a summary of the conversation, read the report again. Its first lines give
 cannot read the mode, use `--ask-merge`.
 
 At the start, before each ticket, after each release run, after a summary, and before the stop,
-read `RELEASE.md` (by the read-once rule) and handle the release run records as "Release run", "Record", there says. If a record is
+read `RELEASE-RECORD.md` (by the read-once rule) and handle the release run records as "Record" there says. If a record is
 not finished (and is not this session's run that it goes on with), report it, and stop: at the
 start, before the queue; later, before the next ticket.
 
@@ -100,7 +102,7 @@ or a `gh` query error) is not lost:
    If there is no such commit or exactly-one PR, or a `gh` call fails twice, stop and report it.
 3. Run `gh release view vX.Y.Z`. "Release not found" means no release (the branches below). Any
    other failure: try once more, then stop and report it.
-   - A release exists: apply the "A release exists" case of Setup step 1 in `RELEASE.md`, with
+   - A release exists: apply the "A release exists" case of Setup step 1 in `RELEASE-RECORD.md`, with
      this commit as the merge commit and the PR from point 2 as its PR. When it says the release
      waits for the owner, keep the hold as it says, report it, and stop the run.
    - No release and no record: when the commit date (`git log -1 --format=%cI <sha>`) is more
@@ -142,7 +144,7 @@ as a decision. With no decision, the ticket runs as before, and the same stop ho
 | Step 9 point 1: the head changed, or a check fails at merge time | Back to the review loops, then merge when Step 9 finds the new head ready. With `--ask-merge`, ask again. |
 | The plan's Constitution Check marks a principle "not met" (it needs the owner's approval) | Not done |
 | Step 9 point 3: the PR is not `MERGED`, or it is merged into another base than `main` | If it is `BEHIND` or `CONFLICTING`: "Bring the branch up to date", then merge when Step 9 finds the new head ready. With `--ask-merge`, ask again. Otherwise: Not done (for an export PR, what `EXPORT.md` step 11 and its failure rule say) |
-| Publish the release | Do the release run (`RELEASE.md`) without asking. If it allows publishing: publish; with `--ask-merge`, ask after the run. A step failed (or the CI run on the merge commit is red): "Result" creates the fix ticket, with a `Release fix:` line; in a backlog run it runs next, so a later release does not fail on the same defect. An open ticket with that line that cannot run (Not done, held, or skipped) stops a backlog run early, also at the start of a later run, because later releases would fail on the same defect. If the release run of a ticket with that line fails again, "Result" creates the new ticket with the `question` label, so no run takes it: list the release under "For you" (the failure may come from the environment, not the code) and stop the run early. When the release waits for the owner (an `unsure` step, a table that is not on the PR, a tag on another commit, a published release with no finished record and no run table that is the proof, or a `gh release view` that fails twice, as Setup step 1 says): list the release under "For you" and stop the run early, because later releases must wait for it. |
+| Publish the release | Do the release run (`RELEASE.md`, with `RELEASE-RECORD.md`) without asking. If it allows publishing: publish; with `--ask-merge`, ask after the run. A step failed (or the CI run on the merge commit is red): "Result" creates the fix ticket, with a `Release fix:` line; in a backlog run it runs next, so a later release does not fail on the same defect. An open ticket with that line that cannot run (Not done, held, or skipped) stops a backlog run early, also at the start of a later run, because later releases would fail on the same defect. If the release run of a ticket with that line fails again, "Result" creates the new ticket with the `question` label, so no run takes it: list the release under "For you" (the failure may come from the environment, not the code) and stop the run early. When the release waits for the owner (an `unsure` step, a table that is not on the PR, a tag on another commit, a published release with no finished record and no run table that is the proof, or a `gh release view` that fails twice, as Setup step 1 says): list the release under "For you" and stop the run early, because later releases must wait for it. |
 | More than 3 hand-written files | Go on. The limit holds only when the owner runs `workflow-manual` alone. |
 | A test would need changing, an environment problem, or a fix still fails after 3 tries | Not done |
 | An unclear review finding, or a blind-plan difference that needs the owner's decision | Not done |
@@ -156,7 +158,7 @@ as a decision. With no decision, the ticket runs as before, and the same stop ho
 | Codex or Copilot is not installed or not ready (checked at the start, see "Input"), or becomes not ready during the run (`REVIEW-LOOP.md` "Background calls") | Not done. Both local reviewers must run. |
 | Resume stops (changes in the worktree, a merge conflict, `REFERENCE.md` or `EXPORT.md` still missing, plugin work with no planning notes), a plan-mode ticket that grows into plugin files, a tool missing from the PATH, or a restart needed | Not done |
 | The issue depends on another issue (`Depends on #n`) that is still open | Listed under "Not done", "waits for #n". No branch, no comment. |
-| Step 9 point 8, the history export | Do it without asking, after the release run whatever its result. Each path of the "Publish the release" row that stops the run early (a release that waits, a release fix that fails again, `RELEASE.md` Setup step 1's stop after two failed `gh release view` calls) does the export first, so the run table reaches the repo. The start-of-run release run also runs the export once it ends; with `--ask-merge`, ask before that export PR's merge, because no ticket merge answer covers it. |
+| Step 9 point 8, the history export | Do it without asking, after the release run whatever its result. Each path of the "Publish the release" row that stops the run early (a release that waits, a release fix that fails again, `RELEASE-RECORD.md` Setup step 1's stop after two failed `gh release view` calls) does the export first, so the run table reaches the repo. The start-of-run release run also runs the export once it ends; with `--ask-merge`, ask before that export PR's merge, because no ticket merge answer covers it. |
 | The export PR fails ("A failed export" in `EXPORT.md`), or is not needed | The ticket stays under "Done". Never do the "Not done" steps for it: no comment, no label. List a failed export under "For you" with its reason and what was removed. It does not stop the run. A confirmed defect in the export command becomes a ticket by "After each merge". From its merge on, an export PR is a merged change: the "Ready for the next ticket" rules apply to it. |
 | A public secret (exit 4 of an export, or one that a check or a read finds) | "A public secret" in `EXPORT.md`: the hold file, `PushNotification`, the ticket under "Not done" (a merged ticket's PR stays merged; no comment and no label on GitHub), the rest of the queue under "Not done", and stop the run. |
 | A step skill that `EXPORT.md` calls fails (its steps 6 and 8) | `EXPORT.md`'s failure handling and cleanup, not the "A step skill fails" row. |
@@ -226,7 +228,7 @@ are created but not fixed.
 - `main` is pulled and clean;
 - the CI run on `main` for the merge commit ended with `success`, and so did the run for the
   merge commit of the export PR when one merged. For a release, step 9 of its
-  release run (`RELEASE.md`, "Steps") already says so. Otherwise check it as that step does, with its one rerun. A run that
+  release run (`RELEASE-RECORD.md`) already says so. Otherwise check it as that step does, with its one rerun. A run that
   is missing or did not finish cannot be fixed here;
 - no review thread is open.
 
