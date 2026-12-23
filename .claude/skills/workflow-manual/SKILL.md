@@ -198,14 +198,17 @@ starts a new round on the current head, unless the loop has ended (`resume.md`, 
 `git rev-parse HEAD` before the reviewers of a round start.
 
 1. The docs check: check the diff against `CLAUDE.md` and the docs it links to. With Spec
-   Kit feature planning, also check it against `spec.md` and `plan.md`, and run `/speckit-analyze`
-   in a subagent ("Subagents" in REFERENCE.md). With bug triage, check it
+   Kit feature planning, also check it against `spec.md` and `plan.md`. With bug triage, check it
    against `assessment.md` and the "Deviations from Assessment" in `fix.md` (only `assessment.md`
    for an `invalid` port). Skip the spec review page ("The spec review page is not reviewed" in
    `REVIEW-LOOP.md`).
-2. Report the checks that ran and the findings, with `path:lines` and their source, or "No
+2. With Spec Kit feature planning, run `/speckit-analyze` in a subagent ("Subagents" in REFERENCE.md)
+   in every round, also in one that skips the docs check. First check that `.specify/feature.json`
+   points to the ticket's spec folder (`docs/development.md` says how to write it). Give the prompt the
+   list of rejected findings, as for `code-review`.
+3. Report the checks that ran and the findings, with `path:lines` and their source, or "No
    deviations found".
-3. Check the findings of all of them together (REFERENCE.md). "Subagents" there says what a subagent
+4. Check the findings of all of them together (REFERENCE.md). "Subagents" there says what a subagent
    does here: the first check of the findings, and each fix to code. Fix the confirmed ones by the rules of
    Step 4, and run Step 5 again. With bug triage, a round that changed the fix also updates
    `fix.md` (`BUG-TRIAGE.md`, Edits). Then test the end conditions of `REVIEW-LOOP.md`, before the

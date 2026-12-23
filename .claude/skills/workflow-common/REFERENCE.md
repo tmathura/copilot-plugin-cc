@@ -179,8 +179,11 @@ issue text, the findings), and each answer that the workflow already gives, such
 - Never ask the owner, never decide a gate or the scope, never leave the plan, and never start a
   subagent. When the task needs one of these, or when a command or a test fails, stop and change
   nothing more. Return the question or the failure with the output of `git status --porcelain`.
-  Two cases are no such failure: a test that the task writes first, to see it fail, and a failed
-  check of `/speckit-bug-test`, which fixes nothing and writes the result to `test.md`.
+  These cases do not stop the task:
+  - a test that the task writes first, to see it fail;
+  - an implementation: a build error in the code that it just wrote. It fixes that error;
+  - a short test run that fails and does not show the cause: run `npm test` ("Commands"), then stop;
+  - a failed check of `/speckit-bug-test`: it fixes nothing and writes the result to `test.md`.
 - Report each command with its exit code and its last output line, and the details of a failure. For
   an implementation, also list the changed files. For findings, give for each one the file, the
   line and the text found there, and no verdict. For `/speckit-analyze`, give its whole report.
@@ -188,11 +191,19 @@ issue text, the findings), and each answer that the workflow already gives, such
 **One writer at a time.** While a subagent runs that can write in the checkout, the main session
 changes nothing there and starts no other one. Only the first check of findings writes nothing.
 
-**Check the report before you use it.** Before the call, note `git rev-parse HEAD`, the branch, and
-the output of `git status --porcelain` and `git diff --cached --stat`.
+**Before each call,** give the Agent call a `name`, and write `<scratchpad>/agent-<name>.txt`: the
+task, and the output of these commands. A summary of the conversation can drop them.
 
-- `HEAD`, the branch and the staged files are as before, and only files that the task can change
-  did change. If not, do not retry: look at the change, and handle it as a step skill that fails.
+```bash
+git rev-parse HEAD; git branch --show-current; git status --porcelain --untracked-files=all
+git diff --cached; git diff; git ls-files --others --exclude-standard | git hash-object --stdin-paths
+```
+
+**Check the report before you use it.** Run the same commands again and compare.
+
+- `HEAD`, the branch and the staged changes are as before, and only files that the task can change
+  did change. A call that only runs commands changes no file but `test.md`. If this is not so, do
+  not retry: stop and report what changed (`workflow-auto`: Not done).
 - The report has every command that the task has, each with its exit code and last line, or a skip
   that "Commands" allows. A command that is missing did not run.
 - For an implementation, read the diff.
@@ -200,13 +211,21 @@ the output of `git status --porcelain` and `git diff --cached --stat`.
 
 **A returned question or failure** is handled by the main session, by the rule of the step that made
 the call: `workflow-manual` asks the owner when its rules say so, and `workflow-auto` answers as its
-table says. Send the answer to the same subagent with `SendMessage`.
+table says. Send the answer to the same subagent with `SendMessage`. A failure of a call that only
+runs commands is different: its fix goes to an implementation subagent (or to the main session, for
+text), and then a new call runs the commands again.
 
-**A lost report.** Give each Agent call a `name`. When its report is missing, for example after a
-summary of the conversation, look for the name with `ListAgents`. A subagent that still runs: wait
-for it. One that ended: ask it for its report with `SendMessage`. One that is not listed, or that
-gives no report: look at the tree, because a part of the change can be there, then handle it as a
-step skill that fails ("Questions to the user").
+**A lost report.** When a report is missing, for example after a summary, read the call's
+`agent-<name>.txt` and look for the name with `ListAgents` (with no such tool, send the message
+below to the name). A subagent that still runs: wait for it. One that ended: ask it for its report
+with `SendMessage`. For one that gives no report:
+
+1. Stop it with `TaskStop`, so that no two subagents write at once.
+2. Compare the checkout with the file, as above. With no file, read the whole `git diff HEAD` and the
+   untracked files.
+3. Handle the call as a step skill that fails ("Questions to the user"). The prompt of a retry says
+   which part of the change is there already, and to go on from it. `/speckit-bug-fix` does not run
+   again when `fix.md` exists (`BUG-TRIAGE.md`).
 
 ## Spec Kit
 
