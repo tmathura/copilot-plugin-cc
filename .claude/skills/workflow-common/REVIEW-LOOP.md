@@ -173,9 +173,10 @@ them.
   - a merge commit, or nothing (the first round): review the whole branch, `origin/main...HEAD`.
 
 The round waits for all of them. A `code-review` or docs-check finding is checked like any other
-finding. For the end rule above, `code-review` with the docs check counts as one more reviewer. It
+finding. For the end rule above, `code-review` with the docs check, and with
+`/speckit-analyze` where Step 7 runs it, counts as one more reviewer. It
 says `approve` when it ran, reported, and has no finding left that is not rejected. An empty list
-of findings is a report. A `code-review` run that fails, or ends with no report, never counts as
+of findings is a report. A `code-review` or `/speckit-analyze` run that fails, or ends with no report, never counts as
 `approve`. Handle it as a step skill that fails ("Questions to the user" in `REFERENCE.md`). When no local reviewer
 is ready, skip only their part of the round. `code-review` and the docs check still run.
 The PR names each of them as not available.
@@ -185,7 +186,8 @@ in. So the round keeps its own record:
 
 - **The record.** The `[#<n>] Address review round <k>` commit body gives each rejected finding
   as an entry, `rejected: <reviewer>: <finding>: <reason>`, with a blank line after it. `<reviewer>`
-  is the record name in "Reviewers" in `REFERENCE.md`, or `code-review` or `docs check`. A repeat
+  is the record name in "Reviewers" in `REFERENCE.md`, or `code-review`, `docs check` or
+  `speckit-analyze`. A repeat
   that is rejected again for the same reason gets no new entry. The lines `not applied:`,
   `head moved:`, `reviewed head:` and `loop ended:` ("No requirement or contract change") go in the same body. A
   round that fixes nothing but has a new entry or one of these lines still commits: pass
@@ -225,7 +227,7 @@ in. So the round keeps its own record:
 
   Leave out the exclude when the skill built no page in the folder ("The spec review page is not
   reviewed", above). A round that reviews the whole branch never skips. As an exception to the rule
-  above, the two then count as `approve`. Record `code-review: skipped, every commit exempt` and
+  above, the two then count as `approve`. `/speckit-analyze` is not skipped. Record `code-review: skipped, every commit exempt` and
   `docs check: skipped, every commit exempt` in the report of the round, in the round commit when the
   round makes one (each with a blank line after it, as for an entry), and in the PR body's **Review
   rounds** when it is the last round. These lines alone make no round commit.

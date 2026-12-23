@@ -55,7 +55,7 @@ test("the after-compaction hook names the files to read again and the rule for c
     "2. Read again the scratchpad files",
     "is not its output: run the check again.",
     "A check that a subagent ran counts only by the exit code and output that its report quotes.",
-    "A subagent that was running can still run: recover it as \"A lost report\" in \"Subagents\" in REFERENCE.md says, before you start it again.",
+    "A subagent that was running can still run: recover it as \"A lost or late report\" in \"Subagents\" in REFERENCE.md says, before you start it again.",
     "When /speckit-bug-test then asks to overwrite test.md, confirm it.",
     "For a release run step, the release run record is the proof, not the summary: do not run a step again because of the summary, and go on from the record as \"Record\" in RELEASE-RECORD.md says."
   ]) {

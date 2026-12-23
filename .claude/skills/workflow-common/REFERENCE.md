@@ -191,8 +191,8 @@ issue text, the findings), and each answer that the workflow already gives, such
 **One writer at a time.** While a subagent runs that can write in the checkout, the main session
 changes nothing there and starts no other one. Only the first check of findings writes nothing.
 
-**Before each call,** give the Agent call a `name`, and write `<scratchpad>/agent-<name>.txt`: the
-task, and the output of these commands. A summary of the conversation can drop them.
+**Before each call,** and before each message that lets a subagent go on with its work, write `<scratchpad>/agent-<name>.txt`:
+the task, and the output of these commands. `<name>` is the `name` of the Agent call. A summary of the conversation can drop them.
 
 ```bash
 git rev-parse HEAD; git branch --show-current; git status --porcelain --untracked-files=all
@@ -215,17 +215,21 @@ table says. Send the answer to the same subagent with `SendMessage`. A failure o
 runs commands is different: its fix goes to an implementation subagent (or to the main session, for
 text), and then a new call runs the commands again.
 
-**A lost report.** When a report is missing, for example after a summary, read the call's
-`agent-<name>.txt` and look for the name with `ListAgents` (with no such tool, send the message
-below to the name). A subagent that still runs: wait for it. One that ended: ask it for its report
-with `SendMessage`. For one that gives no report:
+**A lost or late report.** Start a background `exec sleep 1800` with each call, and stop it when
+the report comes. When it ends first, or a report is missing (for example after a summary), read the
+call's `agent-<name>.txt` and look for the name with `ListAgents` (with no such tool, send the name
+a message):
 
-1. Stop it with `TaskStop`, so that no two subagents write at once.
-2. Compare the checkout with the file, as above. With no file, read the whole `git diff HEAD` and the
-   untracked files.
-3. Handle the call as a step skill that fails ("Questions to the user"). The prompt of a retry says
-   which part of the change is there already, and to go on from it. `/speckit-bug-fix` does not run
-   again when `fix.md` exists (`BUG-TRIAGE.md`).
+- It still runs, and its timer has not ended, or it is an implementation and the checkout changed
+  since the last timer: wait for it, with a new timer.
+- It still runs in any other case, or you cannot tell: stop it with `TaskStop`. Do not retry,
+  because a command that it started can still run and write. Stop and report it as a possible
+  leftover process (`workflow-auto`: Not done).
+- It ended: ask it for its report with `SendMessage`. When it gives none, compare the checkout with
+  the file, as above. With no file, do not retry: stop and report it (`workflow-auto`: Not done).
+  Otherwise handle the call as a step skill that fails ("Questions to the user"). The prompt of a
+  retry says which part of the change is there already, and to go on from it. `/speckit-bug-fix`
+  does not run again when `fix.md` exists (`BUG-TRIAGE.md`).
 
 ## Spec Kit
 
