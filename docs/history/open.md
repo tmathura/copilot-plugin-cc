@@ -56,7 +56,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#195 Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings](github/2026/12/issue-195.md) (`enhancement`)
 - [#196 Let workflow-auto start from a new task text](github/2026/12/issue-196.md) (`enhancement`)
 - [#197 Keep the owner's answer to a hold when a later resume reaches the same question](github/2026/12/issue-197.md) (`enhancement`)
-- [#198 Run implementation, tests and finding checks in subagents that name their model](github/2026/12/issue-198.md) (`enhancement`)
 - [#199 Remove rules for rare cases from the workflow skills](github/2026/12/issue-199.md) (`enhancement`)
 - [#201 State each spec fact in one file and keep runbook steps out of the spec](github/2026/12/issue-201.md) (`documentation`)
 - [#202 Allow a refactor that a change needs, and make code reuse a rule](github/2026/12/issue-202.md) (`documentation`)

@@ -22,7 +22,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #195: Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings](issue-195.md), open
 - [Issue #196: Let workflow-auto start from a new task text](issue-196.md), open
 - [Issue #197: Keep the owner's answer to a hold when a later resume reaches the same question](issue-197.md), open
-- [Issue #198: Run implementation, tests and finding checks in subagents that name their model](issue-198.md), open
+- [Issue #198: Run implementation, tests and finding checks in subagents that name their model](issue-198.md), closed
 - [Issue #199: Remove rules for rare cases from the workflow skills](issue-199.md), open
 - [Issue #200: Print short test output in the ticket workflow](issue-200.md), closed
 - [Issue #201: State each spec fact in one file and keep runbook steps out of the spec](issue-201.md), open
@@ -57,3 +57,4 @@ Built by `npm run history`. Do not edit.
 - [PR #232: \[#205\] Split workflow-manual into step files](pull-232.md), merged
 - [PR #234: \[#172\] Load only the release run parts that an auto start needs](pull-234.md), merged
 - [PR #236: \[#188\] Keep the reviewers in one list with one file per reviewer](pull-236.md), merged
+- [PR #238: \[#198\] Run implementation, tests and finding checks in subagents](pull-238.md), merged
