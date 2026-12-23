@@ -10,7 +10,7 @@ Invoke `workflow-pr`. The PR body is the record of the ticket that `main` keeps,
 comparison** comes from the issue with the options dropped later, **Review rounds** holds each
 rejected finding of both loops from its three sources, and **State** says what is left open.
 
-A draft PR needs a check, because bot reviewers skip drafts and Step 9 needs a PR that is not a
+A draft PR needs a check, because online reviewers skip drafts and Step 9 needs a PR that is not a
 draft. Read `isDraft` with `gh pr view <n> --json isDraft`, and the comments from all pages with
 `gh api --paginate repos/tmathura/copilot-plugin-cc/issues/<n>/comments --jq '.[] | {id, login: .user.login, created_at, html_url}'`
 (`gh pr view` gives only the first 100). Before you read a comment's body, write it as text to a
@@ -22,7 +22,7 @@ check it with `scan --place <html_url> --public true`, with `--acknowledged` whe
   owner's login posted (`gh api user --jq .login`); anyone else can type them. If the PR is
   a draft and the later of these is `made draft`, then `workflow-auto` made the draft. After the
   push, comment `workflow-auto: resumed`, then run `gh pr ready <n>`.
-- Leave any other draft as it is: the owner made it. Stop before Step 8b, because bot reviewers
+- Leave any other draft as it is: the owner made it. Stop before Step 8b, because online reviewers
   skip drafts and the poll would only time out. Report that the PR is an owner's draft; the owner
   marks it ready by hand. (Under `workflow-auto`, the ticket is Not done.)
 - A resume that starts after this step does this check at once.

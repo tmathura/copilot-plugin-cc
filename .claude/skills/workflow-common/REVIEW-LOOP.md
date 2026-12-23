@@ -1,45 +1,25 @@
-# workflow: Codex and Copilot review loop
+# workflow: local review loop
 
 Moved out of `REFERENCE.md`. Its "Reading these files" section says when to read this file.
 
-## Codex and Copilot review loop
+## Local review loop
 
-Two reviewers, Codex and Copilot, take the same commands. Find each reviewer's newest installed
-folder once per run:
+The local reviewers are the rows of the first table in "Reviewers" in `REFERENCE.md`. Each one's file
+in `reviewers/` gives its readiness check, its call for each kind of review, and how to recover a call.
+Read the file of each local reviewer before its first call. A reviewer that is not installed or not
+ready is left out, and the user is told the fix that its file gives.
 
-```bash
-ls -d ~/.claude/plugins/cache/openai-codex/codex/*/ | sort -V | tail -1        # Codex
-ls -d ~/.claude/plugins/cache/tmathura-copilot/copilot/*/ | sort -V | tail -1  # Copilot
-```
-
-If a command prints nothing, that reviewer is not installed. Tell the user how to install it, and
-leave it out:
-
-- Codex: `/plugin marketplace add openai/codex-plugin-cc`, then `/plugin install codex@openai-codex`.
-- Copilot: `claude plugin marketplace add tmathura/copilot-plugin-cc`, then
-  `claude plugin install copilot@tmathura-copilot`.
-
-Then call each script with the literal folder path that was printed. Inside a ticket worktree, the
-worktree guard refuses `node "$VAR"` with a computed path. Below, `$CODEX` stands for
-`<printed folder>scripts/codex-companion.mjs` (and Copilot's `scripts/copilot-companion.mjs`):
-
-```bash
-node "$CODEX" setup --json   # must say "ready": true; if not, tell the user to run /codex:setup (or /copilot:setup) and leave that reviewer out
-node "$CODEX" adversarial-review --wait --scope working-tree '<focus text>'            # uncommitted work, Spec Kit plans
-node "$CODEX" adversarial-review --wait --scope branch --base origin/main '<focus text>' # committed code
-node "$CODEX" task --prompt-file "<scratchpad>/plan-review.md"                         # a plan-mode plan
-```
-
-- Each round, run both reviewers at the same time: two foreground Bash calls in one message, each
-  with the longest Bash timeout (600000 ms). Give both the same scope and focus text. (The code
-  review round runs them in the background, below.)
-- If only one reviewer is ready, run the loop with that one. If neither is, skip the loop. (The
+- Each round, run each ready local reviewer at the same time: foreground Bash calls in one message, each
+  with the longest Bash timeout (600000 ms). Give all of them the same scope and focus text. (The code
+  review round runs them in the background, below.) A call that hits that limit is recovered as the
+  reviewer's file says; the review is not started again.
+- If only some local reviewers are ready, run the loop with those. If none is, skip the loop. (The
   code review round still runs `code-review` and the docs check, below.)
 - Branch scope reads commits only. Commit first.
 - Before each call, read `EXPORT.md` (by the read-once rule) and run both checks of its
   "Sensitive text" on all the text the reviewer gets: the prompt file, the focus text, and for a
   working-tree review the staged and unstaged diffs, the path names, and the changed and
-  untracked text files in full, with the commands that `EXPORT.md` gives. Codex and Copilot are outside services. A
+  untracked text files in full, with the commands that `EXPORT.md` gives. The local reviewers are outside services. A
   find is replaced where it is (in the prompt file or focus text, or in the file itself, as before
   a commit), listed, and checked again before the call; a public secret takes "A public secret".
   A find on a removed line of a diff is in no file: it stops the call, as `EXPORT.md` says.
@@ -55,8 +35,8 @@ node "$CODEX" task --prompt-file "<scratchpad>/plan-review.md"                  
   report no finding on it, also when the review context shows it.` `code-review` and the docs check
   get the same instruction in every round. Any other `review.html` is reviewed like the rest
   of the files, with no such instruction.
-- Each round: run the reviewers, then check the findings of both (see "Checking review findings" in `REFERENCE.md`). Tag each finding with
-  its reviewer. When both find the same thing, check it once.
+- Each round: run the reviewers, then check the findings of all of them (see "Checking review findings" in `REFERENCE.md`). Tag each finding with
+  its reviewer's record name. When more than one finds the same thing, check it once.
 
 The loop ends when one of these is true. Test them in this order:
 
@@ -72,8 +52,8 @@ at the merge: the constitution allows a merge only when each one is fixed or rej
 
 ### No requirement or contract change
 
-End condition 3 covers the plan review, the code review round, and the Codex and Copilot round of
-PR review loop step 4. It does not cover the bot PR review loop.
+End condition 3 covers the plan review, the code review round, and the local review round of
+PR review loop step 5. It does not cover the rest of the PR review loop.
 
 It is true when the round has no unclear finding, and no confirmed finding changes a requirement,
 an acceptance criterion, a decision, the scope, a published contract or an output shape. In a code
@@ -117,7 +97,7 @@ trailer comes after it. The record is:
   (`git show`) holds a change that no finding in its body explains, such as an edit of the owner: run
   the checks, then the next round. Before Step 8, the running session makes the same tests as a
   resume (below);
-- PR review loop step 4: the body of the commit of step 5. The line speaks of the loop of step 4
+- PR review loop step 5: the body of the commit of step 6. The line speaks of the loop of step 5
   only.
 
 **Resume.** A resume does not reopen a loop whose newest record has an end line that counts. For a
@@ -130,14 +110,14 @@ commit holds. The line says only that the loop is not run again. The resume stil
   Step 8b. A merge commit or a new Step 4 change after the round commit, also one that is not
   committed, starts a new loop. The commit of the spec review page and the commits of the PR review
   loop do not;
-- PR review loop step 4: when no commit but one of the spec review page is after the commit of
-  step 5, and the working tree is clean but for the spec review page, steps 4 and 5 are done. (Other
-  changes that are not committed belong to a later round of the bot loop.) Go on at step 6 of that loop. When the commit is pushed already,
-  do what is left of steps 6 to 8: the PR body, the replies and the threads, the next poll.
+- PR review loop step 5: when no commit but one of the spec review page is after the commit of
+  step 6, and the working tree is clean but for the spec review page, steps 5 and 6 are done. (Other
+  changes that are not committed belong to a later round of the PR review loop.) Go on at step 7 of that loop. When the commit is pushed already,
+  do what is left of steps 7 to 9: the PR body, the replies and the threads, the next poll.
 
 ### Background calls
 
-The blind plan and the code review round start Codex and Copilot as background Bash calls
+The blind plan and the code review round start the local reviewers as background Bash calls
 (`run_in_background`). Read each call's output when it ends.
 
 In each background Bash call that may be stopped with `TaskStop`, the last command is
@@ -148,15 +128,14 @@ redirect from a file, `< "<file>"`, at its end. The command starts with a progra
 
 ```bash
 exec sleep 1800
-exec node "<printed folder>scripts/copilot-companion.mjs" task --prompt-file "<file>"
+exec node "<reviewer script>" task --prompt-file "<file>"
 cd "<repo>" && exec env -u COPILOT_COMPANION_PLUGIN_DATA CLAUDE_PLUGIN_DATA="<data folder>" node "<script>" < "<file>"
 ```
 
 The reason is that on Windows, `TaskStop` ends the Git Bash shell. A Git Bash tool that the shell
 started, such as `sleep.exe` or `env.exe`, can stay running. Windows can then give that pid to a
 process that a release run records. With `exec`, the shell becomes the program, so `TaskStop` ends
-it. `exec` does not end the processes that the program started, such as a reviewer's Copilot or
-Codex, or the children of `claude -p`. The rules for a possible leftover process still apply to
+it. `exec` does not end the processes that the program started, such as a reviewer's own CLI, or the children of `claude -p`. The rules for a possible leftover process still apply to
 them.
 
 - Start a background `exec sleep 1800` with each call (a retry too), so that you are called again
@@ -171,10 +150,10 @@ them.
 
 ### Code review round
 
-`workflow-manual` Step 7 reviews the committed branch with three reviews at once in each round:
+`workflow-manual` Step 7 reviews the committed branch with these reviews at once in each round:
 
-- Codex and Copilot with `--scope branch --base origin/main`, as background calls
-  (`exec node "$CODEX" adversarial-review ...`, as "Background calls" says);
+- each ready local reviewer with the branch review call of its file, as a background call
+  ("Background calls");
 - while they run, `code-review` and the docs check that Step 7 describes, on a range of commits.
   Look only at the commits made on this branch itself, not the ones that a merge brought in
   (`--first-parent`). Find the newest one that is a merge commit (it has two or more parents) or
@@ -193,19 +172,20 @@ them.
     ("No requirement or contract change"), review the whole branch;
   - a merge commit, or nothing (the first round): review the whole branch, `origin/main...HEAD`.
 
-The round waits for all three. A `code-review` or docs-check finding is checked like any other
+The round waits for all of them. A `code-review` or docs-check finding is checked like any other
 finding. For the end rule above, `code-review` with the docs check counts as one more reviewer. It
 says `approve` when it ran, reported, and has no finding left that is not rejected. An empty list
 of findings is a report. A `code-review` run that fails, or ends with no report, never counts as
-`approve`. Handle it as a step skill that fails ("Questions to the user" in `REFERENCE.md`). When neither Codex nor
-Copilot is ready, skip only their part of the round. `code-review` and the docs check still run.
-The PR names Codex and Copilot as not available.
+`approve`. Handle it as a step skill that fails ("Questions to the user" in `REFERENCE.md`). When no local reviewer
+is ready, skip only their part of the round. `code-review` and the docs check still run.
+The PR names each of them as not available.
 
 `code-review` keeps no record between rounds, and each fix gives it new text to find small points
 in. So the round keeps its own record:
 
 - **The record.** The `[#<n>] Address review round <k>` commit body gives each rejected finding
-  as an entry, `rejected: <reviewer>: <finding>: <reason>`, with a blank line after it. A repeat
+  as an entry, `rejected: <reviewer>: <finding>: <reason>`, with a blank line after it. `<reviewer>`
+  is the record name in "Reviewers" in `REFERENCE.md`, or `code-review` or `docs check`. A repeat
   that is rejected again for the same reason gets no new entry. The lines `not applied:`,
   `head moved:`, `reviewed head:` and `loop ended:` ("No requirement or contract change") go in the same body. A
   round that fixes nothing but has a new entry or one of these lines still commits: pass
@@ -232,7 +212,7 @@ in. So the round keeps its own record:
   Give `code-review` the range, then this text and the whole list:
   `Earlier review rounds rejected these findings, with these reasons. Do not raise them again in
   other words; raise one only with new evidence:`. The docs check and the `code-review` run in the
-  PR review loop step 5 (`PR-REVIEW-LOOP.md`) use the same list. When PR review loop step 5 repeats within one PR
+  PR review loop step 6 (`PR-REVIEW-LOOP.md`) use the same list. When PR review loop step 6 repeats within one PR
   review loop round, the list also holds the findings that it rejected earlier in that round.
   Every finding that is still reported is checked as "Checking review findings" in `REFERENCE.md` says.
 - **A range with nothing to review.** In a Step 7 round on `<sha>^..HEAD`, skip `code-review` and

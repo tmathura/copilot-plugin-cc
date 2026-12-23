@@ -26,7 +26,7 @@ refreshes it. Run every command from the main checkout unless a step names the e
 - The export PR holds only files that `npm run history -- export` wrote. Never edit a file in
   the export worktree by hand. A fix to the command, or to a page it builds, is a hand-written
   change: it needs its own ticket.
-- It has no plan, no blind plan and no Codex and Copilot rounds. CI must pass, and the bot
+- It has no plan, no blind plan and no local review rounds. CI must pass, and the online
   reviewers still review it ("PR review loop"). The PR body says which loops did not run and
   why, as the constitution asks.
 - The merge answer of the ticket covers it ("Commit and push rules"). Do not ask again. The one
@@ -171,10 +171,10 @@ refreshes it. Run every command from the main checkout unless a step names the e
      "The export is stopped. The owner is told why."; tell the owner, and add the word to
      `$WT_ROOT/history-terms.txt`, so that the next export replaces it. A secret: "A public
      secret".
-   - Steps 4 and 5 of the loop (the Codex and Copilot round, `code-review`) do not run, because
+   - Steps 5 and 6 of the loop (the local review round, `code-review`) do not run, because
      no file is changed by hand: in step 11, the export itself removes the raw copy of the export
      PR.
-   - A reviewer that the loop marks not available (Copilot after two dropped requests) is named
+   - A reviewer that the loop marks not available ("Wait and retry" in its file) is named
      in the PR body and does not fail the export. A poll that times out twice fails the export.
      It never starts the "Not done" steps of `workflow-auto` for the ticket, which is merged.
 10. **Prove that the branch holds only generated changes,** just before the merge. First, before
@@ -206,8 +206,8 @@ refreshes it. Run every command from the main checkout unless a step names the e
     into another base than `main` failed, but it is merged, so the failure rule below does not
     apply: leave the worktree with `ExitWorktree` (`keep`), remove the worktree and the local
     branch as step 12 does, and report that the history is not on `main`; the next export copies
-    it. The readiness checks for an export PR leave out the Codex and
-    Copilot loop: the bot reviewers' loop ended, CI passed, the state
+    it. The readiness checks for an export PR leave out the local
+    review loop: the online reviewers' loop ended, CI passed, the state
     checks pass, and step 10 passed on the head. The live title must be the export title in
     "Naming" exactly, because a later export knows an export PR by it; if someone changed it, first
     check the live title as "Each read of GitHub text" says, then set it back with
@@ -298,8 +298,8 @@ the owner">, or "no new finds".
 
 ## Review rounds
 This is an export PR. It holds only files that a command wrote, so it has no plan, no blind
-plan and no Codex and Copilot rounds (constitution, "Development workflow").
-PR review: <n> rounds, <state> (per reviewer). Rejected findings: <reviewer: finding: reason>.
+plan and no local review rounds (constitution, "Development workflow").
+PR review: <n> rounds, <state> (per online reviewer, by its record name). Rejected findings: <reviewer: finding: reason>.
 
 Refs #<n>
 ```
@@ -342,8 +342,8 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
     a ticket that adds one checks its files by hand. Write to scratchpad files
     `git diff --cached --no-ext-diff --submodule=diff` and
     `git diff --no-ext-diff --submodule=diff` (the staged and the unstaged changes, also removed
-    lines, and the converted text of a file that a `textconv` driver shows, which Codex gets),
-    the same two with `--no-textconv` added (the raw lines of such a file, which Copilot gets),
+    lines, and the converted text of a file that a `textconv` driver shows),
+    the same two with `--no-textconv` added (the raw lines of such a file; "Calls" in each local reviewer's file says which form it gets),
     and `git status --short --untracked-files=all` (the path names). A binary file, and a file that
     `.gitattributes` marks `-diff` (such as `review.html`), shows there only as
     `Binary files ... differ`, but the reviewer still gets it, its old text too. So also check
@@ -362,7 +362,7 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
     submodule. Any other failed read stops the check too. A find on a
     removed line (`-`) is text of the last commit or of the index, not of a file: put it on the
     list with that place, and stop before the call. A secret that is pushed takes "A public
-    secret"; for anything else, the owner decides. Codex and Copilot are outside services. A
+    secret"; for anything else, the owner decides. The local reviewers are outside services. A
     transcript or a memory file is never put in a prompt.
 - **A find.** In text that is not on GitHub yet (a new body, a prompt, a staged file, a commit
   message): replace the value with `[removed: <kind>]`, put the find on the list, and check

@@ -1,0 +1,53 @@
+# reviewer: CodeRabbit
+
+An online reviewer ("Reviewers" in `REFERENCE.md`). The shared rules are in `PR-REVIEW-LOOP.md`.
+Its login is `coderabbitai`.
+
+## Request a review
+
+Pushes start it, until it pauses itself ("Reviews paused" in its summary comment). If CodeRabbit is
+paused, post `@coderabbitai review` as a PR comment first (one review of the new commits). The same
+comment triggers it again.
+
+## Wait and retry
+
+The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it.
+
+- A rate-limited CodeRabbit (status "Review rate limited") has not reviewed the head: wait the time its
+  summary comment gives (a background `exec sleep`, as "Background calls" in `REVIEW-LOOP.md` says; a
+  foreground one is blocked), then post `@coderabbitai review`. This wait does not count toward the
+  poll timeouts.
+- A push while it works cancels its review ("Pull request base or head changed").
+- Exit 1 with `coderabbit` pending: the shared timeout rule at the end of the steps.
+
+## Not-run and skip records
+
+In the PR body's **Review rounds**: that CodeRabbit is not available, with the reason. A status, or a
+run's title or summary, that says "paused", "rate limit" or "limit reached" is not a review of the head.
+
+## Read its review
+
+Findings live in threads, in the "outside diff range" comments in the review body, and in the summary
+comment.
+
+## Nothing left
+
+A clean CodeRabbit review can be only a success status, or a successful `CodeRabbit` check run whose
+summary starts "Result: Success - Review completed", with no review object. No thread of it is open.
+
+## Verdict in the record
+
+It gives no fixed verdict words. The record says how its last review ended, for example "no
+actionable comments", and each rejected finding with its reason.
+
+## Closing-record name
+
+`CodeRabbit`, in the `PR review:` line of the PR body.
+
+## Outside this file
+
+- `.claude/skills/workflow-common/poll-reviews.mjs`: its login, its done rule, and the words of a
+  paused or limited review.
+- `tests/poll-reviews.test.mjs`: the tests of these.
+- `tests/history.test.mjs`: its login in sample comments. They stay when the reviewer is removed.
+- No CI job names it.
