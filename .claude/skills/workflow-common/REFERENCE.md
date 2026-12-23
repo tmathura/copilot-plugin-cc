@@ -404,7 +404,8 @@ these two commands fails, stop and report. Then take the first case that fits:
      skill says to ask, stop and report the question.
    - The prompt also names the previous page: the last pushed one,
      `git show origin/<branch>:<folder>/review.html`. It says that there is no previous page when that
-     one does not exist, when the folder has no page now, or when git does not find its snapshot.
+     one does not exist, when the folder has no page now, or when git does not find its snapshot
+     (without `-wip`).
    - Wait for the report. Check each report in this order:
      - If HEAD or the branch changed, or status lists any file but `<folder>/review.html`, do not
        retry. Stop and report what changed, so that the owner decides what happens to it.
