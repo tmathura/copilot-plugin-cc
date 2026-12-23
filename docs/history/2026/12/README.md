@@ -7,5 +7,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-22: [#200 Print short test output in the ticket workflow](ticket-200.md). Commit `7c58387`, PR #228, merged, not a release.
 - 2026-12-22: [#184 Keep the spec review page out of what the reviewers read](ticket-184.md). Commit `918108d`, PR #230, merged, not a release.
 - 2026-12-22: [#205 Split workflow-manual into step files read at the step that needs them](ticket-205.md). Commit `9eb870c`, PR #232, merged, not a release.
+- 2026-12-23: [#172 Load only the release run parts that workflow-auto needs at its start](ticket-172.md). Commit `64b9d80`, PR #234, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
