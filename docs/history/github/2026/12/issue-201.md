@@ -2,16 +2,16 @@
 kind: "issue"
 number: 201
 title: "State each spec fact in one file and keep runbook steps out of the spec"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:42Z"
-closed_at: null
+closed_at: "2026-12-23T19:38:15Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/201"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,40]
+body_lines: [10,54]
 ---
 
 # Issue #201: State each spec fact in one file and keep runbook steps out of the spec
@@ -53,3 +53,17 @@ Another repo with a similar workflow added a "state each fact once" rule and a "
 - [ ] The sweep steps say to replace a restatement with a reference, and to keep the dated record.
 - [ ] Runbook detail is named, and its place is `docs/operations.md`.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- **Agree:** Claude, Codex and Copilot change the same four files: the constitution, `docs/development.md`, `docs/conventions.md` and `workflow-manual/SKILL.md` Step 7. The constitution holds the rule and the others link to it. No plugin file and no merged spec folder changes, so this is no release.
+- **Differ, constitution version:** Codex proposed 4.0.0, because a "copy it" rule becomes a "link to it" rule. Claude and Copilot proposed 3.3.0. Taken: 3.3.0. The aim of the section (one consistent spec folder) stays, and no principle is removed or changes meaning.
+- **Differ, `quickstart.md`:** only Claude's plan names it. `speckit-plan` writes test commands there on purpose, so they are allowed as text that a `speckit-*` skill needs.
+- **Taken from Codex:** a trial of the new docs check on a sample spec change: it must report a restated fact and an operating step, and accept a reference, a dated record and a quoted field limit.
+- **Taken from Copilot:** the finding names where the fact or the step belongs.
+- **Simpler option, not taken:** no edit of `workflow-manual`, because the docs check reads the conventions already. The issue asks that this check reports the two cases, so Step 7 names them.
+- Copilot's first run stopped, because it started a tool that a read-only run does not allow (#215). The second run gave the plan. Its prompt had one more line, which named the allowed tools.
+- **Plan review:** 2 rounds, last result Codex `needs-attention`, Copilot `needs-attention`. Applied: the sweep also searches `research.md`; the check compares the changed text with the whole spec folder; the setup and test commands in `quickstart.md` are allowed; the generated `review.html` does not count; the check leaves out what the constitution allows; the trial has expected results. Rejected: split the ticket, because it changes four files (Codex, Copilot): `workflow-auto` goes on past the 3-file limit. Rejected: compare unchanged files with each other too (Copilot): the whole folder of a feature is new on its branch, so the first round reads all of it.
+
+loop ended: no finding changed a requirement or a contract

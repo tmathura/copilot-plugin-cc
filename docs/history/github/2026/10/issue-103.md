@@ -106,3 +106,11 @@ Seen again on 2026-10-27: the CI run on `main` for the #107 merge commit 48df75f
 Seen again on 2026-12-22, twice in a row: PR #230 (#184), run 51188945261, job `CI (windows-latest)`, attempts 1 and 2. Both failed in "SessionEnd stops three running jobs within 5 s, also a Copilot whose companion is dead, and removes only those jobs", with `Condition not met within 2000 ms` at `tests/runtime-hooks.test.mjs:419` (the wait for every stopped pid to be gone). The Linux and macOS jobs of the run passed. The PR changes only workflow text, and the same job passed on its previous commit (run 51186854044).
 
 One rerun was not enough this time, so the test blocked a finished PR until the owner allowed more reruns.
+
+***
+
+**Comment** by `tmathura`, 2026-12-23T16:14:51Z, https://github.com/tmathura/copilot-plugin-cc/issues/103#issuecomment-7999812355
+
+Seen again on 2026-12-23, twice in a row: PR #240 (#199), run 51371545266, job `CI (windows-latest)`, attempts 1 and 2. Both failed in "SessionEnd stops three running jobs within 5 s, also a Copilot whose companion is dead, and removes only those jobs", with `Condition not met within 2000 ms` at `tests/runtime-hooks.test.mjs:419`. Attempt 3 passed with no change. The PR changes only workflow text and `tests/shared-settings.test.mjs`, and the same job passed on its previous commit (run 51369353280).
+
+This is the second PR in two days that the test blocked after its one rerun.
