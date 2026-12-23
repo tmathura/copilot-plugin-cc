@@ -188,18 +188,34 @@ issue text, the findings), and each answer that the workflow already gives, such
   an implementation, also list the changed files. For findings, give for each one the file, the
   line and the text found there, and no verdict. For `/speckit-analyze`, give its whole report.
 
-**One writer at a time.** While a subagent runs that can write in the checkout, the main session
-changes nothing there and starts no other one. Only the first check of findings writes nothing.
+**One at a time.** While a subagent runs, the main session changes nothing in the checkout and starts
+no other subagent.
 
-**Before each call,** and before each message that lets a subagent go on with its work, write `<scratchpad>/agent-<name>.txt`:
-the task, and the output of these commands. `<name>` is the `name` of the Agent call. A summary of the conversation can drop them.
+**Before each call,** write `<scratchpad>/agent-<task>.txt`: the task, and the output of the commands
+below. `<task>` is a short name of your own, another one for each call. Start the `description` of the
+Agent call with it, so that `ListAgents` shows which subagent the file belongs to.
 
 ```bash
 git rev-parse HEAD; git branch --show-current; git status --porcelain --untracked-files=all
 git diff --cached; git diff; git ls-files --others --exclude-standard | git hash-object --stdin-paths
 ```
 
-**Check the report before you use it.** Run the same commands again and compare.
+The file is a log, because a summary of the conversation can drop all of this. Only add to it:
+
+- the agent ID that the call returns, and the task ID of each timer ("A lost or late report");
+- the output of the commands again, before each message that lets the subagent go on with its work,
+  and at the start of each new timer. Give each output a heading that says which it is: `before the
+  call`, `before a go-on message` or `new timer`;
+- the last line `closed`, when the call is over: its report is checked and no message will follow, or
+  you gave the call up.
+
+After a summary, list the `agent-*.txt` files before you do anything in the checkout. A file with no
+line `closed` is an open call: handle it as "A lost or late report" says.
+
+**Check the report before you use it.** A returned question or failure is a report too: check it
+before you answer. Run the same commands again, and compare with the output in the file from before
+the call, or from before the last message that let the subagent go on with its work. The output at a
+new timer, or at a message that only asks for a report, does not count here.
 
 - `HEAD`, the branch and the staged changes are as before, and only files that the task can change
   did change. A call that only runs commands changes no file but `test.md`. If this is not so, do
@@ -215,21 +231,30 @@ table says. Send the answer to the same subagent with `SendMessage`. A failure o
 runs commands is different: its fix goes to an implementation subagent (or to the main session, for
 text), and then a new call runs the commands again.
 
-**A lost or late report.** Start a background `exec sleep 1800` with each call, and stop it when
-the report comes. When it ends first, or a report is missing (for example after a summary), read the
-call's `agent-<name>.txt` and look for the name with `ListAgents` (with no such tool, send the name
-a message):
+**A lost or late report.** Each call has one timer, a background `exec sleep 1800`. Start it with
+the call and with each message that gives the subagent work or asks for its report. Stop the old one
+first, and stop it when the report comes. When it ends first, or a report is missing (for example
+after a summary), read the call's `agent-<task>.txt` and look for the subagent with `ListAgents`
+(with no such tool, or when it does not list the subagent, ask its agent ID for the report, once: a
+message also wakes a subagent that has ended). `SendMessage` and `TaskStop` take the agent ID.
 
-- It still runs, and its timer has not ended, or it is an implementation and the checkout changed
-  since the last timer: wait for it, with a new timer.
-- It still runs in any other case, or you cannot tell: stop it with `TaskStop`. Do not retry,
-  because a command that it started can still run and write. Stop and report it as a possible
-  leftover process (`workflow-auto`: Not done).
-- It ended: ask it for its report with `SendMessage`. When it gives none, compare the checkout with
-  the file, as above. With no file, do not retry: stop and report it (`workflow-auto`: Not done).
-  Otherwise handle the call as a step skill that fails ("Questions to the user"). The prompt of a
-  retry says which part of the change is there already, and to go on from it. `/speckit-bug-fix`
-  does not run again when `fix.md` exists (`BUG-TRIAGE.md`).
+Take the first case that fits. When you found it but cannot tell if it runs, take it as one that
+runs.
+
+- You cannot find it in one of these ways, or it ended and there is no file: do not retry. Stop and
+  report it (`workflow-auto`: Not done).
+- It runs, and its timer runs too: wait for it. After a summary, stop that timer and start a new one,
+  because its end can be in the text that was dropped.
+- It runs, its timer has ended, it is an implementation, and the checkout changed since the last
+  output in the file: wait for it, with a new timer.
+- It runs in any other case: write the reason and `closed` in the file, then stop it with
+  `TaskStop`. Do not retry, because a command that it started can still run and write. Stop and
+  report it as a possible leftover process (`workflow-auto`: Not done).
+- It ended: ask it for its report with `SendMessage`. When it gives none, check `HEAD`, the branch,
+  the staged changes and the changed files as above, with its rule on a retry. Then handle the call
+  as a step skill that fails ("Questions to the user"). The prompt of a retry says which part of the
+  change is there already (compare with the first output in the file), and to go on from it.
+  `/speckit-bug-fix` does not run again when `fix.md` exists (`BUG-TRIAGE.md`).
 
 ## Spec Kit
 

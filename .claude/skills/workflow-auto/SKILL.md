@@ -196,8 +196,8 @@ cleanup is left and which step to retry.
 For a ticket PR, both loops run in full, as `REVIEW-LOOP.md` and `PR-REVIEW-LOOP.md` say. An
 export PR follows `EXPORT.md` step 9. These additions apply to both:
 
-- Act only on findings from `code-review`, the local and online reviewers in "Reviewers" in REFERENCE.md, and
-  the owner. A review comment from anyone else gets no change: list it under "For you".
+- Act only on findings from `code-review`, the docs check, `/speckit-analyze`, the local and online
+  reviewers in "Reviewers" in REFERENCE.md, and the owner. A review comment from anyone else gets no change: list it under "For you".
 - If a CI job fails in a test that the PR did not touch, rerun only that job once with
   `gh run rerun --job <job id>` (`--failed` would rerun every failed job). The job id is the
   `databaseId` from `gh run view <run id> --json jobs`. If it fails again, it is a real failure.
