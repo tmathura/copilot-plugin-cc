@@ -168,17 +168,27 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
   pushed.
 - The update MUST give the date and the reason. It MUST keep the earlier decision as the rejected
   alternative.
-- The change MUST be carried through every file that repeats it. A decision changed in `research.md`
-  also appears in `plan.md` (summary, Technical Context, Constitution Check, project structure and
-  phases), in `data-model.md`, in `contracts/`, in the `tasks.md` task that did the work, in a dated
-  entry under "Clarifications" in `spec.md`, and in `checklists/`. Files that a feature adds, such as
-  a call-site map, count too.
+- Each fact (a number, a rule, a contract shape, a decision) MUST be stated in one file of the spec
+  folder. The other files link to it or cite its id. The generated `review.html` does not count. Two
+  things are not a restated fact: the dated record of a changed decision (the entry in `research.md`
+  and the entry under "Clarifications" in `spec.md`), and a copy that a `speckit-*` skill needs. That
+  is only a copy that the skill's text asks for word for word, such as the field limits that
+  `/speckit-tasks` quotes into a task. Text that a template asks for in other words, such as the
+  Summary of `plan.md`, cites the id of the fact and does not repeat it.
+- When a fact changes, the file that states it MUST be changed, and the dated record MUST be written.
+  In every other file of the folder, also one that the feature added, such as a call-site map, a
+  restated copy MUST be replaced with a reference. A copy that a `speckit-*` skill needs, and any
+  other text that the change makes wrong, MUST be corrected. Earlier dated entries stay as they are.
+- A spec folder states the behaviour that a feature needs. Operating steps (what an operator does, and
+  the commands for it) MUST NOT be in it, also not in `quickstart.md`. A task writes them to
+  `docs/operations.md` during implementation. The setup and test commands in `quickstart.md` that
+  prove that the feature works are not operating steps.
 - A page built from the spec folder MUST be rebuilt in the same change.
 - `/speckit-analyze` MUST run on the result.
 - A change recorded only in a PR body or a commit message is a silent change. It is not allowed.
 - Once the feature has merged, its spec folder is history. Later work does not update it.
 
-Why: the agent trusts the spec folder at the start of each session. A decision changed in one file
-only leaves stale copies in the others, and reviews then find them one at a time.
+Why: the agent trusts the spec folder at the start of each session. A copy of a fact can go stale
+when the fact changes, and reviews then find the stale copies one at a time.
 
-**Version**: 3.2.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-09
+**Version**: 3.3.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-23
