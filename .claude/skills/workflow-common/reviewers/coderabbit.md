@@ -7,7 +7,7 @@ Its login is `coderabbitai`.
 
 Pushes start it, until it pauses itself ("Reviews paused" in its summary comment). If CodeRabbit is
 paused, post `@coderabbitai review` as a PR comment first (one review of the new commits). If it is not
-paused, a new head needs no command. After a timeout, the same comment triggers it again, paused or not.
+paused, a new head needs no command.
 
 ## Wait and retry
 
@@ -18,7 +18,8 @@ The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it.
   foreground one is blocked), then post `@coderabbitai review`. This wait does not count toward the
   poll timeouts.
 - A push while it works cancels its review ("Pull request base or head changed").
-- Exit 1 with `coderabbit` pending: the shared timeout rule at the end of the steps.
+- Exit 1 with `coderabbit` pending: the shared timeout rule at the end of the steps. If it is rate-limited,
+  do the wait above first. Then `@coderabbitai review` triggers it again, paused or not.
 
 ## Not-run and skip records
 

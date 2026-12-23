@@ -6,8 +6,7 @@ Its login is `copilot-pull-request-reviewer`.
 ## Request a review
 
 Every push starts it, so a new head needs no command. It drops a request that arrives while it still
-reviews an earlier push; the poll reports that as exit 4. Trigger it again, only after an exit 4 or a
-timeout: `gh pr edit <n> --add-reviewer "@copilot"`.
+reviews an earlier push; the poll reports that as exit 4.
 
 ## Wait and retry
 
@@ -15,12 +14,13 @@ The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it. Its own exit code an
 
 - Exit 4: Copilot dropped its request: 2 minutes after the poll started, the PR timeline has no
   `copilot_work_started` event since the request (it prints the request time). Trigger Copilot again
-  and poll again. A second exit 4 for the same head: Copilot is not available for this head. Write
+  (`gh pr edit <n> --add-reviewer "@copilot"`) and poll again. A second exit 4 for the same head: Copilot is not available for this head. Write
   its not-run record (below) right away (`workflow-pr`), then poll again with `--no-copilot` until the
   other online reviewers are done. A new head starts with Copilot again. Exit 4 is not a timeout,
   never asks, and is counted apart from the timeout re-trigger.
 - `--no-copilot` waits for the other online reviewers only.
-- Exit 1 with `copilot` pending: the shared timeout rule at the end of the steps.
+- Exit 1 with `copilot` pending: the shared timeout rule at the end of the steps. The same `gh pr edit`
+  triggers it again.
 
 ## Not-run and skip records
 

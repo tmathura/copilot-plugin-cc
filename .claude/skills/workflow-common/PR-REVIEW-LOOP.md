@@ -91,7 +91,7 @@ Each round:
 
 9. If you pushed, the push starts new reviews: go back to step 1.
 
-If the poll times out (exit 1), trigger the pending reviewer again once ("Request a review" in its file) and poll
+If the poll times out (exit 1), trigger the pending reviewer again once, as "Wait and retry" in its file says, and poll
 again. If it still times out, ask: **Wait longer (Recommended)** / **Treat <reviewer> as
 unavailable** / **Stop**. An unavailable reviewer counts as done for this head. Name it, as not
 available, in the PR body's **Review rounds** right away (`workflow-pr`); the constitution

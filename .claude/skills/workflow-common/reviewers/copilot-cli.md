@@ -42,19 +42,18 @@ that a `textconv` driver converts.
 ## Wait and recover
 
 A foreground call that hits the Bash time limit (600000 ms) can still run: the Bash tool moves it to
-the background, and its job goes on. Do not start the review again. In the same checkout:
+the background, and its job goes on. Do not start the review again. From then on it is a background
+call, so "Background calls" in `REVIEW-LOOP.md` holds for it: its 30-minute timer, the stop, and when
+it may run once more. Its answer is in the output of that background call when it ends.
 
-1. `node "$COPILOT" status --json` lists the jobs. The job of the call is the one with its `kind` and with a
-   `startedAt` in the seconds after the call began. An earlier round can have a job of the same kind.
-   When no single job fits, handle the call as one that was stopped: it does not run again.
+When that output is lost, for example after a summary of the conversation, read the job in the same
+checkout:
+
+1. `node "$COPILOT" status --json` lists the jobs. The job of the call has its `kind` and a `startedAt` in
+   the seconds after the call began. An earlier round can have a job of the same kind.
 2. `node "$COPILOT" status <job-id> --wait`, with the longest Bash timeout (600000 ms), waits 240 seconds at
-   most. Run it again while the job is still active. "Background calls" in `REVIEW-LOOP.md` sets the
-   limit: 30 minutes. A job that is still active then (also one whose process was killed) is a call
-   that was stopped.
+   most. Run it again while the job is still active.
 3. `node "$COPILOT" result <job-id>` prints the whole answer.
-
-A job that failed or was cancelled is a call that ended with an error
-("Background calls").
 
 ## Verdict words
 
