@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-23T19:38:15Z
+- Newest event in the raw copies: 2026-12-23T20:17:32Z
 - Last release: [v1.0.26](github/2026/11/release-v1.0.26.md), published 2026-11-09
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
@@ -10,11 +10,11 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-23: [#244 Pause the macOS job in CI](2026/12/ticket-244.md), merged, not a release
 - 2026-12-23: [#201 State each spec fact in one file and keep runbook steps out of the spec](2026/12/ticket-201.md), merged, not a release
 - 2026-12-23: [#199 Remove rules for rare cases from the workflow skills](2026/12/ticket-199.md), merged, not a release
 - 2026-12-23: [#198 Run implementation, tests and finding checks in subagents that name their model](2026/12/ticket-198.md), merged, not a release
 - 2026-12-23: [#188 Keep the reviewers in one list, with one file per reviewer and a way to add or remove one](2026/12/ticket-188.md), merged, not a release
-- 2026-12-23: [#172 Load only the release run parts that workflow-auto needs at its start](2026/12/ticket-172.md), merged, not a release
 
 ## Open (72 issues, 4 PRs)
 
