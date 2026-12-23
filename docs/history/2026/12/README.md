@@ -9,5 +9,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-22: [#205 Split workflow-manual into step files read at the step that needs them](ticket-205.md). Commit `9eb870c`, PR #232, merged, not a release.
 - 2026-12-23: [#172 Load only the release run parts that workflow-auto needs at its start](ticket-172.md). Commit `64b9d80`, PR #234, merged, not a release.
 - 2026-12-23: [#188 Keep the reviewers in one list, with one file per reviewer and a way to add or remove one](ticket-188.md). Commit `40bdf4e`, PR #236, merged, not a release.
+- 2026-12-23: [#198 Run implementation, tests and finding checks in subagents that name their model](ticket-198.md). Commit `803a898`, PR #238, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

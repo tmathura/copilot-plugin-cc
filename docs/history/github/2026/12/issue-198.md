@@ -2,16 +2,16 @@
 kind: "issue"
 number: 198
 title: "Run implementation, tests and finding checks in subagents that name their model"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:32Z"
-closed_at: null
+closed_at: "2026-12-23T14:15:52Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/198"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,50]
+body_lines: [10,63]
 ---
 
 # Issue #198: Run implementation, tests and finding checks in subagents that name their model
@@ -63,3 +63,16 @@ Another repo with a similar workflow moved implementation, builds, tests, the ch
 - [ ] A subagent that meets a question or a failing test returns it to the main session and changes nothing more.
 - [ ] The root `CLAUDE.md` and `REFERENCE.md` state the same rule.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+
+
+## Plan comparison
+
+- Planned blind: Codex. Copilot's plan is missing: both calls stopped on its `rg` search tool (#215).
+- Agree: Claude plan mode, one shared "Subagents" section in `REFERENCE.md`, short pointers in the steps, the models that the issue names, one batch check of findings, not a release.
+- Differ: Codex would leave rule 3 of the after-compaction hook as it is. Claude changes it, because "you ran it" does not say what holds for a check that a subagent ran.
+- Taken from Codex: the pointers in "Commands" and "Spec Kit", so that indirect callers (the export, a merge of `main`) follow the rule too; the stop at the first failed test; the `/speckit-analyze` call written out in the review round.
+- Plan review (Codex and Copilot): 1 round, 12 findings, 11 applied: `/speckit-analyze` in each review round (both), the rules of the caller win over the shared section, `/speckit-bug-test` still writes a failed result to `test.md`, the report is checked for every command and for the staged files, a way to recover a lost report (both), findings are filtered before the batch call, the code fixes of the PR review loop go to a subagent, a subagent stops on a scope decision, and no test of the model table, because it would prove little. Rejected: Codex: the plan changes more than 3 hand-written files: `workflow-auto` runs this ticket, and its table waives that limit.
+
+loop ended: no finding changed a requirement or a contract
