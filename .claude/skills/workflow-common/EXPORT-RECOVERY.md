@@ -56,7 +56,8 @@ No more pushes and no new PR.
 - **Open with another base than `main`, or closed:** a failed export.
 - **Merged** (the owner merged it by hand). A push after the merge may have made the deleted branch
   again: when `headRefOid` is not the pushed sha, delete it with the lease on the pushed sha, as "A
-  failed export" does. Then:
+  failed export" does. (Not when `workflow-manual` Step 9 point 3 found the merge: this run merged it.)
+  Then:
   - with the base `main`, do all of step 12 for that merge. The report says whether the merged head is
     the pushed commit (then it reached `main` without step 10's proof) or an older one (the newer
     changes wait for the next export);
