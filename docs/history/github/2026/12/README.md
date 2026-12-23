@@ -25,7 +25,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #198: Run implementation, tests and finding checks in subagents that name their model](issue-198.md), closed
 - [Issue #199: Remove rules for rare cases from the workflow skills](issue-199.md), closed
 - [Issue #200: Print short test output in the ticket workflow](issue-200.md), closed
-- [Issue #201: State each spec fact in one file and keep runbook steps out of the spec](issue-201.md), open
+- [Issue #201: State each spec fact in one file and keep runbook steps out of the spec](issue-201.md), closed
 - [Issue #202: Allow a refactor that a change needs, and make code reuse a rule](issue-202.md), open
 - [Issue #203: Build the spec review page as Markdown that GitHub shows](issue-203.md), open
 - [Issue #204: Colour the changed diagram boxes and add alert boxes to the spec review page](issue-204.md), open
@@ -59,3 +59,4 @@ Built by `npm run history`. Do not edit.
 - [PR #236: \[#188\] Keep the reviewers in one list with one file per reviewer](pull-236.md), merged
 - [PR #238: \[#198\] Run implementation, tests and finding checks in subagents](pull-238.md), merged
 - [PR #240: \[#199\] Remove rules for rare cases from the workflow skills](pull-240.md), merged
+- [PR #242: \[#201\] State each spec fact in one file, with no operating steps](pull-242.md), merged
