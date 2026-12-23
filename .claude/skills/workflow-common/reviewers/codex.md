@@ -44,8 +44,8 @@ foreground call with `exec` too, because it can become a background call (below)
 A foreground call that hits the Bash time limit (600000 ms) can still run: the Bash tool moves it to
 the background, and its job goes on. Do not start the review again. From then on it is a background
 call, so "Background calls" in `REVIEW-LOOP.md` holds for it: the stop, and when it may run once
-more. Start its `exec sleep 1800` timer when it moves. Its answer is in the output of that background
-call when it ends.
+more. When it moves, start `exec sleep 1200` as its timer, in place of `exec sleep 1800`, so that it has
+30 minutes in all. Its answer is in the output of that background call when it ends.
 
 When that output is lost, for example after a summary of the conversation, read the job in the same
 checkout:
