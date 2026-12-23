@@ -374,7 +374,8 @@ no such line, do nothing.
 
 If the only change that is not committed is `<folder>/review.html`, look for the skill's marker in it
 (Step 1 of `spec-review-page`), or in its copy in HEAD when the file is deleted. With the marker, a page
-step was cut off: put the page back as point 2 of "A failed page build" in `RECOVERY.md` says, with the
+step was cut off: copy the changed file, if it exists, to the scratchpad and name the copy in the
+report. Then put the page back as point 2 of "A failed page build" in `RECOVERY.md` says, with the
 current HEAD, and go on. With no marker, stop and report it.
 
 Run `git fetch origin`. The step applies only when a commit of the branch changed a Markdown file in the

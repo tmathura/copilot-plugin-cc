@@ -62,8 +62,8 @@ until needed. Do not relax these rules:
    without the marker, someone else wrote it: stop and ask before touching it.
 4. The delta rule, for steps 2, 3 and 4: the page gets a delta section only when a previous page
    exists **and** the spec Markdown has at least one commit. Otherwise skip the diff and omit the
-   section. A caller can name another version of `review.html` as the previous page, or say that there is
-   none.
+   section. When the folder has a `review.html`, a caller can name another version of it as the previous
+   page. A caller can also say that there is none.
 
 ## Step 2: Read everything, then the code where the spec makes a claim about it
 
