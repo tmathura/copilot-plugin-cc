@@ -89,7 +89,7 @@ Closes #201
 No actionable comments were generated in the recent review.
 
 <!-- recent_review_status_end -->
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/risk-v1/1-dark.svg"><img src="https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/risk-v1/1.svg" width="300" alt="Minimal merge risk · Level 1 of 5"></picture>
+<strong>Merge Risk:</strong> <strong><picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/risk-unassessed-16.svg" width="16" height="16" align="absmiddle" alt=""></picture> Minimal</strong> · up to <code>452ea</code>
 
 <!-- final_review_risk_start -->
 <!-- final_review_risk_label
@@ -117,6 +117,8 @@ The constitution now assigns each spec fact a single source and directs operatin
 |**Apply rules in guidance and review** <br> `docs/development.md`, `docs/conventions.md`, `.claude/skills/workflow-manual/SKILL.md`|Development and conventions guidance reflect the rules. The Step 7 check compares changed text with every file in the spec folder and reports repeated facts, stale values, and operating steps, except for permitted cases.|
 
 <!-- change_assessment_start -->
+
+
 **Estimated code review effort:** 2 (Simple) | ~10 minutes
 
 <!-- change_assessment_commit:"452ea6fd8f9fef57f7fc4663167eeb6b6d335dfb" -->
@@ -139,10 +141,10 @@ The constitution now assigns each spec fact a single source and directs operatin
 
 | Check | Explanation |
 | :- | :- |
-| ![Passed](https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-passed.svg)&nbsp;Description Check | Check skipped - CodeRabbit’s high-level summary is enabled. |
 | ![Passed](https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-passed.svg)&nbsp;Title check | The title names the main change: spec facts move to one authoritative file, and operating steps move out of specs. It also references issue `#201`, which the PR links. The changeset covers the constitut… |
 | ![Passed](https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-passed.svg)&nbsp;Linked Issues check | [`#201`] Requirements and evidence from the change summaries at head 452ea6f:<br><br>1. One authoritative file per fact, other files link or cite the id. The constitution "Implementation-to-Spec Consistency" … |
 | ![Passed](https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-passed.svg)&nbsp;Out of Scope Changes check | All changed files map to `#201` requirements: .specify/memory/constitution.md (rule and version bump to 3.3.0 with amendment date, which the issue's Governance requirement asks for), docs/development.md… |
+| ![Passed](https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-passed.svg)&nbsp;Description Check | Check skipped - CodeRabbit’s high-level summary is enabled. |
 
 <details>
 <summary><strong>Full details: Title check</strong></summary>
@@ -225,7 +227,22 @@ Thanks for using [CodeRabbit](https://coderabbit.ai?utm_source=oss&utm_medium=gi
 
 <!-- tips_end -->
 
+<!-- verify_invitation_start -->
+<details>
+<summary><strong>CodeRabbit Verify</strong></summary>
+<dl>
+<dd>
+<br>
 
+<!-- verify-organization-approval -->
+<!-- verify-funding-notice:start -->
+Verify needs a billing update. Ask a billing admin to review Agent access. [Open billing](<https://app.coderabbit.ai/settings/billing?orgId=0b20bd7d-0a87-4a0b-9360-a3dc3b53d982&orgProvider=github>)
+<!-- verify-funding-notice:end -->
+
+</dd>
+</dl>
+</details>
+<!-- verify_invitation_end -->
 
 <!-- recent_review_start -->
 
@@ -294,7 +311,7 @@ Reviewing files that changed from the base of the PR and between 6a9758bd070cd80
 <!-- internal state start -->
 
 
-<!-- [left out: 12088 characters of encoded text] -->
+<!-- [left out: 12096 characters of encoded text] -->
 
 <!-- internal state end -->
 
