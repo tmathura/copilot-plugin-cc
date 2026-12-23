@@ -50,11 +50,10 @@ Before a retry:
 
 ## Missing workflow files
 
-`workflow-manual` Resume point 4: the ticket worktree has no
-`.claude/skills/workflow-common/REFERENCE.md` or no `.claude/skills/workflow-common/EXPORT.md`. Bring
-them in before anything else:
+`workflow-manual` Resume point 4: the ticket worktree lacks a workflow file that `$MAIN` has. Bring it in
+before anything else:
 
 1. `git status --porcelain` must be empty. If not, stop and ask.
 2. Run `git fetch origin`, then `git merge origin/main`. If the merge stops on a conflict, run
    `git merge --abort`, then stop and report.
-3. Check that both files now exist. If not, stop and report.
+3. Check that the files now exist. If not, stop and report.

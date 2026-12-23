@@ -15,8 +15,9 @@ A case not covered here: stop and ask.
 
 The draft comes from `$ARGUMENTS`, or from the last approved draft in the conversation. It follows
 "Tickets" in the repo's `docs/development.md`: a title, a body, and its one type label, which is
-passed apart from the body. Stop and say so when there is no approved draft, or when the draft has no
-type label, more than one, or one that is not `documentation`, `bug` or `enhancement`.
+passed apart from the body. Unless you finish step 4 (below), stop and say so when there is no
+approved draft, or when the draft has no type label, more than one, or one that is not
+`documentation`, `bug` or `enhancement`.
 
 It can also name a Spec Kit planning folder in the main checkout that has no issue number yet:
 `.specify/specs/<name>/` or `.specify/bugs/<slug>/`.

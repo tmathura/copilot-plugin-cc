@@ -114,9 +114,10 @@ Step 11, when the branch is behind `main` or conflicts with it.
 
 ## A failed export
 
-Any step before the merge. Read the PR state first when this run opened a PR ("The PR state on a later
-pass" in step 7). Leave the worktree with `ExitWorktree` (`keep`). Then remove only what a command of
-this run created, with no question about work that was never pushed (the files are all generated):
+Any step before the merge. When this run opened a PR and "The PR state on a later pass" did not send you
+here, read that state first (step 7). Leave the worktree with `ExitWorktree` (`keep`). Then remove only
+what a command of this run created, with no question about work that was never pushed (the files are
+all generated):
 
 - the worktree and the local branch, only when this run's `git worktree add` in step 1 succeeded:
   `git -C "$MAIN" worktree remove --force "$WT_ROOT/export-<n>-history"` and

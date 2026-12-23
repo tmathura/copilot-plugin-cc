@@ -15,8 +15,8 @@ the planning folder.
    `gh pr view --json number,state,url,reviewDecision,isDraft`. Having no PR is fine. A review loop
    whose record has an end line that counts is not opened again ("Resume" under "No requirement or contract
    change" in `REVIEW-LOOP.md`).
-4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` or no
-   `.claude/skills/workflow-common/EXPORT.md`, first do what "Missing workflow files" in
+4. If the worktree lacks `REFERENCE.md`, or a file or folder that its table of files names in `$MAIN`,
+   first do what "Missing workflow files" in
    `$MAIN/.claude/skills/workflow-common/RECOVERY.md` says.
 5. Say in one line where you resume, for example "Resuming #12 at Step 7: 2 commits, no PR yet."
    Then go on from that step. If the work touches the plugin and has no planning notes, stop and ask

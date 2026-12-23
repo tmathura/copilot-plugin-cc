@@ -389,10 +389,11 @@ the next round or the push, with every change in the folder in a commit:
      without the `/` at its end. Status must print nothing now, and
      `git check-ignore -q -- <folder>/review.html` must exit with 1 (not ignored). If not, stop and
      report it. Delete `<scratchpad>/content.html` if it exists.
-   - The prompt also gives the folder's path relative to the checkout, and the session's scratchpad for
-     the skill's `content.html`. The task: build the page with the `spec-review-page` skill
-     (`.claude/skills/spec-review-page/SKILL.md`), and report the build's exit code and its line
-     `missing anchors: <n>`. Where the skill says to ask, stop and report the question.
+   - The prompt gives the checkout's absolute path, the folder's path relative to it, and the session's
+     scratchpad for the skill's `content.html`. It says: run every command from the checkout, and
+     build the page with the `spec-review-page` skill (`.claude/skills/spec-review-page/SKILL.md`). Do
+     not stage or commit. Report the build's exit code and its line `missing anchors: <n>`. Where the
+     skill says to ask, stop and report the question.
    - Wait for the report. Check each report in this order:
      - If HEAD or the branch changed, or status lists any file but `<folder>/review.html`, do not
        retry. Stop and report what changed, so that the owner decides what happens to it.
