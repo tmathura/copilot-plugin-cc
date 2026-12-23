@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-22T22:58:44Z
+- Newest event in the raw copies: 2026-12-22T23:50:57Z
 - Last release: [v1.0.26](github/2026/11/release-v1.0.26.md), published 2026-11-09
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-22: [#205 Split workflow-manual into step files read at the step that needs them](2026/12/ticket-205.md), merged, not a release
 - 2026-12-22: [#184 Keep the spec review page out of what the reviewers read](2026/12/ticket-184.md), merged, not a release
 - 2026-12-22: [#200 Print short test output in the ticket workflow](2026/12/ticket-200.md), merged, not a release
 - 2026-12-22: [#183 End a review loop when no finding changes a requirement or a contract](2026/12/ticket-183.md), merged, not a release
 - 2026-12-21: [#162 Keep the history of each change in the repo, and backfill it](2026/12/ticket-162.md), merged, not a release
-- 2026-11-18: [#168 Build the spec review page with a Sonnet subagent](2026/11/ticket-168.md), merged, not a release
 
-## Open (78 issues, 4 PRs)
+## Open (77 issues, 4 PRs)
 
 - [#227 Fix the problem in the open draft security advisory](github/2026/12/issue-227.md) (`bug`)
 - [#226 Delete the files of a removed job that were locked](github/2026/12/issue-226.md) (`bug`)
@@ -29,4 +29,4 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#219 Save the final job status when the job file cannot be written](github/2026/12/issue-219.md) (`bug`)
 - [#218 Show the job status when one job log cannot be read](github/2026/12/issue-218.md) (`bug`)
 
-The newest 10 of 82. All of them: [open issues and PRs](open.md).
+The newest 10 of 81. All of them: [open issues and PRs](open.md).

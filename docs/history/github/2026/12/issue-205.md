@@ -2,16 +2,16 @@
 kind: "issue"
 number: 205
 title: "Split workflow-manual into step files read at the step that needs them"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-19T01:03:23Z"
-closed_at: null
+closed_at: "2026-12-22T23:50:57Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/205"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,44]
+body_lines: [10,58]
 ---
 
 # Issue #205: Split workflow-manual into step files read at the step that needs them
@@ -57,3 +57,17 @@ Another repo with a similar workflow split its manual skill the same way it spli
 - [ ] `REFERENCE.md` "Reading these files", `workflow-auto` and the after-compaction hook name the new files, and the hook test passes.
 - [ ] The PR body gives the size of `SKILL.md` before and after.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+Three plans were made: Claude, Codex and Copilot. Copilot's first two runs were stopped because it started the search tool `rg`, which the plugin does not allow in a read-only run (#215). A third run, told not to use that tool, gave a plan after the first review round of the merged plan had started.
+
+- **Same in all three plans:** three new files next to `SKILL.md` (`resume.md`, `plan.md`, `pr-and-merge.md`); text moved verbatim with only broken pointers changed; rows in the `REFERENCE.md` table under the existing read-once rule; pointers in `workflow-auto`; one mapping from step to file in the after-compaction hook, with its test; `docs/development.md`.
+- **Taken from Codex:** `EXPORT.md` also gets a pointer, because its step 11 uses the merge points of Step 9. The size "before" is measured on the file as it is now (25,450 bytes), not the older number in this issue.
+- **From Copilot:** nothing new. Its simpler option (one file for all long parts) was dropped by its own plan, because a run would then load parts it does not need.
+- **Dropped in the plan review:** a check in Resume point 4 that merges `origin/main` into a worktree with no `pr-and-merge.md`. It would be a new rule. A worktree from before the split still has the whole text in its own `SKILL.md`, so a pointer to that is enough.
+- **Differences that need the owner's decision:** none.
+- **Plan review:** 2 rounds. Round 2: Copilot approves. From Codex, applied: the pointer to `plan.md` in "Input" for an existing issue; a resume that starts after Step 8 reads `pr-and-merge.md` for the draft check; the hook also names the part of the step that sent the session to another step. Rejected: Codex: say in each stub that a file is read again after a pull or a change of checkout: rule 1 of "Reading these files" says that already.
+
+loop ended: no finding changed a requirement or a contract

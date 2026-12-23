@@ -29,7 +29,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #202: Allow a refactor that a change needs, and make code reuse a rule](issue-202.md), open
 - [Issue #203: Build the spec review page as Markdown that GitHub shows](issue-203.md), open
 - [Issue #204: Colour the changed diagram boxes and add alert boxes to the spec review page](issue-204.md), open
-- [Issue #205: Split workflow-manual into step files read at the step that needs them](issue-205.md), open
+- [Issue #205: Split workflow-manual into step files read at the step that needs them](issue-205.md), closed
 - [Issue #206: Give the spec and assessment reviews their own focus text, and have reviewers read large spec files directly](issue-206.md), open
 - [Issue #207: Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto](issue-207.md), open
 - [Issue #208: Add the reproducing test, the move to the spec flow and the test.md order to bug triage](issue-208.md), open
@@ -54,3 +54,4 @@ Built by `npm run history`. Do not edit.
 - [PR #214: \[#183\] End a review loop when no finding changes a contract](pull-214.md), merged
 - [PR #228: \[#200\] Print short test output in the ticket workflow](pull-228.md), merged
 - [PR #230: \[#184\] Keep the spec review page out of the local reviews](pull-230.md), merged
+- [PR #232: \[#205\] Split workflow-manual into step files](pull-232.md), merged
