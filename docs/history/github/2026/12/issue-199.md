@@ -2,16 +2,16 @@
 kind: "issue"
 number: 199
 title: "Remove rules for rare cases from the workflow skills"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:35Z"
-closed_at: null
+closed_at: "2026-12-23T16:05:38Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/199"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,42]
+body_lines: [10,54]
 ---
 
 # Issue #199: Remove rules for rare cases from the workflow skills
@@ -55,6 +55,18 @@ Another repo with a similar workflow cut its skill Markdown by about a fifth in 
 - [ ] No rule about a merge, a push, a release or a cleanup was removed.
 - [ ] No skill text tells the story of an old ticket.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+Claude, Codex and Copilot each wrote a plan from this issue alone.
+
+- **All three agree:** Claude plan mode, no release, `RELEASE.md` stays as it is. The files in scope hold 214,400 bytes before the change, so the target is at most 192,960 bytes, new files counted. Recovery steps move to files that are read only when the case comes up, each with a row in the `REFERENCE.md` table. Each skill gets the "stop and ask" sentence.
+- **Differences:** Codex wanted the after-compaction hook to name the recovery files. Copilot wanted no hook change. The hook stays as it is, because it already has the files read again that point to the recovery files. Codex wanted the merge steps of `resume.md` for old branches moved, Claude wanted them deleted. They move, because a merge rule must not go.
+- **Taken from the others:** the split into `RECOVERY.md` and `EXPORT-RECOVERY.md`, and the test for the sentence (Copilot); the old-branch merge steps kept on demand (Codex).
+- **Plan review:** 1 round, Codex `needs-attention`, Copilot `needs-attention`. Applied: the mandatory export checks, the subagent timer and the page success checks stay in the normal path; the restart of `workflow-ticket` step 4 stays, shorter; the rule for an issue with no plan comparison stays; moved text keeps each command and condition; the pointer test looks for a real heading or label. Rejected: Codex: add failure checks after the fetch, the branch lookup and the install of an export: `main` does not have them, and this issue does not ask for them.
+
+loop ended: no finding changed a requirement or a contract
 
 ***
 
