@@ -2,7 +2,8 @@
 
 ## Step 8. Push and PR
 
-Invoke `workflow-pr`. The PR body follows "PR body" in REFERENCE.md.
+Do "Spec review page" in REFERENCE.md, then invoke `workflow-pr`. The PR body follows
+"PR body" in REFERENCE.md.
 
 A draft PR needs a check, because online reviewers skip drafts. Read `isDraft` with
 `gh pr view <n> --json isDraft`, and the comments from all pages with

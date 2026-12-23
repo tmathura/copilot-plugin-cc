@@ -176,9 +176,6 @@ changed. With bug triage, read `BUG-TRIAGE.md` before this step (its "Input" rul
 before each commit), and include the Markdown files of the folder in the issue's `Bug notes:` line.
 List a planning folder's files by name, not the folder; `review.html` gets its own commit.
 
-With the spec flow or bug triage, after the commit, build, refresh or remove the planning folder's
-spec review page as "Spec review page" in REFERENCE.md ("Checking review findings") says.
-
 ## Step 7. Review round
 
 Read `REVIEW-LOOP.md` before this step. Run the code review round ("Code review round" there) with
@@ -208,9 +205,7 @@ point 3). Note `git rev-parse HEAD` before the reviewers of a round start.
    conditions of `REVIEW-LOOP.md`, before the commit. Commit with `workflow-commit`, the description
    `Address review round <k>` and a body that gives the outcome of each finding, with the record
    that `REVIEW-LOOP.md` "Code review round" describes. A round that fixes nothing commits as that
-   section says. After the round commit, build, refresh or remove the spec review page where it applies
-   (REFERENCE.md "Checking review findings"). Then run the next round, until the loop ends by its
-   rules.
+   section says. Then run the next round, until the loop ends by its rules.
 
 ## Steps 8, 8b and 9. Push and PR, PR review loop, merge
 

@@ -62,7 +62,7 @@ until needed. Do not relax these rules:
    without the marker, someone else wrote it: stop and ask before touching it.
 4. The delta rule, for steps 2, 3 and 4: the page gets a delta section only when a previous page
    exists **and** the spec Markdown has at least one commit. Otherwise skip the diff and omit the
-   section.
+   section. A caller can name another snapshot to start from, or say to leave the section out.
 
 ## Step 2: Read everything, then the code where the spec makes a claim about it
 
@@ -73,10 +73,10 @@ does or does not do something today, a count of files or call sites, a version, 
 exists. State a verified claim on the page as verified. Do not state an unverifiable one as fact.
 
 When the delta rule of step 1 holds, run
-`git diff <hash> -- "<spec dir>" ':(exclude)<spec dir>/review.html'` with the `-wip` suffix dropped, and
-read the commit messages since. For a `-wip` build, also list new Markdown files with
-`git status --porcelain -- ':(icase)<spec dir>/*.md'`, because `git diff` does not show untracked files.
-That is the raw material for section 2.
+`git diff <hash> -- "<spec dir>" ':(exclude)<spec dir>/review.html'`, where `<hash>` is the snapshot to
+start from with the `-wip` suffix dropped, and read the commit messages since. For a `-wip` build,
+also list new Markdown files with `git status --porcelain -- ':(icase)<spec dir>/*.md'`, because
+`git diff` does not show untracked files. That is the raw material for section 2.
 
 ## Step 3: Write the content fragment
 
