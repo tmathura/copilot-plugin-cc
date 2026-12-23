@@ -12,7 +12,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #185: Read every review thread and every finding in a Copilot review body](issue-185.md), open
 - [Issue #186: Time the Copilot drop check of a re-trigger from the re-trigger itself](issue-186.md), open
 - [Issue #187: Keep polling for reviews through a short gh outage](issue-187.md), open
-- [Issue #188: Keep the reviewers in one list, with one file per reviewer and a way to add or remove one](issue-188.md), open
+- [Issue #188: Keep the reviewers in one list, with one file per reviewer and a way to add or remove one](issue-188.md), closed
 - [Issue #189: Stop workflow-pr from committing changes that no review round saw](issue-189.md), open
 - [Issue #190: Make workflow-pr look only for an open PR on the branch](issue-190.md), open
 - [Issue #191: Resume a ticket whose PR has merged, and stop on a closed issue](issue-191.md), open
@@ -56,3 +56,4 @@ Built by `npm run history`. Do not edit.
 - [PR #230: \[#184\] Keep the spec review page out of the local reviews](pull-230.md), merged
 - [PR #232: \[#205\] Split workflow-manual into step files](pull-232.md), merged
 - [PR #234: \[#172\] Load only the release run parts that an auto start needs](pull-234.md), merged
+- [PR #236: \[#188\] Keep the reviewers in one list with one file per reviewer](pull-236.md), merged
