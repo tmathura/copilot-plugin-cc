@@ -19,13 +19,13 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    PR body, so it reaches the repo in the squash commit and in the raw copies ("History", below).
    If it is not clear which row fits, ask the owner. If a plan-mode ticket grows into plugin files, stop and plan it again with Spec Kit.
 
-   Before your plan is shown, Codex and Copilot each write their own plan from the issue text (or
-   the task description) alone, while you plan. Compare the three plans, take what is better into
+   Before your plan is shown, each local reviewer writes its own plan from the issue text (or
+   the task description) alone, while you plan. Compare the plans, take what is better into
    yours, and keep the comparison in the issue as `## Plan comparison`. A difference that needs a
    decision goes to the owner.
 
    The bug triage plan is `assessment.md` plus a Constitution Check that you write in it, because
-   the assessment has none. Run the plan's Constitution Check. Have Codex and Copilot review the
+   the assessment has none. Run the plan's Constitution Check. Have each local reviewer review the
    plan (for the spec flow: `spec.md`, `plan.md` and `tasks.md`), and apply their confirmed findings.
    This review runs in rounds and stops as step 7 does.
 2. Open a GitHub issue from the plan, as "Tickets" (below) says, or use the one that already exists.
@@ -48,24 +48,23 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    same tests with a short report ("Commands" in `.claude/skills/workflow-common/REFERENCE.md`).
 6. Commit with the subject `[#n] Imperative description`. Check the staged files and the message
    for sensitive text first ("Sensitive text", below).
-7. Review the branch in rounds. In each round, run three reviews at the same time:
-   `/codex:adversarial-review` and `/copilot:adversarial-review`, both with
-   `--scope branch --base origin/main`, and a code review of the diff with its check against
-   `CLAUDE.md` and the docs it links to. Tell all three to skip the `review.html` that
+7. Review the branch in rounds. In each round, run these reviews at the same time:
+   the branch review of each local reviewer (its file gives the call), and a code review of the diff with its check against
+   `CLAUDE.md` and the docs it links to. Tell all of them to skip the `review.html` that
    `spec-review-page` built in the ticket's spec or bug folder, here and in step 9. A round that
    reviews only the commits since the last round skips the code review and its check when each of
    these commits changes nothing but that page ("A range with nothing
    to review" in `.claude/skills/workflow-common/REVIEW-LOOP.md`). Fix the confirmed findings,
-   record rejected ones with the reason, test, and commit. Stop when each finding of the round was rejected in an earlier round and is rejected again, when all
-   three approve with no finding to fix, or when no finding of the round changes a requirement or a contract (the rule is
-   in `.claude/skills/workflow-common/REVIEW-LOOP.md`). If Codex or Copilot is not set up, run this step and step 9 without it, and
+   record rejected ones with the reason, test, and commit. Stop when each finding of the round was rejected in an earlier round and is rejected again, when all of
+   them approve with no finding to fix, or when no finding of the round changes a requirement or a contract (the rule is
+   in `.claude/skills/workflow-common/REVIEW-LOOP.md`). If a local reviewer is not set up, run this step and step 9 without it, and
    say so in the PR.
-8. Open a PR into `main`. The bot reviewers (today Copilot and CodeRabbit) review each push. The
+8. Open a PR into `main`. The online reviewers review each push. The
    PR body is the record of the ticket that `main` keeps ("History", below), so it says what
    changed and why, what was checked and what was not, each rejected finding with its reason, and
    what is left open. Check it for sensitive text before each create and each edit.
 9. Review the PR in rounds. In each round, read every review, including findings that are only in a
-   review body or summary comment. Fix the confirmed findings, have Codex and Copilot review the
+   review body or summary comment. Fix the confirmed findings, have each local reviewer review the
    fixes (this inner review stops as step 7 does), review the diff and check it against `CLAUDE.md`, test, commit and push. Answer and
    resolve every thread, then wait for the next reviews. Stop when no reviewer has findings and no
    thread is open, or when every finding left was rejected in an earlier round.
@@ -84,7 +83,7 @@ How work moves from an idea to `main`. The rules behind these steps are in the
     that CI run pass, publish the release ("Release", below).
 12. Make the export PR: a second, small PR on the branch `export/<n>-history` that holds only the
     files that `npm run history -- export` wrote ("History", below). It needs no plan and no
-    Codex and Copilot rounds; CI and the bot reviewers still check it. The answer to the merge
+    local review rounds; CI and the online reviewers still check it. The answer to the merge
     question of the ticket covers it. If it fails, the ticket is still done, and the next export
     picks the ticket up.
 
@@ -94,6 +93,8 @@ and reports what is not done; which tickets it takes and its options are in its 
 shared rules are in `.claude/skills/workflow-common/REFERENCE.md` and the files that its index
 names. Each of those files is read at the step that needs it. So are the three long parts of
 `workflow-manual`, which are next to its `SKILL.md`: `resume.md`, `plan.md` and `pr-and-merge.md`.
+The list of the local and online reviewers, with how to add or remove one, is "Reviewers" in
+`REFERENCE.md`.
 The skills load only when this repo is open as the project in Claude Code. You can also follow the
 steps by hand.
 
