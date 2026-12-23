@@ -91,8 +91,8 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
   `claude --plugin-dir` on a real git repo, on the owner's system (Windows today). The owner or
   Claude does it. The run comes after the PR that raises the version is merged, and uses a checkout
   of the merge commit that the tag will point to. The run covers a review, a background task with
-  status and result, cancel, and the review gate. CI runs the automated tests on Windows, macOS and
-  Linux.
+  status and result, cancel, and the review gate. CI runs the automated tests on Windows and
+  Linux. Its macOS job is paused (#244).
 - Accepted risk: users install from `main`, so a user who updates from the marketplace can get a
   version before its release run, or one that failed it, until the fix ships.
 - If the release run fails, that version gets no GitHub release, and its number is not used again.
@@ -191,4 +191,4 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
 Why: the agent trusts the spec folder at the start of each session. A copy of a fact can go stale
 when the fact changes, and reviews then find the stale copies one at a time.
 
-**Version**: 3.3.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-23
+**Version**: 3.3.1 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-23
