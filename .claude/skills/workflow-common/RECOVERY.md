@@ -47,14 +47,3 @@ Before a retry:
 
    If any of these commands fails, stop and report it.
 3. Start again at "Before the call" in step 1 of "Spec review page".
-
-## Missing workflow files
-
-`workflow-manual` Resume point 4: the ticket worktree has no `REFERENCE.md` or no `EXPORT.md`. Bring
-them in before anything else:
-
-1. `git status --porcelain` must be empty. If not, stop and ask.
-2. Run `git fetch origin`, then `git merge origin/main`. If the merge stops on a conflict, run
-   `git merge --abort`, then stop and report.
-3. Check that both files now exist. If not, stop and report.
-4. Do Resume point 3 again: the merge commit starts a new review loop, after Step 5.
