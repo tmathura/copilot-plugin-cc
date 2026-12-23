@@ -84,11 +84,11 @@ of that run. Run every command from the main checkout unless a step names the ex
      git push --porcelain --force-with-lease=refs/heads/export/<n>-history: -u origin HEAD
      ```
 
-     The branch is this run's only when the line for `refs/heads/export/<n>-history` in its output
-     starts with `*` (a new branch). For any other output, take "An unclear first push" in
-     `EXPORT-RECOVERY.md`. After the push, run the merged-PR lookup of step 1 again, because another
-     run can have merged its export in the meantime. When it prints anything but `0`, or fails twice,
-     take "An export that is not wanted" in `EXPORT-RECOVERY.md`.
+     The branch is this run's when the line for `refs/heads/export/<n>-history` in its output
+     starts with `*` (a new branch). For any other output, "An unclear first push" in
+     `EXPORT-RECOVERY.md` says whether it is. Only when it is, go on: run the merged-PR lookup of
+     step 1 again, because another run can have merged its export in the meantime. When it prints
+     anything but `0`, or fails twice, take "An export that is not wanted" in `EXPORT-RECOVERY.md`.
    - **A later push** (when step 10 or step 11 sends the export through steps 5 to 9 again) is
      `git push --porcelain origin HEAD:refs/heads/export/<n>-history`. When it fails, take "A failed
      later push" in `EXPORT-RECOVERY.md`.

@@ -140,7 +140,8 @@ What this run did not create is left alone and reported.
 
 ## Output of merge and close
 
-A secret was in the output of `gh pr merge` or `gh pr close`. The export PR's state picks the cleanup:
+A secret was in the output of `gh pr merge` or `gh pr close`, or "A public secret" sent you here. The
+export PR's state picks the cleanup:
 
 - `OPEN`: the steps for an open export PR in "A public secret", with its close;
 - `CLOSED` or `MERGED`: only the steps that are left: the export worktree, the local branch, and for
