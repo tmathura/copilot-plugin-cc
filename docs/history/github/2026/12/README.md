@@ -57,6 +57,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #253: Check every red CI run on main once, and make at most one fix ticket](issue-253.md), open
 - [Issue #254: Start the CodeQL scan of a PR when GitHub does not start it](issue-254.md), open
 - [Issue #255: Count a CodeRabbit review that is carried forward in the review poll](issue-255.md), open
+- [Issue #258: Build the spec review page once, just before each push](issue-258.md), closed
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: build(deps-dev): bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -72,4 +73,5 @@ Built by `npm run history`. Do not edit.
 - [PR #242: \[#201\] State each spec fact in one file, with no operating steps](pull-242.md), merged
 - [PR #245: \[#244\] Pause the macOS job in CI](pull-245.md), merged
 - [PR #256: \[#227\] Run git and taskkill only from the PATH on Windows](pull-256.md), merged
+- [PR #259: \[#258\] Build the spec review page once, just before each push](pull-259.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
