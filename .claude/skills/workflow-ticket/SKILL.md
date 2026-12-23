@@ -84,8 +84,8 @@ order, and `- [ ]` items under `## Acceptance criteria`. If a check fails, stop,
        `grep -rnE '(^|[^A-Za-z0-9._/-])/?specs/(NNN-)?<name>([^A-Za-z0-9-]|$)' "$MAIN/.specify/specs/NNN-<name>"`.
        And no path got `.specify/` twice. This prints nothing:
        `grep -rnF '.specify/.specify/' "$MAIN/.specify/specs/NNN-<name>"`.
-     - The new names are set: the `- **Slug**: NNN-<slug>` line in `assessment.md`; for a spec, the
-       `**Feature Branch**` and `**Branch**` lines that held the bare name, and
+     - The new names are set. For a bug: the `- **Slug**: NNN-<slug>` line in `assessment.md`. For a
+       spec: the `**Feature Branch**` and `**Branch**` lines that held the bare name, and
        `$MAIN/.specify/feature.json`.
    - Set the folder line in the issue. Write the current body
      (`gh issue view <n> -R tmathura/copilot-plugin-cc --json body --jq .body`) to
