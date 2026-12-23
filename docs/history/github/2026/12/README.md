@@ -46,11 +46,20 @@ Built by `npm run history`. Do not edit.
 - [Issue #224: Free a state lock that another program holds for a moment on Windows](issue-224.md), open
 - [Issue #225: Use one job list for a workspace that is opened by another name](issue-225.md), open
 - [Issue #226: Delete the files of a removed job that were locked](issue-226.md), open
-- [Issue #227: Fix the problem in the open draft security advisory](issue-227.md), open
+- [Issue #227: Fix the problem in the open draft security advisory](issue-227.md), closed
 - [Issue #244: Pause the macOS job in CI](issue-244.md), closed
+- [Issue #247: Check the release tag again just before each publish](issue-247.md), open
+- [Issue #248: Hold the run while a release waits for a fix ticket or a publish answer](issue-248.md), open
+- [Issue #249: Resume a history export after a summary of the conversation](issue-249.md), open
+- [Issue #250: Use the singular for a count of one in the history pages and the export message](issue-250.md), open
+- [Issue #251: Create the release so that a tag on another commit cannot win](issue-251.md), open
+- [Issue #252: Read every release with the tag, drafts too, before a release run](issue-252.md), open
+- [Issue #253: Check every red CI run on main once, and make at most one fix ticket](issue-253.md), open
+- [Issue #254: Start the CodeQL scan of a PR when GitHub does not start it](issue-254.md), open
+- [Issue #255: Count a CodeRabbit review that is carried forward in the review poll](issue-255.md), open
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
-- [PR #178: build(deps-dev): Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
-- [PR #211: build(deps-dev): Bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
+- [PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
+- [PR #211: build(deps-dev): bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
 - [PR #212: \[#162\] Keep the history of each change in the repo, and backfill it](pull-212.md), merged
 - [PR #214: \[#183\] End a review loop when no finding changes a contract](pull-214.md), merged
 - [PR #228: \[#200\] Print short test output in the ticket workflow](pull-228.md), merged
@@ -62,3 +71,5 @@ Built by `npm run history`. Do not edit.
 - [PR #240: \[#199\] Remove rules for rare cases from the workflow skills](pull-240.md), merged
 - [PR #242: \[#201\] State each spec fact in one file, with no operating steps](pull-242.md), merged
 - [PR #245: \[#244\] Pause the macOS job in CI](pull-245.md), merged
+- [PR #256: \[#227\] Run git and taskkill only from the PATH on Windows](pull-256.md), merged
+- [Release v1.0.27](release-v1.0.27.md), published

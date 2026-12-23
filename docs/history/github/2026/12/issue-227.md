@@ -2,16 +2,16 @@
 kind: "issue"
 number: 227
 title: "Fix the problem in the open draft security advisory"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:48:20Z"
-closed_at: null
+closed_at: "2026-12-23T21:00:56Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/227"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
 body_text: true
-body_lines: [10,33]
+body_lines: [10,36]
 ---
 
 # Issue #227: Fix the problem in the open draft security advisory
@@ -46,3 +46,6 @@ The problem in the advisory is fixed and released, and the advisory is published
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 - [ ] The fixed version is released.
 - [ ] The advisory is published.
+
+
+Bug notes: .specify/bugs/227-fix-draft-security-advisory/
