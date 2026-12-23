@@ -469,6 +469,36 @@ test("runCommand cannot start a Windows .cmd shim, because it never uses a shell
   assert.equal(result.error?.code, "ENOENT");
 });
 
+test("git and taskkill never start from the working folder", { skip: !isWindows && "only Windows looks in the working folder" }, (t) => {
+  const cwd = makeTempDir();
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  for (const name of ["git.exe", "taskkill.exe"]) {
+    fs.copyFileSync(process.execPath, path.join(cwd, name));
+  }
+  const moduleUrl = new URL("../plugins/copilot/scripts/lib/process.mjs", import.meta.url).href;
+  // Claude Code sets the variable in its shell, which would hide a plugin that does not set it.
+  const source = `
+delete process.env.NoDefaultCurrentDirectoryInExePath;
+const { runCommand, runCommandAsync } = await import(${JSON.stringify(moduleUrl)});
+const cwd = ${JSON.stringify(cwd)};
+const runBoth = async () => [
+  runCommand("git", ["--version"], { cwd }),
+  await runCommandAsync("taskkill", ["/?"], { cwd })
+];
+const onPath = await runBoth();
+process.env.PATH = ${JSON.stringify(makeTempDir())};
+console.log(JSON.stringify({ onPath, offPath: await runBoth() }));
+`;
+  const caller = spawnSync(process.execPath, ["--input-type=module", "-e", source], { encoding: "utf8", timeout: 30000 });
+  assert.equal(caller.status, 0, caller.stderr);
+
+  const { onPath, offPath } = JSON.parse(caller.stdout);
+  assert.match(onPath[0].stdout, /^git version/);
+  assert.equal(onPath[1].status, 0, onPath[1].stderr);
+  assert.match(onPath[1].stdout, /TASKKILL/);
+  assert.deepEqual(offPath.map((result) => result.error?.code), ["ENOENT", "ENOENT"]);
+});
+
 test("runCommandChecked reports a non-zero exit with formatCommandFailure text", () => {
   assert.throws(
     () => runCommandChecked(process.execPath, ["-e", "process.stderr.write('boom'); process.exit(3)"]),

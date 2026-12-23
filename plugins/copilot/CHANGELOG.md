@@ -2,6 +2,16 @@
 
 ## Copilot plugin
 
+### 1.0.27
+
+- Security, Windows only: the plugin no longer runs a `git.exe` or `taskkill.exe` from the working
+  folder. Before, a repo that held such a file could run its own program with your rights when you
+  started a review, unless the variable `NoDefaultCurrentDirectoryInExePath` was already set. The
+  plugin now sets that variable itself, so only the PATH is searched.
+- The programs that the plugin starts, such as Copilot, get the variable too. In a task, a
+  `cmd.exe` command that runs a program in the current folder must name it with a path, such as
+  `.\build.bat`.
+
 ### 1.0.26
 
 - Setup, reviews and read-only tasks now find a `copilot login` whose token is in the system

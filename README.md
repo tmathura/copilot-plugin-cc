@@ -281,6 +281,9 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   `copilot` from their npm `.cmd` files by running the script inside with `node`. Codex uses a
   shell on Windows, which could run text from the repo as a command. The tests start their commands
   without a shell too, so paths with spaces work.
+- On Windows, the plugin does not run a `git` or `taskkill` program from the working folder, only
+  from the PATH. The working folder can be the repo under review, so a program in it could run with
+  your rights. The reason is security.
 - Before a review, the plugin runs `git` so that it does not write `.git/index` and does not start
   a `core.fsmonitor` hook or a `textconv` program from the repo's git config. A review must leave
   the repo as it was, and nothing controls these programs once git starts them. Clean filters, such
