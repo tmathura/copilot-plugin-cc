@@ -80,6 +80,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 ## PRs
 
 - [#89 Bump actions/checkout from 6.0.2 to 7.0.1](github/2026/10/pull-089.md) (`dependencies`, `github_actions`)
-- [#176 build(deps): Bump actions/setup-node from 6.3.0 to 7.2.0](github/2026/12/pull-176.md) (`dependencies`, `github_actions`)
+- [#176 build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](github/2026/12/pull-176.md) (`dependencies`, `github_actions`)
 - [#178 build(deps-dev): Bump @types/node from 25.9.9 to 26.6.12](github/2026/12/pull-178.md) (`dependencies`, `javascript`)
 - [#211 build(deps-dev): Bump typescript from 6.0.3 to 7.1.2](github/2026/12/pull-211.md) (`dependencies`, `javascript`)

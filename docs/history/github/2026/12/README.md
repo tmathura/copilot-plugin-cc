@@ -48,7 +48,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #226: Delete the files of a removed job that were locked](issue-226.md), open
 - [Issue #227: Fix the problem in the open draft security advisory](issue-227.md), open
 - [Issue #244: Pause the macOS job in CI](issue-244.md), closed
-- [PR #176: build(deps): Bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
+- [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: build(deps-dev): Bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
 - [PR #212: \[#162\] Keep the history of each change in the repo, and backfill it](pull-212.md), merged

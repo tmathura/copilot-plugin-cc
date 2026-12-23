@@ -15,7 +15,7 @@ base: "main"
 url: "https://github.com/tmathura/copilot-plugin-cc/pull/89"
 headings: ["Summary by CodeRabbit"]
 body_text: true
-body_lines: [10,185]
+body_lines: [10,188]
 version_set: null
 release_runs: []
 ---
@@ -174,7 +174,7 @@ Bumps [actions/checkout](https://github.com/actions/checkout) from 6.0.2 to 7.0.
 
 [![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=actions/checkout&package-manager=github_actions&previous-version=6.0.2&new-version=7.0.1)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)
 
-Dependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.
+You can trigger a rebase of this PR by commenting `@dependabot rebase`.
 
 [//]: # (dependabot-automerge-start)
 [//]: # (dependabot-automerge-end)
@@ -204,6 +204,9 @@ You can trigger Dependabot actions by commenting on this PR:
   * Updated the pull-request validation workflow. There are no changes to the app’s features or behavior.
 
 <!-- end of auto-generated comment: release notes by coderabbit.ai -->
+
+> **Note**
+> Automatic rebases have been disabled on this pull request as it has been open for over 30 days.
 
 ***
 
