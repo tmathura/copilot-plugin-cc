@@ -24,9 +24,9 @@ The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it. Its own exit code an
 
 ## Not-run and skip records
 
-In the PR body's **Review rounds**: `Copilot: not available (request dropped twice)`, or after the
-second timeout, that Copilot is not available. An export PR names the dropped request too, and does not
-fail for it; a second timeout fails the export (`EXPORT.md` step 9).
+In the PR body's **Review rounds**: `Copilot: not available (request dropped twice)`, or that Copilot
+is not available when the owner chose that after timeouts (the shared timeout rule). An export PR names
+the dropped request too, and does not fail for it; its timeouts follow `EXPORT.md` step 9.
 
 ## Read its review
 

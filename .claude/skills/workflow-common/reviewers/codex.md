@@ -44,15 +44,15 @@ A foreground call that hits the Bash time limit (600000 ms) can still run: the B
 the background, and its job goes on. Do not start the review again. In the same checkout:
 
 1. `node "$CODEX" status --json` lists the jobs. The job of the call is the one with its `kind` and with a
-   `startedAt` in the seconds after the call began. An earlier round can have a job of the same kind,
-   so when no single job fits, the call counts as ended with an error.
+   `startedAt` in the seconds after the call began. An earlier round can have a job of the same kind.
+   When no single job fits, handle the call as one that was stopped: it does not run again.
 2. `node "$CODEX" status <job-id> --wait`, with the longest Bash timeout (600000 ms), waits 240 seconds at
    most. Run it again while the job is still active. "Background calls" in `REVIEW-LOOP.md` sets the
-   limit: 30 minutes. A job can stay `running` after its process was killed: when
-   `process.kill(<its pid>, 0)` in `node` throws `ESRCH`, the call ended with an error.
+   limit: 30 minutes. A job that is still active then (also one whose process was killed) is a call
+   that was stopped.
 3. `node "$CODEX" result <job-id>` prints the whole answer.
 
-A job that failed, was cancelled or is not in the list is a call that ended with an error
+A job that failed or was cancelled is a call that ended with an error
 ("Background calls").
 
 ## Verdict words
@@ -61,7 +61,8 @@ A job that failed, was cancelled or is not in the list is a call that ended with
 
 ## Skip records
 
-- Not installed or not ready: the PR names Codex as not available, in **Review rounds**.
+- Not installed or not ready: the PR names it as not available, by its record name `Codex`, in the
+  `Review round` line of **Review rounds**.
 - No blind plan: the plan comparison says that the plan is missing, and why.
 
 ## Config folder
