@@ -2,7 +2,7 @@
 
 Moved out of "Release run" in `RELEASE.md`: the parts that `workflow-auto` needs at each
 start, also for a ticket that is not a release. "Reading these files" in `REFERENCE.md` says when to
-read this file. Read `RELEASE.md` only when a case below sends you there.
+read this file and `RELEASE.md`.
 
 ## Record
 

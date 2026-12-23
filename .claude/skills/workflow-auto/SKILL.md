@@ -20,8 +20,8 @@ rule: `REVIEW-LOOP.md` (for the reviewers' `setup --json`, see "Input"), `RELEAS
 release run records, the version check and the CI run on `main` after each merge) and `EXPORT.md`
 (the history export, sensitive text, and the hold file). Below,
 "Record", "Setup step 1" and step 9 of the release run are in `RELEASE-RECORD.md`; the rest of
-"Release run", with "Result", is in `RELEASE.md`. Read `RELEASE.md` only for a release run, or when a
-case in `RELEASE-RECORD.md` sends you there.
+"Release run", with "Result", is in `RELEASE.md`. The start does not need
+`RELEASE.md`: "Reading these files" in REFERENCE.md says when to read it.
 
 ## Input
 
