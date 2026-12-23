@@ -117,10 +117,7 @@ does not touch the gate or any job.
 whose first line is `Release run vX.Y.Z`. It is also the source of the release run entry in
 `docs/history/` (`EXPORT.md`). Before each post or edit of it, also when a table from a record is
 posted, run both checks of "Sensitive text" in `EXPORT.md` on the table file. Before posting, look for a comment by the owner's login
-that starts with that line, in all pages:
-`gh api --paginate repos/tmathura/copilot-plugin-cc/issues/<pr>/comments --jq '.[] | select(.user.login == "<owner login>" and ((.body | split("\n")[0] | rtrimstr("\r")) == "Release run vX.Y.Z")) | .id'`
-(the whole first line must match, so `v1.2.3` does not find `v1.2.30`)
-(the `id` is the number the edit needs). If there are several, use the newest (the last id). If
+that starts with that line, with the query in "Table as proof" in `RELEASE-RECORD.md` (the `id` is the number the edit needs). If there are several, use the newest (the last id). If
 there is one, first check its live text: write it to a scratchpad file with
 `gh api repos/tmathura/copilot-plugin-cc/issues/comments/<id> --jq .body`, and run
 `scan --place https://github.com/tmathura/copilot-plugin-cc/pull/<pr>#issuecomment-<id> --public true`
