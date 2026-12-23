@@ -492,9 +492,9 @@ While a feature is being built, its spec folder must describe the feature as it 
 history.
 
 State each fact in one file of the folder. The other files link to it or cite its id. Two things are
-allowed: the dated record of a changed decision, and a copy that a `speckit-*` skill needs. Operating
-steps go in `docs/operations.md`, not in the folder. The full rule is in the
-[constitution](../.specify/memory/constitution.md).
+allowed: the dated record of a changed decision, and a copy that the text of a `speckit-*` skill asks
+for word for word. Operating steps go in `docs/operations.md`, not in the folder. The full rule is in
+the [constitution](../.specify/memory/constitution.md).
 
 When a decision, a count, the scope, the approach or the shape of a test departs from the spec, do
 one sweep before you push:
@@ -504,8 +504,8 @@ one sweep before you push:
 2. Change the file that states the fact, and add a dated entry under "Clarifications" in `spec.md`.
    Then search the whole folder for the old fact: `research.md`, `spec.md`, `plan.md`,
    `data-model.md`, `contracts/`, `tasks.md`, `checklists/`, `quickstart.md` and any file the feature
-   added. Replace each restated copy with a reference. Correct a copy that a `speckit-*` skill needs,
-   and any other text that the change makes wrong. Keep the dated records. If work was added, add a
+   added. Replace each restated copy with a reference. Correct each allowed skill copy, and any
+   other text that the change makes wrong. Keep the dated records. If work was added, add a
    suffixed task, such as `T053b`, to `tasks.md`.
 3. Run `/speckit-analyze` and fix what it finds.
 4. Commit the spec changes with the code, in the same commit.
