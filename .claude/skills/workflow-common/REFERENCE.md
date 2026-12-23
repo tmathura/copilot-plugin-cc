@@ -16,12 +16,15 @@ in `.claude/skills/workflow-manual/`:
 | --- | --- | --- |
 | `REVIEW-LOOP.md` | "Codex and Copilot review loop", "Background calls", "Code review round" | The start of `workflow-auto` (it finds the reviewers and runs `setup --json`); the blind plan; the plan review; `workflow-manual` Step 7; the PR review loop (the CodeRabbit wait, steps 4 and 5, the end rule); a release run ("Background calls") |
 | `PR-REVIEW-LOOP.md` | "PR review loop", "Bot reviewers" | `workflow-manual` Step 8b; `EXPORT.md` step 9 |
-| `RELEASE.md` | "Release run", "Publishing" | `workflow-manual` Step 4 of a release ticket (the `CHANGELOG.md` entry), Step 9 point 7 of a release, and Step 9 point 9 when a release run record exists; `workflow-auto` wherever it handles the release run records (its start, before each ticket, after each release run, after a summary, before the stop) and after each merge (step 9, the CI run); `EXPORT.md` step 12 (the CI run on the export's merge commit) |
-| `EXPORT.md` | "History export", "Sensitive text", "A public secret" | The start of `workflow-manual` and `workflow-auto` and before each ticket (the hold file); `workflow-manual` "Input", Resume, Step 9 (the check of the live title and body before the merge, "Bring the branch up to date" point 4, point 8 the export); `workflow-commit`; `workflow-pr`; `workflow-ticket`; "Blind plan" and "Planning mode" below (an issue edit); `REVIEW-LOOP.md` before each reviewer call; `PR-REVIEW-LOOP.md` steps 2, 3 and 7; `RELEASE.md` "Table" and "Table as proof"; `workflow-auto` where it runs the export or posts to GitHub |
+| `RELEASE.md` | "Release run", "Publishing" | `workflow-manual` Step 4 of a release ticket (the `CHANGELOG.md` entry) and Step 9 point 7 of a release; `workflow-auto` when it does a release run; a case in `RELEASE-RECORD.md` that names it |
+| `RELEASE-RECORD.md` | "Record", "Setup step 1" (with "Table as proof") and "Step 9 of the release run" | Before each release run, with `RELEASE.md`; `workflow-manual` Step 9 point 9 when a release run record exists; `workflow-auto` wherever it handles the release run records (its start, before each ticket, after each release run, after a summary, before the stop) and after each merge (step 9, the CI run); `EXPORT.md` step 12 (the CI run on the export's merge commit) |
+| `EXPORT.md` | "History export", "Sensitive text", "A public secret" | The start of `workflow-manual` and `workflow-auto` and before each ticket (the hold file); `workflow-manual` "Input", Resume, Step 9 (the check of the live title and body before the merge, "Bring the branch up to date" point 4, point 8 the export); `workflow-commit`; `workflow-pr`; `workflow-ticket`; "Blind plan" and "Planning mode" below (an issue edit); `REVIEW-LOOP.md` before each reviewer call; `PR-REVIEW-LOOP.md` steps 2, 3 and 7; `RELEASE.md` "Table" and `RELEASE-RECORD.md` "Table as proof"; `workflow-auto` where it runs the export or posts to GitHub |
 | `BUG-TRIAGE.md` | "Bug triage" | Before bug triage is offered or used: the planning mode question of a ticket that touches the plugin (`workflow-manual` Step 1, or the start of Step 4 for an issue that exists), and Steps 4, 5, 6, 7 and 8b of a bug triage ticket; `workflow-commit` when bug notes are committed; a bug check that the after-compaction hook runs again |
 | `workflow-manual/resume.md` | "Resume" | `workflow-manual` for a ticket that has a branch |
 | `workflow-manual/plan.md` | The Spec Kit parts of Step 1 | Before a Spec Kit mode is offered or used: `workflow-manual` Step 1, or the planning mode question for an issue that exists. Claude plan mode does not need it |
 | `workflow-manual/pr-and-merge.md` | Steps 8, 8b and 9, "Bring the branch up to date" | `workflow-manual` Step 8, and at once on a resume that starts after it; `EXPORT.md` step 11, also when `workflow-auto` runs the export of a recovered release; `workflow-auto` where its table or its report names a point of Step 9 |
+
+In a checkout with no `RELEASE-RECORD.md`, its parts are in `RELEASE.md`.
 
 1. **Read once.** Read this file and each file in the table only if this session has not read it
    since the last of these events: the session start; a summary of the conversation; a pull; a
@@ -357,7 +360,8 @@ per ticket, in every planning mode.
 
 ## Release
 
-The release run and the publishing of a release are in `RELEASE.md`.
+The release run and the publishing of a release are in `RELEASE.md`; the release run records are in
+`RELEASE-RECORD.md`.
 
 ### Is this ticket a release?
 

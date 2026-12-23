@@ -3,7 +3,7 @@
 Ported from the "History export" section of tmathura/claude-runway's `REFERENCE.md` (#162).
 "Reading these files" in `REFERENCE.md` says when to read this file. In this file, "Naming",
 "Worktrees", "Commands" and "Commit and push rules" are sections of `REFERENCE.md`; "PR review
-loop" is in `PR-REVIEW-LOOP.md`; "step 9 of the release run" is in `RELEASE.md`; `workflow-manual`
+loop" is in `PR-REVIEW-LOOP.md`; "step 9 of the release run" is in `RELEASE-RECORD.md`; `workflow-manual`
 Step 9 is in `.claude/skills/workflow-manual/pr-and-merge.md`.
 
 ## History export
@@ -240,7 +240,7 @@ refreshes it. Run every command from the main checkout unless a step names the e
 12. **Clean up:** `ExitWorktree` (`keep`), the "Cleanup" commands of `workflow-branch` for the
     export worktree and branch (its worktree may be removed with `--force`, because it holds only
     command output), then `git -C "$MAIN" pull --ff-only origin main`. Check that the CI run on
-    `main` for the export's merge commit ended with `success`, as step 9 of the release run does,
+    `main` for the export's merge commit ended with `success`, as step 9 of the release run (`RELEASE-RECORD.md`) does,
     with its one rerun.
 
 From the merge on, the export PR is a merged change like any other. A failed pull or a red CI

@@ -117,12 +117,12 @@ To merge:
    in point 3. A squash merge makes the branch look unmerged to `git branch -d`.
 6. Run `git -C "$MAIN" pull --ff-only origin main`.
 7. If the PR raised the plugin version, it is a release (see "Is this ticket a release?" in
-   REFERENCE.md). For a release, read `RELEASE.md` before this step. Do the release run ("Release
-   run" there) on the merge commit, without asking. Only when its
+   REFERENCE.md). For a release, read `RELEASE.md` and `RELEASE-RECORD.md` before this step. Do the release run
+   ("Release run" in `RELEASE.md`) on the merge commit, without asking. Only when its
    result allows publishing, show the checked notes file ("Publishing" in `RELEASE.md`) as the
    preview, and ask: **Publish (Recommended)** / **Not now**. On **Publish**, run the publish
    command from "Publishing" in `RELEASE.md`. Otherwise follow "Result" in "Release run". A stop
-   in `RELEASE.md` Setup step 1 or "Table as proof" returns here: do point 8, then stop. A public
+   in `RELEASE-RECORD.md` Setup step 1 or "Table as proof" returns here: do point 8, then stop. A public
    secret still stops at once.
 8. Do the history export (`EXPORT.md`): the export PR for this ticket. Do it after point 7
    whatever the release run gave, also when the release waits or failed. Do not ask before its
@@ -130,7 +130,7 @@ To merge:
    done; only a public secret holds it ("A public secret" in `EXPORT.md`).
 9. Report the PR URL, the merge commit on `main`, the release URL if there is one, and the fix
    ticket for a failed release. When a `release-run-*.md` record exists in `$WT_ROOT`, read
-   `RELEASE.md`, and report each release run record that is not finished ("Record" there), with
+   `RELEASE-RECORD.md`, and report each release run record that is not finished ("Record" there), with
    what it asks of the owner. Report the rounds
    of each loop, any rejected findings, and the issue that `Closes #<n>` closed. Report the
    export PR with its merge commit, or why there is none, a red CI run on the export's merge
