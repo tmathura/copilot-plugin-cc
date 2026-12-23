@@ -5,8 +5,9 @@ Its login is `copilot-pull-request-reviewer`.
 
 ## Request a review
 
-Every push starts it. It drops a request that arrives while it still reviews an earlier push; the poll
-reports that as exit 4. Trigger it again: `gh pr edit <n> --add-reviewer "@copilot"`.
+Every push starts it, so a new head needs no command. It drops a request that arrives while it still
+reviews an earlier push; the poll reports that as exit 4. Trigger it again, only after an exit 4 or a
+timeout: `gh pr edit <n> --add-reviewer "@copilot"`.
 
 ## Wait and retry
 
@@ -23,8 +24,9 @@ The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it. Its own exit code an
 
 ## Not-run and skip records
 
-In the PR body's **Review rounds**: `Copilot: not available (request dropped twice)`, or after a
-timeout, that Copilot is not available. An export PR names it too, and does not fail for it.
+In the PR body's **Review rounds**: `Copilot: not available (request dropped twice)`, or after the
+second timeout, that Copilot is not available. An export PR names the dropped request too, and does not
+fail for it; a second timeout fails the export (`EXPORT.md` step 9).
 
 ## Read its review
 

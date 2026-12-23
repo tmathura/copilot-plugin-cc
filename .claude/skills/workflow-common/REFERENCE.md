@@ -268,7 +268,8 @@ PR body.
 **Add a reviewer:** add its row and its file, and change the places that its "Outside this file" names.
 An online reviewer always needs an entry in `poll-reviews.mjs`, with tests.
 
-**Remove a reviewer:** first remove the scripts, tests and CI lines that its "Outside this file" names.
+**Remove a reviewer:** first remove the scripts, tests and CI lines that its "Outside this file" names,
+and change each rule there that still asks for it (the constitution, by its own amendment steps).
 Then delete its row and its file. Add a line to "Removed reviewers" with its record name and its skip
 records. Its entries in the record parsers, and the samples of them in the tests, stay, because older
 round records use that name.

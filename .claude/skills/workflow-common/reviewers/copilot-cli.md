@@ -27,7 +27,7 @@ node "$COPILOT" setup --json   # must say "ready": true; if not, tell the user t
 | Review | Call |
 | --- | --- |
 | Blind plan | `node "$COPILOT" task --prompt-file "<scratchpad>/blind-plan-<n>.md"` |
-| Plan review, a plan-mode plan or a bug triage assessment | `node "$COPILOT" task --prompt-file "<scratchpad>/plan-review.md"` |
+| Plan review, a plan-mode plan or a bug triage assessment | `node "$COPILOT" task --prompt-file "<the prompt file>"` |
 | Spec review, and other uncommitted work | `node "$COPILOT" adversarial-review --wait --scope working-tree '<focus text>'` |
 | Branch review, committed code | `node "$COPILOT" adversarial-review --wait --scope branch --base origin/main '<focus text>'` |
 
@@ -44,9 +44,13 @@ that a `textconv` driver converts.
 A foreground call that hits the Bash time limit (600000 ms) can still run: the Bash tool moves it to
 the background, and its job goes on. Do not start the review again. In the same checkout:
 
-1. `node "$COPILOT" status` lists the jobs. Find the job by its kind, its start and its summary.
-2. `node "$COPILOT" status <job-id> --wait` waits 240 seconds at most. Run it again while the job is
-   still active. "Background calls" in `REVIEW-LOOP.md` sets the limit: 30 minutes.
+1. `node "$COPILOT" status --json` lists the jobs. The job of the call is the one with its `kind` and with a
+   `startedAt` in the seconds after the call began. An earlier round can have a job of the same kind,
+   so when no single job fits, the call counts as ended with an error.
+2. `node "$COPILOT" status <job-id> --wait`, with the longest Bash timeout (600000 ms), waits 240 seconds at
+   most. Run it again while the job is still active. "Background calls" in `REVIEW-LOOP.md` sets the
+   limit: 30 minutes. A job can stay `running` after its process was killed: when
+   `process.kill(<its pid>, 0)` in `node` throws `ESRCH`, the call ended with an error.
 3. `node "$COPILOT" result <job-id>` prints the whole answer.
 
 A job that failed, was cancelled or is not in the list is a call that ended with an error
