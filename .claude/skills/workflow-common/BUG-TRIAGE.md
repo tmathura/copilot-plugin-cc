@@ -1,8 +1,5 @@
 # workflow: bug triage
 
-Moved out of the "Spec Kit" section of `REFERENCE.md`. Its "Reading these files" section says when
-to read this file.
-
 ### Bug triage
 
 The repo's Spec Kit `bug` extension gives `/speckit-bug-assess`, `/speckit-bug-fix` and
@@ -15,10 +12,10 @@ fix and test only for a ticket that used bug triage.
   Each local reviewer reviews `assessment.md` with the plan review call of its file ("Reviewers" in
   `REFERENCE.md`).
 - **Slug:** `NNN-<slug>` when the issue exists; in Step 1, before the issue exists, `<slug>` alone
-  (`workflow-ticket` adds the number and the `Bug notes:` line). Apart from that number, keep
-  the slug for the whole ticket; do not rename it to the branch slug. Before a Step 1 assess, check
-  that no untracked folder in `$MAIN/.specify/bugs/` has it. Pass it as `slug=<slug>`. The `Slug:`
-  line in the assess output must equal it; if not, stop.
+  (`workflow-ticket` adds the number and the `Bug notes:` line). Keep the slug for the whole ticket; do
+  not rename it to the branch slug. Before a Step 1 assess, check that no untracked folder in
+  `$MAIN/.specify/bugs/` has it. Pass it as `slug=<slug>`. The `Slug:` line in the assess output must
+  equal it; if not, stop.
 - **Input:** pull `main` before assess in the main checkout. For an issue, pass the text from
   `gh issue view <n>`, not the URL, after it was checked as "Each read of GitHub text" in
   `EXPORT.md` says. Before each commit of the bug folder, check that it holds no

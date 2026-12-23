@@ -1,14 +1,10 @@
 # workflow: release run records
 
-Moved out of "Release run" in `RELEASE.md`: the parts that `workflow-auto` needs at each
-start, also for a ticket that is not a release. "Reading these files" in `REFERENCE.md` says when to
-read this file and `RELEASE.md`.
-
 ## Record
 
-**Record.** Keep a record in `$WT_ROOT/release-run-X.Y.Z.md`. The record and the three paths of
-Setup step 2 in `RELEASE.md` are under `$WT_ROOT`, not in a session's scratchpad, so a new session can find them. The record is
-the version's claim and its history, so it is never deleted. It holds:
+**Record.** Keep a record in `$WT_ROOT/release-run-X.Y.Z.md`, not in a session's scratchpad, so a new
+session can find it. The record is the version's claim and its history, so it is never deleted. It
+holds:
 
 - the PR and its ticket, the version and the merge commit;
 - the three paths, each marked `created` once this run made it, or `existed before` when Setup
@@ -31,15 +27,14 @@ A record is finished when it has no `hold:` line (the owner removes it), its cle
 - it has the line `checked by owner`. The owner adds it when nothing more is to be done, for
   example for a version the owner decides not to publish;
 - it has no paths, its result is `waits`, and the "A release exists" case of Setup step 1 finds
-  nothing to run for its version, because the run table is the proof ("Table as proof" there).
-  Use the PR and the merge commit that the record names; a record that does not name them is
-  not finished. Check this each time you read the record, and leave the record as it is. If a
-  `gh` call fails twice (`gh release view`: for another reason than "release not found"), the
-  record counts as not finished for this read. Report the query error as the cause, not a task
-  for the owner.
+  nothing to run for its version, because the run table is the proof ("Table as proof" there). Use the
+  PR and the merge commit that the record names; a record that does not name them is not finished.
+  Check this each time you read the record, and leave the record as it is. If a `gh` call fails twice
+  (`gh release view`: for another reason than "release not found"), the record counts as not finished
+  for this read. Report the query error as the cause, not a task for the owner.
 
-A record with no paths (no run happened: "Where" in `RELEASE.md`, or a release found by Setup step 1) has the
-cleanup state `closed` from the start and needs no table.
+A record with no paths (no run happened) has the cleanup state `closed` from the start and needs no
+table.
 
 Claude never writes `checked by owner`, never sets a `manual` record to `closed`, and never sets
 `published` on a record whose run it did not do: those are the owner's.
@@ -50,15 +45,15 @@ Before a run, read every record:
   version) whose result is not set and whose cleanup state is not `manual`: wait until its
   background calls have ended, then go on with the run (`RELEASE.md`) from the record, without running Setup
   again.
-- Any record with paths (a run happened) whose table is not posted, whose PR is known, and whose run has ended (cleanup state
-  `closed` or `manual`, or a last update more than 2 hours old): post its table as "Table" in `RELEASE.md` says,
-  with unfinished steps as `unsure`. A run that may still be going posts its own.
-- Any other record that is not finished, this session's own too: do not touch it otherwise. Report it to the owner
-  (`workflow-auto`: "For you"; `workflow-manual`: the Step 9 report), and say whether its last
-  update is less than 2 hours old: then it may be a live run in another session. `workflow-auto`
+- Any record with paths whose table is not posted, whose PR is known, and whose run has ended (cleanup
+  state `closed` or `manual`, or a last update more than 2 hours old): post its table as "Table" in
+  `RELEASE.md` says, with unfinished steps as `unsure`.
+- Any other record that is not finished, this session's own too: do not touch it otherwise. Report it to
+  the owner (`workflow-auto`: "For you"; `workflow-manual`: the Step 9 report), and say whether its
+  last update is less than 2 hours old: then it may be a live run in another session. `workflow-auto`
   stops before the queue. The owner first checks that the run is not live (its last update and its
-  pids), then finishes it by hand: stops the leftover processes (check the name in Task Manager
-  first, because pids are reused), deletes only the paths this run created (a path that was
+  pids), then finishes it by hand: stops the leftover processes (check the name in Task Manager first,
+  because pids are reused), deletes only the paths this run created (a path that was
   there before the run is resolved by hand, not deleted), posts the table, creates the fix ticket or
   publishes, and updates the record.
 
@@ -92,30 +87,25 @@ Before a run, read every record:
    - a record that is not finished: it already blocks later runs, so only report it.
 
    The owner clears the hold by completing the record by hand until it is finished, for example
-   with `checked by owner`. "Record" also says when a record with no paths is finished with no
-   change by the owner.
+   with `checked by owner`.
 
-   **Table as proof.** The record is not in git, so a checkout that did not do the run has no
-   record of it. The run table on the merged PR is then the proof that the run passed. This
-   applies only when no run happened in this checkout: it has no record for vX.Y.Z, or it has one
-   with no paths, the result `waits` and no `hold:` line. A record of a run that happened here
-   keeps its meaning.
+   **Table as proof.** The record is not in git, so in a checkout that did not do the run, the run table
+   on the merged PR is the proof that the run passed. This applies only when no run happened in this
+   checkout: it has no record for vX.Y.Z, or it has one with no paths, the result `waits` and no
+   `hold:` line.
 
    Find the comment with this query (the owner's login, the whole first line
    `Release run vX.Y.Z`; the newest one, if there are several), in all pages:
    `gh api --paginate repos/tmathura/copilot-plugin-cc/issues/<pr>/comments --jq '.[] | select(.user.login == "<owner login>" and ((.body | split("\n")[0] | rtrimstr("\r")) == "Release run vX.Y.Z")) | .id'`
-   (the whole first line must match, so `v1.2.3` does not find `v1.2.30`).
    Read its body with
    `gh api repos/tmathura/copilot-plugin-cc/issues/comments/<id> --jq .body` into a scratchpad
    file, and run `scan --place <the comment's URL> --public true` and a read on it before you
-   judge the rows ("Sensitive text" in `EXPORT.md`), because the owner can edit it by hand. A
-   public secret takes "A public secret" in `EXPORT.md`. The table is the
-   proof when it has one row for each step, 1 to 9, and the result of each row is `pass`. A
-   `fail` or `unsure` row, a missing step, a table that cannot be read, or no such comment is no
-   proof: the release waits for the owner. If a `gh` call fails, run it once more. If it fails
-   again, stop and report it, as for `gh release view` above: write no record and no `hold:` line.
-   That stop is for Setup. When "Record" makes this check for a record it reads, a `gh` call that
-   fails twice has the result that "Record" gives instead.
+   judge the rows ("Sensitive text" in `EXPORT.md`). A public secret takes "A public secret" in
+   `EXPORT.md`. The table is the proof when it has one row for each step, 1 to 9, and the result of each
+   row is `pass`. A `fail` or `unsure` row, a missing step, a table that cannot be read, or no such
+   comment is no proof: the release waits for the owner. If a `gh` call fails, run it once more. If it
+   fails again, stop and report it, as for `gh release view` above: write no record and no `hold:` line.
+   (When "Record" makes this check, a `gh` call that fails twice has the result that "Record" gives.)
 
    When the table is the proof, write no record, change no record and add no `hold:` line.
 

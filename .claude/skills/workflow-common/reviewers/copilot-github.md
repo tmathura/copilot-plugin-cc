@@ -12,12 +12,12 @@ reviews an earlier push; the poll reports that as exit 4.
 
 The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it. Its own exit code and flag:
 
-- Exit 4: Copilot dropped its request: 2 minutes after the poll started, the PR timeline has no
-  `copilot_work_started` event since the request (it prints the request time). Trigger Copilot again
-  (`gh pr edit <n> --add-reviewer "@copilot"`) and poll again. A second exit 4 for the same head: Copilot is not available for this head. Write
-  its not-run record (below) right away (`workflow-pr`), then poll again with `--no-copilot` until the
-  other online reviewers are done. A new head starts with Copilot again. Exit 4 is not a timeout,
-  never asks, and is counted apart from the timeout re-trigger.
+- Exit 4: Copilot dropped its request (2 minutes after the poll started, the PR timeline has no
+  `copilot_work_started` event since the request). Trigger Copilot again
+  (`gh pr edit <n> --add-reviewer "@copilot"`) and poll again. A second exit 4 for the same head: Copilot is not available for this head. Write its not-run record
+  (below) right away (`workflow-pr`), then poll again with `--no-copilot` until the other online
+  reviewers are done. A new head starts with Copilot again. Exit 4 is not a timeout, never asks, and is
+  counted apart from the timeout re-trigger.
 - `--no-copilot` waits for the other online reviewers only.
 - Exit 1 with `copilot` pending: the shared timeout rule at the end of the steps. The same `gh pr edit`
   triggers it again.
@@ -25,8 +25,8 @@ The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it. Its own exit code an
 ## Not-run and skip records
 
 In the PR body's **Review rounds**: `Copilot: not available (request dropped twice)`, or that Copilot
-is not available when the owner chose that after timeouts (the shared timeout rule). An export PR names
-the dropped request too, and does not fail for it; its timeouts follow `EXPORT.md` step 9.
+is not available when the owner chose that after timeouts. An export PR names the dropped request too,
+and does not fail for it; its timeouts follow `EXPORT.md` step 9.
 
 ## Read its review
 
@@ -50,6 +50,6 @@ issues", and each rejected finding with its reason.
 - `.claude/skills/workflow-common/poll-reviews.mjs`: its login, its done rule, the dropped request
   (exit 4) and `--no-copilot`.
 - `tests/poll-reviews.test.mjs`: the tests of these.
-- The ruleset on `main`, "Protect main + Copilot review", on GitHub ("Branch rules" in `REFERENCE.md`).
+- The ruleset on `main`, "Protect main + Copilot review", on GitHub ("Repo" in `REFERENCE.md`).
 - `docs/development.md` step 10 and `REFERENCE.md` "Repo" give the name of that ruleset.
 - No CI job names it.

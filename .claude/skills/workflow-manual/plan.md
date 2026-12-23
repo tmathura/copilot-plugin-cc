@@ -1,9 +1,6 @@
 # workflow: manual, the Spec Kit parts of Step 1
 
-Moved out of `SKILL.md` in this folder, which holds "Input" and Steps 0 to 7. "Reading these files"
-in `REFERENCE.md` says when to read this file. The first two points say how
-to plan in each mode. The last paragraph belongs to the ticket draft. An issue that exists already is
-planned in the worktree, as "Input" says.
+An issue that exists already is planned in the worktree, as "Input" in `SKILL.md` says.
 
 ## Spec Kit in Step 1
 

@@ -14,8 +14,8 @@ If the command prints nothing, Copilot CLI is not installed. The user installs i
 `claude plugin marketplace add tmathura/copilot-plugin-cc`, then
 `claude plugin install copilot@tmathura-copilot`.
 
-Then call the script with the literal folder path that was printed. Inside a ticket worktree, the
-worktree guard refuses `node "$VAR"` with a computed path. Below, `$COPILOT` stands for
+Then call the script with the literal folder path that was printed, because in a ticket worktree the
+worktree guard refuses `node "$VAR"`. Below, `$COPILOT` stands for
 `<printed folder>scripts/copilot-companion.mjs`:
 
 ```bash
@@ -31,33 +31,17 @@ node "$COPILOT" setup --json   # must say "ready": true; if not, tell the user t
 | Spec review, and other uncommitted work | `node "$COPILOT" adversarial-review --wait --scope working-tree '<focus text>'` |
 | Branch review, committed code | `node "$COPILOT" adversarial-review --wait --scope branch --base origin/main '<focus text>'` |
 
-`task` without `--write` is read-only, and it starts a fresh thread, so it cannot see this session.
-In a working-tree review, Copilot CLI gets the raw lines of a file
-that a `textconv` driver converts.
+`task` without `--write` is read-only and starts a fresh thread. In a working-tree review, Copilot CLI
+gets the raw lines of a file that a `textconv` driver converts.
 
 ## Background call
 
 `exec node "$COPILOT" <the arguments above>`, as "Background calls" in `REVIEW-LOOP.md` says. Start a
-foreground call with `exec` too, because it can become a background call (below).
+foreground call with `exec` too, because it can become a background call.
 
 ## Wait and recover
 
-A foreground call that hits the Bash time limit (600000 ms) can still run: the Bash tool moves it to
-the background, and its job goes on. Do not start the review again. From then on it is a background
-call, so "Background calls" in `REVIEW-LOOP.md` holds for it: the stop, and when it may run once
-more. When it moves, start `exec sleep 1200` as its timer, in place of `exec sleep 1800`, so that it has
-30 minutes in all. Its answer is in the output of that background call when it ends.
-
-When that output is lost, for example after a summary of the conversation, read the job in the same
-checkout:
-
-1. `node "$COPILOT" status --json` lists the jobs. The job of the call has its `kind` and a `startedAt` in
-   the seconds after the call began. An earlier round can have a job of the same kind.
-   When no single job fits, handle the call as one that was stopped: it does not run again.
-2. `node "$COPILOT" status <job-id> --wait`, with the longest Bash timeout (600000 ms), waits 240 seconds at
-   most. Run it again while the job is still active, until 30 minutes after its `startedAt`. A job that
-   is still active then is stopped with `node "$COPILOT" cancel <job-id>`, and does not run again.
-3. `node "$COPILOT" result <job-id>` prints the whole answer.
+Do what "Wait and recover" in `REVIEW-LOOP.md` says, with `$COPILOT` as its `<reviewer script>`.
 
 ## Verdict words
 

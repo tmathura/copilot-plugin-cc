@@ -6,7 +6,10 @@ argument-hint: "<issue number> <feature|bugfix> <slug>"
 
 # workflow: branch
 
-First read the repo's `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files" says: once, and again after each summary of the conversation or change of checkout. Act at once; do not ask to proceed.
+First read the repo's `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files"
+says. Act at once; do not ask to proceed.
+
+A case not covered here: stop and ask.
 
 ## Input
 
@@ -40,16 +43,14 @@ with the `MAIN=` and `WT_ROOT=` lines from REFERENCE.md, and run git as `git -C 
    git -C "$MAIN" worktree add --no-track -b "<branch>" "$WT_ROOT/<type>-<n>-<slug>" origin/main
    ```
 
-   `--no-track` stops the branch from tracking `origin/main`. `workflow-pr` sets the upstream on
-   the first push.
+   `workflow-pr` sets the upstream on the first push.
 6. **Copy `.env`** if the main checkout has one and the worktree does not.
 7. **Move Spec Kit files** (only when this ticket's Spec Kit planning ran in the main checkout and
-   its files are still untracked there; skip this step when planning runs in the worktree). Move `.specify/specs/NNN-<name>/` and
+   its files are still untracked there). Move `.specify/specs/NNN-<name>/` and
    `.specify/feature.json`, or `.specify/bugs/NNN-<slug>/`, from `$MAIN` to the same paths in the
-   worktree. The path is the one in the issue body's `Spec:` or `Bug notes:` line, which
-   `workflow-ticket` added. Move only an untracked folder (`git -C "$MAIN" ls-files <folder>`
-   prints nothing). Create the parent folder
-   in the worktree first, and stop if the destination exists. After a move, check that
+   worktree. The path is the one in the issue body's `Spec:` or `Bug notes:` line. Move only an
+   untracked folder (`git -C "$MAIN" ls-files <folder>` prints nothing). Create the parent folder in
+   the worktree first, and stop if the destination exists. After a move, check that
    `git -C "$MAIN" status --porcelain` is clean.
 8. **Install the dev dependencies** when the worktree has `package-lock.json`: run the Install
    command from "Commands" in REFERENCE.md with `--prefix "<worktree path>"`, the path that
@@ -57,8 +58,8 @@ with the `MAIN=` and `WT_ROOT=` lines from REFERENCE.md, and run git as `git -C 
    its error. The worktree stays, and a retry runs this step again.
 9. **Enter the worktree** (see "Worktrees" in REFERENCE.md).
 10. **Report** the branch, the worktree path, the base commit
-    (`git -C "$MAIN" log -1 --oneline origin/main`), whether `.env` and Spec Kit files were moved,
-    and whether the dev dependencies were installed.
+    (`git -C "$MAIN" log -1 --oneline origin/main`), and whether `.env` and Spec Kit files were moved
+    and the dev dependencies installed.
 
 Do not push. `workflow-pr` pushes.
 
@@ -78,7 +79,7 @@ git -C "$MAIN" fetch --prune
 - If the ticket has work that was never pushed, ask before you remove anything.
 - `git worktree remove` refuses when the worktree has changes. Do not add `--force` unless the user
   says so. The one exception is the export worktree `$WT_ROOT/export-<n>-history` and its branch
-  `export/<n>-history` (`EXPORT.md`): it holds only command output, so it is removed with
-  `--force`, with no question about work that was never pushed.
+  `export/<n>-history` (`EXPORT.md`): it holds only command output, so remove it with `--force`, with
+  no question.
 - On Windows the folder can stay behind, empty and locked by VS Code. The worktree is still removed
   from git. Go on, and tell the user to delete the folder later.

@@ -5,9 +5,8 @@ Its login is `coderabbitai`.
 
 ## Request a review
 
-Pushes start it, until it pauses itself ("Reviews paused" in its summary comment). If CodeRabbit is
-paused, post `@coderabbitai review` as a PR comment first (one review of the new commits). If it is not
-paused, a new head needs no command.
+Pushes start it, until it pauses itself ("Reviews paused" in its summary comment). If it is paused, post
+`@coderabbitai review` as a PR comment first. If it is not paused, a new head needs no command.
 
 ## Wait and retry
 
@@ -24,8 +23,8 @@ The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it.
 ## Not-run and skip records
 
 In the PR body's **Review rounds**: that CodeRabbit is not available, with the reason, when the owner
-chose that after timeouts (the shared timeout rule). A status, or a
-run's title or summary, that says "paused", "rate limit" or "limit reached" is not a review of the head.
+chose that after timeouts. A status, or a run's title or summary, that says "paused", "rate limit" or
+"limit reached" is not a review of the head.
 
 ## Read its review
 
