@@ -60,7 +60,10 @@ These rules apply from the port onward. Until then, a docs change gets a review 
 
 ## Docs
 
-- Each fact lives in one file. Other files link to it.
+- Each fact lives in one file. Other files link to it. In a spec folder, they link to it or cite its
+  id; the constitution ("Implementation-to-Spec Consistency") says which copies are allowed.
+- Operating steps go in `docs/operations.md`, not in a spec. A spec states the behaviour that a
+  feature needs.
 - Change the docs in the same PR as the behaviour.
 - Write plainly, in the style of ASD-STE100: short sentences, one idea in each, everyday words. Keep
   code names exactly as they are.
