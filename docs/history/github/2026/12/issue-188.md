@@ -2,16 +2,16 @@
 kind: "issue"
 number: 188
 title: "Keep the reviewers in one list, with one file per reviewer and a way to add or remove one"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:57Z"
-closed_at: null
+closed_at: "2026-12-23T09:30:38Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/188"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,49]
+body_lines: [10,72]
 ---
 
 # Issue #188: Keep the reviewers in one list, with one file per reviewer and a way to add or remove one
@@ -62,3 +62,26 @@ Another repo with a similar workflow put all its reviewers in one list in its re
 - [ ] A grep over `.claude/skills/workflow-*`, `docs/development.md` and `CLAUDE.md` finds no reviewer tool named as the one a step runs, outside the allowed places. The PR body shows the grep.
 - [ ] Each local reviewer file has the recovery steps for a call that hits the time limit.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+
+
+## Plan comparison
+
+- Planned blind: Codex. Copilot's plan is missing: both calls stopped on its `rg` search tool (#215).
+- Both plans agree on: two tables and the add and remove steps in `REFERENCE.md`; four files in
+  `workflow-common/reviewers/`; the record names of today; `collect-rejected.mjs` with no change; one
+  shared call of `poll-reviews.mjs` that waits for all online reviewers, so that nothing is pushed while
+  one still works; the after-compaction hook and its test name the reviewer files.
+- Taken from Codex: update the numbered steps in `EXPORT.md`; test the recovery of a call at the time
+  limit for a review call too, not only for `task`.
+- Different: Codex would test the full 600000 ms limit. Claude tests with a short limit, because the
+  same step of the Bash tool acts at any limit.
+- Plan review (Codex and Copilot): 1 round, 12 findings, 11 applied. The steps of the PR review loop get
+  new numbers (request, wait, read are 1, 2, 3), and each pointer to a step follows. The tables give the
+  different stop rules of each reviewer. Fixed counts ("both", "all three") go. Each file lists the
+  scripts, tests and docs that name its reviewer. The recovery steps cover a job that is still active,
+  missing or failed, and the hook asks for recovery before a new call. Rejected: Copilot: match nested
+  paths in the hook path test: the hook names the folder `reviewers/`, not a file in it.
+
+loop ended: no finding changed a requirement or a contract
