@@ -373,14 +373,13 @@ planning folder, the one in the issue's `Spec:` or `Bug notes:` line, without th
 no such line, do nothing.
 
 If the only change that is not committed is `<folder>/review.html`, look for the skill's marker in it
-(Step 1 of `spec-review-page`). With the marker, it is a build that was cut off: put the page back as
-point 2 of "A failed page build" in `RECOVERY.md` says, with the current HEAD, and go on. With no
-marker, stop and report it.
+(Step 1 of `spec-review-page`), or in its copy in HEAD when the file is deleted. With the marker, a page
+step was cut off: put the page back as point 2 of "A failed page build" in `RECOVERY.md` says, with the
+current HEAD, and go on. With no marker, stop and report it.
 
-Run `git fetch origin`. If it fails, stop and report. The step applies only when a commit of the branch
-changed a Markdown file in the folder:
-`git log --format=%h origin/main..HEAD -- ':(icase)<folder>/*.md'` prints something. Then take the
-first case that fits:
+Run `git fetch origin`. The step applies only when a commit of the branch changed a Markdown file in the
+folder: `git log --format=%h origin/main..HEAD -- ':(icase)<folder>/*.md'` prints something. If one of
+these two commands fails, stop and report. Then take the first case that fits:
 
 - **An upstream port whose `assessment.md` verdict is now `invalid`** has no page. If the folder
   has a page the skill built, `git rm` it and commit with `workflow-commit`, the description
@@ -403,10 +402,9 @@ first case that fits:
      build the page with the `spec-review-page` skill (`.claude/skills/spec-review-page/SKILL.md`). Do
      not stage or commit. Report the build's exit code and its line `missing anchors: <n>`. Where the
      skill says to ask, stop and report the question.
-   - The prompt also names the snapshot that "What moved" starts from: the one in the last pushed page
-     (`git show origin/<branch>:<folder>/review.html`), without `-wip`. It says to leave that section
-     out when there is no pushed page, when the folder has no page now, or when git does not find the
-     snapshot.
+   - The prompt also names the previous page: the last pushed one,
+     `git show origin/<branch>:<folder>/review.html`. It says that there is no previous page when that
+     one does not exist, when the folder has no page now, or when git does not find its snapshot.
    - Wait for the report. Check each report in this order:
      - If HEAD or the branch changed, or status lists any file but `<folder>/review.html`, do not
        retry. Stop and report what changed, so that the owner decides what happens to it.
