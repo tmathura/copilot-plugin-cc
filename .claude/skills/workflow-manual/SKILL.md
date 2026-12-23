@@ -137,6 +137,9 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
 - For an existing issue that has not been planned yet, plan it first (see "Input", a ticket id with
   no branch), and add the comparison to the issue (REFERENCE.md "Blind plan").
 - Before you write code, say in a few lines which files you will change and why.
+- The implementation runs in a subagent with its model: read "Subagents" in REFERENCE.md. That is
+  the `tasks.md` work, `/speckit-bug-fix` or the edits of a plan-mode plan. The decisions below stay
+  in the main session.
 - With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
 - With bug triage, read `BUG-TRIAGE.md` before this step. Run `/speckit-bug-fix slug=NNN-<slug>`,
   then handle its result ("Bug triage" there). For an upstream port with verdict `invalid`, skip fix and test, and update the
@@ -160,7 +163,8 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
 
 ## Step 5. Test
 
-Run the commands from "Commands" in REFERENCE.md. If none are set, say "No build, format or test
+Run the commands from "Commands" in REFERENCE.md, and `/speckit-bug-test` below, in a subagent
+("Subagents" there). It returns a failure and fixes nothing. If none are set, say "No build, format or test
 commands are configured" and go on.
 
 With bug triage, read `BUG-TRIAGE.md` before this step. Then run `/speckit-bug-test slug=NNN-<slug>`
@@ -194,13 +198,15 @@ starts a new round on the current head, unless the loop has ended (`resume.md`, 
 `git rev-parse HEAD` before the reviewers of a round start.
 
 1. The docs check: check the diff against `CLAUDE.md` and the docs it links to. With Spec
-   Kit feature planning, also check it against `spec.md` and `plan.md`. With bug triage, check it
+   Kit feature planning, also check it against `spec.md` and `plan.md`, and run `/speckit-analyze`
+   in a subagent ("Subagents" in REFERENCE.md). With bug triage, check it
    against `assessment.md` and the "Deviations from Assessment" in `fix.md` (only `assessment.md`
    for an `invalid` port). Skip the spec review page ("The spec review page is not reviewed" in
    `REVIEW-LOOP.md`).
 2. Report the checks that ran and the findings, with `path:lines` and their source, or "No
    deviations found".
-3. Check the findings of all of them together (REFERENCE.md). Fix the confirmed ones by the rules of
+3. Check the findings of all of them together (REFERENCE.md). "Subagents" there says what a subagent
+   does here: the first check of the findings, and each fix to code. Fix the confirmed ones by the rules of
    Step 4, and run Step 5 again. With bug triage, a round that changed the fix also updates
    `fix.md` (`BUG-TRIAGE.md`, Edits). Then test the end conditions of `REVIEW-LOOP.md`, before the
    commit. Commit with `workflow-commit`, the description
