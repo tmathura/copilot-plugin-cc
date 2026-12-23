@@ -1,0 +1,49 @@
+---
+kind: "issue"
+number: 250
+title: "Use the singular for a count of one in the history pages and the export message"
+state: "open"
+state_reason: null
+labels: ["bug"]
+author: "tmathura"
+created_at: "2026-12-23T20:39:15Z"
+closed_at: null
+url: "https://github.com/tmathura/copilot-plugin-cc/issues/250"
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+body_text: true
+body_lines: [10,34]
+---
+
+# Issue #250: Use the singular for a count of one in the history pages and the export message
+
+Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this file.
+
+***
+
+**Body** by `tmathura`, 2026-12-23T20:39:15Z, https://github.com/tmathura/copilot-plugin-cc/issues/250
+
+## Problem
+
+`scripts/history.mjs` writes plurals for every count:
+
+- the index line (`scripts/history.mjs:1867`): the built `docs/history/README.md:13` shows "1 release runs"; also "merged changes" and "raw copies";
+- the export message (`scripts/history.mjs:2674`) always says "new sensitive finds".
+
+claude-runway fixed both in tmathura/claude-runway#35 (PR tmathura/claude-runway#38) and tmathura/claude-runway#39 (PR tmathura/claude-runway#44).
+
+## Expected behaviour
+
+A count of one uses the singular ("1 release run", "1 merged change", "1 raw copy", "1 new sensitive find"). Other counts keep the plural.
+
+## Solution requirements
+
+- Planning: Claude plan mode. No file under `plugins/copilot/` changes, so this is not a release.
+- One small helper in `scripts/history.mjs`, used in both places.
+- Tests in `tests/history.test.mjs` for 0, 1 and 2.
+- The next export rebuilds the pages; do not edit built pages by hand.
+
+## Acceptance criteria
+
+- [ ] The index line and the export message use the singular for one.
+- [ ] Tests cover 0, 1 and 2.
+- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.

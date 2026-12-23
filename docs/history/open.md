@@ -75,11 +75,19 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#224 Free a state lock that another program holds for a moment on Windows](github/2026/12/issue-224.md) (`bug`)
 - [#225 Use one job list for a workspace that is opened by another name](github/2026/12/issue-225.md) (`bug`)
 - [#226 Delete the files of a removed job that were locked](github/2026/12/issue-226.md) (`bug`)
-- [#227 Fix the problem in the open draft security advisory](github/2026/12/issue-227.md) (`bug`)
+- [#247 Check the release tag again just before each publish](github/2026/12/issue-247.md) (`enhancement`)
+- [#248 Hold the run while a release waits for a fix ticket or a publish answer](github/2026/12/issue-248.md) (`enhancement`)
+- [#249 Resume a history export after a summary of the conversation](github/2026/12/issue-249.md) (`enhancement`)
+- [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
+- [#251 Create the release so that a tag on another commit cannot win](github/2026/12/issue-251.md) (`enhancement`)
+- [#252 Read every release with the tag, drafts too, before a release run](github/2026/12/issue-252.md) (`bug`)
+- [#253 Check every red CI run on main once, and make at most one fix ticket](github/2026/12/issue-253.md) (`enhancement`)
+- [#254 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-254.md) (`enhancement`)
+- [#255 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-255.md) (`bug`)
 
 ## PRs
 
 - [#89 Bump actions/checkout from 6.0.2 to 7.0.1](github/2026/10/pull-089.md) (`dependencies`, `github_actions`)
 - [#176 build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](github/2026/12/pull-176.md) (`dependencies`, `github_actions`)
-- [#178 build(deps-dev): Bump @types/node from 25.9.9 to 26.6.12](github/2026/12/pull-178.md) (`dependencies`, `javascript`)
-- [#211 build(deps-dev): Bump typescript from 6.0.3 to 7.1.2](github/2026/12/pull-211.md) (`dependencies`, `javascript`)
+- [#178 build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](github/2026/12/pull-178.md) (`dependencies`, `javascript`)
+- [#211 build(deps-dev): bump typescript from 6.0.3 to 7.1.2](github/2026/12/pull-211.md) (`dependencies`, `javascript`)

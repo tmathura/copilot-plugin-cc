@@ -1,7 +1,7 @@
 ---
 kind: "pull"
 number: 211
-title: "build(deps-dev): Bump typescript from 6.0.3 to 7.1.2"
+title: "build(deps-dev): bump typescript from 6.0.3 to 7.1.2"
 state: "open"
 draft: false
 labels: ["dependencies","javascript"]
@@ -20,7 +20,7 @@ version_set: null
 release_runs: []
 ---
 
-# PR #211: build(deps-dev): Bump typescript from 6.0.3 to 7.1.2
+# PR #211: build(deps-dev): bump typescript from 6.0.3 to 7.1.2
 
 Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this file.
 
@@ -98,7 +98,7 @@ Bumps [typescript](https://github.com/microsoft/TypeScript) from 6.0.3 to 7.1.2.
 > - **Layers**: Organization UI
 > - **Review profile**: CHILL
 > - **Plan**: Advanced
-> - **Run ID**: `cd6fe356-abfd-4d1d-9964-31996e552c92`
+> - **Run ID**: `b409828e-146d-438d-9899-3ddf89f0291b`
 > 
 > </dd>
 > </dl>
