@@ -2,16 +2,16 @@
 kind: "issue"
 number: 172
 title: "Load only the release run parts that workflow-auto needs at its start"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-18T10:17:20Z"
-closed_at: null
+closed_at: "2026-12-23T08:23:59Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/172"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,48]
+body_lines: [10,71]
 ---
 
 # Issue #172: Load only the release run parts that workflow-auto needs at its start
@@ -61,6 +61,29 @@ and "Publishing". It loads only the parts that it uses.
 - [ ] The word diff in the PR shows that no rule text changed, only pointers.
 - [ ] No pointer to a moved part names the old place (search result in the PR).
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Planned blind: Codex. Copilot's plan is missing: both calls stopped on its `rg` search tool (#215).
+- Both agree on: a new file next to `RELEASE.md` for the three parts, not REFERENCE.md, because
+  REFERENCE.md adds about 2,200 tokens to each manual start; a stub in `RELEASE.md` where each part was;
+  the callers to change; about 4,000 tokens less for an auto start.
+- Different: the name (`RELEASE-CHECKS.md` by Codex; `RELEASE-RECORD.md` by Claude, after the main
+  part). Codex deletes the whole PR #24 sentence; Claude keeps its rule "with no new script" and removes
+  only the story. Codex also changes the pointer in `docs/development.md`; Claude leaves it, because
+  "Release run" stays in `RELEASE.md`.
+- Codex would edit the pointers inside the moved text. Claude names the other file once in the intro, so
+  the moved text stays the same byte for byte.
+- Taken from Codex: trace the reads of each case (auto start, table proof, recovery, manual Step 9,
+  export CI) after the change.
+- Plan review (Codex and Copilot): 1 round, 8 findings, all confirmed and applied, none rejected. The
+  moved text now names the other file at each pointer that crosses the split, so the moved text differs
+  by these pointers only. "Table as proof" reads only two parts of `RELEASE.md`. A release run reads
+  both files. The index covers a checkout with no `RELEASE-RECORD.md`. `docs/development.md` names the
+  new file. The PR gives the counts, the word diff and the pointer search, and `npm test` runs.
+
+loop ended: no finding changed a requirement or a contract
 
 ***
 

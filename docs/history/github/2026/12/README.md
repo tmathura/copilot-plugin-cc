@@ -55,3 +55,4 @@ Built by `npm run history`. Do not edit.
 - [PR #228: \[#200\] Print short test output in the ticket workflow](pull-228.md), merged
 - [PR #230: \[#184\] Keep the spec review page out of the local reviews](pull-230.md), merged
 - [PR #232: \[#205\] Split workflow-manual into step files](pull-232.md), merged
+- [PR #234: \[#172\] Load only the release run parts that an auto start needs](pull-234.md), merged
