@@ -60,6 +60,10 @@ docs/decisions/                   decision records, one file each
 | Build the history pages | `npm run history -- build` |
 | Check the history record | `npm run history -- check` |
 
+The ticket workflow runs implementation, tests and the first check of review findings in subagents,
+and each Agent call names its model; the main session keeps the verdicts, the gates, the scope
+decisions and the round record ("Subagents" in `.claude/skills/workflow-common/REFERENCE.md`).
+
 ## Shared settings
 
 `.claude/settings.json` is tracked, so every clone gets it. It holds two settings:

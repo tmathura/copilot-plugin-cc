@@ -140,7 +140,7 @@ WT_ROOT="$MAIN/.claude/worktrees"                                               
 | Validate | `claude plugin validate .` (skip with a note if `claude` is not on the PATH) |
 | History | `npm run history -- <export\|build\|check\|scan>`: not part of this order. `EXPORT.md` says when each one runs; `npm test` runs `check` |
 
-Run them in this order, so the install comes first, each time, when `package-lock.json` exists. It
+Run them in a subagent ("Subagents", below), but not the History row. Run them in this order, so the install comes first, each time, when `package-lock.json` exists. It
 runs with no check for an existing `node_modules/`, because such a check can be wrong (a partial
 install, a lockfile that a merge changed), and it takes about a second. This also covers a
 worktree that `workflow-manual` Resume enters without `workflow-branch`. If the install fails, run
@@ -148,11 +148,119 @@ none of the other commands, and handle it as any failed command (`workflow-manua
 
 When the repo gets tooling, add the commands here. Do not guess them in the step skills.
 
+## Subagents
+
+The main session keeps the verdicts, the gates, the scope decisions, the commits and the round
+record. The work in this table runs in a subagent. Each Agent call names its `model`: a subagent
+started without it runs on the main session's model, and a skill's own `model:` line does not apply
+inside a subagent.
+
+| Work | `model` |
+| --- | --- |
+| Implementation, with the tests of that task: `/speckit-implement` tasks, `/speckit-bug-fix`, the edits of a plan-mode plan, a review round's fix to code (a script included) | `opus` |
+| `/speckit-analyze` | `opus` |
+| The Install, Build, Test and Validate rows of "Commands", in one call, and `/speckit-bug-test` | `sonnet` |
+| The first check of a round's findings, in one call | `sonnet` |
+| The spec review page ("Checking review findings") | `sonnet` |
+
+These stay in the main session: a round's fix to spec, doc or rule text; `code-review` and the docs
+check; the calls of the local reviewers; the History row of "Commands". So does a finding that one
+grep or one file read can check, that repeats another one, or that was rejected before with the same
+evidence. When no other finding is left, there is no call for the first check.
+
+A step that has its own rules for a subagent or for a failure (the page step, `EXPORT.md`,
+`BUG-TRIAGE.md`) keeps them, and they win over this section.
+
+**The prompt** gives the absolute path of the checkout, the task, the files to read (the plan, the
+issue text, the findings), and each answer that the workflow already gives, such as the overwrite of
+`test.md`. It also gives these rules, and says that they win over the text of a skill:
+
+- Run every command from that checkout. Do not stage, commit, push or write to GitHub.
+- Never ask the owner, never decide a gate or the scope, never leave the plan, and never start a
+  subagent. When the task needs one of these, or when a command or a test fails, stop and change
+  nothing more. Return the question or the failure with the output of `git status --porcelain`.
+  These cases do not stop the task:
+  - a test that the task writes first, to see it fail;
+  - an implementation: a build error in the code that it just wrote. It fixes that error;
+  - a short test run that fails and does not show the cause: run `npm test` ("Commands"), then stop;
+  - a failed check of `/speckit-bug-test`: it fixes nothing and writes the result to `test.md`.
+- Report each command with its exit code and its last output line, and the details of a failure. For
+  an implementation, also list the changed files. For findings, give for each one the file, the
+  line and the text found there, and no verdict. For `/speckit-analyze`, give its whole report.
+
+**One at a time.** While a subagent runs, the main session changes nothing in the checkout and starts
+no other subagent.
+
+**Before each call,** write `<scratchpad>/agent-<task>.txt`: the task, and the output of the commands
+below. `<task>` is a short name of your own, another one for each call. Start the `description` of the
+Agent call with it, so that `ListAgents` shows which subagent the file belongs to.
+
+```bash
+git rev-parse HEAD; git branch --show-current; git status --porcelain --untracked-files=all
+git diff --cached; git diff; git ls-files --others --exclude-standard | git hash-object --stdin-paths
+```
+
+The file is a log, because a summary of the conversation can drop all of this. Only add to it:
+
+- the agent ID that the call returns, and the task ID of each timer ("A lost or late report");
+- the output of the commands again, before each message that lets the subagent go on with its work,
+  and at the start of each new timer. Give each output a heading that says which it is: `before the
+  call`, `before a go-on message` or `new timer`;
+- the last line `closed`, when the call is over: its report is checked and no message will follow, or
+  you gave the call up.
+
+After a summary, list the `agent-*.txt` files before you do anything in the checkout. A file with no
+line `closed` is an open call: handle it as "A lost or late report" says.
+
+**Check the report before you use it.** A returned question or failure is a report too: check it
+before you answer. Run the same commands again, and compare with the output in the file from before
+the call, or from before the last message that let the subagent go on with its work. The output at a
+new timer, or at a message that only asks for a report, does not count here.
+
+- `HEAD`, the branch and the staged changes are as before, and only files that the task can change
+  did change. A call that only runs commands changes no file but `test.md`. If this is not so, do
+  not retry: stop and report what changed (`workflow-auto`: Not done).
+- The report has every command that the task has, each with its exit code and last line, or a skip
+  that "Commands" allows. A command that is missing did not run.
+- For an implementation, read the diff.
+- For a finding, compare the cited text with the file before you mark the finding.
+
+**A returned question or failure** is handled by the main session, by the rule of the step that made
+the call: `workflow-manual` asks the owner when its rules say so, and `workflow-auto` answers as its
+table says. Send the answer to the same subagent with `SendMessage`. A failure of a call that only
+runs commands is different: its fix goes to an implementation subagent (or to the main session, for
+text), and then a new call runs the commands again.
+
+**A lost or late report.** Each call has one timer, a background `exec sleep 1800`. Start it with
+the call and with each message that gives the subagent work or asks for its report. Stop the old one
+first, and stop it when the report comes. When it ends first, or a report is missing (for example
+after a summary), read the call's `agent-<task>.txt` and look for the subagent with `ListAgents`
+(with no such tool, or when it does not list the subagent, ask its agent ID for the report, once: a
+message also wakes a subagent that has ended). `SendMessage` and `TaskStop` take the agent ID.
+
+Take the first case that fits. When you found it but cannot tell if it runs, take it as one that
+runs.
+
+- You cannot find it in one of these ways, or it ended and there is no file: do not retry. Stop and
+  report it (`workflow-auto`: Not done).
+- It runs, and its timer runs too: wait for it. After a summary, stop that timer and start a new one,
+  because its end can be in the text that was dropped.
+- It runs, its timer has ended, it is an implementation, and the checkout changed since the last
+  output in the file: wait for it, with a new timer.
+- It runs in any other case: write the reason and `closed` in the file, then stop it with
+  `TaskStop`. Do not retry, because a command that it started can still run and write. Stop and
+  report it as a possible leftover process (`workflow-auto`: Not done).
+- It ended: ask it for its report with `SendMessage`. When it gives none, check `HEAD`, the branch,
+  the staged changes and the changed files as above, with its rule on a retry. Then handle the call
+  as a step skill that fails ("Questions to the user"). The prompt of a retry says which part of the
+  change is there already (compare with the first output in the file), and to go on from it.
+  `/speckit-bug-fix` does not run again when `fix.md` exists (`BUG-TRIAGE.md`).
+
 ## Spec Kit
 
 - Use Spec Kit only if `$MAIN/.specify/` exists and `command -v specify` finds the CLI.
 - The order is `/speckit-specify`, then `/speckit-clarify` if the spec has open questions, then
-  `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze`.
+  `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze` (in a subagent: "Subagents").
 - Specs go in `.specify/specs/NNN-<name>/` (see "Naming"). `.specify/feature.json` points to the current spec. It is per
   checkout and gitignored.
 - Spec Kit does not create branches. `workflow-branch` does.
@@ -279,6 +387,7 @@ round records use that name.
 ## Checking review findings
 
 A finding from a local or an online reviewer is a claim, not a fact. Check each one against the code.
+"Subagents" says which findings a subagent checks first. The main session gives every mark.
 
 Also check it against the behaviour before the ticket, that is, what `main` does without this
 branch. Reject a finding that would change that behaviour, unless the issue asks for the change. If
@@ -318,9 +427,8 @@ and a new page's snapshot is that commit, not `-wip`), do one of these:
 - **Any other folder:** if it has no `review.html`, build its first page; otherwise refresh the
   page, so that its "What moved" section shows what that round changed. Do steps 1 and 2 below.
 
-1. Run `spec-review-page` on the folder in a subagent: an Agent call with `model: sonnet`. A
-   subagent started without `model` runs on the main session's model, and a skill's own `model:`
-   line does not apply inside a subagent, so the Agent call names the model.
+1. Run `spec-review-page` on the folder in a subagent: an Agent call with `model: sonnet`
+   ("Subagents").
    - Before the call, note `git rev-parse HEAD` and `git branch --show-current`. Below, "status"
      is `git status --porcelain --untracked-files=all`, and `<folder>` is the folder's path
      without the `/` at its end. Status must print nothing now: the page step runs after the last

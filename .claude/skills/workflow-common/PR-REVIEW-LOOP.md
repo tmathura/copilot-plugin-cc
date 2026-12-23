@@ -61,8 +61,9 @@ Each round:
    A finding that lives only in a review body gets one PR comment (`gh pr comment <pr> --body-file
    "<file>"`) that says what happened to it.
 
-4. **Check the findings** (see "Checking review findings" in `REFERENCE.md`). Fix the confirmed ones by hand. Run the commands from
-   "Commands" in `REFERENCE.md`. If nothing was changed (every finding was rejected, or there were none), skip steps
+4. **Check the findings** (see "Checking review findings" in `REFERENCE.md`). Fix the confirmed ones, here and
+   in steps 5 and 6, as "Subagents" in `REFERENCE.md` says: code in a subagent, text by hand. Run the
+   commands from "Commands" there. If nothing was changed (every finding was rejected, or there were none), skip steps
    5 to 7: reply and resolve (step 8), update the PR body with `gh pr edit <n> --body-file "<file>"`
    (nothing to push), and check the loop's end rule below. The body keeps every rejected finding
    ("PR body" in `REFERENCE.md`), and is checked for sensitive text and skip words before the edit.
@@ -73,7 +74,7 @@ Each round:
    Repeat this step until the loop ends by the end conditions of `REVIEW-LOOP.md`. When condition 3 ends it, its
    end line goes in the commit body of step 6.
 6. **Review the diff:** Read "Code review round" in `REVIEW-LOOP.md` before this step. `code-review` on the working diff, with the list of rejected findings
-   ("Code review round"), then the docs check of `workflow-manual` Step 7. Both skip the spec review page ("The spec review page is not reviewed" in `REVIEW-LOOP.md`). Check the findings, fix the confirmed ones, run the commands from "Commands" in `REFERENCE.md` again, and
+   ("Code review round"), then the docs check of `workflow-manual` Step 7 and, with Spec Kit feature planning, its `/speckit-analyze`. Both skip the spec review page ("The spec review page is not reviewed" in `REVIEW-LOOP.md`). Check the findings, fix the confirmed ones, run the commands from "Commands" in `REFERENCE.md` again, and
    repeat until no confirmed finding is left. A finding with a `not applied:` line from step 5 is not applied here either, and
    this step does not repeat because of it. If it comes back with new evidence, handle it as a new
    finding, but a fix that the owner refused still needs the owner's answer. Then **commit** with `workflow-commit`. The body lists
