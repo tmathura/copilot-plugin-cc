@@ -56,4 +56,5 @@ before anything else:
 1. `git status --porcelain` must be empty. If not, stop and ask.
 2. Run `git fetch origin`, then `git merge origin/main`. If the merge stops on a conflict, run
    `git merge --abort`, then stop and report.
-3. Check that the files now exist. If not, stop and report.
+3. Check that the files now exist, but for one that this branch itself deleted. If not, stop and report.
+4. Do Resume point 3 again: the merge commit starts a new review loop, after Step 5.
