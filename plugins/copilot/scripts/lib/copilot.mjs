@@ -265,7 +265,13 @@ export function buildCopilotArgs(options = {}) {
       "--sandbox"
     );
   } else {
-    args.push(`--available-tools=${READ_ONLY_TOOLS.join(",")}`, "--deny-tool=write,shell,memory");
+    args.push(
+      `--available-tools=${READ_ONLY_TOOLS.join(",")}`,
+      "--deny-tool=write,shell,memory",
+      // Both are needed: the first stops a search in the folder, the second stops reads of the files in it.
+      "--deny-tool=read(.git)",
+      "--deny-tool=read(.git/**)"
+    );
   }
 
   args.push(options.resumeSessionId ? `--resume=${options.resumeSessionId}` : `--session-id=${options.sessionId}`);

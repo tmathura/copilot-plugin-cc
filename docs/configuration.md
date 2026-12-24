@@ -76,7 +76,7 @@ can make a text search run a program.
 
 | Profile | Used by | Copilot tools | Copilot folder (`COPILOT_HOME`) |
 | --- | --- | --- | --- |
-| Read-only | reviews, the review gate, the login check, tasks without `--write` | `view`, `glob` and `grep` (`rg` for some models) only, and `--deny-tool=write,shell,memory` | the plugin's own folder |
+| Read-only | reviews, the review gate, the login check, tasks without `--write` | `view`, `glob` and `grep` (`rg` for some models) only, and `--deny-tool=write,shell,memory`, `--deny-tool=read(.git)` and `--deny-tool=read(.git/**)` | the plugin's own folder |
 | Write | tasks with `--write` | the read-only tools, `create`, `edit`, `apply_patch` and the shell (`bash`, or `powershell` on Windows); `--allow-tool=write,shell`, `--deny-tool=shell(git push)` and `--sandbox` | your own folder |
 
 - The plugin's own Copilot folder has no trusted folders, hooks, saved approvals or MCP servers of
@@ -87,6 +87,15 @@ can make a text search run a program.
 - Copilot has one text search tool, which it shows to some models as `grep` and to others as `rg`. The
   plugin passes `grep` in `--available-tools`, which covers both names, and accepts both.
 - If Copilot starts any other tool in a read-only run, the plugin stops the run and reports the tool.
+- The two `read` rules keep Copilot's read tools out of each folder or file named `.git`, because
+  `.git/config` can hold a token in a remote URL. Copilot refuses the call and the run goes on. These
+  limits stay:
+  - A `--write` task can still read `.git`. It has a shell, so the rules would not stop it.
+  - The rules go by the name `.git`. They do not cover a bare repo, or a git folder with another name
+    (`git init --separate-git-dir`).
+  - The rules stop new reads only. If a read-only session from a plugin version before 1.0.31 has
+    already read `.git`, it can still quote it when you resume it. Start a new task instead.
+  - Copilot's read tools cannot read a repo that itself lies below a folder named `.git`.
 - The plugin never passes `--allow-all-tools`, `--allow-all`, `--yolo` or `--allow-all-paths`.
 
 ## Folders

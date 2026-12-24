@@ -2,6 +2,16 @@
 
 ## Copilot plugin
 
+### 1.0.31
+
+- Security: in reviews and read-only tasks, Copilot can no longer read the `.git` folder. Before, it
+  could open `.git/config`, where a remote URL can hold a token, and quote it in its answer, which the
+  plugin saves in the job files. Copilot now refuses such a read, and the run goes on.
+- A `--write` task can still read `.git`.
+- The rule goes by the name `.git`. It does not cover a bare repo or a git folder with another name.
+- A read-only task from an older version that has already read `.git` can still quote it when you
+  resume it. Start a new task instead.
+
 ### 1.0.30
 
 - `/copilot:adversarial-review` no longer fails at once when Copilot ends its last turn without an

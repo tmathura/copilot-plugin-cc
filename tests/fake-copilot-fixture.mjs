@@ -53,6 +53,7 @@ export const NOT_LOGGED_IN_STDERR = [
 // message, which comes with the tool call. FAKE_COPILOT_RESUME_BEHAVIOR replaces the behaviour of a run
 // that is started with --resume=. FAKE_COPILOT_CRLF ends each event line with CRLF.
 // FAKE_COPILOT_EMPTY_TEXT gives the text of the empty last message of empty-last-turn, such as white space.
+// FAKE_COPILOT_DENIED makes Copilot refuse the tool call of a normal turn, with this error message.
 export function installFakeCopilot(binDir, behavior = "ok") {
   const scriptPath = path.join(binDir, "copilot");
   const recordPath = path.join(binDir, "fake-copilot-runs.jsonl");
@@ -167,13 +168,15 @@ function sessionId() {
 
 function emitTurn() {
   const toolName = process.env.FAKE_COPILOT_TOOL ?? "view";
+  const denied = process.env.FAKE_COPILOT_DENIED;
+  const outcome = denied ? { success: false, error: { message: denied, code: "denied" } } : { success: true };
   emit({ type: "session.tools_updated", data: { model: "fake-model" }, ephemeral: true });
   process.stdout.write("null\\n");
   emit({ type: "assistant.turn_start", data: { turnId: "0" } });
   emit({ type: "assistant.reasoning", data: { content: "Looked at the request." } });
   emit({ type: "assistant.message", data: { content: process.env.FAKE_COPILOT_EARLIER ?? "", toolRequests: [{ toolCallId: "call-1", name: toolName }] } });
   emit({ type: "tool.execution_start", data: { toolCallId: "call-1", toolName, arguments: { path: "a.txt" } } });
-  emit({ type: "tool.execution_complete", data: { toolCallId: "call-1", success: true } });
+  emit({ type: "tool.execution_complete", data: { toolCallId: "call-1", ...outcome } });
   emit({ type: "assistant.turn_start", data: { turnId: "1" } });
   emit({ type: "assistant.message", data: { content: process.env.FAKE_COPILOT_ANSWER ?? "Fake Copilot answer." } });
 }
@@ -351,6 +354,7 @@ const MACHINE_AUTH_VARS = [
   "FAKE_COPILOT_RESUME_BEHAVIOR",
   "FAKE_COPILOT_ANSWER",
   "FAKE_COPILOT_TOOL",
+  "FAKE_COPILOT_DENIED",
   "FAKE_COPILOT_CRLF",
   "FAKE_COPILOT_EMPTY_TEXT"
 ];
