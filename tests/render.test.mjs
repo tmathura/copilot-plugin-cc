@@ -49,6 +49,24 @@ test("renderReviewResult degrades gracefully when JSON is missing required revie
   assert.match(output, /Raw final message:/);
 });
 
+test("renderReviewResult says that a second try was made in each of its outputs, and only then", () => {
+  const verdict = { verdict: "approve", summary: "Looks fine.", findings: [], next_steps: [] };
+  const meta = { reviewLabel: "Adversarial Review", targetLabel: "working tree diff" };
+  const note = /\n\nCopilot's first try ended without an answer, so the review asked it once more in the same session\.\n\n/;
+
+  for (const [parsed, heading] of [
+    [verdict, /Verdict: approve/],
+    [null, /did not return valid structured JSON/],
+    [{ verdict: "approve" }, /unexpected review shape/]
+  ]) {
+    const result = { parsed, rawOutput: "", parseError: parsed ? null : "no answer" };
+    const output = renderReviewResult(result, { ...meta, secondTry: true });
+    assert.match(output, heading);
+    assert.match(output, note);
+    assert.doesNotMatch(renderReviewResult(result, meta), /first try/);
+  }
+});
+
 test("renderStoredJobResult prefers rendered output for structured review jobs", () => {
   const output = renderStoredJobResult(
     {

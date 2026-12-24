@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Changed from upstream codex-plugin-cc (Apache-2.0): ported from codex-companion.mjs for the Copilot
 // CLI. Setup checks the Copilot version and runs a login check; there is no transfer subcommand.
-// Reviews send the diff in the prompt, write large diffs to a patch folder, and check the
-// adversarial review's JSON, taken from Copilot's last turn only, against the schema. A background
-// task's record is written before its worker starts, the worker claims the job under the state lock,
-// every run starts Copilot under that lock, and cancel marks the job cancelled under it before it
-// stops the job's processes. Resume stays in one mode, never into a review gate job, and there is no
-// spark model alias. The task command takes the review gate's internal --context-dir option, and its
-// JSON output gives a failed run's failureMessage. A job summary skips heading and bold label lines.
-// Each saved pid has a mark that names its process, and cancel stops no other process on that pid.
+// Reviews send the diff in the prompt, write large diffs to a patch folder, and check the adversarial
+// review's JSON, taken from Copilot's last turn only, against the schema; a last turn with no answer
+// gets one second try in the same session. A background task's record is written before its worker
+// starts, the worker claims the job under the state lock, every run starts Copilot under that lock, and
+// cancel marks the job cancelled under it before it stops the job's processes. Resume stays in one
+// mode, never into a review gate job, and there is no spark model alias. The task command takes the
+// review gate's internal --context-dir option, and its JSON output gives a failed run's failureMessage.
+// A job summary skips heading and bold label lines. Each saved pid has a mark that names its process,
+// and cancel stops no other process on that pid.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -91,6 +92,12 @@ const DEFAULT_STATUS_POLL_INTERVAL_MS = 2000;
 const VALID_REASONING_EFFORTS = new Set(["none", "minimal", "low", "medium", "high", "xhigh"]);
 // Copilot has no short model names to map yet.
 const MODEL_ALIASES = new Map();
+const SECOND_TRY_PROMPT = [
+  "Your last turn ended without an answer.",
+  "Finish the review.",
+  "Then write only the JSON verdict that the first message of this session asks for, as plain text in your final message.",
+  "Do not call a tool to return it."
+].join(" ");
 const STOP_REVIEW_TASK_MARKER = "Run a stop-gate review of the previous Claude turn.";
 
 function printUsage() {
@@ -356,6 +363,28 @@ function describeRunFailure(result) {
   return message.includes(result.stderr) ? message : [message, result.stderr].filter(Boolean).join("\n");
 }
 
+// Some models end a successful run with an empty message, often before the review is complete, so the
+// session goes on instead of starting again.
+export async function runWithSecondTry(runTurn, onProgress) {
+  const first = await runTurn({});
+  if (first.status !== 0 || first.lastTurnMessage.trim()) {
+    return first;
+  }
+  onProgress?.("Copilot ended its last turn without an answer. Asking once more in the same session.");
+  try {
+    const second = await runTurn({ prompt: SECOND_TRY_PROMPT, resumeSessionId: first.threadId });
+    return {
+      ...second,
+      secondTry: true,
+      reasoningSummary: [...new Set([...first.reasoningSummary, ...second.reasoningSummary])]
+    };
+  } catch (error) {
+    // The same object goes on, because it can say that Copilot still runs, and the job then keeps its pid.
+    error.message = `Copilot's last turn had no answer, and the second try failed: ${error.message}`;
+    throw error;
+  }
+}
+
 async function executeReviewRun(request) {
   ensureGitRepository(request.cwd);
 
@@ -415,17 +444,22 @@ async function executeReviewRun(request) {
   const context = collectReviewContext(request.cwd, target);
   const schema = readOutputSchema(REVIEW_SCHEMA);
   const result = await withReviewPatches(context, request, ({ reviewInput, addDirs }) =>
-    runPromptModeTurn(context.repoRoot, {
-      prompt: buildAdversarialReviewPrompt(context, focusText, reviewInput, schema),
-      addDirs,
-      model: request.model,
-      onProgress: request.onProgress,
-      guardStart: guardCopilotStart(request.workspaceRoot, request.jobId)
-    })
+    runWithSecondTry(
+      (overrides) =>
+        runPromptModeTurn(context.repoRoot, {
+          prompt: buildAdversarialReviewPrompt(context, focusText, reviewInput, schema),
+          addDirs,
+          model: request.model,
+          onProgress: request.onProgress,
+          guardStart: guardCopilotStart(request.workspaceRoot, request.jobId),
+          ...overrides
+        }),
+      request.onProgress
+    )
   );
   const failureMessage = describeRunFailure(result);
   // An earlier message, such as "Need to check what setup prints.", is not the verdict.
-  let parsed = parseStructuredOutput(result.lastTurnMessage, {
+  let parsed = parseStructuredOutput(result.lastTurnMessage.trim() && result.lastTurnMessage, {
     status: result.status,
     failureMessage:
       result.status === 0
@@ -462,7 +496,8 @@ async function executeReviewRun(request) {
     result: parsed.parsed,
     rawOutput: parsed.rawOutput,
     parseError: parsed.parseError,
-    reasoningSummary: result.reasoningSummary
+    reasoningSummary: result.reasoningSummary,
+    ...(result.secondTry ? { secondTry: true } : {})
   };
 
   return {
@@ -473,7 +508,8 @@ async function executeReviewRun(request) {
     rendered: renderReviewResult(parsed, {
       reviewLabel: reviewName,
       targetLabel: context.target.label,
-      reasoningSummary: result.reasoningSummary
+      reasoningSummary: result.reasoningSummary,
+      secondTry: result.secondTry
     }),
     summary: parsed.parsed?.summary ?? parsed.parseError ?? firstMeaningfulLine(result.finalMessage, `${reviewName} finished.`),
     jobTitle: `Copilot ${reviewName}`,
