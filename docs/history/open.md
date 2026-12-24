@@ -32,7 +32,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#138 Say in the delta error which kind of previous page the builder found](github/2026/10/issue-138.md) (`bug`)
 - [#139 Use contextlib.suppress for the temp file cleanup in the builder](github/2026/10/issue-139.md) (`enhancement`)
 - [#153 Keep Copilot's review tools out of the .git folder](github/2026/10/issue-153.md) (`bug`)
-- [#159 Get a verdict when Copilot ends its last review turn with no answer](github/2026/11/issue-159.md) (`bug`)
 - [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
 - [#165 Add badges and a note on AI use to the README](github/2026/11/issue-165.md) (`documentation`)
 - [#169 Let workflow-auto take an issue number with instructions from the owner](github/2026/11/issue-169.md) (`enhancement`)

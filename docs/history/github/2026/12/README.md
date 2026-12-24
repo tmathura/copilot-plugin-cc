@@ -77,6 +77,8 @@ Built by `npm run history`. Do not edit.
 - [PR #261: \[#215\] Let read-only Copilot runs use the search tool named rg](pull-261.md), merged
 - [PR #263: \[#103\] Tell a stopped process from a new one with the same pid](pull-263.md), merged
 - [PR #265: \[#114\] Stop only processes that still belong to the job](pull-265.md), merged
+- [PR #267: \[#159\] Ask once more when a review ends with an empty last turn](pull-267.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
+- [Release v1.0.30](release-v1.0.30.md), published

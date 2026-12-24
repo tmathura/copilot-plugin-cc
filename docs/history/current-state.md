@@ -2,21 +2,21 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-24T13:05:30Z
-- Last release: [v1.0.29](github/2026/12/release-v1.0.29.md), published 2026-12-24
+- Newest event in the raw copies: 2026-12-24T21:34:52Z
+- Last release: [v1.0.30](github/2026/12/release-v1.0.30.md), published 2026-12-24
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
 - All entries by month: [index](README.md)
 
 ## Last merged changes
 
+- 2026-12-24: [#159 Get a verdict when Copilot ends its last review turn with no answer](2026/12/ticket-159.md), released as v1.0.30 (release, release run)
 - 2026-12-24: [#114 Check that a stored pid still belongs to the job before stopping it](2026/12/ticket-114.md), released as v1.0.29 (release, release run)
 - 2026-12-24: [#103 Make the SessionEnd stop test pass reliably on Windows CI](2026/12/ticket-103.md), merged, not a release
 - 2026-12-24: [#215 Let read-only Copilot runs use the search tool named rg](2026/12/ticket-215.md), released as v1.0.28 (release, release run)
 - 2026-12-23: [#258 Build the spec review page once, just before each push](2026/12/ticket-258.md), merged, not a release
-- 2026-12-23: [#227 Fix the problem in the open draft security advisory](2026/12/ticket-227.md), released as v1.0.27 (release, release run)
 
-## Open (77 issues, 4 PRs)
+## Open (76 issues, 4 PRs)
 
 - [#255 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-255.md) (`bug`)
 - [#254 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-254.md) (`enhancement`)
@@ -29,4 +29,4 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#247 Check the release tag again just before each publish](github/2026/12/issue-247.md) (`enhancement`)
 - [#226 Delete the files of a removed job that were locked](github/2026/12/issue-226.md) (`bug`)
 
-The newest 10 of 81. All of them: [open issues and PRs](open.md).
+The newest 10 of 80. All of them: [open issues and PRs](open.md).

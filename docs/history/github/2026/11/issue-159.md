@@ -2,16 +2,16 @@
 kind: "issue"
 number: 159
 title: "Get a verdict when Copilot ends its last review turn with no answer"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-11-14T23:05:24Z"
-closed_at: null
+closed_at: "2026-12-24T21:31:09Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/159"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,59]
+body_lines: [10,77]
 ---
 
 # Issue #159: Get a verdict when Copilot ends its last review turn with no answer
@@ -72,3 +72,21 @@ A review that Copilot can finish gives a verdict in one call of the command. The
 - [ ] The output says when a second try was made.
 - [ ] A test covers both cases with a fake Copilot session.
 - [ ] `docs` or the command's help says that one second try is made.
+
+
+
+## Plan comparison
+
+Codex, Copilot and Claude each planned from the issue text alone.
+
+- **Same in all three:** the plugin finds the empty last turn but gives up at once. The fix is one more turn in the same read-only session, only after a run with status 0 and an empty last turn. A second empty turn keeps today's message and exit 1. The text and the `--json` output say that a second try was made. The README says it too.
+- **Measuring:** Codex and Copilot add log lines about the last turn and run 20 new reviews before the fix. Claude read Copilot's own session records of 1113 past reviews that ended with status 0 instead, with only counts, lengths and event types. They show the cause: 27 empty last turns, all with one model (`gemini-4-argon`, 27 of 215), and none with other models (0 of 898). Copilot no longer offers that model, so new reviews before the fix would show nothing. No log lines are added.
+- **Length:** the records show no link with the length of the focus text or of the review input.
+- **Taken from Codex:** the second turn runs while the patch folder still exists, and a test counts the runs for each case with no second try.
+- **Taken from Copilot:** the note is made in the renderer, also when the second try fails, and a test checks the session id and the read-only arguments of the second run.
+- **Only in Claude's plan:** the second prompt asks Copilot to finish the review first, because half of the empty turns came right after the first group of tool calls. The reasoning of the first run is kept.
+- **Plan review:** 2 rounds with Codex and Copilot. Both asked for changes in both rounds, and every finding was applied. Round 1: a second run that throws also says that it was the second try, and more tests. Round 2: more tests (a Copilot that cannot be stopped, an answer that does not match the schema) and clearer wording.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/159-verdict-after-empty-turn/
