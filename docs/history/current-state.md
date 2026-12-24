@@ -2,21 +2,21 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-23T23:06:23Z
-- Last release: [v1.0.27](github/2026/12/release-v1.0.27.md), published 2026-12-23
+- Newest event in the raw copies: 2026-12-24T02:00:41Z
+- Last release: [v1.0.28](github/2026/12/release-v1.0.28.md), published 2026-12-24
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
 - All entries by month: [index](README.md)
 
 ## Last merged changes
 
+- 2026-12-24: [#215 Let read-only Copilot runs use the search tool named rg](2026/12/ticket-215.md), released as v1.0.28 (release, release run)
 - 2026-12-23: [#258 Build the spec review page once, just before each push](2026/12/ticket-258.md), merged, not a release
 - 2026-12-23: [#227 Fix the problem in the open draft security advisory](2026/12/ticket-227.md), released as v1.0.27 (release, release run)
 - 2026-12-23: [#244 Pause the macOS job in CI](2026/12/ticket-244.md), merged, not a release
 - 2026-12-23: [#201 State each spec fact in one file and keep runbook steps out of the spec](2026/12/ticket-201.md), merged, not a release
-- 2026-12-23: [#199 Remove rules for rare cases from the workflow skills](2026/12/ticket-199.md), merged, not a release
 
-## Open (80 issues, 4 PRs)
+## Open (79 issues, 4 PRs)
 
 - [#255 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-255.md) (`bug`)
 - [#254 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-254.md) (`enhancement`)
@@ -29,4 +29,4 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#247 Check the release tag again just before each publish](github/2026/12/issue-247.md) (`enhancement`)
 - [#226 Delete the files of a removed job that were locked](github/2026/12/issue-226.md) (`bug`)
 
-The newest 10 of 84. All of them: [open issues and PRs](open.md).
+The newest 10 of 83. All of them: [open issues and PRs](open.md).
