@@ -378,26 +378,24 @@ function readClosedSessions(dataDir) {
 // Windows can give the pid of a stopped process to a new one, so a live pid does not show that a stop
 // failed. A connection does: the system closes it when its own process ends.
 async function trackProcesses() {
-  const dir = makeTempDir();
-  const address = process.platform === "win32" ? `\\\\.\\pipe\\${path.basename(dir)}` : path.join(dir, "socket");
-  const preload = path.join(dir, "connect.cjs");
-  fs.writeFileSync(
-    preload,
-    `const socket = require("node:net").connect(${JSON.stringify(address)});
-socket.on("error", () => {});
-socket.write(String(process.pid));
-socket.unref();
-`
-  );
   const sockets = new Map();
   const server = net.createServer((socket) => {
     socket.on("error", () => {});
     socket.on("data", (data) => sockets.set(Number(data), socket));
     socket.unref();
   });
-  server.listen(address);
+  server.listen(0, "127.0.0.1");
   await once(server, "listening");
   server.unref();
+  const preload = path.join(makeTempDir(), "connect.cjs");
+  fs.writeFileSync(
+    preload,
+    `const socket = require("node:net").connect(${server.address().port}, "127.0.0.1");
+socket.on("error", () => {});
+socket.write(String(process.pid));
+socket.unref();
+`
+  );
   const nodeOptions = `${process.env.NODE_OPTIONS ?? ""} --require ${JSON.stringify(preload)}`;
   return { sockets, env: { NODE_OPTIONS: nodeOptions } };
 }
