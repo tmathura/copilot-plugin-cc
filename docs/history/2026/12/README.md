@@ -21,5 +21,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-24: [#103 Make the SessionEnd stop test pass reliably on Windows CI](ticket-103.md). Commit `0bca11d`, PR #263, merged, not a release.
 - 2026-12-24: [#114 Check that a stored pid still belongs to the job before stopping it](ticket-114.md). Commit `eb042c6`, PR #265, released as v1.0.29 (release, release run).
 - 2026-12-24: [Release run v1.0.29](release-run-v1.0.29.md), PR #265.
+- 2026-12-24: [#159 Get a verdict when Copilot ends its last review turn with no answer](ticket-159.md). Commit `6196d99`, PR #267, released as v1.0.30 (release, release run).
+- 2026-12-24: [Release run v1.0.30](release-run-v1.0.30.md), PR #267.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

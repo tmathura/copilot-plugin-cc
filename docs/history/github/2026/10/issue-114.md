@@ -94,3 +94,9 @@ SUCCESS: The process with PID 70516 (child process of PID 57464) has been termin
 - The load makes Windows use pids again fast, so this is much rarer in normal use.
 
 Until this is fixed, the same test can still fail on rare occasions under heavy load. #103 fixes the check that failed in CI, not this.
+
+***
+
+**Comment** by `tmathura`, 2026-12-24T13:38:01Z, https://github.com/tmathura/copilot-plugin-cc/issues/114#issuecomment-8034718202
+
+Reported upstream: openai/codex-plugin-cc#881

@@ -58,6 +58,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #254: Start the CodeQL scan of a PR when GitHub does not start it](issue-254.md), open
 - [Issue #255: Count a CodeRabbit review that is carried forward in the review poll](issue-255.md), open
 - [Issue #258: Build the spec review page once, just before each push](issue-258.md), closed
+- [Issue #268: Keep the review result when its patch folder cannot be removed](issue-268.md), open
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: build(deps-dev): bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -77,6 +78,8 @@ Built by `npm run history`. Do not edit.
 - [PR #261: \[#215\] Let read-only Copilot runs use the search tool named rg](pull-261.md), merged
 - [PR #263: \[#103\] Tell a stopped process from a new one with the same pid](pull-263.md), merged
 - [PR #265: \[#114\] Stop only processes that still belong to the job](pull-265.md), merged
+- [PR #267: \[#159\] Ask once more when a review ends with an empty last turn](pull-267.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
+- [Release v1.0.30](release-v1.0.30.md), published

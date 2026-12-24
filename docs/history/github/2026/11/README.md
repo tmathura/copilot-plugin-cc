@@ -4,7 +4,7 @@ Built by `npm run history`. Do not edit.
 
 - [Issue #156: Copy the logged-in accounts into the plugin's Copilot folder so setup finds a keyring login](issue-156.md), closed
 - [Issue #158: Move the spec folders to .specify/specs](issue-158.md), closed
-- [Issue #159: Get a verdict when Copilot ends its last review turn with no answer](issue-159.md), open
+- [Issue #159: Get a verdict when Copilot ends its last review turn with no answer](issue-159.md), closed
 - [Issue #160: Accept the release run table on the PR when the local record is missing](issue-160.md), closed
 - [Issue #162: Keep the history of each change in the repo, and backfill it](issue-162.md), closed
 - [Issue #163: Fill the history record from the first PC's memory and session transcripts](issue-163.md), open
