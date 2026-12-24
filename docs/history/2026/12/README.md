@@ -18,5 +18,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-23: [#258 Build the spec review page once, just before each push](ticket-258.md). Commit `e83f853`, PR #259, merged, not a release.
 - 2026-12-24: [#215 Let read-only Copilot runs use the search tool named rg](ticket-215.md). Commit `0a37994`, PR #261, released as v1.0.28 (release, release run).
 - 2026-12-24: [Release run v1.0.28](release-run-v1.0.28.md), PR #261.
+- 2026-12-24: [#103 Make the SessionEnd stop test pass reliably on Windows CI](ticket-103.md). Commit `0bca11d`, PR #263, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
