@@ -58,7 +58,8 @@ These checks used a copy of the repo in a temp folder:
   checks the note there.
 - The fake's `fail` behaviour now sends reasoning. The test of the reasoning after a failed second run
   needs it.
+- 2026-12-24: a last message with only white space also counts as empty (review round 1).
 
 ## Follow-ups
 
-- The 20 real reviews that the assessment asks for are still to be run and counted.
+- The 20 real reviews that the assessment asks for run apart from this step. Their counts are in the pull request.

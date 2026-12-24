@@ -367,7 +367,7 @@ function describeRunFailure(result) {
 // session goes on instead of starting again.
 export async function runWithSecondTry(runTurn, onProgress) {
   const first = await runTurn({});
-  if (first.status !== 0 || first.lastTurnMessage) {
+  if (first.status !== 0 || first.lastTurnMessage.trim()) {
     return first;
   }
   onProgress?.("Copilot ended its last turn without an answer. Asking once more in the same session.");
@@ -459,7 +459,7 @@ async function executeReviewRun(request) {
   );
   const failureMessage = describeRunFailure(result);
   // An earlier message, such as "Need to check what setup prints.", is not the verdict.
-  let parsed = parseStructuredOutput(result.lastTurnMessage, {
+  let parsed = parseStructuredOutput(result.lastTurnMessage.trim() && result.lastTurnMessage, {
     status: result.status,
     failureMessage:
       result.status === 0

@@ -104,7 +104,11 @@ function runEmptyThen(resumeBehavior, options = {}) {
   return runReview("adversarial-review", options.repo ?? makeRepo(), {
     behavior: "empty-last-turn",
     args: options.args,
-    env: { FAKE_COPILOT_RESUME_BEHAVIOR: resumeBehavior, FAKE_COPILOT_ANSWER: options.answer ?? REVIEW_JSON }
+    env: {
+      FAKE_COPILOT_RESUME_BEHAVIOR: resumeBehavior,
+      FAKE_COPILOT_ANSWER: options.answer ?? REVIEW_JSON,
+      FAKE_COPILOT_EMPTY_TEXT: options.emptyText ?? ""
+    }
   });
 }
 
@@ -136,26 +140,25 @@ test("an adversarial review with an empty last turn asks once more in the same s
   assert.match(second.prompt, /only the JSON verdict that the first message of this session asks for, as plain text/);
   assert.match(second.prompt, /Do not call a tool to return it/);
 
-  const payload = JSON.parse(runEmptyThen("ok", { args: ["--json"] }).result.stdout);
-  assert.equal(payload.secondTry, true);
-  assert.equal(payload.result.verdict, "needs-attention");
-  assert.deepEqual(payload.reasoningSummary, ["Read the diff first.", "Looked at the request."]);
+  for (const emptyText of ["", " \n"]) {
+    const payload = JSON.parse(runEmptyThen("ok", { args: ["--json"], emptyText }).result.stdout);
+    assert.equal(payload.secondTry, true);
+    assert.equal(payload.result.verdict, "needs-attention");
+    assert.deepEqual(payload.reasoningSummary, ["Read the diff first.", "Looked at the request."]);
+  }
 });
 
 test("an adversarial review whose second try gives no valid verdict fails after exactly two runs and says why", () => {
   const wrongShape = JSON.stringify({ verdict: "approve" });
   const bothReasonings = ["Read the diff first.", "Looked at the request."];
-  for (const [resumeBehavior, answer, expectedError, reasoning] of [
-    [
-      "empty-last-turn",
-      undefined,
-      /^Copilot ended its last turn without an answer, so the review has no verdict\. Run the review again\.$/,
-      ["Read the diff first."]
-    ],
+  const noAnswer = /^Copilot ended its last turn without an answer, so the review has no verdict\. Run the review again\.$/;
+  for (const [resumeBehavior, answer, expectedError, reasoning, emptyText] of [
+    ["empty-last-turn", undefined, noAnswer, ["Read the diff first."]],
+    ["empty-last-turn", undefined, noAnswer, ["Read the diff first."], " \n"],
     ["fail", undefined, /^fake copilot: model request failed$/, bothReasonings],
     ["ok", wrongShape, /^The JSON does not match the review schema: /, bothReasonings]
   ]) {
-    const { result, runs } = runEmptyThen(resumeBehavior, { answer, args: ["--json"] });
+    const { result, runs } = runEmptyThen(resumeBehavior, { answer, emptyText, args: ["--json"] });
     const payload = JSON.parse(result.stdout);
 
     assert.equal(result.status, 1, resumeBehavior);
@@ -165,7 +168,7 @@ test("an adversarial review whose second try gives no valid verdict fails after 
     assert.equal(payload.secondTry, true, resumeBehavior);
     assert.deepEqual(payload.reasoningSummary, reasoning, resumeBehavior);
 
-    const rendered = runEmptyThen(resumeBehavior, { answer });
+    const rendered = runEmptyThen(resumeBehavior, { answer, emptyText });
     assert.equal(rendered.result.status, 1, resumeBehavior);
     assert.match(rendered.result.stdout, SECOND_TRY_NOTE);
     assert.doesNotMatch(rendered.result.stdout, /Verdict:/);

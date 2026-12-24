@@ -52,6 +52,7 @@ export const NOT_LOGGED_IN_STDERR = [
 // FAKE_COPILOT_ANSWER replaces the final answer text. FAKE_COPILOT_EARLIER gives the first turn's
 // message, which comes with the tool call. FAKE_COPILOT_RESUME_BEHAVIOR replaces the behaviour of a run
 // that is started with --resume=. FAKE_COPILOT_CRLF ends each event line with CRLF.
+// FAKE_COPILOT_EMPTY_TEXT gives the text of the empty last message of empty-last-turn, such as white space.
 export function installFakeCopilot(binDir, behavior = "ok") {
   const scriptPath = path.join(binDir, "copilot");
   const recordPath = path.join(binDir, "fake-copilot-runs.jsonl");
@@ -253,7 +254,7 @@ process.stdin.on("end", () => {
       emit({ type: "tool.execution_complete", data: { toolCallId: "call-1", success: true } });
       emit({ type: "assistant.turn_end", data: { turnId: "0" } });
       emit({ type: "assistant.turn_start", data: { turnId: "1" } });
-      emit({ type: "assistant.message", data: { content: "", toolRequests: [] } });
+      emit({ type: "assistant.message", data: { content: process.env.FAKE_COPILOT_EMPTY_TEXT || "", toolRequests: [] } });
       emit({ type: "assistant.turn_end", data: { turnId: "1" } });
       emitResult(0);
       process.exit(0);
@@ -350,7 +351,8 @@ const MACHINE_AUTH_VARS = [
   "FAKE_COPILOT_RESUME_BEHAVIOR",
   "FAKE_COPILOT_ANSWER",
   "FAKE_COPILOT_TOOL",
-  "FAKE_COPILOT_CRLF"
+  "FAKE_COPILOT_CRLF",
+  "FAKE_COPILOT_EMPTY_TEXT"
 ];
 
 // Windows keeps the search path as "Path"; a second "PATH" key would leave the child with either one.
