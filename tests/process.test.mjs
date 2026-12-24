@@ -879,7 +879,7 @@ async function stopMarked(mark, platform, lookup, options = {}) {
 
 const REUSED = { attempted: false, delivered: false, method: null, reused: true };
 
-test("on Windows, a marked pid is stopped only while its pipe is there or its start is at most 1 second later than the mark", async (t) => {
+test("on Windows, a marked pid is stopped only while its pipe is there or its start is at most 50 ms later than the mark", async (t) => {
   t.mock.method(fs, "readdirSync", () => ["other", "held"]);
   const pipeThere = await stopMarked({ pipe: "held" }, "win32", {});
   assert.deepEqual(pipeThere.commands.map(({ command }) => command), ["taskkill"]);
@@ -889,8 +889,8 @@ test("on Windows, a marked pid is stopped only while its pipe is there or its st
 
   for (const [name, mark, start, stopped] of [
     ["started before the save", { savedAt: SAVED_AT }, fileTime(SAVED_AT - 1), true],
-    ["started inside the slack", { pipe: "gone", savedAt: SAVED_AT }, String(BigInt(fileTime(SAVED_AT + 1000)) + 9999n), true],
-    ["started after the slack", { pipe: "gone", savedAt: SAVED_AT }, fileTime(SAVED_AT + 1001), false]
+    ["started inside the slack", { pipe: "gone", savedAt: SAVED_AT }, String(BigInt(fileTime(SAVED_AT + 50)) + 9999n), true],
+    ["started after the slack", { pipe: "gone", savedAt: SAVED_AT }, fileTime(SAVED_AT + 51), false]
   ]) {
     const { outcome, commands } = await stopMarked(mark, "win32", start);
     assert.equal(commands[0].command, `${process.env.SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`, name);
@@ -901,13 +901,13 @@ test("on Windows, a marked pid is stopped only while its pipe is there or its st
   }
 });
 
-test("on macOS, a marked pid is stopped only when its start is the same, or at most 1 second later than the mark", async () => {
+test("on macOS, a marked pid is stopped only when its start is the same, or not later than the mark", async () => {
   const start = "Thu Dec 24 10:00:00 2026";
   for (const [name, mark, stopped] of [
     ["the same start", { start, savedAt: SAVED_AT }, true],
     ["another start", { start: "Thu Dec 24 09:59:59 2026", savedAt: SAVED_AT }, false],
-    ["no start, inside the slack", { savedAt: SAVED_AT - 1000 }, true],
-    ["no start, after the slack", { savedAt: SAVED_AT - 1001 }, false]
+    ["no start, not later", { savedAt: SAVED_AT }, true],
+    ["no start, 1 ms later", { savedAt: SAVED_AT - 1 }, false]
   ]) {
     const { outcome, commands, signals } = await stopMarked(mark, "darwin", start);
     assert.deepEqual(
@@ -931,8 +931,8 @@ test("on Linux, the start comes from /proc and no command starts", async (t) => 
   for (const [name, mark, stopped] of [
     ["the same start", { start: "boot-id 4550", savedAt: 1 }, true],
     ["another boot", { start: "old-boot-id 4550", savedAt: SAVED_AT * 2 }, false],
-    ["no start, inside the slack", { savedAt: SAVED_AT - 500 }, true],
-    ["no start, after the slack", { savedAt: SAVED_AT - 501 }, false]
+    ["no start, not later", { savedAt: SAVED_AT + 500 }, true],
+    ["no start, 1 ms later", { savedAt: SAVED_AT + 499 }, false]
   ]) {
     const { outcome, commands, signals } = await stopMarked(mark, "linux", {});
     assert.deepEqual([commands, signals], [[], stopped ? ["SIGTERM"] : []], name);
@@ -942,7 +942,7 @@ test("on Linux, the start comes from /proc and no command starts", async (t) => 
 
 test("a mark with an unsure time only proves that a later process is another one", async () => {
   const mark = { savedAt: SAVED_AT, unsure: true };
-  assert.deepEqual((await stopMarked(mark, "win32", fileTime(SAVED_AT + 1001))).outcome, REUSED);
+  assert.deepEqual((await stopMarked(mark, "win32", fileTime(SAVED_AT + 51))).outcome, REUSED);
   const { outcome, commands } = await stopMarked(mark, "win32", fileTime(SAVED_AT));
   assert.match(outcome.error.message, /^PID 1234 was not stopped, .*: an older version saved it\.$/);
   assert.equal(commands.length, 1);
@@ -1058,6 +1058,19 @@ test("the real lookup tells a process from one that had its pid before", async (
       child.kill("SIGKILL");
     }
   }
+});
+
+test("the real lookup reads the start of a system process, which Windows refuses at first", { skip: !isWindows }, async () => {
+  // Pid 4 is the System process, which is always there.
+  const outcome = await terminateProcessTree(4, {
+    mark: { savedAt: 1 },
+    deadline: Date.now() + 30000,
+    runCommandImpl(command, args, options) {
+      assert.notEqual(command, "taskkill");
+      return runCommandAsync(command, args, options);
+    }
+  });
+  assert.deepEqual(outcome, REUSED);
 });
 
 test("a Linux start time is read past a program name with spaces and brackets, and another one is refused", { skip: process.platform !== "linux" }, async () => {

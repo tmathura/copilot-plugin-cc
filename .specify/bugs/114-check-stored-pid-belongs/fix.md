@@ -31,8 +31,8 @@ mark, so a pid that now belongs to another program is not stopped, and does not 
 - `tests/process.test.mjs`: the choice for each kind of mark on Windows and macOS, with a replaced
   lookup, and on Linux with replaced `/proc` files; a free pid; a group stop that never reaches the pid
   of its ended leader; an unsure time; a start time that cannot be read; the time limit; the real
-  PowerShell, `/proc` or `ps`, with a false `ps` in the PATH; a Linux start time after a program name with brackets; the pipe of a
-  held child; a process's own mark.
+  PowerShell, `/proc` or `ps`, with a false `ps` in the PATH; the real start time of pid 4 on Windows; a
+  Linux start time after a program name with brackets; the pipe of a held child; a process's own mark.
 - `tests/state.test.mjs`: a lock and a reclaim level whose pid belongs to another process are passed; a
   live owner keeps its lock, also when the lookup fails.
 - `tests/runtime-jobs.test.mjs`: cancel leaves another program alone (a record of an older version, one
@@ -54,9 +54,11 @@ the order. The render test was not run on the old code.
 - `npm run build` → pass. `npm run test:short` → pass (Windows 11). `npm run check-version` → 1.0.29.
 - By hand on Windows 11: about 18,000 pipe listings, while three processes opened and closed pipes all
   the time, never missed a living pipe. In 60 kills, the pipe was never seen gone before the pid.
-- By hand on Windows 11: the PowerShell script text, also with `ConstrainedLanguage` set first, gives the
-  start time of a live process, exit 1 for a pid that no process has, and `refused` for pid 4. In that
-  mode `[System.Diagnostics.Process]::GetProcessById` fails.
+- By hand on Windows 11, in review round 1: the PowerShell script text of that round, also with
+  `ConstrainedLanguage` set first, gives the start time of a live process, exit 1 for a pid that no
+  process has, and `refused` for pid 4. In that mode `[System.Diagnostics.Process]::GetProcessById` fails.
+- By hand on Windows 11, in review round 2: the new script text, with the second way to read the start
+  time, also works in the Constrained Language Mode. The two ways differ by less than 1 ms.
 - The Linux-only test, the real `/proc` and the real `ps` did not run here. CI runs them on Linux.
 
 ## Deviations from Assessment
@@ -67,13 +69,15 @@ the order. The render test was not run on the old code.
   held child. A Copilot that is still ending after its companion's stop may get a lookup, as planned.
 - A failed record of an older version uses `completedAt`, not `updatedAt`. A cancel by the older version
   can have changed `updatedAt` after the pid was reused.
-- 2026-12-24, review round 1: a start up to 1 second after `savedAt` still counts as the marked process.
+- 2026-12-24, review round 1: a start up to 1 second after `savedAt` still counted as the marked process
+  (changed in round 2).
   On Windows, 2 of 200 child marks had a `savedAt` 1 ms or more before the child's own start time.
 - 2026-12-24, review round 1: PowerShell gets `PSModulePath` set to the system's own module folder, so
   that `Get-Process` comes from there. The first version of this fix used `GetProcessById`, which fails
   in the Constrained Language Mode.
 - 2026-12-24, review round 1: a start time that Windows refuses to show does not count as another
-  program. It proves nothing, so the stop fails with a reason and the pid stays.
+  program. It proves nothing, so the stop fails with a reason and the pid stays. Since round 2, this
+  applies only when the second way to read the time fails too.
 - 2026-12-24, review round 1: a record that an older version already cancelled uses `updatedAt`, marked
   `unsure`, not `startedAt`. Copilot always starts after `startedAt`, so a real Copilot looked like
   another program, and its pid was cleared. Now a later start still means another program. An earlier
@@ -90,6 +94,15 @@ the order. The render test was not run on the old code.
   left. With less than 1 second left, Copilot's stop had no time.
 - 2026-12-24, review round 1: the lookup for a lock owner's own mark (`ps` on macOS) counts toward the
   lock's time limit. No test checks this, because only a Mac starts `ps` there.
+- 2026-12-24, review round 2: when Windows refuses the start time from `Get-Process`, the script reads
+  it with `Get-CimInstance Win32_Process`. Windows refuses the first way to a normal user for about a
+  third of all processes, mostly services. A pid that such a process got could never be cleared. The
+  second way takes about 1 second, so it runs only after the first one fails.
+- 2026-12-24, review round 2: the allowed difference is now 50 ms on Windows, and 0 on macOS and Linux.
+  The measured difference on Windows is about 1 ms. With 1 second, a program that got the pid within
+  that second would be stopped. macOS and Linux need none, because their start times are rounded down.
+  For a record of an older version, a new process that starts less than 1 second after the save can
+  still look old there. The assessment accepts this for `ps`.
 
 ## Follow-ups
 
