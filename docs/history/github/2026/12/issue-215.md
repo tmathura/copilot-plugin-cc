@@ -2,16 +2,16 @@
 kind: "issue"
 number: 215
 title: "Let read-only Copilot runs use the search tool named rg"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T08:29:23Z"
-closed_at: null
+closed_at: "2026-12-24T01:56:41Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/215"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,38]
+body_lines: [10,65]
 ---
 
 # Issue #215: Let read-only Copilot runs use the search tool named rg
@@ -51,6 +51,33 @@ A read-only run that searches text goes on and gives its answer. Tools that can 
 - [ ] A read-only run still stops when Copilot starts a shell or write tool.
 - [ ] Tests with the fake Copilot cover both names and the refused tools.
 - [ ] A real `/copilot:adversarial-review` with the current Copilot CLI, with a prompt that asks for a text search, gives a verdict.
+
+
+## Plan comparison
+
+Codex and Copilot each wrote a plan without seeing Claude's plan. Copilot was told to use only `view`
+and `glob`, because of this defect.
+
+- **Agree:** the check of started tools does not know the name `rg`. First probe Copilot 1.0.122 and
+  1.0.93, and look for a way to pass `--pre`. Test both names and the refused tools with the fake
+  Copilot. Update the docs and the changelog, and release 1.0.28.
+- **Differ:** Copilot adds `rg` to the tool flags and to the check. Codex says the same, but keeps the flags
+  when `grep` alone is enough. The probes show that `grep` in `--available-tools` gives the tool under
+  both names in both versions, so Claude keeps the flags and changes only the check.
+- **Taken from Codex:** look at the ripgrep config too. A probe shows that a file named by
+  `RIPGREP_CONFIG_PATH` can make the search tool run a program, also under the name `grep`. So a
+  read-only run no longer passes that variable to Copilot.
+
+Plan review (Codex, Copilot): 1 round. Applied: safety and name probes of 1.0.93 too (it also
+reports `rg`, with GPT models); live checks count only when `rg` started; a test of the environment that
+the child gets; the fixture drops an inherited `FAKE_COPILOT_TOOL`; a test for a read-only `task`. Rejected: none.
+
+loop ended: no finding changed a requirement or a contract
+
+2026-12-24: scope: a read-only run also removes `RIPGREP_CONFIG_PATH` from Copilot's environment, so
+that a search cannot run a program.
+
+Bug notes: .specify/bugs/215-allow-rg-search-tool/
 
 ***
 

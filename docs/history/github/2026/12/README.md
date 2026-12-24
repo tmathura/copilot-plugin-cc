@@ -35,7 +35,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #208: Add the reproducing test, the move to the spec flow and the test.md order to bug triage](issue-208.md), open
 - [Issue #209: Read the ticket's spec or bug notes at session start and after a summary](issue-209.md), open
 - [Issue #210: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-210.md), open
-- [Issue #215: Let read-only Copilot runs use the search tool named rg](issue-215.md), open
+- [Issue #215: Let read-only Copilot runs use the search tool named rg](issue-215.md), closed
 - [Issue #217: Keep a run going when its job log cannot be written](issue-217.md), open
 - [Issue #218: Show the job status when one job log cannot be read](issue-218.md), open
 - [Issue #219: Save the final job status when the job file cannot be written](issue-219.md), open
@@ -74,4 +74,6 @@ Built by `npm run history`. Do not edit.
 - [PR #245: \[#244\] Pause the macOS job in CI](pull-245.md), merged
 - [PR #256: \[#227\] Run git and taskkill only from the PATH on Windows](pull-256.md), merged
 - [PR #259: \[#258\] Build the spec review page once, just before each push](pull-259.md), merged
+- [PR #261: \[#215\] Let read-only Copilot runs use the search tool named rg](pull-261.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
+- [Release v1.0.28](release-v1.0.28.md), published
