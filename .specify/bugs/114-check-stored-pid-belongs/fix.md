@@ -109,7 +109,9 @@ the order. The render test was not run on the old code.
   no longer means another program. The system can move the clock between the save and the lookup, so a
   live Copilot could seem to start some 100 ms after its own save. Cancel then cleared its pid, and
   Copilot kept running. Now such a start proves nothing: nothing is stopped, the pid stays, and the
-  error says "it started at about the time of the save".
+  error says "it started at about the time of the save". When another program got the pid in that second,
+  its pid stays until that program ends. A clock that moves forward by more than 1 second can still make
+  a live process look like another one, but only for a mark with no start time.
 
 ## Follow-ups
 
