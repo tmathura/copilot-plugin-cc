@@ -144,16 +144,19 @@ export function guardCopilotStart(workspaceRoot, jobId) {
 }
 
 // The marks to stop a job's pids by. A record of an older version has none, but the plugin saved it
-// while its processes lived, so that time stands in. A cancel by that version can have come after the pid
-// was used again, so a cancelled record counts from its start and a failed one from its end. A caller that
-// saves the record saves these too, because the save changes the time.
+// while its processes lived, so that time stands in; for a failed record it is the end, because a later
+// cancel changes updatedAt. A cancel by that version can have come after the pid was used again, so for
+// a cancelled record the time proves only that a later process is another one. A caller that saves the
+// record saves these too, because the save changes the time; null says that there was no time.
 export function stopMarks(job) {
-  const savedAt = Date.parse(job.status === "cancelled" ? (job.startedAt ?? job.createdAt) : (job.completedAt ?? job.updatedAt));
+  const unsure = job.status === "cancelled";
+  const savedAt = Date.parse(unsure ? job.updatedAt : (job.completedAt ?? job.updatedAt));
+  const timeMark = savedAt ? { savedAt, ...(unsure ? { unsure } : {}) } : null;
   const marks = {};
   for (const key of ["pid", "copilotPid"]) {
-    const mark = job[`${key}Mark`] ?? (savedAt ? { savedAt } : null);
-    if (job[key] && mark) {
-      marks[`${key}Mark`] = mark;
+    if (job[key]) {
+      const saved = job[`${key}Mark`];
+      marks[`${key}Mark`] = saved === undefined ? timeMark : saved;
     }
   }
   return marks;
@@ -173,15 +176,16 @@ async function settledWithin(promise, ms) {
 // well as the companion, because a companion killed outright cannot stop its Copilot. On Windows the
 // companion's taskkill normally ends Copilot too, so a second one started at the same time could meet
 // a new process on that pid. Elsewhere both run at once, so a process that ignores SIGTERM costs one
-// wait, not two.
-export async function stopJobProcesses(job, stop) {
+// wait, not two. The wait for the companion leaves Copilot at least half of the time to the deadline.
+export async function stopJobProcesses(job, stop, deadline = Infinity) {
   const keys = ["pid", "copilotPid"].filter((key) => job[key]);
+  const waitMs = Math.min(COMPANION_STOP_WAIT_MS, (deadline - Date.now()) / 2);
   const stops = [];
   for (const key of keys) {
     const [companionStop] = stops;
     stops.push(
       companionStop && process.platform === "win32"
-        ? settledWithin(companionStop, COMPANION_STOP_WAIT_MS).then(() => stop(key))
+        ? settledWithin(companionStop, waitMs).then(() => stop(key))
         : stop(key)
     );
   }

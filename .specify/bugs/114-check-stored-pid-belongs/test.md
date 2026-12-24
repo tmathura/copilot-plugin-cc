@@ -9,7 +9,7 @@
 ## Summary
 
 The bug does not reproduce. Cancel and SessionEnd leave another program on a job's pid alive. No
-regressions were found on Windows 11.
+regressions were found on Windows 11. These results are from after the changes of review round 1.
 
 ## Checks Performed
 
@@ -21,8 +21,9 @@ regressions were found on Windows 11.
 | Lint / type-check | `npm run build` | pass | Exit 0. |
 | Versions | `npm run check-version` | pass | All match 1.0.29. |
 | Plugin | `claude plugin validate .` | pass | Validation passed. |
-| Load check | Test "SessionEnd stops three running jobs" in loops under load, each `taskkill` of the hook logged (run by the main session) | pass | See below. |
-| Real Copilot CLI | Cancel of a running background read-only task (run by the main session) | pass | See below. |
+| Load check | Test "SessionEnd stops three running jobs" in loops under load (run by the main session) | pass | See below. |
+| Real Copilot CLI | Cancel of running background read-only tasks (run by the main session) | pass | See below. |
+| Constrained Language Mode | The PowerShell script, by hand (see fix.md) | pass | The script works in this mode. |
 
 ## Output Excerpts
 
@@ -37,20 +38,20 @@ ok 2 - a cancel does not stop a program that now has a job's pid, and says so
 
 Version check: `All version metadata matches 1.0.29.`
 
-Load check, run by the main session on Windows 11: five loops at once for 150 s. All 232 runs in that
-window passed. With a first run of 20 s, that is 267 hook runs. In none of them did the hook start a
-`taskkill` for the pid of the companion that was killed before. The old code does that in every run.
+Load check, run by the main session on Windows 11: five loops at once for 45 s. All 70 runs passed. In
+none of them did the hook start a `taskkill` for the pid of the companion that was killed before.
 
-Real Copilot CLI, run by the main session on Windows 11: the cancel took 0.8 s and exited with 0. Both
-processes were gone (ESRCH).
+Real Copilot CLI, run by the main session on Windows 11: a cancel with a live companion took 0.8 s. A
+cancel after its companion was killed took 0.1 s. Both exited with 0, and no process was left.
 
 ## Residual Risks
 
 - The load check did not meet a real reuse. No dead pid was in use again at the start of a hook. The
   tests make that case on purpose.
 - macOS was not checked. Its CI job is paused (#244).
-- The Linux-only test and the real `ps` lookup did not run here. CI runs them first.
-- The PowerShell lookup of the issue was run by the tests with real processes, not by hand.
+- The Linux-only parts (`/proc` and the real `ps`) did not run here. CI runs them first.
+- For a job that an older version had already cancelled, a new cancel can fail until the process on
+  that pid has ended. `docs/operations.md` says what to do.
 
 ## Recommendation
 

@@ -407,12 +407,12 @@ test("a cancel does not stop a program that now has a job's pid, and says so", a
       for (const [name, record, message] of [
         ["saved by an older version", { status: "running", updatedAt: minutesAgo(1), pid: other.pid }, "Cancelled by user. "],
         ["with a mark", { status: "running", updatedAt: minutesAgo(0), copilotPid: other.pid, copilotPidMark: endedMark }, "Cancelled by user. "],
-        // Its last save can be from after the reuse, so only its start counts.
         [
           "cancelled by an older version",
-          { status: "cancelled", startedAt: minutesAgo(2), updatedAt: new Date(Date.now() + 60000).toISOString(), pid: other.pid, errorMessage: "Cancelled." },
+          { status: "cancelled", startedAt: minutesAgo(2), updatedAt: minutesAgo(1), pid: other.pid, errorMessage: "Cancelled." },
           "Cancelled. "
         ],
+        // A cancel by the older version can have changed updatedAt after the reuse, so its end counts.
         [
           "failed in an older version",
           { status: "failed", completedAt: minutesAgo(1), updatedAt: new Date(Date.now() + 60000).toISOString(), copilotPid: other.pid, errorMessage: "Failed." },
@@ -431,6 +431,21 @@ test("a cancel does not stop a program that now has a job's pid, and says so", a
         assert.deepEqual([saved.status, saved.pid ?? null, saved.copilotPid ?? null], [record.status === "failed" ? "failed" : "cancelled", null, null], name);
         assert.equal(saved.errorMessage, `${message}${reusedNote(other.pid)}`, name);
         assert.equal(job.errorMessage, saved.errorMessage, name);
+      }
+
+      // Here the older version's cancel came after the program started, so the pid can be either one's.
+      const updatedAt = minutesAgo(0);
+      updateState(tasks.cwd, (state) => {
+        state.jobs.unshift({ id: "task-unsure", jobClass: "task", write: false, status: "cancelled", startedAt: minutesAgo(2), updatedAt, copilotPid: other.pid });
+      });
+      for (const attempt of [1, 2]) {
+        await assert.rejects(
+          cancelJob(tasks.cwd, "task-unsure", { terminateImpl }),
+          new RegExp(`PID ${other.pid} was not stopped, .*: an older version saved it\\.`)
+        );
+        assert.ok(isAlive(other.pid), `attempt ${attempt}`);
+        const saved = findJob(tasks.dataDir, "task-unsure");
+        assert.deepEqual([saved.copilotPid, saved.copilotPidMark], [other.pid, { savedAt: Date.parse(updatedAt), unsure: true }]);
       }
     } finally {
       other.kill("SIGKILL");
@@ -452,7 +467,8 @@ test("a cancel that cannot check a pid stops nothing and keeps it with its old t
 
       await assert.rejects(
         cancelJob(tasks.cwd, "task-unchecked", {
-          terminateImpl: (pid, options) => terminateProcessTree(pid, { ...options, deadline: Date.now() - 1 })
+          // Linux needs no time for its lookup, so this test takes the macOS way everywhere.
+          terminateImpl: (pid, options) => terminateProcessTree(pid, { ...options, platform: "darwin", deadline: Date.now() - 1 })
         }),
         new RegExp(`PID ${other.pid} was not stopped, .*no time was left.*Run /copilot:cancel task-unchecked again\\.$`)
       );
@@ -544,20 +560,29 @@ test(
 
 test("a companion's stop that hangs does not keep Copilot's stop from starting", { timeout: 30000 }, async () => {
   const { stopJobProcesses } = await import("../plugins/copilot/scripts/lib/tracked-jobs.mjs");
-  const started = [];
-  let endCompanionStop;
+  // With less than 1 second left, Copilot's stop still starts before the deadline.
+  for (const timeLeftMs of [Infinity, 800]) {
+    const deadline = Date.now() + timeLeftMs;
+    const started = [];
+    let endCompanionStop;
 
-  // The companion's stop ends only once Copilot's stop has started.
-  await stopJobProcesses({ pid: 111111, copilotPid: 222222 }, (key) => {
-    started.push(key);
-    if (key === "copilotPid") {
-      endCompanionStop();
-      return Promise.resolve();
-    }
-    return new Promise((resolve) => {
-      endCompanionStop = resolve;
-    });
-  });
+    // The companion's stop ends only once Copilot's stop has started.
+    await stopJobProcesses(
+      { pid: 111111, copilotPid: 222222 },
+      (key) => {
+        started.push(key);
+        if (key === "copilotPid") {
+          endCompanionStop();
+          assert.ok(Date.now() < deadline, `${Date.now() - deadline} ms late`);
+          return Promise.resolve();
+        }
+        return new Promise((resolve) => {
+          endCompanionStop = resolve;
+        });
+      },
+      deadline
+    ).then(({ outcomes }) => assert.deepEqual(outcomes.map(({ status }) => status), ["fulfilled", "fulfilled"]));
 
-  assert.deepEqual(started, ["pid", "copilotPid"]);
+    assert.deepEqual(started, ["pid", "copilotPid"]);
+  }
 });

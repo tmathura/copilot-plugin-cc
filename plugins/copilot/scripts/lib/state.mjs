@@ -220,8 +220,8 @@ function isPidAlive(pid) {
   }
 }
 
-function makeOwner() {
-  return { pid: process.pid, token: randomUUID(), mark: markSelf() };
+function makeOwner(deadline) {
+  return { pid: process.pid, token: randomUUID(), mark: markSelf(deadline - Date.now()) };
 }
 
 // One lock wait gets one check, because each lookup on macOS starts ps: there, an owner is looked up
@@ -316,13 +316,13 @@ function nextReclaimLevel(lockFile, owner, seen, isAlive) {
 }
 
 // Age alone never frees a lock: a long update by a live process must keep it.
-function reclaimDeadLock(lockFile, isAlive) {
+function reclaimDeadLock(lockFile, isAlive, deadline) {
   const holder = readLockOwner(lockFile);
   if (!holder || isAlive(holder)) {
     return;
   }
 
-  const reclaimer = makeOwner();
+  const reclaimer = makeOwner(deadline);
   const ownerFile = writeOwnerFile(`${lockFile}.reclaim`, reclaimer);
   const passed = [];
   const seen = new Set();
@@ -403,8 +403,8 @@ function readReclaimLevel(reclaimFile) {
 function acquireStateLock(cwd, options) {
   const lockFile = `${resolveStateFile(cwd)}.lock`;
   const timeoutMs = options.lockTimeoutMs ?? DEFAULT_LOCK_TIMEOUT_MS;
-  const owner = makeOwner();
   const deadline = Date.now() + timeoutMs;
+  const owner = makeOwner(deadline);
   const isAlive = makeOwnerCheck(options, deadline);
   ensureStateDir(cwd);
   const ownerFile = writeOwnerFile(lockFile, owner);
@@ -413,7 +413,7 @@ function acquireStateLock(cwd, options) {
       if (tryLinkLock(ownerFile, lockFile)) {
         return { lockFile, token: owner.token };
       }
-      reclaimDeadLock(lockFile, isAlive);
+      reclaimDeadLock(lockFile, isAlive, deadline);
       if (Date.now() >= deadline) {
         throw new Error(
           `Timed out after ${timeoutMs} ms waiting for the state lock ${lockFile}. The state was not changed. ` +

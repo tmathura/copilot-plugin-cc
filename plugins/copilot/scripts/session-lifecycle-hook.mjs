@@ -128,8 +128,10 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
   const stoppedPids = new Map();
   await Promise.all(
     stopping.map(async (job) => {
-      const { keys, outcomes } = await stopJobProcesses(job, async (key) =>
-        terminate(job[key], { deadline: stopDeadline, mark: job[`${key}Mark`] })
+      const { keys, outcomes } = await stopJobProcesses(
+        job,
+        async (key) => terminate(job[key], { deadline: stopDeadline, mark: job[`${key}Mark`] }),
+        stopDeadline
       );
       // A stop that leaves only children of an exited pid is done with that pid: a cancel cannot reach
       // the children, and the pid may be reused. The job then keeps a note that names those children.

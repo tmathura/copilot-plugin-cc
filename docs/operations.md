@@ -57,7 +57,10 @@ process cannot be stopped, cancel says so, and you can run `/copilot:cancel <job
 
 After a companion was killed, the system can give its process id to another program. Cancel does not
 stop that program, and says so: `PID <n> now belongs to another program, so it was not stopped.` When
-cancel cannot check who has the id, it stops nothing for that id, and you can run it again.
+cancel cannot check who has the id, it stops nothing for that id, says why, and you can run it again.
+For a job that version 1.0.28 or older had already cancelled, a new cancel can fail each time with
+"an older version saved it". Then look at that process id. If it is a Copilot process, end it by hand.
+The next cancel after the process has ended clears the id.
 
 On macOS and Linux, a program that a `--write` task detaches on purpose (for example with `setsid`)
 is not stopped.

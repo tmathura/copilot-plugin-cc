@@ -29,20 +29,23 @@ mark, so a pid that now belongs to another program is not stopped, and does not 
 ## Tests Added or Updated
 
 - `tests/process.test.mjs`: the choice for each kind of mark on Windows and macOS, with a replaced
-  lookup; a free pid; a start time that cannot be read; the time limit; the real PowerShell or `ps`,
-  with a false `ps` in the PATH; a Linux start time after a program name with brackets; the pipe of a
+  lookup, and on Linux with replaced `/proc` files; a free pid; a group stop that never reaches the pid
+  of its ended leader; an unsure time; a start time that cannot be read; the time limit; the real
+  PowerShell, `/proc` or `ps`, with a false `ps` in the PATH; a Linux start time after a program name with brackets; the pipe of a
   held child; a process's own mark.
 - `tests/state.test.mjs`: a lock and a reclaim level whose pid belongs to another process are passed; a
   live owner keeps its lock, also when the lookup fails.
 - `tests/runtime-jobs.test.mjs`: cancel leaves another program alone (a record of an older version, one
-  with a mark, and one that an older version cancelled or marked failed) and writes the note; a cancel with no time for the
+  with a mark, and one that an older version cancelled or marked failed) and writes the note; a pid that
+  an older version's cancel makes unsure stays, and the error names it; a cancel with no time for the
   lookup keeps the pid and the old time; a live companion needs no lookup; the Copilot of a killed
-  companion is stopped; no second `taskkill`; a companion's stop that hangs.
+  companion is stopped; no second `taskkill`; a companion's stop that hangs, also with less than 1 second
+  left.
 - `tests/runtime-hooks.test.mjs`: SessionEnd leaves another program alone, removes that job, and puts
   the note in a job that stays.
 - `tests/render.test.mjs`: the cancel report shows the note.
 
-With the mark checks in `process.mjs` switched off, these fail: 7 of the new process tests, both lock
+Before review round 1, with the mark checks in `process.mjs` switched off, these failed: 7 of the new process tests, both lock
 tests, the SessionEnd test, and 4 of the 5 new cancel tests. The fifth, the stop that hangs, tests only
 the order. The render test was not run on the old code.
 
@@ -51,20 +54,43 @@ the order. The render test was not run on the old code.
 - `npm run build` → pass. `npm run test:short` → pass (Windows 11). `npm run check-version` → 1.0.29.
 - By hand on Windows 11: about 18,000 pipe listings, while three processes opened and closed pipes all
   the time, never missed a living pipe. In 60 kills, the pipe was never seen gone before the pid.
-- The Linux-only test and the real `ps` way did not run here. CI runs them on Linux.
+- By hand on Windows 11: the PowerShell script text, also with `ConstrainedLanguage` set first, gives the
+  start time of a live process, exit 1 for a pid that no process has, and `refused` for pid 4. In that
+  mode `[System.Diagnostics.Process]::GetProcessById` fails.
+- The Linux-only test, the real `/proc` and the real `ps` did not run here. CI runs them on Linux.
 
 ## Deviations from Assessment
 
-- PowerShell reads the start time with `[System.Diagnostics.Process]::GetProcessById`, not
-  `Get-Process`. It is the same value, and PowerShell then loads no module through `PSModulePath`.
 - `render.mjs` and `tests/render.test.mjs` are not in the assessment's file list. The cancel report
   needs one line there to show the note.
 - "With a live companion, no start time is looked up" is checked for the companion's own pid and for a
   held child. A Copilot that is still ending after its companion's stop may get a lookup, as planned.
 - A failed record of an older version uses `completedAt`, not `updatedAt`. A cancel by the older version
   can have changed `updatedAt` after the pid was reused.
+- 2026-12-24, review round 1: a start up to 1 second after `savedAt` still counts as the marked process.
+  On Windows, 2 of 200 child marks had a `savedAt` 1 ms or more before the child's own start time.
+- 2026-12-24, review round 1: PowerShell gets `PSModulePath` set to the system's own module folder, so
+  that `Get-Process` comes from there. The first version of this fix used `GetProcessById`, which fails
+  in the Constrained Language Mode.
+- 2026-12-24, review round 1: a start time that Windows refuses to show does not count as another
+  program. It proves nothing, so the stop fails with a reason and the pid stays.
+- 2026-12-24, review round 1: a record that an older version already cancelled uses `updatedAt`, marked
+  `unsure`, not `startedAt`. Copilot always starts after `startedAt`, so a real Copilot looked like
+  another program, and its pid was cleared. Now a later start still means another program. An earlier
+  one proves nothing, so the pid stays and the error names it.
+- 2026-12-24, review round 1: a cancel that finds no time at all in a record saves an empty mark
+  (`null`). Without it, the next cancel would take the time of the first one. Real records always have a
+  time.
+- 2026-12-24, review round 1: Linux never starts `ps`. A mark with no `start` is compared with the start
+  time from `/proc`. `ps` is only for macOS, and CI on Linux still runs it in a test.
+- 2026-12-24, review round 1: on macOS and Linux, when no process has the pid, only its group gets a
+  signal. The assessment says "it goes on as now", but that way could signal the pid itself after a new
+  process got it.
+- 2026-12-24, review round 1: the wait for the companion's stop is also at most half of the time that is
+  left. With less than 1 second left, Copilot's stop had no time.
+- 2026-12-24, review round 1: the lookup for a lock owner's own mark (`ps` on macOS) counts toward the
+  lock's time limit. No test checks this, because only a Mac starts `ps` there.
 
 ## Follow-ups
 
-- Not done here: the SessionEnd test of #103 in loops under load, and a real Copilot task that is
-  cancelled while it runs. The assessment lists both as checks.
+- None. `test.md` has the load check and the cancel of a real Copilot task.

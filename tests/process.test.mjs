@@ -879,7 +879,7 @@ async function stopMarked(mark, platform, lookup, options = {}) {
 
 const REUSED = { attempted: false, delivered: false, method: null, reused: true };
 
-test("on Windows, a marked pid is stopped only while its pipe is there or its start is not later than the mark", async (t) => {
+test("on Windows, a marked pid is stopped only while its pipe is there or its start is at most 1 second later than the mark", async (t) => {
   t.mock.method(fs, "readdirSync", () => ["other", "held"]);
   const pipeThere = await stopMarked({ pipe: "held" }, "win32", {});
   assert.deepEqual(pipeThere.commands.map(({ command }) => command), ["taskkill"]);
@@ -889,25 +889,25 @@ test("on Windows, a marked pid is stopped only while its pipe is there or its st
 
   for (const [name, mark, start, stopped] of [
     ["started before the save", { savedAt: SAVED_AT }, fileTime(SAVED_AT - 1), true],
-    ["started in the same ms", { pipe: "gone", savedAt: SAVED_AT }, String(BigInt(fileTime(SAVED_AT)) + 9999n), true],
-    ["started after the save", { pipe: "gone", savedAt: SAVED_AT }, fileTime(SAVED_AT + 1), false],
-    ["runs with other rights", { savedAt: SAVED_AT }, "refused", false]
+    ["started inside the slack", { pipe: "gone", savedAt: SAVED_AT }, String(BigInt(fileTime(SAVED_AT + 1000)) + 9999n), true],
+    ["started after the slack", { pipe: "gone", savedAt: SAVED_AT }, fileTime(SAVED_AT + 1001), false]
   ]) {
     const { outcome, commands } = await stopMarked(mark, "win32", start);
     assert.equal(commands[0].command, `${process.env.SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`, name);
-    assert.match(commands[0].args.at(-1), /GetProcessById\(1234\)/, name);
+    assert.match(commands[0].args.at(-1), /Get-Process -Id 1234;/, name);
+    assert.equal(commands[0].options.env.PSModulePath, `${process.env.SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\Modules`, name);
     assert.equal(commands.length, stopped ? 2 : 1, name);
     assert.deepEqual(stopped ? outcome.method : outcome, stopped ? "taskkill" : REUSED, name);
   }
 });
 
-test("on macOS, a marked pid is stopped only when its start is the same, or not later than the mark", async () => {
+test("on macOS, a marked pid is stopped only when its start is the same, or at most 1 second later than the mark", async () => {
   const start = "Thu Dec 24 10:00:00 2026";
   for (const [name, mark, stopped] of [
     ["the same start", { start, savedAt: SAVED_AT }, true],
     ["another start", { start: "Thu Dec 24 09:59:59 2026", savedAt: SAVED_AT }, false],
-    ["no start, saved in the same second", { savedAt: SAVED_AT }, true],
-    ["no start, saved before", { savedAt: SAVED_AT - 1 }, false]
+    ["no start, inside the slack", { savedAt: SAVED_AT - 1000 }, true],
+    ["no start, after the slack", { savedAt: SAVED_AT - 1001 }, false]
   ]) {
     const { outcome, commands, signals } = await stopMarked(mark, "darwin", start);
     assert.deepEqual(
@@ -917,6 +917,68 @@ test("on macOS, a marked pid is stopped only when its start is the same, or not 
     );
     assert.deepEqual(signals, stopped ? ["SIGTERM"] : [], name);
     assert.deepEqual(stopped ? outcome.method : outcome, stopped ? "process-group" : REUSED, name);
+  }
+});
+
+test("on Linux, the start comes from /proc and no command starts", async (t) => {
+  const files = {
+    "/proc/1234/stat": `1234 (a) b (c) S ${"0 ".repeat(18)}4550 0\n`,
+    "/proc/sys/kernel/random/boot_id": "boot-id\n",
+    "/proc/stat": `cpu 1 2\nbtime ${SAVED_AT / 1000 - 45}\nprocesses 9\n`
+  };
+  t.mock.method(fs, "readFileSync", (file) => files[file]);
+  // 4550 ticks after a boot at SAVED_AT - 45 s is SAVED_AT + 500 ms.
+  for (const [name, mark, stopped] of [
+    ["the same start", { start: "boot-id 4550", savedAt: 1 }, true],
+    ["another boot", { start: "old-boot-id 4550", savedAt: SAVED_AT * 2 }, false],
+    ["no start, inside the slack", { savedAt: SAVED_AT - 500 }, true],
+    ["no start, after the slack", { savedAt: SAVED_AT - 501 }, false]
+  ]) {
+    const { outcome, commands, signals } = await stopMarked(mark, "linux", {});
+    assert.deepEqual([commands, signals], [[], stopped ? ["SIGTERM"] : []], name);
+    assert.deepEqual(stopped ? outcome.method : outcome, stopped ? "process-group" : REUSED, name);
+  }
+});
+
+test("a mark with an unsure time only proves that a later process is another one", async () => {
+  const mark = { savedAt: SAVED_AT, unsure: true };
+  assert.deepEqual((await stopMarked(mark, "win32", fileTime(SAVED_AT + 1001))).outcome, REUSED);
+  const { outcome, commands } = await stopMarked(mark, "win32", fileTime(SAVED_AT));
+  assert.match(outcome.error.message, /^PID 1234 was not stopped, .*: an older version saved it\.$/);
+  assert.equal(commands.length, 1);
+});
+
+test("a stop of an ended leader's group never signals the leader's pid, which a new process can have", async () => {
+  const refusals = [
+    ["linux", "ESRCH"],
+    ["darwin", "ESRCH"],
+    ["darwin", "EPERM"]
+  ];
+  for (const [platform, code] of refusals) {
+    // The group answers the first signals, or none; the pid is back in use after the first check.
+    for (const answered of [0, 1, 2]) {
+      const signals = [];
+      let checks = 0;
+      const outcome = await terminateProcessTree(1234, {
+        platform,
+        mark: { savedAt: SAVED_AT },
+        forceKillAfterMs: 0,
+        killImpl(pid, signal) {
+          if (pid > 0) {
+            checks += 1;
+            if (checks === 1) {
+              throw Object.assign(new Error("no such process"), { code: "ESRCH" });
+            }
+          }
+          signals.push([pid, signal]);
+          if (pid < 0 && signals.length > answered) {
+            throw Object.assign(new Error("no group"), { code });
+          }
+        }
+      });
+      assert.deepEqual(signals.filter(([pid]) => pid > 0), [], `${platform} ${code} ${answered}`);
+      assert.equal(outcome.delivered, answered > 0, `${platform} ${code} ${answered}`);
+    }
   }
 });
 
@@ -943,15 +1005,16 @@ test("a marked pid that no process has starts nothing on Windows, and still sign
 test("a marked pid whose start time cannot be read is not stopped, and the error names it", async () => {
   const timedOut = Object.assign(new Error("too slow"), { code: "ETIMEDOUT" });
   for (const [platform, lookup, reason] of [
-    ["win32", { status: null, error: timedOut }, "ETIMEDOUT"],
-    ["win32", { status: 1 }, "exit 1"],
-    ["darwin", { status: null, error: Object.assign(new Error("spawn /bin/ps ENOENT"), { code: "ENOENT" }) }, "ENOENT"],
-    ["darwin", "no date", "no date"]
+    ["win32", { status: null, error: timedOut }, "its start time could not be read (ETIMEDOUT)"],
+    ["win32", { status: 1 }, "its start time could not be read (exit 1)"],
+    ["win32", "refused", "Windows does not show its start time"],
+    ["darwin", { status: null, error: Object.assign(new Error("spawn /bin/ps ENOENT"), { code: "ENOENT" }) }, "its start time could not be read (ENOENT)"],
+    ["darwin", "no date", "its start time could not be read (no date)"]
   ]) {
     const { outcome, commands, signals } = await stopMarked({ savedAt: SAVED_AT }, platform, lookup);
     assert.equal(
       outcome.error.message,
-      `PID 1234 was not stopped, because the plugin could not check that it still belongs to the job: its start time could not be read (${reason}).`
+      `PID 1234 was not stopped, because the plugin could not check that it still belongs to the job: ${reason}.`
     );
     assert.equal(outcome.error.orphans, undefined);
     assert.deepEqual([commands.length, signals], [1, []]);
@@ -979,18 +1042,21 @@ test("the real lookup tells a process from one that had its pid before", async (
   t.after(() => {
     process.env.PATH = previousPath;
   });
-  const { child, exited, firstLine } = startNode("console.log('ready'); setInterval(() => {}, 1000);", { detached: !isWindows });
-  try {
-    await firstLine;
-    const now = Date.now();
-    const deadline = now + 30000;
+  // The macOS way runs /bin/ps, which Linux has too.
+  for (const platform of new Set([process.platform, isWindows ? "win32" : "darwin"])) {
+    const { child, exited, firstLine } = startNode("console.log('ready'); setInterval(() => {}, 1000);", { detached: !isWindows });
+    try {
+      await firstLine;
+      const now = Date.now();
+      const options = { platform, deadline: now + 30000 };
 
-    assert.deepEqual(await terminateProcessTree(child.pid, { mark: { savedAt: now - 60000 }, deadline }), REUSED);
-    assert.ok(isAlive(child.pid));
-    assert.equal((await terminateProcessTree(child.pid, { mark: { savedAt: now }, deadline })).delivered, true);
-    await exited;
-  } finally {
-    child.kill("SIGKILL");
+      assert.deepEqual(await terminateProcessTree(child.pid, { ...options, mark: { savedAt: now - 60000 } }), REUSED, platform);
+      assert.ok(isAlive(child.pid), platform);
+      assert.equal((await terminateProcessTree(child.pid, { ...options, mark: { savedAt: now } })).delivered, true, platform);
+      await exited;
+    } finally {
+      child.kill("SIGKILL");
+    }
   }
 });
 
