@@ -4,7 +4,8 @@
 // a review gate job; the login check is one tiny read-only prompt, and a caller can start Copilot
 // inside its own locked step; a task's session name has a space in place of each character that
 // Copilot CLI refuses; a read-only run first copies the logged-in account names, never a token, into
-// the plugin's Copilot folder, and does not pass on RIPGREP_CONFIG_PATH.
+// the plugin's Copilot folder, and does not pass on RIPGREP_CONFIG_PATH; on Windows, a named pipe is held
+// while Copilot runs, so that a later stop can tell its pid from a reused one.
 /**
  * @typedef {import("./prompt-mode-protocol").PromptModeEvent} PromptModeEvent
  * @typedef {import("./prompt-mode-protocol").ResultEvent} ResultEvent
@@ -33,7 +34,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { readJsonFile } from "./fs.mjs";
 import { CopilotPromptModeClient, runShortCommand } from "./prompt-mode.mjs";
-import { resolveLauncher } from "./process.mjs";
+import { holdChild, resolveLauncher } from "./process.mjs";
 import { ensurePluginDataDir, hasPendingStop, listJobs, resolvePluginDataDir, writeFileAtomic } from "./state.mjs";
 
 const TASK_THREAD_PREFIX = "Copilot Companion Task";
@@ -448,6 +449,8 @@ async function withPromptMode(cwd, options, fn) {
       timeoutMs: options.timeoutMs,
       terminateImpl: options.terminateImpl
     });
+    // Before the caller saves the pid, so that its mark can name the pipe.
+    holdChild(client.proc);
     return client.proc?.pid ?? null;
   };
   // A job's guard starts Copilot inside its locked state update, so a cancel either sees the Copilot

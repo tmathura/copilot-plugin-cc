@@ -1,5 +1,5 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; adds tests for
-// no shell, resolveLauncher and the process tree kill.
+// no shell, resolveLauncher, the process tree kill and the marks of stored pids.
 import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
@@ -9,13 +9,16 @@ import assert from "node:assert/strict";
 
 import {
   binaryAvailable,
+  holdChild,
+  markProcess,
+  markSelf,
   resolveLauncher,
   runCommand,
   runCommandAsync,
   runCommandChecked,
   terminateProcessTree
 } from "../plugins/copilot/scripts/lib/process.mjs";
-import { makeTempDir } from "./helpers.mjs";
+import { deadPid, makeTempDir } from "./helpers.mjs";
 
 const isWindows = process.platform === "win32";
 const NPM_SHIM = [
@@ -837,6 +840,230 @@ setInterval(() => {}, 1000);`
   assert.equal(outcome.delivered, true);
   await exited;
   await waitFor(() => !isAlive(grandchildPid));
+});
+
+const SAVED_AT = Date.UTC(2026, 11, 24, 10, 0, 0);
+const fileTime = (ms) => String(BigInt(ms + 11644473600000) * 10000n);
+
+// A stop of pid 1234 whose start time lookup gives the text, or the result object, and whose taskkill
+// or signal ends the process.
+async function stopMarked(mark, platform, lookup, options = {}) {
+  let living = true;
+  const commands = [];
+  const signals = [];
+  const outcome = await terminateProcessTree(1234, {
+    platform,
+    mark,
+    runCommandImpl: async (command, args, commandOptions) => {
+      commands.push({ command, args, options: commandOptions });
+      const result = { command, args, status: 0, signal: null, stdout: "", stderr: "", error: null };
+      if (command === "taskkill") {
+        living = false;
+        return result;
+      }
+      return { ...result, ...(typeof lookup === "string" ? { stdout: `${lookup}\n` } : lookup) };
+    },
+    killImpl(pid, signal) {
+      if (!living) {
+        throw Object.assign(new Error("no such process"), { code: "ESRCH" });
+      }
+      if (signal !== 0) {
+        signals.push(signal);
+        living = false;
+      }
+    },
+    ...options
+  }).catch((error) => ({ error }));
+  return { outcome, commands, signals };
+}
+
+const REUSED = { attempted: false, delivered: false, method: null, reused: true };
+
+test("on Windows, a marked pid is stopped only while its pipe is there or its start is not later than the mark", async (t) => {
+  t.mock.method(fs, "readdirSync", () => ["other", "held"]);
+  const pipeThere = await stopMarked({ pipe: "held" }, "win32", {});
+  assert.deepEqual(pipeThere.commands.map(({ command }) => command), ["taskkill"]);
+
+  const holderEnded = await stopMarked({ pipe: "gone" }, "win32", {});
+  assert.deepEqual([holderEnded.outcome, holderEnded.commands], [REUSED, []]);
+
+  for (const [name, mark, start, stopped] of [
+    ["started before the save", { savedAt: SAVED_AT }, fileTime(SAVED_AT - 1), true],
+    ["started in the same ms", { pipe: "gone", savedAt: SAVED_AT }, String(BigInt(fileTime(SAVED_AT)) + 9999n), true],
+    ["started after the save", { pipe: "gone", savedAt: SAVED_AT }, fileTime(SAVED_AT + 1), false],
+    ["runs with other rights", { savedAt: SAVED_AT }, "refused", false]
+  ]) {
+    const { outcome, commands } = await stopMarked(mark, "win32", start);
+    assert.equal(commands[0].command, `${process.env.SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`, name);
+    assert.match(commands[0].args.at(-1), /GetProcessById\(1234\)/, name);
+    assert.equal(commands.length, stopped ? 2 : 1, name);
+    assert.deepEqual(stopped ? outcome.method : outcome, stopped ? "taskkill" : REUSED, name);
+  }
+});
+
+test("on macOS, a marked pid is stopped only when its start is the same, or not later than the mark", async () => {
+  const start = "Thu Dec 24 10:00:00 2026";
+  for (const [name, mark, stopped] of [
+    ["the same start", { start, savedAt: SAVED_AT }, true],
+    ["another start", { start: "Thu Dec 24 09:59:59 2026", savedAt: SAVED_AT }, false],
+    ["no start, saved in the same second", { savedAt: SAVED_AT }, true],
+    ["no start, saved before", { savedAt: SAVED_AT - 1 }, false]
+  ]) {
+    const { outcome, commands, signals } = await stopMarked(mark, "darwin", start);
+    assert.deepEqual(
+      commands,
+      [{ command: "/bin/ps", args: ["-o", "lstart=", "-p", "1234"], options: { env: { LC_ALL: "C", TZ: "UTC" }, timeoutMs: 5000 } }],
+      name
+    );
+    assert.deepEqual(signals, stopped ? ["SIGTERM"] : [], name);
+    assert.deepEqual(stopped ? outcome.method : outcome, stopped ? "process-group" : REUSED, name);
+  }
+});
+
+test("a marked pid that no process has starts nothing on Windows, and still signals its group elsewhere", async () => {
+  const signals = [];
+  const stop = (platform) =>
+    terminateProcessTree(1234, {
+      platform,
+      mark: { savedAt: SAVED_AT },
+      runCommandImpl: () => assert.fail("no command should start"),
+      killImpl(pid, signal) {
+        if (pid > 0 || signals.length > 0) {
+          throw Object.assign(new Error("no such process"), { code: "ESRCH" });
+        }
+        signals.push([pid, signal]);
+      }
+    });
+
+  assert.deepEqual(await stop("win32"), { attempted: false, delivered: false, method: null });
+  assert.equal((await stop("linux")).delivered, true);
+  assert.deepEqual(signals, [[-1234, "SIGTERM"]]);
+});
+
+test("a marked pid whose start time cannot be read is not stopped, and the error names it", async () => {
+  const timedOut = Object.assign(new Error("too slow"), { code: "ETIMEDOUT" });
+  for (const [platform, lookup, reason] of [
+    ["win32", { status: null, error: timedOut }, "ETIMEDOUT"],
+    ["win32", { status: 1 }, "exit 1"],
+    ["darwin", { status: null, error: Object.assign(new Error("spawn /bin/ps ENOENT"), { code: "ENOENT" }) }, "ENOENT"],
+    ["darwin", "no date", "no date"]
+  ]) {
+    const { outcome, commands, signals } = await stopMarked({ savedAt: SAVED_AT }, platform, lookup);
+    assert.equal(
+      outcome.error.message,
+      `PID 1234 was not stopped, because the plugin could not check that it still belongs to the job: its start time could not be read (${reason}).`
+    );
+    assert.equal(outcome.error.orphans, undefined);
+    assert.deepEqual([commands.length, signals], [1, []]);
+  }
+});
+
+test("the start time lookup gets only the time to the deadline, and none starts after it", async () => {
+  for (const [platform, start] of [["win32", fileTime(SAVED_AT)], ["darwin", "Thu Dec 24 10:00:00 2026"]]) {
+    const inTime = await stopMarked({ savedAt: SAVED_AT }, platform, start, { deadline: Date.now() + 1500 });
+    const { timeoutMs } = inTime.commands[0].options;
+    assert.ok(timeoutMs > 0 && timeoutMs <= 1500, `${timeoutMs} ms`);
+
+    const late = await stopMarked({ savedAt: SAVED_AT }, platform, start, { deadline: Date.now() - 1 });
+    assert.match(late.outcome.error.message, /^PID 1234 was not stopped, .*: no time was left\.$/);
+    assert.deepEqual([late.commands, late.signals], [[], []]);
+  }
+});
+
+test("the real lookup tells a process from one that had its pid before", async (t) => {
+  // A ps in a folder of the PATH must not run.
+  const binDir = makeTempDir();
+  fs.writeFileSync(path.join(binDir, "ps"), "#!/bin/sh\necho 'Thu Jan  1 00:00:00 2099'\n", { mode: 0o755 });
+  const previousPath = process.env.PATH;
+  process.env.PATH = `${binDir}${path.delimiter}${previousPath}`;
+  t.after(() => {
+    process.env.PATH = previousPath;
+  });
+  const { child, exited, firstLine } = startNode("console.log('ready'); setInterval(() => {}, 1000);", { detached: !isWindows });
+  try {
+    await firstLine;
+    const now = Date.now();
+    const deadline = now + 30000;
+
+    assert.deepEqual(await terminateProcessTree(child.pid, { mark: { savedAt: now - 60000 }, deadline }), REUSED);
+    assert.ok(isAlive(child.pid));
+    assert.equal((await terminateProcessTree(child.pid, { mark: { savedAt: now }, deadline })).delivered, true);
+    await exited;
+  } finally {
+    child.kill("SIGKILL");
+  }
+});
+
+test("a Linux start time is read past a program name with spaces and brackets, and another one is refused", { skip: process.platform !== "linux" }, async () => {
+  const { child, exited, firstLine } = startNode("process.title = 'a) b (c'; console.log('ready'); setInterval(() => {}, 1000);");
+  try {
+    const before = markProcess(child.pid);
+    await firstLine;
+    const mark = markProcess(child.pid);
+    assert.match(mark.start, /^[0-9a-f-]{36} \d+$/);
+    assert.equal(mark.start, before.start);
+
+    assert.deepEqual(await terminateProcessTree(child.pid, { mark: { ...mark, start: `${mark.start}1` } }), REUSED);
+    assert.ok(isAlive(child.pid));
+    await terminateProcessTree(child.pid, { mark });
+    assert.equal((await exited).signal, "SIGTERM");
+  } finally {
+    child.kill("SIGKILL");
+  }
+});
+
+test("a held child's pipe is gone when the child ends, also while its companion lives", { skip: !isWindows }, async () => {
+  const pipeThere = (name) => fs.readdirSync("\\\\.\\pipe\\").includes(name);
+  const { child, exited, firstLine } = startNode("console.log('ready'); setInterval(() => {}, 1000);");
+  try {
+    holdChild(child);
+    const mark = markProcess(child.pid);
+    assert.ok(mark.savedAt > 0 && pipeThere(mark.pipe));
+    await firstLine;
+    const commands = [];
+
+    // With the pipe there, no start time is looked up.
+    await terminateProcessTree(child.pid, {
+      mark,
+      runCommandImpl: (command, args, options) => {
+        commands.push(command);
+        return runCommandAsync(command, args, options);
+      }
+    });
+
+    assert.deepEqual(commands, ["taskkill"]);
+    await exited;
+    await waitFor(() => !pipeThere(mark.pipe));
+  } finally {
+    child.kill("SIGKILL");
+  }
+});
+
+test("a process's own mark ends with it, and does not keep it running", async () => {
+  const moduleUrl = new URL("../plugins/copilot/scripts/lib/process.mjs", import.meta.url).href;
+  const holder = spawnSync(
+    process.execPath,
+    ["--input-type=module", "-e", `console.log(JSON.stringify((await import(${JSON.stringify(moduleUrl)})).markSelf()));`],
+    { encoding: "utf8", timeout: 30000 }
+  );
+  assert.equal(holder.status, 0, holder.stderr);
+  const mark = JSON.parse(holder.stdout);
+  assert.deepEqual(Object.keys(mark), isWindows ? ["pipe"] : ["start", "savedAt"]);
+  assert.equal(markSelf(), markSelf());
+
+  const { child, firstLine } = startNode("console.log('ready'); setInterval(() => {}, 1000);");
+  try {
+    await firstLine;
+    // On macOS the two can start in the same second, which ps cannot tell apart.
+    if (process.platform !== "darwin") {
+      assert.deepEqual(await terminateProcessTree(child.pid, { mark }), REUSED);
+    }
+    assert.ok(isAlive(child.pid));
+    // A pid that no process has gets a mark with no start.
+    assert.deepEqual(Object.keys(markProcess(deadPid())), ["savedAt"]);
+  } finally {
+    child.kill("SIGKILL");
+  }
 });
 
 test("resolveLauncher uses the name itself on macOS and Linux", () => {

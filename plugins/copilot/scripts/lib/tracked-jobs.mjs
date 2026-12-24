@@ -1,10 +1,12 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; job status and
 // progress writes go through one locked update and never revive a cancelled or missing job; a job
 // starts Copilot inside a locked update and saves its pid there; a job record keeps the review gate's
-// run id; the job log is owner-only on macOS and Linux.
+// run id; the job log is owner-only on macOS and Linux; each saved pid has a mark that names its
+// process, and cancel and SessionEnd share how a job's processes are stopped.
 import fs from "node:fs";
 import process from "node:process";
 
+import { markProcess, markSelf } from "./process.mjs";
 import {
   assertSessionOpen,
   makeOwnerOnly,
@@ -17,6 +19,9 @@ import {
 
 // The log holds the job's progress; the mode applies only when a write creates the file.
 const LOG_WRITE = { encoding: "utf8", mode: 0o600 };
+
+// So a stop that hangs cannot use up the time for Copilot.
+const COMPANION_STOP_WAIT_MS = 1000;
 
 export const SESSION_ID_ENV = "COPILOT_COMPANION_SESSION_ID";
 // The review gate names its run, so its job is found by this id, not by its pid or its prompt.
@@ -128,13 +133,59 @@ export function guardCopilotStart(workspaceRoot, jobId) {
       }
       assertSessionOpen(state, state.jobs[index].sessionId);
       const copilotPid = start();
+      const patch = { copilotPid, copilotPidMark: copilotPid ? markProcess(copilotPid) : null };
       const storedJob = readJobFileOrNull(resolveJobFile(workspaceRoot, jobId));
       if (storedJob) {
-        writeJobFile(workspaceRoot, jobId, { ...storedJob, copilotPid });
+        writeJobFile(workspaceRoot, jobId, { ...storedJob, ...patch });
       }
-      state.jobs[index] = { ...state.jobs[index], copilotPid, updatedAt: nowIso() };
+      state.jobs[index] = { ...state.jobs[index], ...patch, updatedAt: nowIso() };
     });
   };
+}
+
+// The marks to stop a job's pids by. A record of an older version has none, but the plugin saved it
+// while its processes lived, so that time stands in. A cancel by that version can have come after the pid
+// was used again, so a cancelled record counts from its start and a failed one from its end. A caller that
+// saves the record saves these too, because the save changes the time.
+export function stopMarks(job) {
+  const savedAt = Date.parse(job.status === "cancelled" ? (job.startedAt ?? job.createdAt) : (job.completedAt ?? job.updatedAt));
+  const marks = {};
+  for (const key of ["pid", "copilotPid"]) {
+    const mark = job[`${key}Mark`] ?? (savedAt ? { savedAt } : null);
+    if (job[key] && mark) {
+      marks[`${key}Mark`] = mark;
+    }
+  }
+  return marks;
+}
+
+export function reusedPidNote(pid) {
+  return `PID ${pid} now belongs to another program, so it was not stopped.`;
+}
+
+async function settledWithin(promise, ms) {
+  let timer;
+  await Promise.race([promise.catch(() => {}), new Promise((resolve) => (timer = setTimeout(resolve, ms)))]);
+  clearTimeout(timer);
+}
+
+// Runs stop(key) for each pid of the job and gives the keys with their outcomes. Copilot is stopped as
+// well as the companion, because a companion killed outright cannot stop its Copilot. On Windows the
+// companion's taskkill normally ends Copilot too, so a second one started at the same time could meet
+// a new process on that pid. Elsewhere both run at once, so a process that ignores SIGTERM costs one
+// wait, not two.
+export async function stopJobProcesses(job, stop) {
+  const keys = ["pid", "copilotPid"].filter((key) => job[key]);
+  const stops = [];
+  for (const key of keys) {
+    const [companionStop] = stops;
+    stops.push(
+      companionStop && process.platform === "win32"
+        ? settledWithin(companionStop, COMPANION_STOP_WAIT_MS).then(() => stop(key))
+        : stop(key)
+    );
+  }
+  return { keys, outcomes: await Promise.allSettled(stops) };
 }
 
 export function createJobProgressUpdater(workspaceRoot, jobId) {
@@ -209,6 +260,7 @@ export async function runTrackedJob(job, runner, options = {}) {
     startedAt: nowIso(),
     phase: "starting",
     pid: process.pid,
+    pidMark: markSelf(),
     logFile: options.logFile ?? job.logFile ?? null
   };
   let started = false;

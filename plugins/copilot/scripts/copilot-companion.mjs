@@ -8,6 +8,7 @@
 // stops the job's processes. Resume stays in one mode, never into a review gate job, and there is no
 // spark model alias. The task command takes the review gate's internal --context-dir option, and its
 // JSON output gives a failed run's failureMessage. A job summary skips heading and bold label lines.
+// Each saved pid has a mark that names its process, and cancel stops no other process on that pid.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -35,7 +36,7 @@ import {
 } from "./lib/copilot.mjs";
 import { readStdinIfPiped } from "./lib/fs.mjs";
 import { collectReviewContext, ensureGitRepository, resolveReviewTarget, writeReviewPatches } from "./lib/git.mjs";
-import { binaryAvailable, terminateProcessTree } from "./lib/process.mjs";
+import { binaryAvailable, markProcess, markSelf, terminateProcessTree } from "./lib/process.mjs";
 import { loadPromptTemplate, interpolateTemplate } from "./lib/prompts.mjs";
 import {
   generateJobId,
@@ -64,8 +65,11 @@ import {
   createProgressReporter,
   guardCopilotStart,
   nowIso,
+  reusedPidNote,
   runTrackedJob,
-  SESSION_ID_ENV
+  SESSION_ID_ENV,
+  stopJobProcesses,
+  stopMarks
 } from "./lib/tracked-jobs.mjs";
 import { resolveWorkspaceRoot } from "./lib/workspace.mjs";
 import {
@@ -792,7 +796,7 @@ export async function enqueueBackgroundTask(cwd, job, request, options = {}) {
     : null;
   const patch = errorMessage
     ? { status: "failed", phase: "failed", pid: null, errorMessage, completedAt: nowIso() }
-    : { pid: child.pid };
+    : { pid: child.pid, pidMark: markProcess(child.pid) };
   try {
     updateState(job.workspaceRoot, (state) => {
       const index = state.jobs.findIndex((entry) => entry.id === job.id);
@@ -1003,7 +1007,13 @@ async function runClaimedTask(workspaceRoot, jobId) {
     if (index === -1 || state.jobs[index].status !== "queued") {
       return;
     }
-    state.jobs[index] = { ...state.jobs[index], status: "running", pid: process.pid, updatedAt: nowIso() };
+    state.jobs[index] = {
+      ...state.jobs[index],
+      status: "running",
+      pid: process.pid,
+      pidMark: markSelf(),
+      updatedAt: nowIso()
+    };
     claimed = true;
   });
   if (!claimed) {
@@ -1180,49 +1190,56 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
       );
     }
     // A finished job whose stop did not finish keeps its outcome; only its processes are stopped.
-    cancelled = cancels(current.status)
-      ? {
-          ...current,
-          status: "cancelled",
-          phase: "cancelled",
-          completedAt,
-          cancelledAt: completedAt,
-          errorMessage: reason
-        }
-      : current;
+    cancelled = {
+      ...current,
+      ...stopMarks(current),
+      ...(cancels(current.status)
+        ? {
+            status: "cancelled",
+            phase: "cancelled",
+            completedAt,
+            cancelledAt: completedAt,
+            errorMessage: reason
+          }
+        : {})
+    };
     return cancelled;
   });
 
   const interrupt = await interruptPromptModeTurn();
-  // Copilot is stopped as well as the companion, because a companion killed outright cannot stop its
-  // Copilot. Both waits run at once, so a process that ignores SIGTERM costs one wait, not two. Each
-  // pid is cleared once its own stop is done, so a retry never signals a stopped process again.
-  const outcomes = await Promise.allSettled(
-    ["pid", "copilotPid"].map(async (key) => {
-      const pid = cancelled[key];
-      const clear = () =>
-        pid && updateJobRecord(workspaceRoot, jobId, (current) => (current?.[key] === pid ? { ...current, [key]: null } : null));
-      try {
-        await terminate(pid ?? Number.NaN);
-      } catch (error) {
-        // This pid has exited and only children it left are alive, so keeping it would only block a resume.
-        if (error?.orphans) {
-          try {
-            clear();
-          } catch (clearError) {
-            // The record keeps the pid, so a retry is needed to clear it; the children are still named.
-            throw Object.assign(new Error(`${error.message}\nThe job record could not be updated: ${clearError.message}`), {
-              orphans: true,
-              stillRunning: error.stillRunning,
-              retry: true
-            });
-          }
-        }
-        throw error;
+  // Each pid is cleared once its own stop is done, so a retry never signals a stopped process again.
+  let { errorMessage } = cancelled;
+  const { outcomes } = await stopJobProcesses(cancelled, async (key) => {
+    const pid = cancelled[key];
+    const clear = (reused) => {
+      if (reused) {
+        errorMessage = [errorMessage, reusedPidNote(pid)].filter(Boolean).join(" ");
       }
-      clear();
-    })
-  );
+      updateJobRecord(workspaceRoot, jobId, (current) =>
+        current?.[key] === pid ? { ...current, [key]: null, ...(reused ? { errorMessage } : {}) } : null
+      );
+    };
+    let outcome;
+    try {
+      outcome = await terminate(pid, { mark: cancelled[`${key}Mark`] });
+    } catch (error) {
+      // This pid has exited and only children it left are alive, so keeping it would only block a resume.
+      if (error?.orphans) {
+        try {
+          clear();
+        } catch (clearError) {
+          // The record keeps the pid, so a retry is needed to clear it; the children are still named.
+          throw Object.assign(new Error(`${error.message}\nThe job record could not be updated: ${clearError.message}`), {
+            orphans: true,
+            stillRunning: error.stillRunning,
+            retry: true
+          });
+        }
+      }
+      throw error;
+    }
+    clear(outcome?.reused);
+  });
   try {
     appendLogLine(cancelled.logFile, reason);
   } catch {
@@ -1257,7 +1274,7 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
     }
     throw new Error(parts.join(" "));
   }
-  return { job: { ...cancelled, pid: null, copilotPid: null }, interrupt };
+  return { job: { ...cancelled, errorMessage, pid: null, copilotPid: null }, interrupt };
 }
 
 async function handleCancel(argv) {
