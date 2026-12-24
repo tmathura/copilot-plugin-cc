@@ -2,16 +2,16 @@
 kind: "issue"
 number: 103
 title: "Make the SessionEnd stop test pass reliably on Windows CI"
-state: "open"
-state_reason: null
-labels: ["enhancement","question"]
+state: "closed"
+state_reason: "completed"
+labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-20T10:03:10Z"
-closed_at: null
+closed_at: "2026-12-24T10:06:07Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/103"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,37]
+body_lines: [10,59]
 ---
 
 # Issue #103: Make the SessionEnd stop test pass reliably on Windows CI
@@ -49,7 +49,29 @@ The test passes on every run on Windows, macOS and Linux, and it still fails whe
 - [ ] The cause is named in the PR, with evidence.
 - [ ] The test passes in 20 full `npm test` runs in a row on Windows, also right after `npm ci`.
 - [ ] The test still fails when one of the processes is left running on purpose.
-- [ ] CI passes on ubuntu, macOS and Windows.
+- [ ] CI passes on Ubuntu and Windows.
+
+## Plan comparison
+
+Codex and Copilot wrote blind plans. All three plans agree on the cause (pid reuse), on a change to the test only, on keeping the 5 s limit, the job assertions and the overlap with the new jobs, and that a longer wait does not help.
+
+- **They differ in the identity check.** Codex and Copilot compare the start time of a live pid with the time the hook started. Claude ties each process of the old jobs to a connection, which the system closes when that process ends.
+- **Taken: the connection.** Node cannot read a start time. On Windows it needs PowerShell, which the constitution (Principle V) forbids for repo scripts, or `wmic`, which new Windows images do not have. A connection belongs to one process, so it needs no clock and no lookup.
+- **From Codex:** a check that cannot see a process must never count it as stopped. A process that never connects fails the test before the stop.
+- **From Copilot:** prove both sides, a reused pid that passes and an old process that fails.
+- **Not taken:** a shared helper in `tests/runtime-helpers.mjs`, because one test uses it.
+
+Plan review: 2 rounds, last result needs-attention (Codex, Copilot), ended because no finding changed a requirement or a contract. Applied: each connection must be open before the stop; the macOS criterion; a run with spaces in the temp path and with `NODE_OPTIONS` set. Rejected:
+
+- Codex, Copilot: a process that got an old pid before the hook started must fail the test. It is no process of the stopped job, so the hook has nothing to stop, and failing on it brings the false failure back.
+- Codex: a connection can close while its process lives. Nothing in these processes closes it, and an error on it means that the other end is gone.
+- Codex: stop the detached jobs when the test fails. `main` leaves them today too, and the issue does not ask for it.
+- Codex: require nine distinct connections. A job that hangs does not end before the stop, so its pid cannot be given away.
+- Codex: a sabotage run that leaves only the child. The run that skips one job's stop leaves exactly three open connections, and one is the child's.
+
+loop ended: no finding changed a requirement or a contract
+
+Scope change, 2026-12-24: the acceptance criterion on CI no longer names macOS, because the macOS CI job is paused (#244).
 
 ***
 
@@ -120,3 +142,37 @@ This is the second PR in two days that the test blocked after its one rerun.
 **Comment** by `tmathura`, 2026-12-23T23:10:58Z, https://github.com/tmathura/copilot-plugin-cc/issues/103#issuecomment-8012484258
 
 Seen again on 2026-12-23 in the CI of #259, which changed only rule text: the Windows job failed in "SessionEnd stops three running jobs within 5 s, also a Copilot whose companion is dead, and removes only those jobs" (https://github.com/tmathura/copilot-plugin-cc/actions/runs/51452959522). The next push passed.
+
+***
+
+**Comment** by `tmathura`, 2026-12-24T09:12:07Z, https://github.com/tmathura/copilot-plugin-cc/issues/103#issuecomment-8027738394
+
+decision: fix the test now, so that it can tell a stopped process from a new process that got the same pid. A process that started after the stop began does not count; an older one must still fail the test. The diagnostic PR (option 1) is not needed any more, because the cause is reproduced. A longer wait (part of option 2) does not help.
+
+**The cause is pid reuse, and the test starts it itself.** The hook stops the old jobs, which frees their pids. In the same moment the test starts the resumed job and the other session's job. Windows can give a freed pid to one of the new processes. The resumed job runs until the test cancels it, so the pid stays alive for the whole wait.
+
+**Evidence (2026-12-24, Windows 11, main at bc6c5ed).** A scratch copy of the test ran in 4 loops at once, with a diagnostic on failure: 2 failures in 85 runs.
+
+- Failure 1: the live pid 69152 had been the child of an old Copilot. At the failure it was a `conhost.exe` that started 0.7 s after the hook, and its parent was the Copilot of the resumed job. The hook had removed all three old jobs.
+- Failure 2: two pids were live. One was a `grep` of the test loop that started 0.85 s after the hook. The other was gone before it could be read. The hook had removed all three old jobs here too.
+
+**A slow taskkill does not fit the CI failures.** The failed CI runs took 4.7 to 5.8 s in all, with 2 s of that in the wait that failed. The fastest one leaves 2.7 s for three job starts and the hook. A hook that runs out of time needs about 2.1 s, which leaves under 0.6 s for three starts; here they took 1.2 s or more. The CI logs do not show the pids, so this is not direct proof for CI.
+
+The plugin works as designed, so the change is in the test only.
+
+***
+
+**Comment** by `tmathura`, 2026-12-24T09:26:03Z, https://github.com/tmathura/copilot-plugin-cc/issues/103#issuecomment-8028111044
+
+workflow-auto: correction to the numbers in the decision comment above.
+
+"2 failures in 85 runs" was too low, because the count missed failures at other lines of the test. All load runs together, on Windows 11 with 4 or 5 loops at once: about 330 runs, 7 failures at the pid wait and at least 11 at other lines.
+
+- **The pid wait (the failure that CI shows):** in each of the 7 failures, an old pid belonged to a new process. In several of them it was the resumed job's own Copilot or its child. So the cause stands, with better proof.
+- **The other failures** came from the heavy load of several copies at once. In some of them a process ended with exit code 1 and no error text, or `taskkill` itself did. Their cause is not shown. None of the 8 failed CI logs has one of them, so they are not part of this ticket.
+
+***
+
+**Comment** by `tmathura`, 2026-12-24T09:50:49Z, https://github.com/tmathura/copilot-plugin-cc/issues/103#issuecomment-8028762735
+
+workflow-auto: the cause of the other failures under load is now found. It is #114: the SessionEnd hook stopped a new process that had the pid of a companion that was already dead, in 7 of 153 logged runs. The evidence is on #114. So the plugin does have a bug here, but it is not the failure that CI shows, and this ticket still changes the test only.

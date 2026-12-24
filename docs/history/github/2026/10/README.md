@@ -54,7 +54,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #95: Stop code-review from raising new points on each review round fix](issue-095.md), closed
 - [Issue #98: Stop the Copilot that a gate job kept when its companion ends by itself](issue-098.md), open
 - [Issue #99: Leave no timer process running after a background call ends](issue-099.md), closed
-- [Issue #103: Make the SessionEnd stop test pass reliably on Windows CI](issue-103.md), open
+- [Issue #103: Make the SessionEnd stop test pass reliably on Windows CI](issue-103.md), closed
 - [Issue #105: Add the spec review page to the ticket workflow](issue-105.md), closed
 - [Issue #107: Read Copilot JSON events that hold a line or paragraph separator](issue-107.md), closed
 - [Issue #108: Give Copilot reviews the whole diff of a large change](issue-108.md), closed

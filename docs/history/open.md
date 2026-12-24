@@ -7,7 +7,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#61 Show the review context as git and the disk have it](github/2026/10/issue-061.md) (`bug`)
 - [#94 Handle Dependabot PRs as normal tickets](github/2026/10/issue-094.md) (`enhancement`)
 - [#98 Stop the Copilot that a gate job kept when its companion ends by itself](github/2026/10/issue-098.md) (`bug`)
-- [#103 Make the SessionEnd stop test pass reliably on Windows CI](github/2026/10/issue-103.md) (`enhancement`, `question`): waits for the owner
 - [#109 Tick the acceptance criteria when a ticket is done](github/2026/10/issue-109.md) (`enhancement`)
 - [#111 Keep backslashes and apostrophes in focus text and rescue prompts](github/2026/10/issue-111.md) (`bug`)
 - [#113 List untracked files from the repo root when choosing the review scope](github/2026/10/issue-113.md) (`bug`)
