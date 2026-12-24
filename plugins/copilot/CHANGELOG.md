@@ -2,6 +2,14 @@
 
 ## Copilot plugin
 
+### 1.0.30
+
+- `/copilot:adversarial-review` no longer fails at once when Copilot ends its last turn without an
+  answer. It now asks Copilot once more in the same session to finish the review and give the verdict.
+  The second try is read-only too. It costs one more request and more time.
+- The output says when a second try was made. With `--json`, the result then has `secondTry: true`.
+- If the second try has no answer either, the review fails with the same error as before.
+
 ### 1.0.29
 
 - `/copilot:cancel` and the end of a Claude session no longer stop another program. Before, when a

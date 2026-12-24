@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import {
   buildEnv,
   installFakeCopilot,
+  readFakeChildPids,
   readFakeCopilotRuns,
   readFakeVersionPids
 } from "./fake-copilot-fixture.mjs";
@@ -21,16 +22,20 @@ import {
   SCRIPT,
   addDirsOf,
   assertReadOnlyRun,
+  findJob,
   findPatchDirs,
   isAlive,
   largeText,
+  makeLargeRepo,
   makeRepo,
   patchListEntry,
   patchesOf,
   readJobs,
   runReview,
+  setUpTasks,
   snapshot,
   waitFor,
+  withCompanionEnv,
   writeFile
 } from "./runtime-helpers.mjs";
 
@@ -89,6 +94,166 @@ test("an adversarial review whose last turn has no answer fails with a clear err
     assert.match(rendered.result.stdout, /without an answer/);
     assert.match(rendered.result.stdout, /I would approve/);
   }
+});
+
+const SECOND_TRY_NOTE = /Copilot's first try ended without an answer, so the review asked it once more in the same session\./;
+
+// Copilot's first run ends with an empty message; the second one, in the same session, does what the
+// test chooses.
+function runEmptyThen(resumeBehavior, options = {}) {
+  return runReview("adversarial-review", options.repo ?? makeRepo(), {
+    behavior: "empty-last-turn",
+    args: options.args,
+    env: { FAKE_COPILOT_RESUME_BEHAVIOR: resumeBehavior, FAKE_COPILOT_ANSWER: options.answer ?? REVIEW_JSON }
+  });
+}
+
+test("an adversarial review with an empty last turn asks once more in the same session and gives that verdict", () => {
+  const { result, runs, dataDir } = runEmptyThen("ok", { repo: makeLargeRepo(), args: ["--model", "test-model"] });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Verdict: needs-attention/);
+  assert.match(result.stdout, SECOND_TRY_NOTE);
+  assert.match(result.stdout, /Reasoning:\n- Read the diff first\.\n- Looked at the request\./);
+  assert.doesNotMatch(result.stdout, /Ship it early/);
+  assert.match(result.stderr, /Copilot ended its last turn without an answer\. Asking once more in the same session\./);
+
+  assert.equal(runs.length, 2);
+  const [first, second] = runs;
+  const sessionId = first.args.find((arg) => arg.startsWith("--session-id=")).slice("--session-id=".length);
+  assert.ok(second.args.includes(`--resume=${sessionId}`), second.args.join(" "));
+  // Only the session argument differs, so the model and the read-only arguments are the same.
+  const otherArgs = (copilotRun) => copilotRun.args.filter((arg) => !/^--(session-id|resume)=/.test(arg));
+  assert.deepEqual(otherArgs(second), otherArgs(first));
+  assert.ok(second.args.some((arg) => arg.includes("test-model")), second.args.join(" "));
+  for (const copilotRun of runs) {
+    assertReadOnlyRun(copilotRun, dataDir);
+  }
+  assert.ok(Object.keys(patchesOf(first)).length > 0);
+  assert.deepEqual(patchesOf(second), patchesOf(first));
+  assert.deepEqual(findPatchDirs(dataDir), []);
+  assert.match(second.prompt, /Finish the review\./);
+  assert.match(second.prompt, /only the JSON verdict that the first message of this session asks for, as plain text/);
+  assert.match(second.prompt, /Do not call a tool to return it/);
+
+  const payload = JSON.parse(runEmptyThen("ok", { args: ["--json"] }).result.stdout);
+  assert.equal(payload.secondTry, true);
+  assert.equal(payload.result.verdict, "needs-attention");
+  assert.deepEqual(payload.reasoningSummary, ["Read the diff first.", "Looked at the request."]);
+});
+
+test("an adversarial review whose second try gives no valid verdict fails after exactly two runs and says why", () => {
+  const wrongShape = JSON.stringify({ verdict: "approve" });
+  const bothReasonings = ["Read the diff first.", "Looked at the request."];
+  for (const [resumeBehavior, answer, expectedError, reasoning] of [
+    [
+      "empty-last-turn",
+      undefined,
+      /^Copilot ended its last turn without an answer, so the review has no verdict\. Run the review again\.$/,
+      ["Read the diff first."]
+    ],
+    ["fail", undefined, /^fake copilot: model request failed$/, bothReasonings],
+    ["ok", wrongShape, /^The JSON does not match the review schema: /, bothReasonings]
+  ]) {
+    const { result, runs } = runEmptyThen(resumeBehavior, { answer, args: ["--json"] });
+    const payload = JSON.parse(result.stdout);
+
+    assert.equal(result.status, 1, resumeBehavior);
+    assert.equal(runs.length, 2, resumeBehavior);
+    assert.equal(payload.result, null, resumeBehavior);
+    assert.match(payload.parseError, expectedError);
+    assert.equal(payload.secondTry, true, resumeBehavior);
+    assert.deepEqual(payload.reasoningSummary, reasoning, resumeBehavior);
+
+    const rendered = runEmptyThen(resumeBehavior, { answer });
+    assert.equal(rendered.result.status, 1, resumeBehavior);
+    assert.match(rendered.result.stdout, SECOND_TRY_NOTE);
+    assert.doesNotMatch(rendered.result.stdout, /Verdict:/);
+  }
+});
+
+test("an adversarial review that failed, was stopped or gave text gets no second try", () => {
+  for (const [behavior, answer] of [
+    ["fail", undefined],
+    ["truncated", undefined],
+    ["forbidden-tool", undefined],
+    ["ok", "This is not JSON."],
+    ["ok", REVIEW_JSON]
+  ]) {
+    const env = answer ? { FAKE_COPILOT_ANSWER: answer } : {};
+    const { result, runs } = runReview("adversarial-review", makeRepo(), { behavior, args: ["--json"], env });
+    const label = `${behavior} ${answer}`;
+
+    assert.equal(result.status, answer === REVIEW_JSON ? 0 : 1, label);
+    assert.equal(runs.length, 1, label);
+    assert.equal("secondTry" in JSON.parse(result.stdout), false, label);
+
+    const rendered = runReview("adversarial-review", makeRepo(), { behavior, env });
+    assert.equal(rendered.runs.length, 1, label);
+    assert.doesNotMatch(rendered.result.stdout, SECOND_TRY_NOTE);
+  }
+});
+
+test("a job that is cancelled after an empty last turn starts no second Copilot and stays cancelled", () => {
+  const { result, runs, dataDir } = runReview("adversarial-review", makeLargeRepo(), { behavior: "empty-then-cancelled" });
+
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.match(
+    result.stderr,
+    /Copilot's last turn had no answer, and the second try failed: The job was cancelled or removed before Copilot started/
+  );
+  assert.equal(runs.length, 1);
+  assert.equal(addDirsOf(runs[0]).length, 1);
+  assert.equal(readJobs(dataDir)[0].status, "cancelled");
+  assert.deepEqual(findPatchDirs(dataDir), []);
+});
+
+test("a second try whose Copilot cannot be stopped keeps the Copilot pid, so a cancel can still stop it", async () => {
+  const tasks = setUpTasks("empty-last-turn", { env: { FAKE_COPILOT_RESUME_BEHAVIOR: "hang-after-result" } });
+  await withCompanionEnv(tasks.env, async ({ cancelJob, runWithSecondTry }) => {
+    const { guardCopilotStart, runTrackedJob } = await import("../plugins/copilot/scripts/lib/tracked-jobs.mjs");
+    const { runPromptModeTurn } = await import("../plugins/copilot/scripts/lib/copilot.mjs");
+    const job = { id: "review-stuck-copilot", jobClass: "review", workspaceRoot: tasks.cwd };
+    // The first run ends by itself, so only the second one gets the short wait and the broken stop.
+    const brokenStop = {
+      resultGraceMs: 100,
+      terminateImpl: async () => {
+        throw new Error("taskkill failed");
+      }
+    };
+
+    try {
+      await assert.rejects(
+        runTrackedJob(job, () =>
+          runWithSecondTry((overrides) =>
+            runPromptModeTurn(tasks.cwd, {
+              prompt: "x",
+              guardStart: guardCopilotStart(tasks.cwd, job.id),
+              ...(overrides.resumeSessionId ? brokenStop : {}),
+              ...overrides
+            })
+          )
+        ),
+        /Copilot's last turn had no answer, and the second try failed: Copilot \(process \d+\) could not be stopped: taskkill failed/
+      );
+      const [[copilotPid, childPid]] = readFakeChildPids(tasks.binDir);
+      const failed = findJob(tasks.dataDir, job.id);
+      assert.deepEqual([failed.status, failed.pid, failed.copilotPid], ["failed", null, copilotPid]);
+      assert.match(failed.errorMessage, /the second try failed/);
+      assert.equal(tasks.runs().length, 2);
+      assert.ok(isAlive(copilotPid));
+
+      await cancelJob(tasks.cwd, job.id);
+
+      await waitFor(() => !isAlive(copilotPid) && !isAlive(childPid));
+      assert.equal(findJob(tasks.dataDir, job.id).copilotPid, null);
+    } finally {
+      for (const pid of readFakeChildPids(tasks.binDir).flat().filter(isAlive)) {
+        process.kill(pid, "SIGKILL");
+      }
+    }
+  });
 });
 
 test("an adversarial review takes the JSON from the last turn, after an earlier message", () => {

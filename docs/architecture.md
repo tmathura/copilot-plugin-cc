@@ -102,8 +102,9 @@ flowchart TD
 - `review` sends Copilot's `/review` command with the context.
 - `adversarial-review` puts the answer schema in the prompt. The adapter parses the answer, also
   inside exactly one code fence with or without text around it, and checks it against the schema. Only a message in Copilot's last turn
-  counts as the answer. An answer that does not match, or no answer in the last turn, fails the
-  job.
+  counts as the answer. If a successful run has no answer in its last turn, the companion resumes the
+  session once and asks for the answer again. The patch folder stays until that second run ends. An
+  answer that does not match, or no answer in the second run either, fails the job.
 
 ## Tasks and background jobs
 

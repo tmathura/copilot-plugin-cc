@@ -1,7 +1,7 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; only write tasks
 // show a resume command, as copilot --resume=<id>; a cancel of a failed job reports that it stays
 // failed; a failed job's result is its rendered text, which says why it failed; a status table cell
-// also doubles the backslashes before a `|`.
+// also doubles the backslashes before a `|`; a review says when Copilot was asked a second time.
 function severityRank(severity) {
   switch (severity) {
     case "critical":
@@ -216,11 +216,15 @@ export function renderSetupReport(report) {
 }
 
 export function renderReviewResult(parsedResult, meta) {
+  const secondTryNote = meta.secondTry
+    ? ["", "Copilot's first try ended without an answer, so the review asked it once more in the same session."]
+    : [];
   if (!parsedResult.parsed) {
     const lines = [
       `# Copilot ${meta.reviewLabel}`,
       "",
       "Copilot did not return valid structured JSON.",
+      ...secondTryNote,
       "",
       `- Parse error: ${parsedResult.parseError}`
     ];
@@ -241,6 +245,7 @@ export function renderReviewResult(parsedResult, meta) {
       "",
       `Target: ${meta.targetLabel}`,
       "Copilot returned JSON with an unexpected review shape.",
+      ...secondTryNote,
       "",
       `- Validation error: ${validationError}`
     ];
@@ -261,6 +266,7 @@ export function renderReviewResult(parsedResult, meta) {
     "",
     `Target: ${meta.targetLabel}`,
     `Verdict: ${data.verdict}`,
+    ...secondTryNote,
     "",
     data.summary,
     ""

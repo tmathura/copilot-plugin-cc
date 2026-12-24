@@ -110,6 +110,9 @@ whether a different approach would be safer or simpler. It takes the same flags 
 The answer has a verdict, findings with file and lines, and next steps. The review is read-only. It
 does not fix code.
 
+Sometimes Copilot ends its last turn without an answer. The review then asks once more in the same
+session, and the output says so.
+
 ### `/copilot:rescue`
 
 Hands a task to Copilot through the `copilot:copilot-rescue` subagent. Use it to investigate a bug,
@@ -353,8 +356,9 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   An answer that does not match fails the job and keeps Copilot's text. Codex makes its answer match
   the schema itself. The prompt asks for the JSON as plain text in the final message, and says not
   to call a tool for it, because Copilot sometimes called a tool named `json` and the read-only run
-  stopped. Only the answer in Copilot's last turn counts: if that turn has no answer, the review
-  fails with a clear error and does not show an earlier message as the result. Upstream's prompt
+  stopped. Only the answer in Copilot's last turn counts. If that turn has no answer, the review asks
+  once more in the same session, and the output says so. If the second try has no answer either, the
+  review fails with a clear error. It never shows an earlier message as the result. Upstream's prompt
   says "Return only valid JSON matching the provided schema". The reason is correctness.
 - Copilot keeps every review session. Codex can run a review in a thread that it does not keep. The
   sessions stay in the plugin's own Copilot folder, so they are not in your own session list.

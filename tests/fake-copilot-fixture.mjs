@@ -29,11 +29,17 @@ export const NOT_LOGGED_IN_STDERR = [
 //   not-logged-in       the real "no authentication" output
 //   bad-json            a line that is not JSON, then exits
 //   truncated           exits 1 before the result event
-//   fail                sends FAKE_COPILOT_ANSWER if set, a result with exitCode 1, then exits 1
+//   fail                sends reasoning, FAKE_COPILOT_ANSWER if set, a result with exitCode 1, then
+//                       exits 1
 //   forbidden-tool      sends FAKE_COPILOT_ANSWER if set, starts a child and the create tool (or
 //                       FAKE_COPILOT_TOOL), then runs until killed
 //   no-final-message    a turn with a message (FAKE_COPILOT_ANSWER if set), then a last turn with
 //                       only reasoning, a warning on stderr, and a successful result
+//   empty-last-turn     a turn with reasoning, a valid approve verdict and a tool call, then a last turn
+//                       whose message is empty, and a successful result
+//   empty-then-cancelled
+//                       like empty-last-turn, and the next --version marks every job in the plugin's
+//                       state files cancelled
 //   hang                starts a child, then runs until killed
 //   hang-ignore-sigterm like hang, but ignores SIGTERM
 //   hang-after-result   a full successful turn, starts a child, then runs until killed
@@ -44,7 +50,8 @@ export const NOT_LOGGED_IN_STDERR = [
 // After the record, like Copilot CLI 1.0.95, a run exits 1 for a --name that is empty, longer than
 // 100 characters, or holds a double quote or an ASCII control character.
 // FAKE_COPILOT_ANSWER replaces the final answer text. FAKE_COPILOT_EARLIER gives the first turn's
-// message, which comes with the tool call. FAKE_COPILOT_CRLF ends each event line with CRLF.
+// message, which comes with the tool call. FAKE_COPILOT_RESUME_BEHAVIOR replaces the behaviour of a run
+// that is started with --resume=. FAKE_COPILOT_CRLF ends each event line with CRLF.
 export function installFakeCopilot(binDir, behavior = "ok") {
   const scriptPath = path.join(binDir, "copilot");
   const recordPath = path.join(binDir, "fake-copilot-runs.jsonl");
@@ -52,13 +59,16 @@ export function installFakeCopilot(binDir, behavior = "ok") {
 const fs = require("node:fs");
 const { spawn } = require("node:child_process");
 
-const BEHAVIOR = process.env.FAKE_COPILOT_BEHAVIOR || ${JSON.stringify(behavior)};
+const args = process.argv.slice(2);
+const BEHAVIOR =
+  (args.some((arg) => arg.startsWith("--resume=")) && process.env.FAKE_COPILOT_RESUME_BEHAVIOR) ||
+  process.env.FAKE_COPILOT_BEHAVIOR ||
+  ${JSON.stringify(behavior)};
 const RECORD_PATH = ${JSON.stringify(recordPath)};
 const PIDS_PATH = ${JSON.stringify(path.join(binDir, "fake-copilot-pids.jsonl"))};
 const CHILDREN_PATH = ${JSON.stringify(path.join(binDir, "fake-copilot-children.jsonl"))};
 const NOT_LOGGED_IN_STDERR = ${JSON.stringify(NOT_LOGGED_IN_STDERR)};
 
-const args = process.argv.slice(2);
 if (args.includes("--version") && BEHAVIOR === "hang-version") {
   // Like the npm loader: a native child that inherits the pipes, and both stall.
   const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "inherit" });
@@ -69,6 +79,15 @@ if (args.includes("--version") && BEHAVIOR === "hang-version") {
 if (args.includes("--version") && BEHAVIOR === "unreadable-version") {
   console.log("GitHub Copilot CLI dev build");
   process.exit(0);
+}
+if (args.includes("--version") && BEHAVIOR === "empty-then-cancelled" && fs.existsSync(RECORD_PATH)) {
+  const stateRoot = process.env.CLAUDE_PLUGIN_DATA + "/state";
+  for (const workspace of fs.readdirSync(stateRoot)) {
+    const stateFile = stateRoot + "/" + workspace + "/state.json";
+    const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+    state.jobs.forEach((job) => (job.status = "cancelled"));
+    fs.writeFileSync(stateFile, JSON.stringify(state));
+  }
 }
 if (args.includes("--version")) {
   let version = BEHAVIOR === "old-version" ? "1.0.92" : "1.0.93";
@@ -198,6 +217,7 @@ process.stdin.on("end", () => {
       break;
     case "fail":
       emit({ type: "assistant.turn_start", data: { turnId: "0" } });
+      emit({ type: "assistant.reasoning", data: { content: "Looked at the request." } });
       if (process.env.FAKE_COPILOT_ANSWER) {
         emit({ type: "assistant.message", data: { content: process.env.FAKE_COPILOT_ANSWER } });
       }
@@ -223,6 +243,22 @@ process.stdin.on("end", () => {
       emitResult(0);
       process.exit(0);
       break;
+    case "empty-then-cancelled":
+    case "empty-last-turn": {
+      const verdict = JSON.stringify({ verdict: "approve", summary: "Ship it early.", findings: [], next_steps: [] });
+      emit({ type: "assistant.turn_start", data: { turnId: "0" } });
+      emit({ type: "assistant.reasoning", data: { content: "Read the diff first." } });
+      emit({ type: "assistant.message", data: { content: verdict, toolRequests: [{ toolCallId: "call-1", name: "view" }] } });
+      emit({ type: "tool.execution_start", data: { toolCallId: "call-1", toolName: "view", arguments: { path: "a.txt" } } });
+      emit({ type: "tool.execution_complete", data: { toolCallId: "call-1", success: true } });
+      emit({ type: "assistant.turn_end", data: { turnId: "0" } });
+      emit({ type: "assistant.turn_start", data: { turnId: "1" } });
+      emit({ type: "assistant.message", data: { content: "", toolRequests: [] } });
+      emit({ type: "assistant.turn_end", data: { turnId: "1" } });
+      emitResult(0);
+      process.exit(0);
+      break;
+    }
     case "hang-ignore-sigterm":
     case "hang": {
       if (BEHAVIOR === "hang-ignore-sigterm") {
@@ -311,6 +347,7 @@ const MACHINE_AUTH_VARS = [
   "CLAUDE_PLUGIN_DATA",
   "COPILOT_COMPANION_PLUGIN_DATA",
   "FAKE_COPILOT_BEHAVIOR",
+  "FAKE_COPILOT_RESUME_BEHAVIOR",
   "FAKE_COPILOT_ANSWER",
   "FAKE_COPILOT_TOOL",
   "FAKE_COPILOT_CRLF"
