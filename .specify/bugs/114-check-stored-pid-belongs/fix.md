@@ -112,6 +112,10 @@ the order. The render test was not run on the old code.
   error says "it started at about the time of the save". When another program got the pid in that second,
   its pid stays until that program ends. A clock that moves forward by more than 1 second can still make
   a live process look like another one, but only for a mark with no start time.
+- 2026-12-24, PR review round 1: cancel clears the pids after all stops have ended, in one update, not
+  each after its own stop. The update waits for the state lock, 5 seconds at most, and nothing else runs
+  during that wait. So on Windows, Copilot's stop could start later than the 1 second of the plan. A
+  cancel that is killed in between keeps both pids; a new cancel is safe, because it checks the marks.
 
 ## Follow-ups
 

@@ -218,6 +218,48 @@ test("a cancel whose record cannot be cleared after an orphan-only stop names th
   });
 });
 
+test("a cancel whose one record update fails after both stops keeps both pids, names the failure and asks for a retry", async (t) => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+    const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    const orphan = Object.assign(new Error("Still running: PID 4321."), { orphans: true, stillRunning: [4321] });
+    for (const [jobId, copilotError] of [
+      ["task-both-stopped-unclearable", null],
+      ["task-one-orphan-unclearable", orphan]
+    ]) {
+      updateState(tasks.cwd, (state) => {
+        state.jobs.unshift({ id: jobId, status: "running", jobClass: "task", write: false, pid: 111111, copilotPid: 222222 });
+      });
+      const terminateImpl = async (pid) => {
+        if (pid === 222222) {
+          // From here on the state cannot be saved, so no pid can be cleared.
+          t.mock.method(fs, "renameSync", () => {
+            throw Object.assign(new Error("disk error"), { code: "EIO" });
+          });
+          if (copilotError) {
+            throw copilotError;
+          }
+        }
+        return { attempted: true, delivered: true, method: "taskkill" };
+      };
+
+      await assert.rejects(cancelJob(tasks.cwd, jobId, { terminateImpl }), (error) => {
+        if (copilotError) {
+          assert.match(error.message, /Still running: PID 4321\.\nThe job record could not be updated: disk error/);
+          assert.match(error.message, /The parent of PID 4321 has exited/);
+        } else {
+          assert.equal(error.message.match(/disk error/g)?.length, 1, error.message);
+        }
+        assert.ok(error.message.endsWith(`Run /copilot:cancel ${jobId} again.`), error.message);
+        return true;
+      });
+      t.mock.restoreAll();
+      const job = findJob(tasks.dataDir, jobId);
+      assert.deepEqual([job.status, job.pid, job.copilotPid], ["cancelled", 111111, 222222], jobId);
+    }
+  });
+});
+
 test("a cancel whose signal fails keeps that pid and blocks a resume, and a second cancel stops the process", async () => {
   const tasks = setUpTasks();
   await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
@@ -585,4 +627,31 @@ test("a companion's stop that hangs does not keep Copilot's stop from starting",
 
     assert.deepEqual(started, ["pid", "copilotPid"]);
   }
+});
+
+test("a cancel updates the record only after both stops, because the wait for the state lock would hold back Copilot's stop", async () => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+    const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    const id = "task-clear-last";
+    updateState(tasks.cwd, (state) => {
+      state.jobs.unshift({ id, status: "running", jobClass: "task", write: false, pid: 111111, copilotPid: 222222 });
+    });
+    let atCopilotStop = null;
+
+    const { job } = await cancelJob(tasks.cwd, id, {
+      terminateImpl: async (pid) => {
+        if (pid === 222222) {
+          atCopilotStop = findJob(tasks.dataDir, id);
+        }
+        return { attempted: false, delivered: false, method: null, reused: true };
+      }
+    });
+
+    assert.deepEqual([atCopilotStop.pid, atCopilotStop.copilotPid], [111111, 222222]);
+    const saved = findJob(tasks.dataDir, id);
+    assert.deepEqual([saved.pid, saved.copilotPid], [null, null]);
+    assert.equal(saved.errorMessage, `Cancelled by user. ${reusedNote(111111)} ${reusedNote(222222)}`);
+    assert.equal(job.errorMessage, saved.errorMessage);
+  });
 });
