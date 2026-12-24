@@ -125,6 +125,23 @@ test("an adversarial review whose Copilot calls a json tool is stopped with a cl
   await waitFor(() => !isAlive(runs[0].pid));
 });
 
+test("a review whose Copilot searches text gives its answer, under both names of the search tool", () => {
+  for (const tool of ["rg", "grep"]) {
+    for (const [subcommand, expected] of [
+      ["review", /Do not ship yet\./],
+      ["adversarial-review", /Verdict: needs-attention/]
+    ]) {
+      const { result } = runReview(subcommand, makeRepo(), {
+        env: { FAKE_COPILOT_TOOL: tool, FAKE_COPILOT_ANSWER: REVIEW_JSON }
+      });
+
+      assert.equal(result.status, 0, `${subcommand}, ${tool}: ${result.stdout}`);
+      assert.match(result.stderr, new RegExp(`Running tool: ${tool}\\.`));
+      assert.match(result.stdout, expected);
+    }
+  }
+});
+
 test("a review whose Copilot starts a write tool is stopped and its process is killed", async () => {
   for (const subcommand of ["review", "adversarial-review"]) {
     const repo = makeRepo();

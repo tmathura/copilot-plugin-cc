@@ -71,11 +71,12 @@ The plugin starts `copilot --output-format json` once for each run, with the pro
 never through a shell. Each run passes `--no-ask-user`, `--no-auto-update` and
 `--secret-env-vars=GH_TOKEN,COPILOT_PROVIDER_API_KEY,COPILOT_PROVIDER_BEARER_TOKEN`. The plugin
 removes `COPILOT_ALLOW_ALL` and the `GITHUB_COPILOT_PROMPT_MODE_*` variables from Copilot's
-environment.
+environment. For a read-only run it also removes `RIPGREP_CONFIG_PATH`, because a ripgrep config file
+can make a text search run a program.
 
 | Profile | Used by | Copilot tools | Copilot folder (`COPILOT_HOME`) |
 | --- | --- | --- | --- |
-| Read-only | reviews, the review gate, the login check, tasks without `--write` | `view`, `glob` and `grep` only, and `--deny-tool=write,shell,memory` | the plugin's own folder |
+| Read-only | reviews, the review gate, the login check, tasks without `--write` | `view`, `glob` and `grep` (`rg` for some models) only, and `--deny-tool=write,shell,memory` | the plugin's own folder |
 | Write | tasks with `--write` | the read-only tools, `create`, `edit`, `apply_patch` and the shell (`bash`, or `powershell` on Windows); `--allow-tool=write,shell`, `--deny-tool=shell(git push)` and `--sandbox` | your own folder |
 
 - The plugin's own Copilot folder has no trusted folders, hooks, saved approvals or MCP servers of
@@ -83,6 +84,8 @@ environment.
 - From your own Copilot folder, the plugin copies only the names of the logged-in accounts into
   its `config.json` (see "Log in"), and keeps the other keys that Copilot wrote there. On macOS and
   Linux the plugin writes that file readable only by you. A write run does not change it.
+- Copilot has one text search tool, which it shows to some models as `grep` and to others as `rg`. The
+  plugin passes `grep` in `--available-tools`, which covers both names, and accepts both.
 - If Copilot starts any other tool in a read-only run, the plugin stops the run and reports the tool.
 - The plugin never passes `--allow-all-tools`, `--allow-all`, `--yolo` or `--allow-all-paths`.
 

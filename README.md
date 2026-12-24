@@ -382,10 +382,11 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   has no other way to report a login. Codex reads the account from its app server.
 - Reviews and read-only tasks run with the plugin's own Copilot folder (`COPILOT_HOME`) and only
   Copilot's read tools. So the repo's hooks and MCP servers, and your own saved approvals, do not
-  apply. The plugin also removes `COPILOT_ALLOW_ALL` from Copilot's environment. A read-only run
-  that starts any other tool is stopped. Before each such run, the plugin copies the names of your
-  logged-in accounts (`host` and `login`, never a token) into that folder, because some Copilot
-  versions find a login in the credential store only through these names.
+  apply. The plugin also removes `COPILOT_ALLOW_ALL` from Copilot's environment, and for these runs
+  `RIPGREP_CONFIG_PATH`, because a ripgrep config file can make a text search run a program. A
+  read-only run that starts any other tool is stopped. Before each such run, the plugin copies the
+  names of your logged-in accounts (`host` and `login`, never a token) into that folder, because some
+  Copilot versions find a login in the credential store only through these names.
 - A helper command, such as `git`, that is stopped by a signal counts as failed. Codex counts it as
   a success (exit code 0).
 - When the companion is stopped with `SIGTERM` or `SIGINT`, it first stops its Copilot process and
