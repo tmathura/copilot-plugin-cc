@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
 import { readFakeChildPids } from "./fake-copilot-fixture.mjs";
-import { makeTempDir, run } from "./helpers.mjs";
+import { deadPid, makeTempDir, run } from "./helpers.mjs";
 import {
   GATE_HOOK,
   GATE_TITLE,
@@ -166,7 +166,7 @@ test("outside Git, the gate runs with a note that there is no diff, and still re
     env: { FAKE_COPILOT_ANSWER: "ALLOW: nothing to fix" }
   });
   const jobsDir = path.join(dataDir, "state", fs.readdirSync(path.join(dataDir, "state"))[0], "jobs");
-  const ended = path.join(jobsDir, `stop-gate-${run(process.execPath, ["-e", ""]).pid}-old1.patches`);
+  const ended = path.join(jobsDir, `stop-gate-${deadPid()}-old1.patches`);
   fs.mkdirSync(ended);
 
   const result = gate({ last_assistant_message: "Edited notes.txt." });
@@ -261,8 +261,7 @@ test("above the inline limit, the gate passes the patch folder to Copilot and re
     });
     // Left by gate hooks that were killed outright: one has ended, one still runs.
     const jobsDir = path.join(dataDir, "state", fs.readdirSync(path.join(dataDir, "state"))[0], "jobs");
-    const endedPid = run(process.execPath, ["-e", ""]).pid;
-    const ended = path.join(jobsDir, `stop-gate-${endedPid}-old1.patches`);
+    const ended = path.join(jobsDir, `stop-gate-${deadPid()}-old1.patches`);
     const live = path.join(jobsDir, `stop-gate-${process.pid}-live1.patches`);
     fs.mkdirSync(ended);
     fs.mkdirSync(live);
@@ -591,6 +590,47 @@ test("SessionEnd clears a pid whose stop shows it has exited, keeps one that can
         job.errorMessage,
         /^The Claude session ended\. PID 4321 kept running after its parent exited, so a cancel cannot reach it\. If Task Manager still shows it as a Copilot or gh process, end it there\.$/
       );
+    }
+  });
+});
+
+test("SessionEnd does not stop a program that now has a job's pid; it removes that job, and notes the pid in one that stays", async () => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async () => {
+    const { cleanupSessionJobs } = await import(pathToFileURL(SESSION_HOOK).href);
+    const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    const { terminateProcessTree } = await import("../plugins/copilot/scripts/lib/process.mjs");
+    const sessionId = "reused-pid-session";
+    const updatedAt = new Date(Date.now() - 60000).toISOString();
+    const other = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+    try {
+      updateState(tasks.cwd, (state) => {
+        const base = { status: "running", jobClass: "task", sessionId, updatedAt, pid: other.pid };
+        state.jobs.unshift({ ...base, id: "task-reused" }, { ...base, id: "task-reused-and-live", copilotPid: 222222 });
+      });
+
+      await cleanupSessionJobs(tasks.cwd, sessionId, {
+        // The real lookup, with more time than the hook has, because PowerShell can be slow.
+        terminateImpl: async (pid, options) => {
+          if (pid === 222222) {
+            throw new Error("taskkill failed");
+          }
+          return terminateProcessTree(pid, { ...options, deadline: Date.now() + 30000 });
+        }
+      });
+
+      assert.ok(isAlive(other.pid));
+      const jobs = readJobs(tasks.dataDir);
+      assert.deepEqual(jobs.map((job) => job.id), ["task-reused-and-live"]);
+      assert.deepEqual([jobs[0].pid, jobs[0].copilotPid], [null, 222222]);
+      assert.equal(
+        jobs[0].errorMessage,
+        `The Claude session ended. PID ${other.pid} now belongs to another program, so it was not stopped.`
+      );
+      // The save changes updatedAt, so the mark keeps the time from before it.
+      assert.deepEqual(jobs[0].copilotPidMark, { savedAt: Date.parse(updatedAt) });
+    } finally {
+      other.kill("SIGKILL");
     }
   });
 });

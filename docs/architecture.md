@@ -38,7 +38,7 @@ flowchart LR
 | `scripts/lib/copilot.mjs` | The adapter. It is the only module that builds Copilot arguments and environments, and that decides permissions. It checks the version and the login, runs reviews and tasks, and turns Copilot's JSON events into a result. |
 | `scripts/lib/prompt-mode.mjs` | The transport helper. It starts one `copilot` process without a shell, writes the prompt to stdin and reads one JSON event per line. Only the adapter imports it. |
 | `scripts/lib/prompt-mode-protocol.d.ts` | Types for Copilot's JSON events, written by hand. `npm run build` checks them. |
-| `scripts/lib/process.mjs` | Runs commands without a shell, finds the Windows `.cmd` launchers (`resolveLauncher`) and stops process trees (`terminateProcessTree`). |
+| `scripts/lib/process.mjs` | Runs commands without a shell, finds the Windows `.cmd` launchers (`resolveLauncher`) and stops process trees (`terminateProcessTree`). Makes and checks the marks that tell whether a stored pid still belongs to its process. |
 | `scripts/lib/git.mjs` | Finds the review target and collects the diff with safe `git` options. Writes the patch files for a large review. |
 | `scripts/lib/state.mjs` | Job state and job files. Changes to `state.json` hold a lock. The state and the job files are each replaced through a temp file and a rename, so a reader never sees half a file. |
 | `scripts/lib/tracked-jobs.mjs` | Runs a job: marks it `running`, writes progress to its log and saves the final status. |
@@ -130,7 +130,8 @@ sequenceDiagram
 - A job that was cancelled, or whose Claude session has ended, is never claimed and never started.
 - `--resume` continues the newest finished task of the same mode, with `--resume=<session id>`.
 - `cancel` marks the job `cancelled` in one locked update, then stops the worker and the Copilot
-  process at the same time. See [operations.md](operations.md#cancel).
+  process: at the same time on macOS and Linux, the worker first on Windows. Each pid is saved with a
+  mark that names its process, so a pid that now belongs to another program is not stopped. See [operations.md](operations.md#cancel).
 
 ## Hooks
 

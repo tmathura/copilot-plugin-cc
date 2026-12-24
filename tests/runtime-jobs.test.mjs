@@ -218,6 +218,48 @@ test("a cancel whose record cannot be cleared after an orphan-only stop names th
   });
 });
 
+test("a cancel whose one record update fails after both stops keeps both pids, names the failure and asks for a retry", async (t) => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+    const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    const orphan = Object.assign(new Error("Still running: PID 4321."), { orphans: true, stillRunning: [4321] });
+    for (const [jobId, copilotError] of [
+      ["task-both-stopped-unclearable", null],
+      ["task-one-orphan-unclearable", orphan]
+    ]) {
+      updateState(tasks.cwd, (state) => {
+        state.jobs.unshift({ id: jobId, status: "running", jobClass: "task", write: false, pid: 111111, copilotPid: 222222 });
+      });
+      const terminateImpl = async (pid) => {
+        if (pid === 222222) {
+          // From here on the state cannot be saved, so no pid can be cleared.
+          t.mock.method(fs, "renameSync", () => {
+            throw Object.assign(new Error("disk error"), { code: "EIO" });
+          });
+          if (copilotError) {
+            throw copilotError;
+          }
+        }
+        return { attempted: true, delivered: true, method: "taskkill" };
+      };
+
+      await assert.rejects(cancelJob(tasks.cwd, jobId, { terminateImpl }), (error) => {
+        if (copilotError) {
+          assert.match(error.message, /Still running: PID 4321\.\nThe job record could not be updated: disk error/);
+          assert.match(error.message, /The parent of PID 4321 has exited/);
+        } else {
+          assert.equal(error.message.match(/disk error/g)?.length, 1, error.message);
+        }
+        assert.ok(error.message.endsWith(`Run /copilot:cancel ${jobId} again.`), error.message);
+        return true;
+      });
+      t.mock.restoreAll();
+      const job = findJob(tasks.dataDir, jobId);
+      assert.deepEqual([job.status, job.pid, job.copilotPid], ["cancelled", 111111, 222222], jobId);
+    }
+  });
+});
+
 test("a cancel whose signal fails keeps that pid and blocks a resume, and a second cancel stops the process", async () => {
   const tasks = setUpTasks();
   await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
@@ -386,5 +428,230 @@ test("overrideFailed cancels a failed job and stops the Copilot it kept; a finis
     const job = findJob(tasks.dataDir, "task-failed-kept");
     assert.deepEqual([job.status, job.errorMessage, job.copilotPid], ["cancelled", "The stop-time review timed out.", null]);
     assert.deepEqual(stopped, [333333]);
+  });
+});
+
+const OTHER_PROGRAM = "setInterval(() => {}, 1000)";
+const isWindows = process.platform === "win32";
+const reusedNote = (pid) => `PID ${pid} now belongs to another program, so it was not stopped.`;
+
+test("a cancel does not stop a program that now has a job's pid, and says so", async () => {
+  const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
+  const endedMark = isWindows ? { pipe: "copilot-companion-ended" } : { start: "an earlier start", savedAt: Date.now() + 60000 };
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+    const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    const { terminateProcessTree } = await import("../plugins/copilot/scripts/lib/process.mjs");
+    // The real lookup, with more time than usual, because PowerShell can be slow.
+    const terminateImpl = (pid, options) => terminateProcessTree(pid, { ...options, deadline: Date.now() + 30000 });
+    const other = spawn(process.execPath, ["-e", OTHER_PROGRAM], { stdio: "ignore" });
+    try {
+      for (const [name, record, message] of [
+        ["saved by an older version", { status: "running", updatedAt: minutesAgo(1), pid: other.pid }, "Cancelled by user. "],
+        ["with a mark", { status: "running", updatedAt: minutesAgo(0), copilotPid: other.pid, copilotPidMark: endedMark }, "Cancelled by user. "],
+        [
+          "cancelled by an older version",
+          { status: "cancelled", startedAt: minutesAgo(2), updatedAt: minutesAgo(1), pid: other.pid, errorMessage: "Cancelled." },
+          "Cancelled. "
+        ],
+        // A cancel by the older version can have changed updatedAt after the reuse, so its end counts.
+        [
+          "failed in an older version",
+          { status: "failed", completedAt: minutesAgo(1), updatedAt: new Date(Date.now() + 60000).toISOString(), copilotPid: other.pid, errorMessage: "Failed." },
+          "Failed. "
+        ]
+      ]) {
+        const id = `task-${name.replaceAll(" ", "-")}`;
+        updateState(tasks.cwd, (state) => {
+          state.jobs.unshift({ id, jobClass: "task", write: false, ...record });
+        });
+
+        const { job } = await cancelJob(tasks.cwd, id, { terminateImpl });
+
+        assert.ok(isAlive(other.pid), name);
+        const saved = findJob(tasks.dataDir, id);
+        assert.deepEqual([saved.status, saved.pid ?? null, saved.copilotPid ?? null], [record.status === "failed" ? "failed" : "cancelled", null, null], name);
+        assert.equal(saved.errorMessage, `${message}${reusedNote(other.pid)}`, name);
+        assert.equal(job.errorMessage, saved.errorMessage, name);
+      }
+
+      // Here the older version's cancel came after the program started, so the pid can be either one's.
+      const updatedAt = minutesAgo(0);
+      updateState(tasks.cwd, (state) => {
+        state.jobs.unshift({ id: "task-unsure", jobClass: "task", write: false, status: "cancelled", startedAt: minutesAgo(2), updatedAt, copilotPid: other.pid });
+      });
+      for (const attempt of [1, 2]) {
+        await assert.rejects(
+          cancelJob(tasks.cwd, "task-unsure", { terminateImpl }),
+          new RegExp(`PID ${other.pid} was not stopped, .*: an older version saved it\\.`)
+        );
+        assert.ok(isAlive(other.pid), `attempt ${attempt}`);
+        const saved = findJob(tasks.dataDir, "task-unsure");
+        assert.deepEqual([saved.copilotPid, saved.copilotPidMark], [other.pid, { savedAt: Date.parse(updatedAt), unsure: true }]);
+      }
+    } finally {
+      other.kill("SIGKILL");
+    }
+  });
+});
+
+test("a cancel that cannot check a pid stops nothing and keeps it with its old time, so a later cancel is safe", async () => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+    const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    const { terminateProcessTree } = await import("../plugins/copilot/scripts/lib/process.mjs");
+    const updatedAt = new Date(Date.now() - 60000).toISOString();
+    const other = spawn(process.execPath, ["-e", OTHER_PROGRAM], { stdio: "ignore" });
+    try {
+      updateState(tasks.cwd, (state) => {
+        state.jobs.unshift({ id: "task-unchecked", status: "running", jobClass: "task", write: false, updatedAt, pid: other.pid });
+      });
+
+      await assert.rejects(
+        cancelJob(tasks.cwd, "task-unchecked", {
+          // Linux needs no time for its lookup, so this test takes the macOS way everywhere.
+          terminateImpl: (pid, options) => terminateProcessTree(pid, { ...options, platform: "darwin", deadline: Date.now() - 1 })
+        }),
+        new RegExp(`PID ${other.pid} was not stopped, .*no time was left.*Run /copilot:cancel task-unchecked again\\.$`)
+      );
+
+      const kept = findJob(tasks.dataDir, "task-unchecked");
+      assert.deepEqual([kept.status, kept.pid, kept.pidMark], ["cancelled", other.pid, { savedAt: Date.parse(updatedAt) }]);
+      await cancelJob(tasks.cwd, "task-unchecked", {
+        terminateImpl: (pid, options) => terminateProcessTree(pid, { ...options, deadline: Date.now() + 30000 })
+      });
+      assert.ok(isAlive(other.pid));
+      assert.match(findJob(tasks.dataDir, "task-unchecked").errorMessage, /now belongs to another program/);
+    } finally {
+      other.kill("SIGKILL");
+    }
+  });
+});
+
+test("a cancel stops a live companion with no start time lookup, and the Copilot of a companion that was killed", async () => {
+  for (const killed of [false, true]) {
+    const tasks = setUpTasks("hang");
+    await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+      const { runCommandAsync, terminateProcessTree } = await import("../plugins/copilot/scripts/lib/process.mjs");
+      const launch = tasks.companion(["task", "--background", "--json", "run forever"]);
+      assert.equal(launch.status, 0, launch.stderr);
+      const job = await waitForCopilotStart(tasks.dataDir, tasks.binDir, JSON.parse(launch.stdout).jobId);
+      const [[, childPid]] = readFakeChildPids(tasks.binDir);
+      // The worker's own mark took the place of the launcher's.
+      assert.deepEqual(Object.keys(job.pidMark), isWindows ? ["pipe"] : ["start", "savedAt"]);
+      assert.deepEqual(Object.keys(job.copilotPidMark), [isWindows ? "pipe" : "start", "savedAt"]);
+      if (killed) {
+        process.kill(job.pid, "SIGKILL");
+        await waitFor(() => !isAlive(job.pid));
+      }
+
+      const commands = [];
+      await cancelJob(tasks.cwd, job.id, {
+        terminateImpl: (pid, options) =>
+          terminateProcessTree(pid, {
+            ...options,
+            deadline: Date.now() + 30000,
+            runCommandImpl: (command, args, commandOptions) => {
+              commands.push([pid, command]);
+              return runCommandAsync(command, args, commandOptions);
+            }
+          })
+      });
+
+      await waitFor(() => [job.pid, job.copilotPid, childPid].every((pid) => !isAlive(pid)));
+      assert.equal(findJob(tasks.dataDir, job.id).errorMessage, "Cancelled by user.");
+      if (isWindows) {
+        const forCompanion = commands.filter(([pid]) => pid === job.pid).map(([, command]) => command);
+        assert.deepEqual(forCompanion, killed ? [] : ["taskkill"]);
+      }
+    });
+  }
+});
+
+test(
+  "on Windows, a companion's stop that also ends Copilot starts no second taskkill",
+  { skip: !isWindows && "only Windows stops the companion first" },
+  async () => {
+    const { stopJobProcesses } = await import("../plugins/copilot/scripts/lib/tracked-jobs.mjs");
+    const { terminateProcessTree } = await import("../plugins/copilot/scripts/lib/process.mjs");
+    const living = new Set([111111, 222222]);
+    const commands = [];
+    const mark = { savedAt: Date.now() };
+
+    const { outcomes } = await stopJobProcesses({ pid: 111111, copilotPid: 222222 }, (key) =>
+      terminateProcessTree(key === "pid" ? 111111 : 222222, {
+        // The companion's mark needs no lookup in this test.
+        mark: key === "pid" ? undefined : mark,
+        runCommandImpl: async (command, args) => {
+          commands.push([command, args[1]]);
+          living.clear();
+          return { command, args, status: 0, signal: null, stdout: "", stderr: "", error: null };
+        },
+        killImpl(pid) {
+          if (!living.has(pid)) {
+            throw Object.assign(new Error("no such process"), { code: "ESRCH" });
+          }
+        }
+      })
+    );
+
+    assert.deepEqual(outcomes.map((outcome) => outcome.status), ["fulfilled", "fulfilled"]);
+    assert.deepEqual(commands, [["taskkill", "111111"]]);
+  }
+);
+
+test("a companion's stop that hangs does not keep Copilot's stop from starting", { timeout: 30000 }, async () => {
+  const { stopJobProcesses } = await import("../plugins/copilot/scripts/lib/tracked-jobs.mjs");
+  // With less than 1 second left, Copilot's stop still starts before the deadline.
+  for (const timeLeftMs of [Infinity, 800]) {
+    const deadline = Date.now() + timeLeftMs;
+    const started = [];
+    let endCompanionStop;
+
+    // The companion's stop ends only once Copilot's stop has started.
+    await stopJobProcesses(
+      { pid: 111111, copilotPid: 222222 },
+      (key) => {
+        started.push(key);
+        if (key === "copilotPid") {
+          endCompanionStop();
+          assert.ok(Date.now() < deadline, `${Date.now() - deadline} ms late`);
+          return Promise.resolve();
+        }
+        return new Promise((resolve) => {
+          endCompanionStop = resolve;
+        });
+      },
+      deadline
+    ).then(({ outcomes }) => assert.deepEqual(outcomes.map(({ status }) => status), ["fulfilled", "fulfilled"]));
+
+    assert.deepEqual(started, ["pid", "copilotPid"]);
+  }
+});
+
+test("a cancel updates the record only after both stops, because the wait for the state lock would hold back Copilot's stop", async () => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+    const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    const id = "task-clear-last";
+    updateState(tasks.cwd, (state) => {
+      state.jobs.unshift({ id, status: "running", jobClass: "task", write: false, pid: 111111, copilotPid: 222222 });
+    });
+    let atCopilotStop = null;
+
+    const { job } = await cancelJob(tasks.cwd, id, {
+      terminateImpl: async (pid) => {
+        if (pid === 222222) {
+          atCopilotStop = findJob(tasks.dataDir, id);
+        }
+        return { attempted: false, delivered: false, method: null, reused: true };
+      }
+    });
+
+    assert.deepEqual([atCopilotStop.pid, atCopilotStop.copilotPid], [111111, 222222]);
+    const saved = findJob(tasks.dataDir, id);
+    assert.deepEqual([saved.pid, saved.copilotPid], [null, null]);
+    assert.equal(saved.errorMessage, `Cancelled by user. ${reusedNote(111111)} ${reusedNote(222222)}`);
+    assert.equal(job.errorMessage, saved.errorMessage);
   });
 });

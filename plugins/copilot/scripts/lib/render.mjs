@@ -471,6 +471,7 @@ export function renderCancelReport(job) {
   if (job.summary) {
     lines.push(`- Summary: ${job.summary}`);
   }
+  lines.push(...(job.errorMessage?.match(/PID \d+ now belongs to another program[^.]*\./g) ?? []).map((note) => `- ${note}`));
   lines.push("- Check `/copilot:status` for the updated queue.");
 
   return `${lines.join("\n").trimEnd()}\n`;

@@ -5,7 +5,8 @@
 // CLAUDE_PLUGIN_DATA over an inherited export. SessionEnd closes the session and marks its
 // active jobs cancelled in one locked update, stops their companions and Copilot processes by one
 // shared deadline, and then removes the session's finished jobs and the jobs it stopped, all inside the
-// hook's 5 s timeout. A pid whose stop shows it has exited counts as stopped.
+// hook's 5 s timeout. A pid whose stop shows it has exited, or that now belongs to another program,
+// counts as stopped.
 
 import fs from "node:fs";
 import process from "node:process";
@@ -23,7 +24,7 @@ import {
   useHookPluginData,
   writeJobFile
 } from "./lib/state.mjs";
-import { nowIso, SESSION_ID_ENV } from "./lib/tracked-jobs.mjs";
+import { nowIso, reusedPidNote, SESSION_ID_ENV, stopJobProcesses, stopMarks } from "./lib/tracked-jobs.mjs";
 import { resolveWorkspaceRoot } from "./lib/workspace.mjs";
 
 // The hook's timeout is 5 s, and Node's start and a slow machine come out of it.
@@ -102,15 +103,16 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
           removedIds.add(job.id);
           return job;
         }
-        stopping.push(job);
         const cancelled = {
           ...job,
+          ...stopMarks(job),
           status: "cancelled",
           phase: "cancelled",
           completedAt: closedAt,
           errorMessage: "The Claude session ended.",
           updatedAt: closedAt
         };
+        stopping.push(cancelled);
         writeJobRecord(workspaceRoot, cancelled, jobFilesDeadline);
         return cancelled;
       });
@@ -126,8 +128,11 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
   const stoppedPids = new Map();
   await Promise.all(
     stopping.map(async (job) => {
-      const keys = ["pid", "copilotPid"].filter((key) => job[key]);
-      const outcomes = await Promise.allSettled(keys.map((key) => terminate(job[key], { deadline: stopDeadline })));
+      const { keys, outcomes } = await stopJobProcesses(
+        job,
+        async (key) => terminate(job[key], { deadline: stopDeadline, mark: job[`${key}Mark`] }),
+        stopDeadline
+      );
       // A stop that leaves only children of an exited pid is done with that pid: a cancel cannot reach
       // the children, and the pid may be reused. The job then keeps a note that names those children.
       const done = outcomes.map((outcome) => outcome.status === "fulfilled" || Boolean(outcome.reason?.orphans));
@@ -140,6 +145,7 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
       } else {
         stoppedPids.set(job.id, {
           cleared: keys.filter((_, index) => done[index]).map((key) => [key, job[key]]),
+          notes: keys.filter((_, index) => outcomes[index].value?.reused).map((key) => reusedPidNote(job[key])),
           children
         });
       }
@@ -154,18 +160,21 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
         state.jobs = state.jobs
           .filter((job) => !removedIds.has(job.id))
           .map((job) => {
-            const { cleared = [], children = [] } = stoppedPids.get(job.id) ?? {};
+            const { cleared = [], notes = [], children = [] } = stoppedPids.get(job.id) ?? {};
             const clearedNow = cleared.filter(([key, pid]) => job[key] === pid);
             if (clearedNow.length === 0 && children.length === 0) {
               return job;
             }
             const kept = { ...job, ...Object.fromEntries(clearedNow.map(([key]) => [key, null])) };
             if (children.length > 0) {
-              const note =
+              notes.push(
                 children.length === 1
                   ? `PID ${children[0]} kept running after its parent exited, so a cancel cannot reach it. If Task Manager still shows it as a Copilot or gh process, end it there.`
-                  : `${children.map((pid) => `PID ${pid}`).join(", ")} kept running after their parents exited, so a cancel cannot reach them. If Task Manager still shows them as Copilot or gh processes, end them there.`;
-              kept.errorMessage = `${job.errorMessage ?? "The Claude session ended."} ${note}`;
+                  : `${children.map((pid) => `PID ${pid}`).join(", ")} kept running after their parents exited, so a cancel cannot reach them. If Task Manager still shows them as Copilot or gh processes, end them there.`
+              );
+            }
+            if (notes.length > 0) {
+              kept.errorMessage = [job.errorMessage ?? "The Claude session ended.", ...notes].join(" ");
             }
             writeJobRecord(workspaceRoot, kept, jobFilesDeadline);
             return kept;

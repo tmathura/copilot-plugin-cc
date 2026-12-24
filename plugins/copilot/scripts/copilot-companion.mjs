@@ -8,6 +8,7 @@
 // stops the job's processes. Resume stays in one mode, never into a review gate job, and there is no
 // spark model alias. The task command takes the review gate's internal --context-dir option, and its
 // JSON output gives a failed run's failureMessage. A job summary skips heading and bold label lines.
+// Each saved pid has a mark that names its process, and cancel stops no other process on that pid.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -35,7 +36,7 @@ import {
 } from "./lib/copilot.mjs";
 import { readStdinIfPiped } from "./lib/fs.mjs";
 import { collectReviewContext, ensureGitRepository, resolveReviewTarget, writeReviewPatches } from "./lib/git.mjs";
-import { binaryAvailable, terminateProcessTree } from "./lib/process.mjs";
+import { binaryAvailable, markProcess, markSelf, terminateProcessTree } from "./lib/process.mjs";
 import { loadPromptTemplate, interpolateTemplate } from "./lib/prompts.mjs";
 import {
   generateJobId,
@@ -64,8 +65,11 @@ import {
   createProgressReporter,
   guardCopilotStart,
   nowIso,
+  reusedPidNote,
   runTrackedJob,
-  SESSION_ID_ENV
+  SESSION_ID_ENV,
+  stopJobProcesses,
+  stopMarks
 } from "./lib/tracked-jobs.mjs";
 import { resolveWorkspaceRoot } from "./lib/workspace.mjs";
 import {
@@ -792,7 +796,7 @@ export async function enqueueBackgroundTask(cwd, job, request, options = {}) {
     : null;
   const patch = errorMessage
     ? { status: "failed", phase: "failed", pid: null, errorMessage, completedAt: nowIso() }
-    : { pid: child.pid };
+    : { pid: child.pid, pidMark: markProcess(child.pid) };
   try {
     updateState(job.workspaceRoot, (state) => {
       const index = state.jobs.findIndex((entry) => entry.id === job.id);
@@ -1003,7 +1007,13 @@ async function runClaimedTask(workspaceRoot, jobId) {
     if (index === -1 || state.jobs[index].status !== "queued") {
       return;
     }
-    state.jobs[index] = { ...state.jobs[index], status: "running", pid: process.pid, updatedAt: nowIso() };
+    state.jobs[index] = {
+      ...state.jobs[index],
+      status: "running",
+      pid: process.pid,
+      pidMark: markSelf(),
+      updatedAt: nowIso()
+    };
     claimed = true;
   });
   if (!claimed) {
@@ -1180,49 +1190,46 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
       );
     }
     // A finished job whose stop did not finish keeps its outcome; only its processes are stopped.
-    cancelled = cancels(current.status)
-      ? {
-          ...current,
-          status: "cancelled",
-          phase: "cancelled",
-          completedAt,
-          cancelledAt: completedAt,
-          errorMessage: reason
-        }
-      : current;
+    cancelled = {
+      ...current,
+      ...stopMarks(current),
+      ...(cancels(current.status)
+        ? {
+            status: "cancelled",
+            phase: "cancelled",
+            completedAt,
+            cancelledAt: completedAt,
+            errorMessage: reason
+          }
+        : {})
+    };
     return cancelled;
   });
 
   const interrupt = await interruptPromptModeTurn();
-  // Copilot is stopped as well as the companion, because a companion killed outright cannot stop its
-  // Copilot. Both waits run at once, so a process that ignores SIGTERM costs one wait, not two. Each
-  // pid is cleared once its own stop is done, so a retry never signals a stopped process again.
-  const outcomes = await Promise.allSettled(
-    ["pid", "copilotPid"].map(async (key) => {
-      const pid = cancelled[key];
-      const clear = () =>
-        pid && updateJobRecord(workspaceRoot, jobId, (current) => (current?.[key] === pid ? { ...current, [key]: null } : null));
-      try {
-        await terminate(pid ?? Number.NaN);
-      } catch (error) {
-        // This pid has exited and only children it left are alive, so keeping it would only block a resume.
-        if (error?.orphans) {
-          try {
-            clear();
-          } catch (clearError) {
-            // The record keeps the pid, so a retry is needed to clear it; the children are still named.
-            throw Object.assign(new Error(`${error.message}\nThe job record could not be updated: ${clearError.message}`), {
-              orphans: true,
-              stillRunning: error.stillRunning,
-              retry: true
-            });
-          }
-        }
-        throw error;
-      }
-      clear();
-    })
+  const { keys, outcomes } = await stopJobProcesses(cancelled, async (key) =>
+    terminate(cancelled[key], { mark: cancelled[`${key}Mark`] })
   );
+  // The pids are cleared only after all stops: the wait for the state lock blocks, and on Windows it
+  // would hold back Copilot's stop. A pid that has exited and left only children is cleared too, because
+  // keeping it would only block a resume.
+  const done = keys.filter((_, index) => outcomes[index].status === "fulfilled" || outcomes[index].reason?.orphans);
+  const notes = keys.filter((_, index) => outcomes[index].value?.reused).map((key) => reusedPidNote(cancelled[key]));
+  const errorMessage =
+    notes.length > 0 ? [cancelled.errorMessage, ...notes].filter(Boolean).join(" ") : cancelled.errorMessage;
+  let clearError = null;
+  try {
+    if (done.length > 0) {
+      updateJobRecord(workspaceRoot, jobId, (current) => {
+        const cleared = done.filter((key) => current?.[key] === cancelled[key]);
+        return cleared.length > 0
+          ? { ...current, ...Object.fromEntries(cleared.map((key) => [key, null])), ...(notes.length > 0 ? { errorMessage } : {}) }
+          : null;
+      });
+    }
+  } catch (error) {
+    clearError = error;
+  }
   try {
     appendLogLine(cancelled.logFile, reason);
   } catch {
@@ -1235,8 +1242,24 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
   const stored = [cancelled.pid, cancelled.copilotPid];
   const untracked = (reason) => (reason?.orphans ? reason.stillRunning.filter((pid) => !stored.includes(pid)) : []);
   const failures = outcomes
-    .filter((outcome) => outcome.status === "rejected")
-    .map((outcome) => outcome.reason)
+    .flatMap(({ status, reason }) => {
+      if (status === "fulfilled") {
+        return clearError ? [clearError] : [];
+      }
+      if (!clearError || !reason?.orphans) {
+        return [reason];
+      }
+      // The record keeps the pid, so a retry is needed to clear it; the children are still named.
+      return [
+        Object.assign(new Error(`${reason.message}\nThe job record could not be updated: ${clearError.message}`), {
+          orphans: true,
+          stillRunning: reason.stillRunning,
+          retry: true
+        })
+      ];
+    })
+    // One failed update can stand for both stops, but it is named once.
+    .filter((reason, index, all) => reason !== clearError || all.indexOf(reason) === index)
     .filter((reason) => !reason?.orphans || reason.retry || untracked(reason).length > 0);
   if (failures.length > 0) {
     const parts = [
@@ -1257,7 +1280,7 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
     }
     throw new Error(parts.join(" "));
   }
-  return { job: { ...cancelled, pid: null, copilotPid: null }, interrupt };
+  return { job: { ...cancelled, errorMessage, pid: null, copilotPid: null }, interrupt };
 }
 
 async function handleCancel(argv) {
