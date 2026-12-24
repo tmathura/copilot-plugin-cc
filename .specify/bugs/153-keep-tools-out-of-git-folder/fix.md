@@ -7,8 +7,8 @@
 
 ## Summary
 
-A read-only run now also passes `--deny-tool=read(.git)` and `--deny-tool=read(.git/**)`, so Copilot
-refuses to read the `.git` folder. The write profile did not change. Patch release 1.0.31.
+A read-only run now also passes `--deny-tool=read(.[gG][iI][tT])` and
+`--deny-tool=read(.[gG][iI][tT]/**)`, so Copilot refuses to read the `.git` folder. The write profile did not change. Patch release 1.0.31.
 
 ## Changes
 
@@ -50,7 +50,12 @@ refuses to read the `.git` folder. The write profile did not change. Patch relea
 
 ## Deviations from Assessment
 
-None.
+- 2026-12-25, review round 1: the rules are `read(.[gG][iI][tT])` and `read(.[gG][iI][tT]/**)`, not
+  `read(.git)` and `read(.git/**)`. On a disk that ignores case, as on most Macs, `.GIT/config` opens the
+  same file. Copilot's help does not say whether a rule ignores case. On Windows it does; macOS was not
+  tried. With the brackets, the answer does not matter. The help documents brackets in a path pattern. All
+  the calls in the assessment that have both rules were tried again with the new rules, with 1.0.129. The
+  calls of its table were also tried with 1.0.93. The results are the same.
 
 ## Follow-ups
 

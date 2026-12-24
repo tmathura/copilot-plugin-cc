@@ -125,7 +125,7 @@ test("a read-only task whose Copilot searches text gives its answer, under both 
 });
 
 test("a read-only task goes on after Copilot refuses a tool call, and gives its answer", () => {
-  const denied = "Permission to run this tool was denied due to the following rules: `read(.git/**)`";
+  const denied = "Permission to run this tool was denied due to the following rules: `read(.[gG][iI][tT]/**)`";
   const result = setUpTasks("ok", { env: { FAKE_COPILOT_DENIED: denied } }).companion(["task", "look at .git/config"]);
 
   assert.equal(result.status, 0, result.stderr);

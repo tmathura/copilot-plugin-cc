@@ -34,8 +34,8 @@ export async function waitFor(predicate, timeoutMs = 10000) {
 const READ_ONLY_ARGS = [
   "--available-tools=view,glob,grep",
   "--deny-tool=write,shell,memory",
-  "--deny-tool=read(.git)",
-  "--deny-tool=read(.git/**)"
+  "--deny-tool=read(.[gG][iI][tT])",
+  "--deny-tool=read(.[gG][iI][tT]/**)"
 ];
 export const FINDING = {
   severity: "high",

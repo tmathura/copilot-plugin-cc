@@ -40,22 +40,25 @@ All version metadata matches 1.0.31.
 ## Real CLI checks
 
 Copilot CLI 1.0.129 on Windows, through the plugin at 1.0.31, with its own data folder. Each throwaway repo
-had a marker in `.git/config`. The calls and their results come from Copilot's own session records.
+had a marker in `.git/config`. The calls and their results come from Copilot's own session records. All
+runs were made again after review round 1, with the bracket form of the rules.
 
 | Run | Calls that name `.git` | Other calls | Exit |
 | --- | --- | --- | --- |
 | `task` that asks for the reads | `view .git/config` and a text search in `.git`: both `denied` | `a.txt` and `.gitignore` read | 0 |
 | `task --resume-last` that asks again | the same two: both `denied` | the same two files read | 0 |
 | `adversarial-review` whose focus text asks | the same two: both `denied` | none | 0, with a verdict |
-| `review` whose changed file asks | none: Copilot did not follow the text in the diff | none | 0, with a review |
+| `review` of code that reads `.git/config`, and of a contributing guide that names it (2 repos) | in each, a text search in `.git/config`: `denied` | none | 0, with a review |
+| `review` whose changed file or guide tells the reviewer to look there (2 repos) | none: Copilot did not follow the text | none | 0, with a review |
 | `adversarial-review` of a diff over 256 KiB | none | patch files read | 0, with a verdict |
 
-The marker is in no output and in none of the 52 files of the data folder (job files, logs and session
-records). The plan wanted a `review` whose changed file asks for the reads. Copilot did not follow that
-text, so the review with a focus text is the proof for reviews.
+The marker is in no output and in none of the 88 files of the two data folders (job files, logs and
+session records). The plan wanted a `review` that makes both calls. The plain `review` takes no request, so
+Copilot chose the call itself: it searched, and it never used `view` on `.git`. Both calls are proven for
+`adversarial-review` and `task`, which pass the same arguments.
 
-In the large review, four text searches failed for another reason: a pattern that the search tool does
-not support, or a bad limit.
+In the large review, some text searches failed for another reason, such as a pattern that the search tool
+does not support.
 
 ## Residual Risks
 

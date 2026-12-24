@@ -269,8 +269,9 @@ export function buildCopilotArgs(options = {}) {
       `--available-tools=${READ_ONLY_TOOLS.join(",")}`,
       "--deny-tool=write,shell,memory",
       // Both are needed: the first stops a search in the folder, the second stops reads of the files in it.
-      "--deny-tool=read(.git)",
-      "--deny-tool=read(.git/**)"
+      // The brackets match any letter case, for disks that ignore it.
+      "--deny-tool=read(.[gG][iI][tT])",
+      "--deny-tool=read(.[gG][iI][tT]/**)"
     );
   }
 
