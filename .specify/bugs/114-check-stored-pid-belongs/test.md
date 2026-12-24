@@ -9,7 +9,7 @@
 ## Summary
 
 The bug does not reproduce. Cancel and SessionEnd leave another program on a job's pid alive. No
-regressions were found on Windows 11. These results are from after the changes of review round 2.
+regressions were found on Windows 11. These results are from after the changes of review round 3.
 
 ## Checks Performed
 
@@ -23,7 +23,7 @@ regressions were found on Windows 11. These results are from after the changes o
 | Plugin | `claude plugin validate .` | pass | Validation passed. |
 | Load check | Test "SessionEnd stops three running jobs" in loops under load (run by the main session) | pass | See below. |
 | Real Copilot CLI | Cancel of running background read-only tasks (run by the main session) | pass | See below. |
-| Constrained Language Mode | The new PowerShell script, by hand (see fix.md) | pass | It works in this mode and gives a start time for pid 4. |
+| Constrained Language Mode | The PowerShell script, by hand in round 2; unchanged since (see fix.md) | pass | It works in this mode and gives a start time for pid 4. |
 
 ## Output Excerpts
 
@@ -38,7 +38,7 @@ ok 2 - a cancel does not stop a program that now has a job's pid, and says so
 
 Version check: `All version metadata matches 1.0.29.`
 
-Load check, run by the main session on Windows 11: five loops at once for 40 s. All 55 runs passed. In
+Load check, run by the main session on Windows 11: five loops at once for 40 s. All 60 runs passed. In
 none of them did the hook start a `taskkill` for the pid of the companion that was killed before.
 
 Real Copilot CLI, run by the main session on Windows 11: a cancel with a live companion took 0.9 s. A
@@ -55,6 +55,8 @@ does not prove the lookup. Only the tests do.
 - The Linux-only parts (`/proc` and the real `ps`) did not run here. CI runs them first.
 - For a job that an older version had already cancelled, a new cancel can fail until the process on
   that pid has ended. `docs/operations.md` says what to do.
+- A cancel can also fail when the process on the pid started up to 1 second after the save. The same
+  advice applies.
 
 ## Recommendation
 

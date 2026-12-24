@@ -878,6 +878,16 @@ async function stopMarked(mark, platform, lookup, options = {}) {
 }
 
 const REUSED = { attempted: false, delivered: false, method: null, reused: true };
+const NEAR_SAVE = /^PID 1234 was not stopped, .*: it started at about the time of the save\.$/;
+
+// What a stop did: "stopped", "reused", or "unsure" when the start is too close to the save.
+function verdictOf({ outcome }) {
+  if (outcome.error) {
+    assert.match(outcome.error.message, NEAR_SAVE);
+    return "unsure";
+  }
+  return outcome.reused ? "reused" : "stopped";
+}
 
 test("on Windows, a marked pid is stopped only while its pipe is there or its start is at most 50 ms later than the mark", async (t) => {
   t.mock.method(fs, "readdirSync", () => ["other", "held"]);
@@ -887,36 +897,42 @@ test("on Windows, a marked pid is stopped only while its pipe is there or its st
   const holderEnded = await stopMarked({ pipe: "gone" }, "win32", {});
   assert.deepEqual([holderEnded.outcome, holderEnded.commands], [REUSED, []]);
 
-  for (const [name, mark, start, stopped] of [
-    ["started before the save", { savedAt: SAVED_AT }, fileTime(SAVED_AT - 1), true],
-    ["started inside the slack", { pipe: "gone", savedAt: SAVED_AT }, String(BigInt(fileTime(SAVED_AT + 50)) + 9999n), true],
-    ["started after the slack", { pipe: "gone", savedAt: SAVED_AT }, fileTime(SAVED_AT + 51), false]
+  for (const [name, mark, start, verdict] of [
+    ["started before the save", { savedAt: SAVED_AT }, fileTime(SAVED_AT - 1), "stopped"],
+    ["started inside the slack", { pipe: "gone", savedAt: SAVED_AT }, String(BigInt(fileTime(SAVED_AT + 50)) + 9999n), "stopped"],
+    ["started after the slack", { pipe: "gone", savedAt: SAVED_AT }, fileTime(SAVED_AT + 51), "unsure"],
+    ["started 1 second later", { savedAt: SAVED_AT }, fileTime(SAVED_AT + 1000), "unsure"],
+    ["started more than 1 second later", { pipe: "gone", savedAt: SAVED_AT }, fileTime(SAVED_AT + 1001), "reused"]
   ]) {
-    const { outcome, commands } = await stopMarked(mark, "win32", start);
+    const stop = await stopMarked(mark, "win32", start);
+    const { commands } = stop;
     assert.equal(commands[0].command, `${process.env.SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`, name);
     assert.match(commands[0].args.at(-1), /Get-Process -Id 1234;/, name);
     assert.equal(commands[0].options.env.PSModulePath, `${process.env.SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\Modules`, name);
-    assert.equal(commands.length, stopped ? 2 : 1, name);
-    assert.deepEqual(stopped ? outcome.method : outcome, stopped ? "taskkill" : REUSED, name);
+    assert.deepEqual(commands.slice(1).map(({ command }) => command), verdict === "stopped" ? ["taskkill"] : [], name);
+    assert.equal(verdictOf(stop), verdict, name);
   }
 });
 
 test("on macOS, a marked pid is stopped only when its start is the same, or not later than the mark", async () => {
   const start = "Thu Dec 24 10:00:00 2026";
-  for (const [name, mark, stopped] of [
-    ["the same start", { start, savedAt: SAVED_AT }, true],
-    ["another start", { start: "Thu Dec 24 09:59:59 2026", savedAt: SAVED_AT }, false],
-    ["no start, not later", { savedAt: SAVED_AT }, true],
-    ["no start, 1 ms later", { savedAt: SAVED_AT - 1 }, false]
+  for (const [name, mark, verdict] of [
+    ["the same start", { start, savedAt: SAVED_AT }, "stopped"],
+    ["another start", { start: "Thu Dec 24 09:59:59 2026", savedAt: SAVED_AT }, "reused"],
+    ["no start, not later", { savedAt: SAVED_AT }, "stopped"],
+    ["no start, 1 ms later", { savedAt: SAVED_AT - 1 }, "unsure"],
+    ["no start, 1 second later", { savedAt: SAVED_AT - 1000 }, "unsure"],
+    ["no start, more than 1 second later", { savedAt: SAVED_AT - 1001 }, "reused"]
   ]) {
-    const { outcome, commands, signals } = await stopMarked(mark, "darwin", start);
+    const stop = await stopMarked(mark, "darwin", start);
+    const { commands, signals } = stop;
     assert.deepEqual(
       commands,
       [{ command: "/bin/ps", args: ["-o", "lstart=", "-p", "1234"], options: { env: { LC_ALL: "C", TZ: "UTC" }, timeoutMs: 5000 } }],
       name
     );
-    assert.deepEqual(signals, stopped ? ["SIGTERM"] : [], name);
-    assert.deepEqual(stopped ? outcome.method : outcome, stopped ? "process-group" : REUSED, name);
+    assert.deepEqual(signals, verdict === "stopped" ? ["SIGTERM"] : [], name);
+    assert.equal(verdictOf(stop), verdict, name);
   }
 });
 
@@ -928,21 +944,23 @@ test("on Linux, the start comes from /proc and no command starts", async (t) => 
   };
   t.mock.method(fs, "readFileSync", (file) => files[file]);
   // 4550 ticks after a boot at SAVED_AT - 45 s is SAVED_AT + 500 ms.
-  for (const [name, mark, stopped] of [
-    ["the same start", { start: "boot-id 4550", savedAt: 1 }, true],
-    ["another boot", { start: "old-boot-id 4550", savedAt: SAVED_AT * 2 }, false],
-    ["no start, not later", { savedAt: SAVED_AT + 500 }, true],
-    ["no start, 1 ms later", { savedAt: SAVED_AT + 499 }, false]
+  for (const [name, mark, verdict] of [
+    ["the same start", { start: "boot-id 4550", savedAt: 1 }, "stopped"],
+    ["another boot", { start: "old-boot-id 4550", savedAt: SAVED_AT * 2 }, "reused"],
+    ["no start, not later", { savedAt: SAVED_AT + 500 }, "stopped"],
+    ["no start, 1 ms later", { savedAt: SAVED_AT + 499 }, "unsure"],
+    ["no start, 1 second later", { savedAt: SAVED_AT - 500 }, "unsure"],
+    ["no start, more than 1 second later", { savedAt: SAVED_AT - 501 }, "reused"]
   ]) {
-    const { outcome, commands, signals } = await stopMarked(mark, "linux", {});
-    assert.deepEqual([commands, signals], [[], stopped ? ["SIGTERM"] : []], name);
-    assert.deepEqual(stopped ? outcome.method : outcome, stopped ? "process-group" : REUSED, name);
+    const stop = await stopMarked(mark, "linux", {});
+    assert.deepEqual([stop.commands, stop.signals], [[], verdict === "stopped" ? ["SIGTERM"] : []], name);
+    assert.equal(verdictOf(stop), verdict, name);
   }
 });
 
 test("a mark with an unsure time only proves that a later process is another one", async () => {
   const mark = { savedAt: SAVED_AT, unsure: true };
-  assert.deepEqual((await stopMarked(mark, "win32", fileTime(SAVED_AT + 51))).outcome, REUSED);
+  assert.deepEqual((await stopMarked(mark, "win32", fileTime(SAVED_AT + 1001))).outcome, REUSED);
   const { outcome, commands } = await stopMarked(mark, "win32", fileTime(SAVED_AT));
   assert.match(outcome.error.message, /^PID 1234 was not stopped, .*: an older version saved it\.$/);
   assert.equal(commands.length, 1);

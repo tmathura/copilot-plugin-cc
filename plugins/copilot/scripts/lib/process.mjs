@@ -31,6 +31,8 @@ const SYNC_START_LOOKUP_TIMEOUT_MS = 1000;
 // On Windows, Date.now() and the system's record of a start differ by about 1 ms: a child can seem to
 // start just after its own mark. macOS and Linux need no slack: their start times are rounded down.
 const WINDOWS_START_SLACK_MS = 50;
+// The system can move the clock after a save, so a start this close after it proves nothing.
+const START_UNSURE_MS = 1000;
 const PIPE_FOLDER = "\\\\.\\pipe\\";
 
 export function runCommand(command, args = [], options = {}) {
@@ -408,8 +410,11 @@ async function matchesMark(pid, mark, platform, options) {
   if (Number.isNaN(startedAt)) {
     throw new Error(`its start time could not be read (${start})`);
   }
-  if (startedAt > mark.savedAt + (platform === "win32" ? WINDOWS_START_SLACK_MS : 0)) {
+  if (startedAt > mark.savedAt + START_UNSURE_MS) {
     return false;
+  }
+  if (startedAt > mark.savedAt + (platform === "win32" ? WINDOWS_START_SLACK_MS : 0)) {
+    throw new Error("it started at about the time of the save");
   }
   if (mark.unsure) {
     throw new Error("an older version saved it");

@@ -30,9 +30,10 @@ mark, so a pid that now belongs to another program is not stopped, and does not 
 
 - `tests/process.test.mjs`: the choice for each kind of mark on Windows and macOS, with a replaced
   lookup, and on Linux with replaced `/proc` files; a free pid; a group stop that never reaches the pid
-  of its ended leader; an unsure time; a start time that cannot be read; the time limit; the real
-  PowerShell, `/proc` or `ps`, with a false `ps` in the PATH; the real start time of pid 4 on Windows; a
-  Linux start time after a program name with brackets; the pipe of a held child; a process's own mark.
+  of its ended leader; an unsure time; a start close after the save; a start time that cannot be read;
+  the time limit; the real PowerShell, `/proc` or `ps`, with a false `ps` in the PATH; the real start
+  time of pid 4 on Windows; a Linux start time after a program name with brackets; the pipe of a held
+  child; a process's own mark.
 - `tests/state.test.mjs`: a lock and a reclaim level whose pid belongs to another process are passed; a
   live owner keeps its lock, also when the lookup fails.
 - `tests/runtime-jobs.test.mjs`: cancel leaves another program alone (a record of an older version, one
@@ -103,6 +104,12 @@ the order. The render test was not run on the old code.
   that second would be stopped. macOS and Linux need none, because their start times are rounded down.
   For a record of an older version, a new process that starts less than 1 second after the save can
   still look old there. The assessment accepts this for `ps`.
+  Round 3 changed what a start just after this limit means.
+- 2026-12-24, review round 3: a start after the allowed difference, but at most 1 second after `savedAt`,
+  no longer means another program. The system can move the clock between the save and the lookup, so a
+  live Copilot could seem to start some 100 ms after its own save. Cancel then cleared its pid, and
+  Copilot kept running. Now such a start proves nothing: nothing is stopped, the pid stays, and the
+  error says "it started at about the time of the save".
 
 ## Follow-ups
 
