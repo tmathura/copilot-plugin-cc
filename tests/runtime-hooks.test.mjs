@@ -1,8 +1,10 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): split out of tests/runtime.test.mjs;
 // the Stop gate and session hook tests run the plugin's hooks against the fake copilot CLI.
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
@@ -373,12 +375,38 @@ function readClosedSessions(dataDir) {
   }
 }
 
+// Windows can give the pid of a stopped process to a new one, so a live pid does not show that a stop
+// failed. A connection does: the system closes it when its own process ends.
+async function trackProcesses() {
+  const sockets = new Map();
+  const server = net.createServer((socket) => {
+    socket.on("error", () => {});
+    socket.on("data", (data) => sockets.set(Number(data), socket));
+    socket.unref();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  server.unref();
+  const preload = path.join(makeTempDir(), "connect.cjs");
+  fs.writeFileSync(
+    preload,
+    `const socket = require("node:net").connect(${server.address().port}, "127.0.0.1");
+socket.on("error", () => {});
+socket.write(String(process.pid));
+socket.unref();
+`
+  );
+  const nodeOptions = `${process.env.NODE_OPTIONS ?? ""} --require ${JSON.stringify(preload)}`;
+  return { sockets, env: { NODE_OPTIONS: nodeOptions } };
+}
+
 test("SessionEnd stops three running jobs within 5 s, also a Copilot whose companion is dead, and removes only those jobs", async () => {
   const tasks = setUpTasks("hang-ignore-sigterm");
   const ending = { COPILOT_COMPANION_SESSION_ID: "ending-session" };
+  const tracked = await trackProcesses();
   const jobs = [];
   for (let index = 0; index < 3; index += 1) {
-    const launch = tasks.companion(["task", "--background", "--json", `run forever ${index}`], ending);
+    const launch = tasks.companion(["task", "--background", "--json", `run forever ${index}`], { ...ending, ...tracked.env });
     assert.equal(launch.status, 0, launch.stderr);
     const job = await waitForCopilotStart(tasks.dataDir, tasks.binDir, JSON.parse(launch.stdout).jobId);
     await waitFor(() => readFakeChildPids(tasks.binDir).some(([copilotPid]) => copilotPid === job.copilotPid));
@@ -386,9 +414,12 @@ test("SessionEnd stops three running jobs within 5 s, also a Copilot whose compa
   }
   const pids = jobs.flatMap((job) => [job.pid, job.copilotPid]);
   pids.push(...readFakeChildPids(tasks.binDir).map(([, childPid]) => childPid));
+  // A closed connection can be from a short-lived process that had the pid before.
+  await waitFor(() => pids.every((pid) => tracked.sockets.get(pid)?.destroyed === false));
+  const connections = pids.map((pid) => tracked.sockets.get(pid));
   // The first job's companion is gone, so only its record still names its Copilot.
   process.kill(jobs[0].pid, "SIGKILL");
-  await waitFor(() => !isAlive(jobs[0].pid));
+  await waitFor(() => connections[0].destroyed);
 
   const started = Date.now();
   const hook = spawn(process.execPath, [SESSION_HOOK, "SessionEnd"], {
@@ -416,7 +447,7 @@ test("SessionEnd stops three running jobs within 5 s, also a Copilot whose compa
 
   assert.equal(code, 0, stderr);
   assert.ok(Date.now() - started < 5000, `${Date.now() - started} ms`);
-  await waitFor(() => pids.every((pid) => !isAlive(pid)), 2000);
+  await waitFor(() => connections.every((connection) => connection.destroyed), 2000);
   const remaining = readJobs(tasks.dataDir);
   for (const job of jobs) {
     assert.equal(remaining.find((entry) => entry.id === job.id), undefined);
