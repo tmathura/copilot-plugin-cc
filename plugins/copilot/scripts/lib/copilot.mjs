@@ -4,7 +4,7 @@
 // a review gate job; the login check is one tiny read-only prompt, and a caller can start Copilot
 // inside its own locked step; a task's session name has a space in place of each character that
 // Copilot CLI refuses; a read-only run first copies the logged-in account names, never a token, into
-// the plugin's Copilot folder.
+// the plugin's Copilot folder, and does not pass on RIPGREP_CONFIG_PATH.
 /**
  * @typedef {import("./prompt-mode-protocol").PromptModeEvent} PromptModeEvent
  * @typedef {import("./prompt-mode-protocol").ResultEvent} ResultEvent
@@ -48,6 +48,8 @@ export const UPDATE_HINT =
 export const CHECK_HINT = "Check that `copilot --no-auto-update --version` works, then rerun `/copilot:setup`.";
 const LOGIN_HINT = "Run `/copilot:setup` to check the login and see how to log in.";
 const READ_ONLY_TOOLS = ["view", "glob", "grep"];
+// Copilot shows its search tool to some models as "rg"; "grep" in --available-tools covers both names.
+const READ_ONLY_TOOL_NAMES = [...READ_ONLY_TOOLS, "rg"];
 const WRITE_TOOLS = ["create", "edit", "apply_patch"];
 const SHELL_TOOLS = new Set(["bash", "powershell"]);
 // Copilot redacts GITHUB_TOKEN and COPILOT_GITHUB_TOKEN by itself, but not these.
@@ -178,8 +180,9 @@ export function buildCopilotEnv(options = {}) {
     return withoutEnvVars(env, SCRUBBED_ENV_VARS);
   }
   // The plugin home has no trusted folders, hooks, saved approvals or MCP servers of the user.
+  // A ripgrep config can hold --pre, which makes a search run a program.
   return {
-    ...withoutEnvVars(env, [...SCRUBBED_ENV_VARS, "COPILOT_HOME"]),
+    ...withoutEnvVars(env, [...SCRUBBED_ENV_VARS, "COPILOT_HOME", "RIPGREP_CONFIG_PATH"]),
     COPILOT_HOME: resolveCopilotHome(env)
   };
 }
@@ -371,7 +374,7 @@ function applyTurnEvent(state, event, client) {
       const command = String(event.data?.arguments?.command ?? "");
       state.tools.set(event.data?.toolCallId, { toolName, command });
       // The tool flags should make this impossible; this guards against a change in Copilot.
-      if (!state.write && !READ_ONLY_TOOLS.includes(toolName)) {
+      if (!state.write && !READ_ONLY_TOOL_NAMES.includes(toolName)) {
         state.error ??= new Error(
           `Copilot started the tool "${toolName}", which a read-only run does not allow. The run was stopped.`
         );

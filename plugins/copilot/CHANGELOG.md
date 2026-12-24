@@ -2,6 +2,16 @@
 
 ## Copilot plugin
 
+### 1.0.28
+
+- Reviews and read-only tasks no longer stop when Copilot searches text under the name `rg`. Before,
+  the run ended with "Copilot started the tool "rg", which a read-only run does not allow", and its
+  answer was lost. Copilot uses this name for its search tool with some models.
+- Security: a read-only run no longer passes the variable `RIPGREP_CONFIG_PATH` to Copilot. So a
+  ripgrep config file cannot make a text search run a program. The other settings in that file, such
+  as extra ignore rules, no longer apply to these searches either. A `--write` task still gets the
+  variable.
+
 ### 1.0.27
 
 - Security, Windows only: the plugin no longer runs a `git.exe` or `taskkill.exe` from the working

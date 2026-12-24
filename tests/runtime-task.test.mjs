@@ -114,6 +114,16 @@ test("a read-only task cannot write, and a --write task gets the write profile w
   assert.equal(readJobs(write.dataDir)[0].write, true);
 });
 
+test("a read-only task whose Copilot searches text gives its answer, under both names of the search tool", () => {
+  for (const tool of ["rg", "grep"]) {
+    const result = setUpTasks("ok", { env: { FAKE_COPILOT_TOOL: tool } }).companion(["task", "look at it"]);
+
+    assert.equal(result.status, 0, `${tool}: ${result.stdout}`);
+    assert.match(result.stderr, new RegExp(`Running tool: ${tool}\\.`));
+    assert.equal(result.stdout, "Fake Copilot answer.\n");
+  }
+});
+
 test("--model and --effort become Copilot arguments, and a bad --effort fails before Copilot starts", () => {
   const { companion, runs } = setUpTasks();
 

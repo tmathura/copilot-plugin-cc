@@ -146,6 +146,23 @@ test("the write environment keeps the user's home and drops allow-all", () => {
   assert.deepEqual(env, { COPILOT_HOME: "user-home" });
 });
 
+test("only a read-only run loses RIPGREP_CONFIG_PATH, in any letter case", async () => {
+  for (const name of ["RIPGREP_CONFIG_PATH", "ripgrep_config_path", "Ripgrep_Config_Path"]) {
+    assert.deepEqual(Object.keys(buildCopilotEnv({ env: { CLAUDE_PLUGIN_DATA: "data", [name]: "rg.conf" } })), [
+      "CLAUDE_PLUGIN_DATA",
+      "COPILOT_HOME"
+    ]);
+    assert.deepEqual(buildCopilotEnv({ write: true, env: { [name]: "rg.conf" } }), { [name]: "rg.conf" });
+  }
+
+  for (const [write, expected] of [[false, undefined], [true, "rg.conf"]]) {
+    const { workDir, env, runs } = setUp("ok", { RIPGREP_CONFIG_PATH: "rg.conf" });
+    const result = await runPromptModeTurn(workDir, { prompt: "x", write, env });
+    assert.equal(result.status, 0);
+    assert.equal(runs()[0].env.RIPGREP_CONFIG_PATH, expected, `write: ${write}`);
+  }
+});
+
 test("the version check uses --no-auto-update and enforces the 1.0.93 floor", async () => {
   assert.deepEqual(await getCopilotAvailability(".", { env: setUp("ok").env }), {
     available: true,
@@ -345,6 +362,17 @@ test("a read-only run stops when Copilot starts a tool it does not allow", async
 
   assert.equal(result.status, 1);
   assert.match(result.error.message, /"create", which a read-only run does not allow/);
+});
+
+test("a read-only run that starts a shell or write tool stops with an error that names the tool", async () => {
+  for (const tool of ["bash", "powershell", "create", "edit", "apply_patch"]) {
+    const { workDir, env } = setUp("forbidden-tool", { FAKE_COPILOT_TOOL: tool });
+
+    const result = await runPromptModeTurn(workDir, { prompt: "Review this.", env });
+
+    assert.equal(result.status, 1, tool);
+    assert.match(result.error.message, new RegExp(`"${tool}", which a read-only run does not allow`));
+  }
 });
 
 test("a run fails on a line that is not JSON, on output cut off before the result, and on a failed result", async () => {

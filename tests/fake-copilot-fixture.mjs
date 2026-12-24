@@ -20,8 +20,8 @@ export const NOT_LOGGED_IN_STDERR = [
 ].join("\n");
 
 // Behaviours:
-//   ok                  a turn with one view tool call, an answer and a result, plus a JSON
-//                       line that is not an event
+//   ok                  a turn with one tool call (view, or FAKE_COPILOT_TOOL), an answer and a
+//                       result, plus a JSON line that is not an event
 //   old-version         --version reports 1.0.92
 //   pinned-old-version  1.0.99 without --no-auto-update, 1.0.92 with it
 //   unreadable-version  --version prints no version number
@@ -44,7 +44,7 @@ export const NOT_LOGGED_IN_STDERR = [
 // After the record, like Copilot CLI 1.0.95, a run exits 1 for a --name that is empty, longer than
 // 100 characters, or holds a double quote or an ASCII control character.
 // FAKE_COPILOT_ANSWER replaces the final answer text. FAKE_COPILOT_EARLIER gives the first turn's
-// message, which comes with the view tool call. FAKE_COPILOT_CRLF ends each event line with CRLF.
+// message, which comes with the tool call. FAKE_COPILOT_CRLF ends each event line with CRLF.
 export function installFakeCopilot(binDir, behavior = "ok") {
   const scriptPath = path.join(binDir, "copilot");
   const recordPath = path.join(binDir, "fake-copilot-runs.jsonl");
@@ -146,12 +146,13 @@ function sessionId() {
 }
 
 function emitTurn() {
+  const toolName = process.env.FAKE_COPILOT_TOOL ?? "view";
   emit({ type: "session.tools_updated", data: { model: "fake-model" }, ephemeral: true });
   process.stdout.write("null\\n");
   emit({ type: "assistant.turn_start", data: { turnId: "0" } });
   emit({ type: "assistant.reasoning", data: { content: "Looked at the request." } });
-  emit({ type: "assistant.message", data: { content: process.env.FAKE_COPILOT_EARLIER ?? "", toolRequests: [{ toolCallId: "call-1", name: "view" }] } });
-  emit({ type: "tool.execution_start", data: { toolCallId: "call-1", toolName: "view", arguments: { path: "a.txt" } } });
+  emit({ type: "assistant.message", data: { content: process.env.FAKE_COPILOT_EARLIER ?? "", toolRequests: [{ toolCallId: "call-1", name: toolName }] } });
+  emit({ type: "tool.execution_start", data: { toolCallId: "call-1", toolName, arguments: { path: "a.txt" } } });
   emit({ type: "tool.execution_complete", data: { toolCallId: "call-1", success: true } });
   emit({ type: "assistant.turn_start", data: { turnId: "1" } });
   emit({ type: "assistant.message", data: { content: process.env.FAKE_COPILOT_ANSWER ?? "Fake Copilot answer." } });
@@ -311,6 +312,7 @@ const MACHINE_AUTH_VARS = [
   "COPILOT_COMPANION_PLUGIN_DATA",
   "FAKE_COPILOT_BEHAVIOR",
   "FAKE_COPILOT_ANSWER",
+  "FAKE_COPILOT_TOOL",
   "FAKE_COPILOT_CRLF"
 ];
 
