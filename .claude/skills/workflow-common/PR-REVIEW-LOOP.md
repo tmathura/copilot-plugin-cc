@@ -37,6 +37,9 @@ Each round:
    belongs to one reviewer: "Wait and retry" in its file says what to do. A CodeRabbit that has used up
    its free reviews (exit 5) is skipped for a head that Copilot reviews; its file gives the rule.
 
+   A not-run record that is due while fixes are not committed yet, here or after a timeout, goes into the
+   PR body with `gh pr edit`, as in step 4: `workflow-pr` would stop on the fixes.
+
    Never push while a reviewer is still working, also between a poll that ended early and the next one:
    a push can cancel its review. Make fixes locally and push after the poll ends.
 3. **Read everything.** For each online reviewer, "Read its review" in its file says where its
@@ -76,9 +79,8 @@ Each round:
    answer. Then **commit** with `workflow-commit` and the list of the files that the round changed. The
    body lists each finding and what happened to it.
 
-   When step 7 stops on a change of the ticket that is not committed, no round has reviewed it: run the
-   commands on it, do steps 5 and 6 again, then step 7. Under `workflow-auto` the ticket is Not done
-   instead.
+   When step 7 stops on a change that is not committed, do what `workflow-manual` Step 8 says for it, with
+   the commands and steps 5 and 6 here in place of its Steps 5 to 7.
 7. **Push and rewrite the PR body.** Do "Spec review page" in `REFERENCE.md`, then invoke
    `workflow-pr`.
 8. **Reply to every thread and resolve it.** Say what was done, or why the finding was rejected. Write

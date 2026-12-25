@@ -47,5 +47,7 @@ fix and test only for a ticket that used bug triage.
 - **Edits:** review-loop changes to `assessment.md` are made by hand, before the first fix. Never run
   assess again over an existing `assessment.md`, and never run fix again when `fix.md` exists (also on
   resume). After a later fix (a review round), add a dated entry under "Deviations from Assessment"
-  in `fix.md`, run test again, and confirm the overwrite of `test.md`.
+  in `fix.md`, run test again, and confirm the overwrite of `test.md`. When only the after-compaction hook
+  asked for the test and the result is the same, put the committed report back with
+  `git restore -- <folder>/test.md`, so that the push does not stop on it.
 

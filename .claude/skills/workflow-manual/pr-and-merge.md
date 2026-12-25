@@ -5,9 +5,16 @@
 Do "Spec review page" in REFERENCE.md, then invoke `workflow-pr`. The PR body follows
 "PR body" in REFERENCE.md.
 
-When the page step or `workflow-pr` stops on a change of the ticket that is not committed, no round has
-reviewed it. Do Step 5, Step 6 with the file list, and a new Step 7 round, then start Step 8 again. Under
-`workflow-auto` the ticket is Not done instead. The commit of a page that the skill built needs no round.
+When the page step or `workflow-pr` stops on a change that is not committed, no round has reviewed it.
+Under `workflow-auto` the ticket is Not done. Otherwise:
+
+- **This run made the change for the ticket:** do Step 5, Step 6 with the file list, and a new Step 7
+  round, then start Step 8 again. Tell `workflow-commit` which untracked files are not the ticket's, as
+  left out, in each commit from now on.
+- **Any other change** (a tracked file that the ticket did not change, a file whose owner is not clear, a
+  file that the subagent of the page changed): stop and ask what happens to it. Commit nothing.
+
+The commit of a page that the skill built needs no round.
 
 A draft PR needs a check, because online reviewers skip drafts. Read `isDraft` with
 `gh pr view <n> --json isDraft`, and the comments from all pages with
@@ -45,13 +52,14 @@ The PR is ready when all of these are true:
   `OPEN`, not a draft, `MERGEABLE`, `CLEAN`, a `headRefOid` equal to `git rev-parse HEAD`, and the
   base `main`. Read it after the checks have ended: while a required check runs, the state is
   `BLOCKED`.
-- The working tree is clean.
+- The working tree is clean, but for untracked files that are not the ticket's.
 
 **Bring the branch up to date.** The ruleset on `main` merges a PR only when its branch has the latest
 `main` and its CI passed on that code. When `mergeStateStatus` is `BEHIND`, or `mergeable` is
 `CONFLICTING`, "Fix first" is:
 
-1. `git status --porcelain` must be empty. If not, stop and ask.
+1. `git status --porcelain` must show nothing but untracked files that are not the ticket's. If it
+   shows anything else, stop and ask.
 2. `git fetch origin`. If it fails, stop and report.
 3. `git merge --no-commit --no-ff origin/main`, so the merge stays staged for Step 5. If it
    stops on a conflict that needs a decision, run `git merge --abort`, then stop and ask. Resolve
