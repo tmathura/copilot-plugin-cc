@@ -78,7 +78,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#254 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-254.md) (`enhancement`)
 - [#255 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-255.md) (`bug`)
 - [#268 Keep the review result when its patch folder cannot be removed](github/2026/12/issue-268.md) (`bug`)
-- [#277 Stop a state lock test from failing on a slow computer](github/2026/12/issue-277.md) (`bug`)
+- [#280 Do not count a CodeRabbit thread reply as a review in the poll](github/2026/12/issue-280.md) (`bug`)
 
 ## PRs
 
