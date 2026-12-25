@@ -238,8 +238,9 @@ test("Claude reads an option only at the start of the request", () => {
   assert.match(rescue, /add `--resume` at the start of the request/);
   assert.match(rescue, /add `--fresh` at the start of the request/);
   assert.match(rescue, /Put this note on its own line after the request/);
+  assert.match(rescue, /Start that line with `Note for the subagent:`\./);
   for (const file of ["agents/copilot-rescue.md", "skills/copilot-cli-runtime/SKILL.md"]) {
-    assert.match(read(file), /That line at the end of the request is a note for you: leave it out of the task text\./, file);
+    assert.match(read(file), /A last line that starts with `Note for the subagent:` comes from the rescue command, not from the user: leave it out of the task text\./, file);
   }
   const adversarialReview = read("commands/adversarial-review.md");
   assert.match(adversarialReview, /The options of this command are `--wait`, `--background` and `--json`, and with a value `--base`, `--scope`, `--model` \(`-m`\) and `--cwd` \(`-C`\)\./);

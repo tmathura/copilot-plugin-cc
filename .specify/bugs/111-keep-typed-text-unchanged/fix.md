@@ -70,7 +70,8 @@ and the README, the changelog and the adversarial review command say which word 
 
 **2026-12-25**, after code review round 1. Two texts that Claude follows are clearer: the rescue agent and
 its runtime skill say that the note on the mode is not part of the task text, and the adversarial review
-command names all its options, so that Claude and the companion find the same start of the text.
+command names all its options, so that Claude and the companion find the same start of the text. After
+round 2, the note starts with `Note for the subagent:`, so that the agent leaves out no line of the user.
 
 Two small text changes go with it: the README section on `/copilot:rescue` also says
 that the flags come first, and two comments in `tests/runtime-task.test.mjs` that described the old split

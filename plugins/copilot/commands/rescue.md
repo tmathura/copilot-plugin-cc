@@ -34,7 +34,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" task-resume-candidate
 - If the user is clearly giving a follow-up instruction such as "continue", "keep going", "resume", "apply the top fix", or "dig deeper", put `Continue current Copilot thread (Recommended)` first.
 - Otherwise put `Start a new Copilot thread (Recommended)` first.
 - If the user chooses continue, add `--resume` at the start of the request before routing to the subagent.
-- When the request continues a task (`--resume`, or the user chose continue), tell the subagent the mode of that task from the helper's `candidate.write`: a `--write` task when it is `true`, a read-only task when it is `false`. Put this note on its own line after the request, so that `--resume` stays at the start. A Copilot thread keeps the mode it started in.
+- When the request continues a task (`--resume`, or the user chose continue), tell the subagent the mode of that task from the helper's `candidate.write`: a `--write` task when it is `true`, a read-only task when it is `false`. Put this note on its own line after the request, so that `--resume` stays at the start. Start that line with `Note for the subagent:`. A Copilot thread keeps the mode it started in.
 - If the user chooses a new thread, add `--fresh` at the start of the request before routing to the subagent.
 - If the helper reports `available: false`, do not ask. Route normally.
 

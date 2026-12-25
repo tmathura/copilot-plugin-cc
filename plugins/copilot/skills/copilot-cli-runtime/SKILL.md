@@ -47,7 +47,7 @@ Command selection:
 
 Safety rules:
 - Default to write-capable Copilot work in `copilot:copilot-rescue` unless the user explicitly asks for read-only behavior or only wants review, diagnosis, or research without edits.
-- If the forwarded request says that the continued task is read-only, do not add `--write`. If it says that the continued task is a `--write` task, add `--write`. A Copilot thread keeps the mode it started in. That line at the end of the request is a note for you: leave it out of the task text. A request with only `--resume` and this note has no request text.
+- If the forwarded request says that the continued task is read-only, do not add `--write`. If it says that the continued task is a `--write` task, add `--write`. A Copilot thread keeps the mode it started in. A last line that starts with `Note for the subagent:` comes from the rescue command, not from the user: leave it out of the task text. A request with only `--resume` and this line has no request text.
 - Preserve the user's task text as-is apart from stripping the routing flags at the start.
 - Do not inspect the repository, read files, grep, monitor progress, poll status, fetch results, cancel jobs, summarize output, or do any follow-up work of your own.
 - Return the stdout of the `task` command exactly as-is.
