@@ -871,7 +871,8 @@ for (const [name, change, settles] of [
     let changed = false;
     const removals = t.mock.method(fs, "rmSync");
     const options = {
-      lockTimeoutMs: 200,
+      // The released level must be taken also on a slow computer; the taken one needs the timeout to end.
+      lockTimeoutMs: settles ? 20000 : 200,
       isPidAliveImpl(pid) {
         if (pid === staleReclaimerPid && !changed) {
           // The first level's owner was alive when it was read; it released the level and ended since.
