@@ -2,16 +2,16 @@
 kind: "issue"
 number: 271
 title: "Make the fix in release run step 7 visible to the Stop hook"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-25T00:39:43Z"
-closed_at: null
+closed_at: "2026-12-25T02:36:52Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/271"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,33]
+body_lines: [10,43]
 ---
 
 # Issue #271: Make the fix in release run step 7 visible to the Stop hook
@@ -46,3 +46,13 @@ After the fix of step 7, the diff in the throwaway repo shows the fix, and the m
 - [ ] Step 6 still blocks with a reason that names the planted bug.
 - [ ] A block in step 7 is still `unsure`.
 - [ ] The Stop hook gives no block for the new step 7 setup in three runs with the real Copilot CLI.
+
+
+## Plan comparison
+
+- **All three plans agree** (Claude, Codex, Copilot): change only step 7 in `RELEASE.md`. After step 6 has blocked, commit the planted bug in the throwaway repo. Then fix it and leave the fix uncommitted, so that `git diff` shows it. The hook message describes that diff. A block stays `unsure`.
+- **Dropped by all three:** keep the bug uncommitted and write the fix with text that differs from the committed text. It needs an artificial edit, and the diff does not show the bug that the message names.
+- **Taken from Codex and Copilot:** check with `git diff` that the fix shows before the hook runs.
+- **Plan review, round 1:** Copilot approved. Codex had two findings, both applied: `git status --porcelain` must be empty after the commit of the bug, and a test run counts only when the hook exits with 0 and its review job completed.
+
+loop ended: no finding changed a requirement or a contract

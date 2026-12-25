@@ -59,7 +59,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #255: Count a CodeRabbit review that is carried forward in the review poll](issue-255.md), open
 - [Issue #258: Build the spec review page once, just before each push](issue-258.md), closed
 - [Issue #268: Keep the review result when its patch folder cannot be removed](issue-268.md), open
-- [Issue #271: Make the fix in release run step 7 visible to the Stop hook](issue-271.md), open
+- [Issue #271: Make the fix in release run step 7 visible to the Stop hook](issue-271.md), closed
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: build(deps-dev): bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -81,7 +81,9 @@ Built by `npm run history`. Do not edit.
 - [PR #265: \[#114\] Stop only processes that still belong to the job](pull-265.md), merged
 - [PR #267: \[#159\] Ask once more when a review ends with an empty last turn](pull-267.md), merged
 - [PR #270: \[#153\] Keep Copilot's read tools out of the .git folder](pull-270.md), merged
+- [PR #273: \[#271\] Make the fix in release run step 7 visible to the Stop hook](pull-273.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
 - [Release v1.0.30](release-v1.0.30.md), published
+- [Release v1.0.31](release-v1.0.31.md), published
