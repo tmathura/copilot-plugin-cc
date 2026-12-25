@@ -63,7 +63,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #277: Stop a state lock test from failing on a slow computer](issue-277.md), closed
 - [Issue #280: Do not count a CodeRabbit thread reply as a review in the poll](issue-280.md), open
 - [Issue #283: Stop the processes of a job when its job file cannot be written](issue-283.md), open
-- [Issue #286: Skip a rate-limited CodeRabbit in the review poll](issue-286.md), open
+- [Issue #286: Skip a rate-limited CodeRabbit in the review poll](issue-286.md), closed
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: build(deps-dev): bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -91,6 +91,7 @@ Built by `npm run history`. Do not edit.
 - [PR #281: \[#277\] Stop a state lock test from failing on a slow computer](pull-281.md), merged
 - [PR #284: \[#219\] Save the final job status when the job file cannot be written](pull-284.md), merged
 - [PR #287: \[#217\] Keep a run going when its job log cannot be written](pull-287.md), merged
+- [PR #289: \[#286\] Skip a rate-limited CodeRabbit in the review poll](pull-289.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
