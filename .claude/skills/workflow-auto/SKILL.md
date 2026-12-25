@@ -195,8 +195,9 @@ export PR follows `EXPORT.md` step 9. These additions apply to both:
 - If a CI job fails in a test that the PR did not touch, rerun only that job once with
   `gh run rerun --job <job id>` (the `databaseId` from `gh run view <run id> --json jobs`). If it fails
   again, it is a real failure.
-- A rate-limited online reviewer is handled as "Wait and retry" in its file says. Its wait does not
-  count toward the poll timeouts.
+- A CodeRabbit that has used up its free reviews is skipped for a head that Copilot reviews, as "Wait
+  and retry" in its file says. Only when Copilot is not available for that head, the run waits for the
+  limit to end. That wait does not count toward the poll timeouts.
 
 ## After each merge
 

@@ -34,7 +34,8 @@ Each round:
 
    Exit 0: every reviewer is done. Exit 1: timed out; it prints which reviewer is still pending.
    Exit 2: bad arguments (the SHA must be the full 40 characters) or `gh` failed. Any other exit code
-   belongs to one reviewer: "Wait and retry" in its file says what to do.
+   belongs to one reviewer: "Wait and retry" in its file says what to do. A CodeRabbit that has used up
+   its free reviews (exit 5) is skipped for a head that Copilot reviews; its file gives the rule.
 
    Never push while a reviewer is still working, also between a poll that ended early and the next one:
    a push can cancel its review. Make fixes locally and push after the poll ends.
