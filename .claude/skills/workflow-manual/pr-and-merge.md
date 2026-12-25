@@ -9,8 +9,8 @@ When the page step or `workflow-pr` stops on a change that is not committed, no 
 Under `workflow-auto` the ticket is Not done. Otherwise:
 
 - **This run made the change for the ticket:** do Step 5, Step 6 with the file list, and a new Step 7
-  round, then start Step 8 again. Tell `workflow-commit` which untracked files are not the ticket's, as
-  left out, in each commit from now on.
+  round, then start Step 8 again. An untracked file that is not the ticket's must be gone first, because a
+  commit and a review of the working tree take it in: stop and ask.
 - **Any other change** (a tracked file that the ticket did not change, a file whose owner is not clear, a
   file that the subagent of the page changed): stop and ask what happens to it. Commit nothing. When the
   answer puts it in the ticket, it takes the path above.

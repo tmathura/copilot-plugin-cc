@@ -15,7 +15,7 @@ The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it. Its own exit code an
 - Exit 4: Copilot dropped its request (2 minutes after the poll started, the PR timeline has no
   `copilot_work_started` event since the request). Trigger Copilot again (`gh pr edit <n> --add-reviewer
   "@copilot"`) and poll again. A second exit 4 for the same head: Copilot is not available for this head.
-  Write its not-run record (below) right away, as step 2 there says, then poll again with `--no-copilot` (no
+  Write its not-run record (below) right away, as that step 2 says, then poll again with `--no-copilot` (no
   longer with `--no-coderabbit`) until the other online reviewers are done. Before that poll, do the check
   for a limited CodeRabbit in "Wait and retry" in `coderabbit.md`. A new head starts with Copilot again.
   Exit 4 is not a timeout, never asks, and is counted apart from the timeout re-trigger.
