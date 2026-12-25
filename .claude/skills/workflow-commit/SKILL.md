@@ -35,11 +35,14 @@ any file is staged, changed or new, stop and report it. Skip steps 3, 4 and 5, a
    commit nothing.
 
    Stop and report the path when a file with a staged change has another version on the disk, because a
-   part may be left out on purpose: the file also has unstaged changes, or its deletion is staged and
-   `git --literal-pathspecs ls-files --others -- <file>` prints it (this also finds an ignored file). This
-   skill changes neither version. When each change in the file is the caller's own work for this commit,
-   and its deletion is not staged, the caller stages the file and starts this skill again. In any other
-   case the user makes both versions the same first.
+   part may be left out on purpose. This skill changes neither version. There are two cases:
+   - The file also has unstaged changes. When each change in it is the caller's own work for this commit,
+     the caller stages the file and starts this skill again. If not, the user makes both versions the same
+     first.
+   - Its deletion is staged and `git --literal-pathspecs ls-files --others -- <file>` prints it (this also
+     finds an ignored file). When the new file is the caller's own work for this commit, the caller stages
+     it and starts this skill again. When the ticket takes the file out of git and it stays on the disk, the
+     caller says so, and this is no stop. If neither is so, the user decides.
 
    Then:
    - **The caller passed a file list:** the commit holds that list and nothing else. A folder on it
@@ -48,7 +51,9 @@ any file is staged, changed or new, stop and report it. Skip steps 3, 4 and 5, a
      caller puts it on the list or unstages it. When another file is changed or untracked and the caller
      did not name it as left out, with the reason, stop and report it too: the caller puts it on the list
      or names it. Then stage the list by name, but not a file whose deletion is staged already (`git add`
-     fails on it).
+     fails on it). Then `git -c core.quotePath=false diff --staged --name-only --no-renames` must print no
+     file that is not on the list: git also stages the deletion of a file when a folder takes its place. If
+     it does, stop and report that file.
    - **No list, and nothing is staged:** ask **Stage tracked changes with `git add -u`
      (Recommended)** / **Stop**.
    - **No list, something is staged, and other tracked files have changes:** ask **Stage them too with
