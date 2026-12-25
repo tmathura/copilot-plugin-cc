@@ -3,7 +3,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { makeTempDir } from "./helpers.mjs";
-import { createJobLogFile, createJobProgressUpdater, runTrackedJob } from "../plugins/copilot/scripts/lib/tracked-jobs.mjs";
+import {
+  createJobLogFile,
+  createJobProgressUpdater,
+  createProgressReporter,
+  runTrackedJob
+} from "../plugins/copilot/scripts/lib/tracked-jobs.mjs";
 import { renderStoredJobResult } from "../plugins/copilot/scripts/lib/render.mjs";
 import { listJobs, readJobFile, resolveJobFile, updateState, upsertJob } from "../plugins/copilot/scripts/lib/state.mjs";
 
@@ -43,6 +48,15 @@ function failLogWrites(t) {
   t.mock.method(fs, "appendFileSync", () => {
     throw Object.assign(new Error("log full"), { code: "ENOSPC" });
   });
+}
+
+function captureStderr(t) {
+  const lines = [];
+  t.mock.method(process.stderr, "write", (text) => {
+    lines.push(text);
+    return true;
+  });
+  return lines;
 }
 
 const execution = { exitStatus: 0, threadId: "sess-1", payload: { ok: true }, rendered: "done\n", summary: "Done" };
@@ -450,3 +464,109 @@ for (const damaged of [false, true]) {
     assert.deepEqual(job.copilotPidMark, { savedAt: 1 });
   });
 }
+
+test("a run goes on and saves its progress when its log cannot be written", async (t) => {
+  const workspace = makeTempDir();
+  const logFile = createJobLogFile(workspace, "task-no-progress-log", "Copilot Task");
+  const report = createProgressReporter({
+    logFile,
+    onEvent: createJobProgressUpdater(workspace, "task-no-progress-log")
+  });
+  let during;
+
+  const result = await runTrackedJob({ id: "task-no-progress-log", workspaceRoot: workspace }, async () => {
+    failLogWrites(t);
+    report({ message: "Editing.", phase: "editing", threadId: "sess-progress" });
+    during = findJob(workspace, "task-no-progress-log");
+    return execution;
+  }, { logFile });
+  t.mock.restoreAll();
+
+  assert.equal(during.phase, "editing");
+  assert.equal(during.threadId, "sess-progress");
+  assert.equal(result, execution);
+  assert.equal(findJob(workspace, "task-no-progress-log").status, "completed");
+});
+
+test("only the first log error is shown, and each event is still shown and passed on", (t) => {
+  const logFile = createJobLogFile(makeTempDir(), "task-log-errors");
+  const events = [];
+  const report = createProgressReporter({ stderr: true, logFile, onEvent: (event) => events.push(event.message) });
+  const errors = ["disk full", "file is busy", "file is busy"];
+  const stderr = captureStderr(t);
+  t.mock.method(fs, "appendFileSync", () => {
+    throw new Error(errors.shift());
+  });
+
+  for (const message of ["one", "two", "three"]) {
+    report(message);
+  }
+  t.mock.restoreAll();
+
+  assert.deepEqual(stderr, [
+    "[copilot] one\n",
+    "[copilot] Could not write the job log, so it is incomplete: disk full\n",
+    "[copilot] two\n",
+    "[copilot] three\n"
+  ]);
+  assert.deepEqual(events, ["one", "two", "three"]);
+  assert.deepEqual(errors, []);
+});
+
+test("a failed log line does not lose the log block of the same event", (t) => {
+  const logFile = createJobLogFile(makeTempDir(), "task-line-fails");
+  const report = createProgressReporter({ stderr: true, logFile });
+  const stderr = captureStderr(t);
+  t.mock.method(fs, "appendFileSync", () => {
+    throw new Error("disk full");
+  }, { times: 1 });
+
+  report({ message: "Answer.", logTitle: "Assistant message", logBody: "the answer" });
+  t.mock.restoreAll();
+
+  const log = fs.readFileSync(logFile, "utf8");
+  assert.match(log, /Assistant message\nthe answer\n/);
+  assert.doesNotMatch(log, /Answer\./);
+  assert.deepEqual(stderr, [
+    "[copilot] Answer.\n",
+    "[copilot] Could not write the job log, so it is incomplete: disk full\n"
+  ]);
+});
+
+test("the error of an event with only a log block is shown", (t) => {
+  const logFile = createJobLogFile(makeTempDir(), "task-block-fails");
+  const report = createProgressReporter({ stderr: true, logFile });
+  const stderr = captureStderr(t);
+  failLogWrites(t);
+
+  report({ logTitle: "Assistant message", logBody: "the answer" });
+  t.mock.restoreAll();
+
+  assert.deepEqual(stderr, ["[copilot] Could not write the job log, so it is incomplete: log full\n"]);
+});
+
+test("the log gets the next line when it can be written again", (t) => {
+  const logFile = createJobLogFile(makeTempDir(), "task-log-back");
+  const report = createProgressReporter({ logFile });
+
+  failLogWrites(t);
+  report("lost line");
+  t.mock.restoreAll();
+  report("next line");
+
+  const log = fs.readFileSync(logFile, "utf8");
+  assert.doesNotMatch(log, /lost line/);
+  assert.match(log, /next line/);
+});
+
+test("a reporter without stderr prints nothing when the log cannot be written", (t) => {
+  const logFile = createJobLogFile(makeTempDir(), "task-quiet");
+  const report = createProgressReporter({ logFile });
+  const stderr = captureStderr(t);
+  failLogWrites(t);
+
+  report({ message: "Answer.", logTitle: "Assistant message", logBody: "the answer" });
+  t.mock.restoreAll();
+
+  assert.deepEqual(stderr, []);
+});

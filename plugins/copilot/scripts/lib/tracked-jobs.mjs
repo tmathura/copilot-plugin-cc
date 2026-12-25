@@ -3,7 +3,7 @@
 // starts Copilot inside a locked update and saves its pid there; a job record keeps the review gate's
 // run id; the job log is owner-only on macOS and Linux; each saved pid has a mark that names its
 // process, and cancel and SessionEnd share how a job's processes are stopped; a final status is saved
-// also when the job file cannot be written.
+// also when the job file cannot be written; a run goes on when its log cannot be written.
 import fs from "node:fs";
 import process from "node:process";
 
@@ -235,14 +235,31 @@ export function createProgressReporter({ stderr = false, logFile = null, onEvent
     return null;
   }
 
+  let logErrorShown = false;
+  const showLogError = (error) => {
+    if (stderr && !logErrorShown) {
+      logErrorShown = true;
+      process.stderr.write(`[copilot] Could not write the job log, so it is incomplete: ${messageOf(error)}\n`);
+    }
+  };
+
   return (eventOrMessage) => {
     const event = normalizeProgressEvent(eventOrMessage);
     const stderrMessage = event.stderrMessage ?? event.message;
     if (stderr && stderrMessage) {
       process.stderr.write(`[copilot] ${stderrMessage}\n`);
     }
-    appendLogLine(logFile, event.message);
-    appendLogBlock(logFile, event.logTitle, event.logBody);
+    // The log only describes the run, so its errors must not end the run.
+    try {
+      appendLogLine(logFile, event.message);
+    } catch (error) {
+      showLogError(error);
+    }
+    try {
+      appendLogBlock(logFile, event.logTitle, event.logBody);
+    } catch (error) {
+      showLogError(error);
+    }
     onEvent?.(event);
   };
 }
