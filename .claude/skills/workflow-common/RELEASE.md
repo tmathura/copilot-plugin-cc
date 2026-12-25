@@ -137,12 +137,8 @@ other outcome.
 - The table is not on the PR (the post failed): do not publish. The release waits for the owner,
   who finds the table in the record and posts it.
 - Every step passed, the cleanup state is `closed`, and the table is on the PR: the run allows
-  publishing. (Cleanup that is not `closed` makes the run `unsure`.) Before publishing, run
-  `git -C "$MAIN" ls-remote origin "refs/tags/vX.Y.Z" "refs/tags/vX.Y.Z^{}"` (full ref names, so a
-  tag such as `release/vX.Y.Z` does not match; the main checkout, because the throwaway repo has
-  no `origin`). If the command fails, do not publish: the release waits for the owner. Empty output from a command that worked means there is no tag. A tag
-  that exists must point to the merge commit; if not, do not publish, never move the tag, and the
-  release waits for the owner.
+  publishing, when **Tag check** in "Publishing" allows it too. (Cleanup that is not `closed` makes
+  the run `unsure`.)
 - A step failed: do not publish. The fix is a new ticket and a new patch release (Principle VI).
   Write `fix ticket: creating` to the record, then create that ticket with `workflow-ticket`. The
   draft is approved by this rule, so pass it as approved: the `bug` type label (plus `question` in
@@ -162,7 +158,8 @@ other outcome.
   This rule wins over the one for a table that is not on the PR: a failed post alone does not
   retire the version, but it does not save a version whose step failed.
 - A step is `unsure`: do not publish. The release waits for the owner, who does the open steps by
-  hand on the merge commit, updates the table on the PR, and publishes only when every step passed.
+  hand on the merge commit, updates the table on the PR, and publishes, as "Publishing" says, only when
+  every step passed.
   If a newer version has a release by then, add `--latest=false` to `gh release create`, so the
   newer release stays the latest.
 - After `gh release create`, whether it worked or failed, check `gh release view vX.Y.Z`. The
@@ -171,6 +168,15 @@ other outcome.
   to `published` (the owner does the same after publishing by hand).
 
 ### Publishing
+
+**Tag check.** Do it right before each `gh release create`: after the notes are ready, and after any
+answer of the owner. It holds too when the owner publishes by hand. Run
+`git -C "$MAIN" ls-remote origin "refs/tags/vX.Y.Z" "refs/tags/vX.Y.Z^{}"` (full ref names, so a
+tag such as `release/vX.Y.Z` does not match; the main checkout, because the throwaway repo has
+no `origin`). If the command fails, do not publish: the release waits for the owner. Empty output from
+a command that worked means there is no tag. A tag that exists must point to the merge commit; if not,
+do not publish, never move the tag, and the release waits for the owner. Name the commit that the tag
+points to in the report. For a tag with its own object, that commit is in the line that ends in `^{}`.
 
 A merged PR that raised the plugin version (`npm run check-version` on `main` prints a new `X.Y.Z`)
 is a release. Publish it like upstream (https://github.com/openai/codex-plugin-cc/releases), with
@@ -204,7 +210,7 @@ grep -q '[^[:space:]]' "<scratchpad>/release-generated-X.Y.Z.md" || exit 1   # a
 # A blank line, then the generated part:
 echo >> "<scratchpad>/release-notes-X.Y.Z.md"
 cat "<scratchpad>/release-generated-X.Y.Z.md" >> "<scratchpad>/release-notes-X.Y.Z.md"
-# Check the file, show it, then publish it as it is:
+# Check the file and show it. Then do **Tag check** (above) now, and go on only when it allows it. Publish the file as it is:
 gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-notes-X.Y.Z.md"
 ```
 
