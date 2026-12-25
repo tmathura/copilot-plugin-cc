@@ -370,7 +370,9 @@ asks for the change. If you cannot tell, check it again.
 **Spec review page.** Run this step just before each push of the ticket branch, after the last other
 commit: `workflow-manual` Step 8 and step 7 of `PR-REVIEW-LOOP.md` do. `<folder>` is the ticket's own
 planning folder, the one in the issue's `Spec:` or `Bug notes:` line, without the `/` at its end. With
-no such line, do nothing.
+no such line, do nothing. Untracked files that are not the ticket's stop nothing here: leave the ones that
+are there before the call out of each look at the changes below, name them to `workflow-commit` as left
+out, and name them in the report.
 
 If the only change that is not committed is `<folder>/review.html`, look for the skill's marker in it
 (Step 1 of `spec-review-page`), or in its copy in HEAD when the file is deleted. With the marker, a page

@@ -75,6 +75,10 @@ Each round:
    with new evidence, handle it as a new finding, but a fix that the owner refused still needs the owner's
    answer. Then **commit** with `workflow-commit` and the list of the files that the round changed. The
    body lists each finding and what happened to it.
+
+   When step 7 stops on a change of the ticket that is not committed, no round has reviewed it: run the
+   commands on it, do steps 5 and 6 again, then step 7. Under `workflow-auto` the ticket is Not done
+   instead.
 7. **Push and rewrite the PR body.** Do "Spec review page" in `REFERENCE.md`, then invoke
    `workflow-pr`.
 8. **Reply to every thread and resolve it.** Say what was done, or why the finding was rejected. Write
