@@ -2,6 +2,12 @@
 
 ## Copilot plugin
 
+### 1.0.49
+
+- `/copilot:status` now shows your jobs also when the log of one job cannot be read. Before, it ended with an
+  error and showed no job.
+- The job with that log is shown with no progress lines.
+
 ### 1.0.48
 
 - A queued background task whose Claude session has closed no longer starts, and is no longer marked failed.

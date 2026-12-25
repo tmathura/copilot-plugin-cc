@@ -1,6 +1,7 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; cancel and result
 // match an explicit job reference against every job before they check the job's status; a stored job is
-// read through the state module, which retries a read that meets a file replace on Windows.
+// read through the state module, which retries a read that meets a file replace on Windows; a job log
+// that cannot be read gives no progress lines.
 import fs from "node:fs";
 
 import { getSessionRuntimeStatus } from "./copilot.mjs";
@@ -62,12 +63,19 @@ function isProgressBlockTitle(line) {
 }
 
 export function readJobProgressPreview(logFile, maxLines = DEFAULT_MAX_PROGRESS_LINES) {
+  // readFileSync takes a number as an open file; existsSync refuses it.
   if (!logFile || !fs.existsSync(logFile)) {
     return [];
   }
 
-  const lines = fs
-    .readFileSync(logFile, "utf8")
+  let text;
+  try {
+    text = fs.readFileSync(logFile, "utf8");
+  } catch {
+    return [];
+  }
+
+  const lines = text
     .split(/\r?\n/)
     .map((line) => line.trimEnd())
     .filter(Boolean)

@@ -1041,3 +1041,41 @@ fs.renameSync = (from, to) => {
     assert.deepEqual(tasks.runs(), []);
   });
 });
+
+test("a job log that cannot be read does not hide any job from the status", async () => {
+  const tasks = setUpTasks();
+  const badLog = path.join(tasks.binDir, "bad.log");
+  const goodLog = path.join(tasks.binDir, "good.log");
+  fs.mkdirSync(badLog);
+  fs.writeFileSync(goodLog, "[2026-01-01T00:00:00.000Z] Running command: git log\n");
+  await withCompanionEnv(tasks.env, async () => {
+    const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    updateState(tasks.cwd, (state) => {
+      state.jobs = [
+        { id: "task-bad-log", status: "running", jobClass: "task", logFile: badLog },
+        { id: "task-good-log", status: "running", jobClass: "task", logFile: goodLog },
+        { id: "task-no-log", status: "failed", jobClass: "task", logFile: path.join(tasks.binDir, "missing.log") }
+      ];
+    });
+  });
+
+  const all = tasks.companion(["status"]);
+  assert.equal(all.status, 0, all.stderr);
+  for (const jobId of ["task-bad-log", "task-good-log", "task-no-log"]) {
+    assert.ok(all.stdout.includes(jobId), all.stdout);
+  }
+
+  const json = tasks.companion(["status", "--json"]);
+  assert.equal(json.status, 0, json.stderr);
+  const { running, latestFinished } = JSON.parse(json.stdout);
+  assert.deepEqual(Object.fromEntries([...running, latestFinished].map((job) => [job.id, job.progressPreview])), {
+    "task-bad-log": [],
+    "task-good-log": ["Running command: git log"],
+    "task-no-log": []
+  });
+
+  const single = tasks.companion(["status", "task-bad-log"]);
+  assert.equal(single.status, 0, single.stderr);
+  assert.ok(single.stdout.includes(`Log: ${badLog}`), single.stdout);
+  assert.doesNotMatch(single.stdout, /Progress:/);
+});
