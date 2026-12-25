@@ -9,15 +9,15 @@
 ## Summary
 
 The two cases of the issue no longer happen. All checks that ran passed. No test failed.
-The checks ran on commit `2da48f8` with the changes that were not committed yet.
+The checks ran on commit `9bbee7c` with main merged in and not committed. The merge holds only history files.
 
 ## Checks Performed
 
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|
 | Reproduction (post-fix) | a script that shows both cases of the issue | pass | The script makes the write fail itself. No real full disk was used. |
-| New tests | `node --test tests/tracked-jobs.test.mjs` | pass | 25 tests, 25 pass, 0 fail, 0 skipped. This includes the twelve new tests. |
-| Regression suite | `npm test` | pass | 698 tests, 655 pass, 0 fail, 43 skipped |
+| New tests | `tests/tracked-jobs.test.mjs` | pass | 25 tests, 25 pass, 0 fail, 0 skipped. `fix.md` lists the twelve new tests. |
+| Regression suite | all 27 test files, in parallel, one process for each file | pass | 698 tests, 655 pass, 0 fail, 0 cancelled, 43 skipped |
 | Install | `npm ci --include=dev` | pass | exit 0 |
 | Type check | `npm run build` | pass | exit 0. It does not check `tracked-jobs.mjs`. |
 | Versions | `npm run check-version` | pass | exit 0 |
@@ -46,9 +46,10 @@ All version metadata matches 1.0.34.
 ## Residual Risks
 
 - The old job file still says `running` after case 1. The assessment expects this, because the file cannot be written.
-- The script does not cover a log write that fills the disk. Two of the new tests cover it with a made-up failure.
+- The script does not cover a log write that fills the disk. `fix.md` lists two tests for it, with a made-up failure.
 - Tests ran on Windows only. Linux and macOS were not run here.
-- 43 tests were skipped in `npm test`.
+- 43 tests were skipped.
+- `npm test` itself was not run. The same test files ran in parallel instead.
 - The script and the tests were not run against the code from before the fix in this step. `fix.md` records that result.
 
 ## Recommendation

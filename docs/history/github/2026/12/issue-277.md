@@ -2,12 +2,12 @@
 kind: "issue"
 number: 277
 title: "Stop a state lock test from failing on a slow computer"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-25T10:31:57Z"
-closed_at: null
+closed_at: "2026-12-25T14:23:30Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/277"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
