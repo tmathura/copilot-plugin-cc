@@ -355,7 +355,9 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   change it holds, lets Copilot read that folder (`--add-dir`), and deletes the folder after the
   review. The text of the new files is in one file there, `untracked.md`, and the prompt only names
   the new files. If the review is killed outright
-  (`SIGKILL`, or `taskkill /F` on Windows), the folder stays until its job record is removed.
+  (`SIGKILL`, or `taskkill /F` on Windows), the folder stays until its job record is removed. If the
+  folder cannot be deleted, the review keeps its result and names the folder
+  ([Logs and state](docs/operations.md#logs-and-state)).
 - `/copilot:review` sends Copilot's `/review` command with the diff in the prompt. Codex uses its
   built-in reviewer, which collects the diff itself. Copilot's `/review` collects the diff with
   `git` in a shell, and reviews have no shell.
@@ -528,7 +530,8 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   not the current folder. So the hooks still find the plugin's state for that repository when
   Claude works in a subfolder. Codex uses the current folder.
 - `/copilot:rescue --resume` never continues the review gate's session. In Codex it can.
-- If a review gate hook is killed outright, a later gate deletes the patch folder that it left.
+- If a review gate hook is killed outright, or cannot delete its patch folder, a later gate deletes the
+  folder. A folder that cannot be deleted does not stop the gate.
 - When a Claude session ends, the plugin first marks the session closed and its active jobs
   cancelled, in one step. A companion that started before the session ended cannot start a job for
   it, and neither can a companion that a review gate hook from before that time starts later. Then the plugin stops the jobs' processes by one shared deadline, up to 2 seconds away, which also bounds each `taskkill` on Windows, and
