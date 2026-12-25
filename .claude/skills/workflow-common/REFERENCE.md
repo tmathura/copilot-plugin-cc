@@ -319,7 +319,7 @@ reviewers.
 | Reviewer | Record name | File | When it is missing, `workflow-auto` |
 | --- | --- | --- | --- |
 | Copilot (GitHub) | `Copilot` | `reviewers/copilot-github.md` | A request dropped twice is recorded, not a hold. Timeouts: the row on poll timeouts in `workflow-auto` |
-| CodeRabbit | `CodeRabbit` | `reviewers/coderabbit.md` | A rate limit is waited for, as its file says. Timeouts: the row on poll timeouts in `workflow-auto` |
+| CodeRabbit | `CodeRabbit` | `reviewers/coderabbit.md` | When its free reviews are used up, it is skipped for a head that Copilot reviews, and recorded; its file gives the rule. Timeouts: the row on poll timeouts in `workflow-auto` |
 
 Every record (a `rejected:` entry, the plan comparison, the PR body) uses the record name. The two
 `Copilot` names stay apart by their line in the PR body: `Review round` or `PR review`.
