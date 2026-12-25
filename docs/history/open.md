@@ -60,7 +60,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#220 Accept a taskkill failure for an ended process on Windows in any language](github/2026/12/issue-220.md) (`bug`)
 - [#221 Pick the right review target when the working tree has nothing to review](github/2026/12/issue-221.md) (`bug`)
 - [#222 Review against the default branch when a tag has the same name](github/2026/12/issue-222.md) (`bug`)
-- [#223 Limit how much text of new files a review reads into memory](github/2026/12/issue-223.md) (`bug`)
 - [#224 Free a state lock that another program holds for a moment on Windows](github/2026/12/issue-224.md) (`bug`)
 - [#225 Use one job list for a workspace that is opened by another name](github/2026/12/issue-225.md) (`bug`)
 - [#226 Delete the files of a removed job that were locked](github/2026/12/issue-226.md) (`bug`)
@@ -74,6 +73,8 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#255 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-255.md) (`bug`)
 - [#268 Keep the review result when its patch folder cannot be removed](github/2026/12/issue-268.md) (`bug`)
 - [#280 Do not count a CodeRabbit thread reply as a review in the poll](github/2026/12/issue-280.md) (`bug`)
+- [#297 Keep a new file with a code block inside its own block in a review](github/2026/12/issue-297.md) (`bug`)
+- [#298 Split the text of new files into parts that Copilot can read whole](github/2026/12/issue-298.md) (`bug`)
 
 ## PRs
 
