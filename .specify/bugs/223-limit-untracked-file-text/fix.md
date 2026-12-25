@@ -56,7 +56,8 @@ pass before and after the fix, because that behaviour does not change.
 ## Deviations from Assessment
 
 - Review round 1 found that the prompt no longer said that a new file was skipped. The text now says that
-  `untracked.md` has the reason, and tells Copilot not to open a file that it marks as a symlink.
+  `untracked.md` has the reason, and tells Copilot not to open a new file by its own name, because it can be a
+  link. The text of round 1 helped only after Copilot had read `untracked.md` up to the link. Round 2 changed it.
 
 ## Follow-ups
 
