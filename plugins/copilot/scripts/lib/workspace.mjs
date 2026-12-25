@@ -65,12 +65,14 @@ async function askGitForRoot(cwd, timeoutMs) {
 }
 
 // The companion looks up the root of the folder, and the state module then looks up the root of that
-// answer. With core.worktree or a relative GIT_WORK_TREE the two can differ, so git is asked again then.
+// answer. The two can differ when git names another folder than the repository that the folder lies in, as
+// with core.worktree, or when GIT_WORK_TREE is set. Git is asked again only then.
 export async function resolveWorkspaceRootWithin(cwd, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
   const root = await askGitForRoot(cwd, timeoutMs);
   const canDiffer =
-    path.resolve(root) !== path.resolve(cwd) && (!hasEntry(path.join(root, ".git")) || Boolean(process.env.GIT_WORK_TREE));
+    path.resolve(root) !== path.resolve(cwd) &&
+    (path.resolve(root) !== path.resolve(rootWithoutGit(cwd)) || Boolean(process.env.GIT_WORK_TREE));
   const timeLeft = deadline - Date.now();
   return canDiffer && timeLeft > 0 ? askGitForRoot(root, timeLeft) : root;
 }

@@ -845,19 +845,19 @@ test("SessionEnd outside a repository, with a git that blocks, records the close
   assert.equal(gitStarts.length, 1);
 });
 
-test("SessionEnd from a subfolder starts git once and records the close under the folder that git prints, or else the repository root", async () => {
+test("SessionEnd from a subfolder records the close under the folder that git prints, or else the repository root, and asks git again only about another folder", async () => {
   const repo = makeTempDir();
   const otherRoot = makeTempDir();
   initGitRepo(repo);
   initGitRepo(otherRoot);
   const subfolder = path.join(repo, "sub");
   fs.mkdirSync(subfolder);
-  for (const [mode, root] of [
-    ["works", repo],
-    ["prints another folder", otherRoot],
-    ["prints nothing", repo],
-    ["missing", repo],
-    ["throws", repo]
+  for (const [mode, root, starts] of [
+    ["works", repo, 1],
+    ["prints another folder", otherRoot, 2],
+    ["prints nothing", repo, 1],
+    ["missing", repo, 1],
+    ["throws", repo, 1]
   ]) {
     const dataDir = makeTempDir();
 
@@ -865,7 +865,7 @@ test("SessionEnd from a subfolder starts git once and records the close under th
 
     assert.equal(result.status, 0, `${mode}: ${result.stderr}`);
     await assertClosedUnder(root, dataDir, mode);
-    assert.equal(gitStarts.length, 1, mode);
+    assert.equal(gitStarts.length, starts, mode);
     assert.match(gitStarts[0], /^--no-optional-locks -c core\.fsmonitor=false .*rev-parse --show-toplevel$/, mode);
   }
 });
@@ -902,6 +902,30 @@ test("SessionEnd with core.worktree in a folder of another repository stops the 
   const root = makeTempDir();
   const plain = path.join(root, "plain");
   fs.mkdirSync(plain);
+  initGitRepo(cwd);
+  initGitRepo(root);
+  git(cwd, "config", "core.worktree", plain);
+
+  await assertClosesTheCompanionsJob({ cwd, root });
+});
+
+test("SessionEnd with core.worktree in a repository that has its own core.worktree stops the job that the companion made", async () => {
+  const cwd = makeTempDir();
+  const middle = makeTempDir();
+  const root = makeTempDir();
+  initGitRepo(cwd);
+  initGitRepo(middle);
+  git(cwd, "config", "core.worktree", middle);
+  git(middle, "config", "core.worktree", root);
+
+  await assertClosesTheCompanionsJob({ cwd, root });
+});
+
+test("SessionEnd with core.worktree in a folder with an empty .git, inside another repository, stops the job that the companion made", async () => {
+  const cwd = makeTempDir();
+  const root = makeTempDir();
+  const plain = path.join(root, "plain");
+  fs.mkdirSync(path.join(plain, ".git"), { recursive: true });
   initGitRepo(cwd);
   initGitRepo(root);
   git(cwd, "config", "core.worktree", plain);
