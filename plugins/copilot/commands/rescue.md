@@ -13,6 +13,7 @@ $ARGUMENTS
 
 Execution mode:
 
+- An option counts only at the start of the request, before the text. An option word inside the text is part of the text: keep it there. The rules below mean only an option at the start.
 - If the request includes `--background`, run the `copilot:copilot-rescue` subagent in the background.
 - If the request includes `--wait`, run the `copilot:copilot-rescue` subagent in the foreground.
 - If neither flag is present, default to foreground.
@@ -32,9 +33,9 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" task-resume-candidate
   - `Start a new Copilot thread`
 - If the user is clearly giving a follow-up instruction such as "continue", "keep going", "resume", "apply the top fix", or "dig deeper", put `Continue current Copilot thread (Recommended)` first.
 - Otherwise put `Start a new Copilot thread (Recommended)` first.
-- If the user chooses continue, add `--resume` before routing to the subagent.
-- When the request continues a task (`--resume`, or the user chose continue), tell the subagent the mode of that task from the helper's `candidate.write`: a `--write` task when it is `true`, a read-only task when it is `false`. A Copilot thread keeps the mode it started in.
-- If the user chooses a new thread, add `--fresh` before routing to the subagent.
+- If the user chooses continue, add `--resume` at the start of the request before routing to the subagent.
+- When the request continues a task (`--resume`, or the user chose continue), tell the subagent the mode of that task from the helper's `candidate.write`: a `--write` task when it is `true`, a read-only task when it is `false`. Put this note on its own line after the request, so that `--resume` stays at the start. Write it exactly as `Note for the subagent: the continued task is a --write task.` or `Note for the subagent: the continued task is read-only.` A Copilot thread keeps the mode it started in.
+- If the user chooses a new thread, add `--fresh` at the start of the request before routing to the subagent.
 - If the helper reports `available: false`, do not ask. Route normally.
 
 Operating rules:

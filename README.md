@@ -116,7 +116,8 @@ session, and the output says so.
 ### `/copilot:rescue`
 
 Hands a task to Copilot through the `copilot:copilot-rescue` subagent. Use it to investigate a bug,
-try a fix, continue an earlier Copilot task, or take a pass with a different model.
+try a fix, continue an earlier Copilot task, or take a pass with a different model. Put the flags
+before the request.
 
 | Flag | What it does |
 | --- | --- |
@@ -521,6 +522,13 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   plugin's jobs and review gate setting.
 - A long option written as `--name=value` keeps every `=` in its value, so `--base=refs/x=y` gives
   `refs/x=y`. Codex cuts the value at the second `=` without an error.
+- The plugin keeps the backslashes, quotes and line breaks in the focus text of
+  `/copilot:adversarial-review` and in the request of `/copilot:rescue`. Options count only at the start,
+  before the text. The first word that is not an option of the command starts the text, so options after
+  it are text too: a `--base` after the focus text does not choose the base. In an option value, a
+  backslash stays before a letter, a digit, `_`, `.` or `-`, and at the end of the text. Codex splits the
+  whole text like a shell, which removes backslashes and quotes, and reads options anywhere in it. The
+  reason is correctness.
 - The commands give the text that you type to the plugin on stdin, in a bash heredoc in which bash
   expands nothing. The rescue subagent gives its request in the same way, and typed option values go in
   single quotes. So a `$(...)`, a backtick or a `$VAR` in your text is only text. Codex puts the text on

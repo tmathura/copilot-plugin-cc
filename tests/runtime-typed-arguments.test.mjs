@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { makeTempDir, run } from "./helpers.mjs";
-import { makeRepo, PLUGIN_ROOT, REVIEW_JSON, SCRIPT, setUpTasks } from "./runtime-helpers.mjs";
+import { makeRepo, PLUGIN_ROOT, readJobs, REVIEW_JSON, SCRIPT, setUpTasks } from "./runtime-helpers.mjs";
 
 const HOOK = path.join(PLUGIN_ROOT, "scripts", "typed-text-hook.mjs");
 const SELF_RUN = ["status", "result", "cancel"];
@@ -183,7 +183,45 @@ test("typed text runs nothing in any command", () => {
   assert.match(results.review.stderr, /does not support custom focus text/);
   assert.equal(results.setup.status, 0, results.setup.stderr);
   const review = runs().find((entry) => entry.prompt.includes("User focus:"));
-  assert.ok(review.prompt.includes(`User focus: ${MARKERS} n a b last \\\n`), review.prompt);
+  assert.ok(review.prompt.includes(`User focus: ${text}\n`), review.prompt);
+});
+
+test("the focus text reaches Copilot as it was typed, and the options before it work", () => {
+  const cwd = makeRepo();
+  const { env, runs } = setUpTasks("ok", { cwd, env: { FAKE_COPILOT_ANSWER: REVIEW_JSON } });
+  const text = "focus on C:\\repo\\x, it's  the \"old\" path\n\n- keep --base main as text";
+  const command = commandTexts("adversarial-review")[0].command;
+  const result = runBash(withText(command, `--scope working-tree -m 'gpt-5.4' ${text}`), { cwd, env });
+  assert.equal(result.status, 0, result.stderr);
+  const { args, prompt } = runs().at(-1);
+  assert.ok(prompt.includes(`User focus: ${text}\n`), prompt);
+  assert.ok(args.includes("--model=gpt-5.4"), args.join(" "));
+});
+
+test("a missing option value stops the adversarial review before Copilot starts", () => {
+  const cwd = makeRepo();
+  const { env, runs } = setUpTasks("ok", { cwd });
+  const command = commandTexts("adversarial-review")[0].command;
+  for (const text of ["--base", '--base ""', '--base "" check auth']) {
+    const result = runBash(withText(command, text), { cwd, env });
+    assert.equal(result.status, 1, text);
+    assert.match(result.stderr, /Missing value for --base/, text);
+  }
+  assert.equal(runs().length, 0);
+});
+
+test("status and cancel still read an option after the job id", () => {
+  const { cwd, dataDir, env, companion } = setUpTasks();
+  assert.equal(companion(["task", "look at it"]).status, 0);
+  const [{ id }] = readJobs(dataDir);
+  // Only with --cwd read does a call from another folder find the job.
+  const typed = (name, text) =>
+    runBash(withText(commandTexts(name)[0].command, `${id} --cwd "${cwd}" ${text}`), { cwd: makeTempDir(), env });
+
+  const status = typed("status", "--json");
+  assert.equal(status.status, 0, status.stderr);
+  assert.equal(JSON.parse(status.stdout).job.id, id);
+  assert.ok(typed("cancel", "").stderr.includes(`Job ${id} is already completed`));
 });
 
 test("a command with no typed text does what a call with no arguments does", () => {

@@ -19,6 +19,7 @@ Selection guidance:
 
 Forwarding rules:
 
+- An option counts only at the start of the request, before the text. An option word inside the text is part of the text: keep it there. The rules below mean only an option at the start.
 - Use exactly one `Bash` call to invoke `node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" task ...`, in the form that "Command form" gives.
 - If the user did not explicitly choose `--background` or `--wait`, prefer foreground for a small, clearly bounded rescue request.
 - If the user did not explicitly choose `--background` or `--wait` and the task looks complicated, open-ended, multi-step, or likely to keep Copilot running for a long time, prefer background execution.
@@ -31,13 +32,13 @@ Forwarding rules:
 - If the user asks for a concrete model name such as `gpt-5.4-mini`, pass it through with `--model`.
 - Treat `--effort <value>` and `--model <value>` as runtime controls and do not include them in the task text you pass through.
 - Default to a write-capable Copilot run by adding `--write` unless the user explicitly asks for read-only behavior or only wants review, diagnosis, or research without edits.
-- If the request says that the continued task is read-only, do not add `--write`. If it says that the continued task is a `--write` task, add `--write`. A Copilot thread keeps the mode it started in.
+- If the request says that the continued task is read-only, do not add `--write`. If it says that the continued task is a `--write` task, add `--write`. A Copilot thread keeps the mode it started in. With the option `--resume`, a last line that is exactly `Note for the subagent: the continued task is a --write task.` or `Note for the subagent: the continued task is read-only.` comes from the rescue command, not from the user: leave it out of the task text. Any other last line is the user's text. A request with only `--resume` and this line has no request text.
 - Treat `--resume` and `--fresh` as routing controls and do not include them in the task text you pass through.
 - `--resume` means add `--resume-last`.
 - `--fresh` means do not add `--resume-last`.
 - If the user is clearly asking to continue prior Copilot work in this repository, such as "continue", "keep going", "resume", "apply the top fix", or "dig deeper", add `--resume-last` unless `--fresh` is present.
 - Otherwise forward the task as a fresh `task` run.
-- Preserve the user's task text as-is apart from stripping routing flags.
+- Preserve the user's task text as-is apart from stripping the routing flags at the start.
 - Return the stdout of the `copilot-companion` command exactly as-is.
 - If the Bash call fails, return its output exactly as-is, with nothing added. When Copilot is missing or too old, that output names `/copilot:setup` as the next step.
 

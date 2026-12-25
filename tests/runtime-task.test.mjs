@@ -154,7 +154,7 @@ test("--model and --effort become Copilot arguments, and a bad --effort fails be
 const QUOTED_PROMPT = 'Add the comment line "// Checked by the release run." at the top of math.js. Change no other file.';
 const QUOTED_PROMPT_NAME = "--name=Copilot Companion Task: Add the comment line // Checked by the release run. a...";
 
-// With a flag next to it, the prompt is not split again as one raw argument string, which drops quotes.
+// With a flag next to it, the prompt is its own argument and is not read as one raw argument string.
 test("a task whose prompt holds double quotes runs, and only its session name loses them", () => {
   for (const modeArgs of [["--fresh"], ["--write"]]) {
     const { companion, runs } = setUpTasks();
@@ -168,7 +168,6 @@ test("a task whose prompt holds double quotes runs, and only its session name lo
   }
 });
 
-// An apostrophe opens a quoted span in the one-string split, so the double quotes reach the name.
 test("a one-string task prompt that keeps its double quotes through the split runs", () => {
   const { companion, runs } = setUpTasks();
 
@@ -176,8 +175,21 @@ test("a one-string task prompt that keeps its double quotes through the split ru
 
   assert.equal(result.status, 0, result.stderr);
   const [taskRun] = runs();
-  assert.ok(taskRun.args.includes("--name=Copilot Companion Task: Dont add x here"), taskRun.args.join(" "));
-  assert.equal(taskRun.prompt, 'Dont add "x" here');
+  assert.ok(taskRun.args.includes("--name=Copilot Companion Task: Don't add x here"), taskRun.args.join(" "));
+  assert.equal(taskRun.prompt, 'Don\'t add "x" here');
+});
+
+test("a one-string task reads the options at the start and sends the rest unchanged", () => {
+  const { companion, runs } = setUpTasks();
+  const text = "fix C:\\repo\\x, it's  the \"old\" path\n\n- keep --write as text";
+
+  const result = companion(["task", `--model gpt-5.4 ${text}`]);
+
+  assert.equal(result.status, 0, result.stderr);
+  const [{ args, prompt }] = runs();
+  assert.equal(prompt, text);
+  assert.ok(args.includes("--model=gpt-5.4"), args.join(" "));
+  assert.ok(!args.includes("--allow-tool=write,shell"), args.join(" "));
 });
 
 test("a background task whose prompt holds double quotes completes", () => {

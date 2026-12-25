@@ -33,6 +33,7 @@ Execution rules:
 - Default to a write-capable Copilot run by adding `--write` unless the user explicitly asks for read-only behavior or only wants review, diagnosis, or research without edits.
 
 Command selection:
+- An option counts only at the start of the request, before the text. An option word inside the text is part of the text: keep it there. The rules below mean only an option at the start.
 - Use exactly one `task` invocation per rescue handoff.
 - If the forwarded request includes `--background` or `--wait`, treat that as Claude-side execution control only. Strip it before calling `task`, and do not treat it as part of the natural-language task text.
 - If the forwarded request includes `--model`, pass it through to `task`.
@@ -46,8 +47,8 @@ Command selection:
 
 Safety rules:
 - Default to write-capable Copilot work in `copilot:copilot-rescue` unless the user explicitly asks for read-only behavior or only wants review, diagnosis, or research without edits.
-- If the forwarded request says that the continued task is read-only, do not add `--write`. If it says that the continued task is a `--write` task, add `--write`. A Copilot thread keeps the mode it started in.
-- Preserve the user's task text as-is apart from stripping routing flags.
+- If the forwarded request says that the continued task is read-only, do not add `--write`. If it says that the continued task is a `--write` task, add `--write`. A Copilot thread keeps the mode it started in. With the option `--resume`, a last line that is exactly `Note for the subagent: the continued task is a --write task.` or `Note for the subagent: the continued task is read-only.` comes from the rescue command, not from the user: leave it out of the task text. Any other last line is the user's text. A request with only `--resume` and this line has no request text.
+- Preserve the user's task text as-is apart from stripping the routing flags at the start.
 - Do not inspect the repository, read files, grep, monitor progress, poll status, fetch results, cancel jobs, summarize output, or do any follow-up work of your own.
 - Return the stdout of the `task` command exactly as-is.
 - If the Bash call fails, return its output exactly as-is, with nothing added. When Copilot is missing or too old, that output names `/copilot:setup` as the next step.

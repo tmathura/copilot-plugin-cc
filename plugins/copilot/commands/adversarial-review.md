@@ -19,6 +19,7 @@ Core constraint:
 - Keep the framing focused on whether the current approach is the right one, what assumptions it depends on, and where the design could fail under real-world conditions.
 
 Execution mode rules:
+- An option counts only at the start of the raw arguments, before the text. An option word inside the text is part of the text: keep it there. The rules below mean only an option at the start, also for `--base` and `--scope` in the size estimate. The options of this command are `--wait`, `--background` and `--json`, and with a value `--base`, `--scope`, `--model` (`-m`) and `--cwd` (`-C`). The first word that is not an option of this command starts the text, so options after it are text too.
 - If the raw arguments include `--wait`, do not ask. Run in the foreground.
 - If the raw arguments include `--background`, do not ask. Run in a Claude background task.
 - Otherwise, estimate the review size before asking:
