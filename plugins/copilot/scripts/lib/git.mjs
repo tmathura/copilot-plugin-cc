@@ -2,10 +2,11 @@
 // fsmonitor hook or textconv program; non-ASCII file names are not quoted; untracked symlinks, and
 // untracked files whose real path is outside the repository or in a .git folder (behind a folder
 // link or a junction), are not read; the untracked files that Git for Windows lists behind a
-// junction become the junction itself, and their Git Status lines are dropped; the diff is inline
-// up to the byte limit whatever the file count; above it the self-collect guidance points Copilot
-// at one patch file per changed file, which writeReviewPatches writes; the review sections remove only trailing new lines, so Git Status keeps
-// the leading space of its first line; the default branch from origin/HEAD is origin/<name> when
+// junction become the junction itself, and their Git Status lines are dropped; the diff and
+// the text of the untracked files are inline up to one byte limit for both, whatever the file count;
+// above it the self-collect guidance points Copilot at the files that writeReviewPatches writes: one
+// patch file per changed file, and untracked.md with the text of the untracked files; the review
+// sections remove only trailing new lines, so Git Status keeps the leading space of its first line; the default branch from origin/HEAD is origin/<name> when
 // there is no local branch of that name.
 import fs from "node:fs";
 import path from "node:path";
@@ -380,8 +381,27 @@ function formatUntrackedFile(cwd, relativePath) {
   return [`### ${relativePath}`, "```", buffer.toString("utf8").trimEnd(), "```"].join("\n");
 }
 
+// Null when the text does not fit. Reading stops there, so many small files cannot fill the memory.
+function readUntrackedText(cwd, files, maxBytes) {
+  const parts = [];
+  let bytes = 0;
+  for (const file of files) {
+    if (bytes >= maxBytes) {
+      return null;
+    }
+    const text = formatUntrackedFile(cwd, file);
+    bytes += Buffer.byteLength(text) + (parts.length > 0 ? 2 : 0);
+    if (bytes > maxBytes) {
+      return null;
+    }
+    parts.push(text);
+  }
+  return parts.join("\n\n");
+}
+
 function collectWorkingTreeContext(cwd, state, options = {}) {
   const includeDiff = options.includeDiff !== false;
+  const untrackedBody = options.untrackedText ?? "The text of the new files is in the untracked.md patch file.";
   // A colour code before "??" would hide a line from the link filter.
   const status = dropLinkedStatusLines(
     gitChecked(cwd, ["-c", "color.status=false", "status", "--short", "--untracked-files=all"]).stdout,
@@ -393,7 +413,6 @@ function collectWorkingTreeContext(cwd, state, options = {}) {
   if (includeDiff) {
     const stagedDiff = gitChecked(cwd, ["diff", "--cached", "--binary", "--no-ext-diff", "--submodule=diff"]).stdout;
     const unstagedDiff = gitChecked(cwd, ["diff", "--binary", "--no-ext-diff", "--submodule=diff"]).stdout;
-    const untrackedBody = state.untracked.map((file) => formatUntrackedFile(cwd, file)).join("\n\n");
     parts = [
       formatSection("Git Status", status),
       formatSection("Staged Diff", stagedDiff),
@@ -403,7 +422,6 @@ function collectWorkingTreeContext(cwd, state, options = {}) {
   } else {
     const stagedStat = gitChecked(cwd, ["diff", "--shortstat", "--cached"]).stdout.trim();
     const unstagedStat = gitChecked(cwd, ["diff", "--shortstat"]).stdout.trim();
-    const untrackedBody = state.untracked.map((file) => formatUntrackedFile(cwd, file)).join("\n\n");
     parts = [
       formatSection("Git Status", status),
       formatSection("Staged Diff Stat", stagedStat),
@@ -524,6 +542,24 @@ function writeSplitPatch(cwd, args, dir, name) {
   });
 }
 
+// One file at a time, so the text of all new files is never in memory together. The descriptor is
+// written with writeFileSync, because one writeSync can write less than it gets.
+function writeUntrackedFile(cwd, untracked, file) {
+  const fd = fs.openSync(file, "wx", 0o600);
+  let lines = 0;
+  try {
+    for (const [index, name] of untracked.entries()) {
+      const text = formatUntrackedFile(cwd, name);
+      fs.writeFileSync(fd, index > 0 ? `\n\n${text}` : text);
+      // The blank line between two files counts too.
+      lines += countLines(Buffer.from(text)) + (index > 0 ? 1 : 0);
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+  return { file, label: "untracked files", lines };
+}
+
 // Above the inline limit Copilot cannot run git itself, so it reads the same patches from files.
 export function writeReviewPatches(context, dir) {
   const { repoRoot } = context;
@@ -533,17 +569,11 @@ export function writeReviewPatches(context, dir) {
   }
 
   const { untracked } = getWorkingTreeState(repoRoot);
-  const untrackedFile = path.join(dir, "untracked.md");
-  const untrackedText = untracked.map((file) => formatUntrackedFile(repoRoot, file)).join("\n\n");
-  fs.writeFileSync(untrackedFile, untrackedText, {
-    encoding: "utf8",
-    flag: "wx",
-    mode: 0o600
-  });
+  const untrackedEntry = writeUntrackedFile(repoRoot, untracked, path.join(dir, "untracked.md"));
   return [
     ...writeSplitPatch(repoRoot, [...diffArgs, "--cached"], dir, "staged"),
     ...writeSplitPatch(repoRoot, diffArgs, dir, "unstaged"),
-    { file: untrackedFile, label: "untracked files", lines: countLines(Buffer.from(untrackedText)) }
+    untrackedEntry
   ];
 }
 
@@ -566,11 +596,14 @@ export function collectReviewContext(cwd, target, options = {}) {
       ],
       maxInlineDiffBytes
     );
+    const untrackedText = readUntrackedText(repoRoot, state.untracked, maxInlineDiffBytes - diffBytes);
+    // Without the text, only the patch folder gives it to Copilot, so no option can keep the diff inline.
     includeDiff =
-      options.includeDiff ??
-      (listUniqueFiles(state.staged, state.unstaged, state.untracked).length <= maxInlineFiles &&
-        diffBytes <= maxInlineDiffBytes);
-    details = collectWorkingTreeContext(repoRoot, state, { includeDiff });
+      untrackedText !== null &&
+      (options.includeDiff ??
+        (listUniqueFiles(state.staged, state.unstaged, state.untracked).length <= maxInlineFiles &&
+          diffBytes <= maxInlineDiffBytes));
+    details = collectWorkingTreeContext(repoRoot, state, { includeDiff, untrackedText });
   } else {
     const comparison = buildBranchComparison(repoRoot, target.baseRef);
     const fileCount = gitChecked(repoRoot, ["diff", "--name-only", comparison.commitRange]).stdout.split("\n").filter(Boolean).length;

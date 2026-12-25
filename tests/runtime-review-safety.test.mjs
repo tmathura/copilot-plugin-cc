@@ -617,3 +617,87 @@ test("focus text with shell characters reaches the prompt unchanged, in a repo p
   assert.ok(runs[0].prompt.includes(`User focus: ${focus}\n`));
   assert.equal(fs.existsSync(path.join(repo, "pwned")), false);
 });
+
+// The only change is new files with more than 256 KB of text together.
+function makeRepoWithNewFiles() {
+  const repo = makeTempDir();
+  initGitRepo(repo);
+  writeFile(repo, "app.txt", "v1\n");
+  git(repo, "add", "app.txt");
+  git(repo, "commit", "-q", "-m", "init");
+  const files = Array.from({ length: 30 }, (_, index) => {
+    const number = String(index + 1).padStart(2, "0");
+    return { name: `new-${number}.txt`, text: `NEW_TEXT_MARKER_${number} ${"x".repeat(10 * 1024)}` };
+  });
+  for (const { name, text } of files) {
+    writeFile(repo, name, `${text}\n`);
+  }
+  return { repo, files };
+}
+
+test("a review of many small new files names them in the prompt and gives Copilot their text in untracked.md", () => {
+  const { repo, files } = makeRepoWithNewFiles();
+
+  const { result, runs } = runReview("review", repo);
+
+  assert.equal(result.status, 0, result.stderr);
+  const { prompt } = runs[0];
+  assert.doesNotMatch(prompt, /NEW_TEXT_MARKER/);
+  const [patchDir] = addDirsOf(runs[0]);
+  assert.ok(patchDir, "the review has no patch folder");
+  assert.equal(fs.existsSync(patchDir), false);
+  assert.ok(prompt.includes(`## Changed Files\n\n${files.map(({ name }) => name).join("\n")}\n`), prompt);
+  const patches = patchesOf(runs[0]);
+  assert.deepEqual(Object.keys(patches), ["untracked.md"]);
+  assert.ok(prompt.includes(patchListEntry(patchDir, patches, "untracked.md", "untracked files")), prompt);
+  assert.equal(
+    patches["untracked.md"].toString("utf8"),
+    files.map(({ name, text }) => `### ${name}\n\`\`\`\n${text}\n\`\`\``).join("\n\n")
+  );
+});
+
+test("a write of untracked.md that fails after its first file stops the review before Copilot starts", async (t) => {
+  const { repo } = makeRepoWithNewFiles();
+  const workspaceRoot = makeTempDir();
+  const previousDataDir = process.env.CLAUDE_PLUGIN_DATA;
+  process.env.CLAUDE_PLUGIN_DATA = makeTempDir();
+  t.after(() => {
+    if (previousDataDir === undefined) {
+      delete process.env.CLAUDE_PLUGIN_DATA;
+    } else {
+      process.env.CLAUDE_PLUGIN_DATA = previousDataDir;
+    }
+  });
+  const patchDir = resolveJobPatchDir(workspaceRoot, "review-untracked-fail");
+  const context = collectReviewContext(repo, resolveReviewTarget(repo, {}), { maxInlineFiles: 0 });
+  const { openSync, writeFileSync } = fs;
+  let untrackedFd = null;
+  t.mock.method(fs, "openSync", (file, ...rest) => {
+    const fd = openSync(file, ...rest);
+    if (path.basename(String(file)) === "untracked.md") {
+      untrackedFd = fd;
+    }
+    return fd;
+  });
+  let untrackedWrites = 0;
+  t.mock.method(fs, "writeFileSync", (file, ...rest) => {
+    if (file === untrackedFd && ++untrackedWrites === 2) {
+      throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
+    }
+    return writeFileSync(file, ...rest);
+  });
+  const closes = t.mock.method(fs, "closeSync");
+  let started = false;
+
+  await assert.rejects(
+    withReviewPatches(context, { workspaceRoot, jobId: "review-untracked-fail" }, () => {
+      started = true;
+    }),
+    /disk full/
+  );
+
+  assert.equal(untrackedWrites, 2);
+  assert.equal(closes.mock.calls.filter((call) => call.arguments[0] === untrackedFd).length, 1);
+  assert.equal(started, false);
+  assert.equal(fs.existsSync(patchDir), false);
+});
