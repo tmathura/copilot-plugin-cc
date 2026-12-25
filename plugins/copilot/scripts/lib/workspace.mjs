@@ -54,25 +54,28 @@ export function resolveWorkspaceRoot(cwd) {
 async function askGitForRoot(cwd, timeoutMs) {
   try {
     const result = await runCommandAsync("git", repositoryRootArgs(), { cwd, timeoutMs });
-    const root = result.stdout.trim();
-    if (result.status === 0 && root) {
-      return root;
-    }
+    return result.status === 0 ? result.stdout.trim() || null : null;
   } catch {
     // A git that cannot be started counts as one that fails.
+    return null;
   }
-  return rootWithoutGit(cwd);
 }
 
 // The companion looks up the root of the folder, and the state module then looks up the root of that
 // answer. The two can differ when git names another folder than the repository that the folder lies in, as
-// with core.worktree, or when GIT_WORK_TREE is set. Git is asked again only then.
+// with core.worktree, when GIT_WORK_TREE is set, or when git fails in the folder, for example because the
+// folder was deleted, and works in the root. Git is asked again only then.
 export async function resolveWorkspaceRootWithin(cwd, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
-  const root = await askGitForRoot(cwd, timeoutMs);
-  const canDiffer =
-    path.resolve(root) !== path.resolve(cwd) &&
-    (path.resolve(root) !== path.resolve(rootWithoutGit(cwd)) || Boolean(process.env.GIT_WORK_TREE));
+  const answer = await askGitForRoot(cwd, timeoutMs);
+  const fallback = rootWithoutGit(cwd);
+  const root = answer ?? fallback;
+  const isSettled =
+    path.resolve(root) === path.resolve(cwd) ||
+    (answer !== null && path.resolve(answer) === path.resolve(fallback) && !process.env.GIT_WORK_TREE);
   const timeLeft = deadline - Date.now();
-  return canDiffer && timeLeft > 0 ? askGitForRoot(root, timeLeft) : root;
+  if (isSettled || timeLeft <= 0) {
+    return root;
+  }
+  return (await askGitForRoot(root, timeLeft)) ?? rootWithoutGit(root);
 }
