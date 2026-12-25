@@ -8,7 +8,8 @@
 
 ## Summary
 
-The bug does not reproduce. The fix held, and the checks showed no failed test.
+The bug does not reproduce. The fix held, and the checks showed no failed test. These checks ran after the texts
+were corrected in review round 1.
 
 ## Checks Performed
 
@@ -16,7 +17,7 @@ The bug does not reproduce. The fix held, and the checks showed no failed test.
 |-------|------------------|--------|-------|
 | Reproduction (post-fix) | a script with the steps of the assessment | pass | All three events say "reported". "events passed on: 3". The log error (`EISDIR`) is shown once. |
 | New / updated tests | `tests/tracked-jobs.test.mjs` | pass | From the full run below: 31 pass, 0 fail. The six new tests are among them. |
-| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 704 tests: 661 pass, 0 fail, 43 skipped. The test files ran in parallel, at most 14 runs at the same time. |
+| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 704 tests: 661 pass, 0 fail, 43 skipped. The test files ran in parallel, at most 14 runs at the same time. The five slow files ran in four parts each. |
 | Type check | `npm run build` | pass | Exit 0. |
 | Version check | `npm run check-version` | pass | All version metadata matches 1.0.35. |
 | Plugin check | `claude plugin validate .` | pass | Validation passed. |
@@ -36,7 +37,7 @@ reported
 events passed on: 3
 ```
 
-Full run (37 test runs; the five slow files ran in three parts each):
+Full run (42 test runs; the five slow files ran in four parts each):
 
 ```
 tests: 704

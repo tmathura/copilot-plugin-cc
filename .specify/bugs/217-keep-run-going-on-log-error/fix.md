@@ -47,7 +47,9 @@ reporter. The other 25 tests in the file passed.
 
 ## Deviations from Assessment
 
-None.
+- 2026-12-25, review round 1: the code stays as it is. The changelog and the README now say that the message is about
+  the progress lines. `runTrackedJob` writes the final output to the log itself and shows no error of that write, as
+  before this fix. The run then still gives its result.
 
 ## Follow-ups
 

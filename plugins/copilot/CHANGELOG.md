@@ -6,8 +6,8 @@
 
 - A run no longer fails when its job log cannot be written, for example on a full disk or when another
   program holds the file. The run goes on and gives its result.
-- A run that shows its progress then says once that the log is incomplete, and why. The plugin still tries
-  to write each later line to the log.
+- When a progress line cannot be written to the log, a run that shows its progress says so once, with the
+  reason. The plugin still tries to write each later line.
 
 ### 1.0.34
 
