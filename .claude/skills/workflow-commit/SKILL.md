@@ -36,20 +36,19 @@ any file is staged, changed or new, stop and report it. Skip steps 3, 4 and 5, a
 
    Stop and report the path when a file with a staged change has another version on the disk, because a
    part may be left out on purpose: the file also has unstaged changes, or its deletion is staged and
-   `git --literal-pathspecs ls-files --others -- <file>` prints it (this also finds an ignored file). The
-   caller asks which version the commit holds, unless each change in the file is its own work for this
-   commit. Then it makes both the same and starts this skill again:
-   - for the version on the disk, it stages the file;
-   - for the staged version, it moves the file on the disk to the scratchpad, and puts it back after the
-     commit. When the staged version is not a deletion, `git restore -- <file>` writes it to the disk.
+   `git --literal-pathspecs ls-files --others -- <file>` prints it (this also finds an ignored file). This
+   skill changes neither version. When each change in the file is the caller's own work for this commit,
+   and its deletion is not staged, the caller stages the file and starts this skill again. In any other
+   case the user makes both versions the same first.
 
    Then:
    - **The caller passed a file list:** the commit holds that list and nothing else. A folder on it
-     (`docs/history` of an export) stands for each file in it. When a staged file is not on it, stop and
-     report that file: the caller puts it on the list or unstages it. When another file is changed or
-     untracked and the caller did not name it as left out, with the reason, stop and report it too: the
-     caller puts it on the list or names it. Then stage the list by name, but not a file whose deletion is
-     staged already (`git add` fails on it).
+     (`docs/history` of an export) stands for each file in it. When a file is on it and also named as left
+     out, stop and report that file. When a staged file is not on it, stop and report that file: the
+     caller puts it on the list or unstages it. When another file is changed or untracked and the caller
+     did not name it as left out, with the reason, stop and report it too: the caller puts it on the list
+     or names it. Then stage the list by name, but not a file whose deletion is staged already (`git add`
+     fails on it).
    - **No list, and nothing is staged:** ask **Stage tracked changes with `git add -u`
      (Recommended)** / **Stop**.
    - **No list, something is staged, and other tracked files have changes:** ask **Stage them too with
