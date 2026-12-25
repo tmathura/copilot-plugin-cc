@@ -65,6 +65,87 @@ test("a job cancelled before its worker claims it never runs and stays cancelled
   });
 });
 
+async function closeSession(cwd, id, closedAt) {
+  const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+  updateState(cwd, (state) => {
+    state.closedSessions = [{ id, closedAt }];
+  });
+}
+
+test("a queued job whose session closed before its worker starts stays queued, and a cancel then works", async () => {
+  for (const keepsPid of [false, true]) {
+    const tasks = setUpTasks();
+    await withCompanionEnv(tasks.env, async ({ enqueueBackgroundTask }) => {
+      const { readStoredJob } = await import("../plugins/copilot/scripts/lib/job-control.mjs");
+      const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+      const { job, request } = makeQueuedTask(tasks.cwd);
+      job.sessionId = "closed-session";
+      job.createdAt = new Date(Date.now() - 60000).toISOString();
+      const standIn = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+      try {
+        const { logFile } = await enqueueBackgroundTask(tasks.cwd, job, request, { spawnWorkerImpl: () => standIn });
+        if (!keepsPid) {
+          updateState(tasks.cwd, (state) => {
+            Object.assign(state.jobs[0], { pid: null, pidMark: null });
+          });
+        }
+        await closeSession(tasks.cwd, job.sessionId, new Date(Date.now() - 30000).toISOString());
+        const before = [findJob(tasks.dataDir, job.id), readStoredJob(tasks.cwd, job.id)];
+        assert.deepEqual([before[0].status, before[0].pid], ["queued", keepsPid ? standIn.pid : null]);
+
+        const worker = tasks.companion(["task-worker", "--job-id", job.id]);
+
+        assert.equal(worker.status, 0, worker.stderr);
+        assert.deepEqual([findJob(tasks.dataDir, job.id), readStoredJob(tasks.cwd, job.id)], before);
+        assert.match(fs.readFileSync(logFile, "utf8"), /Not started: Claude session closed-session has ended\./);
+        assert.deepEqual(tasks.runs(), []);
+
+        const cancel = tasks.companion(["cancel", job.id]);
+        assert.equal(cancel.status, 0, cancel.stderr);
+        const cancelled = findJob(tasks.dataDir, job.id);
+        assert.deepEqual([cancelled.status, cancelled.pid], ["cancelled", null]);
+      } finally {
+        standIn.kill("SIGKILL");
+      }
+    });
+  }
+});
+
+test("a queued job of a closed session stays queued when its log cannot be written", async () => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ enqueueBackgroundTask }) => {
+    const { job, request } = makeQueuedTask(tasks.cwd);
+    job.sessionId = "closed-session";
+    job.createdAt = new Date(Date.now() - 60000).toISOString();
+    const { logFile } = await enqueueBackgroundTask(tasks.cwd, job, request, { spawnWorkerImpl: () => ({ pid: 424242 }) });
+    await closeSession(tasks.cwd, job.sessionId, new Date(Date.now() - 30000).toISOString());
+    fs.rmSync(logFile);
+    fs.mkdirSync(logFile);
+
+    const worker = tasks.companion(["task-worker", "--job-id", job.id]);
+
+    assert.equal(worker.status, 0, worker.stderr);
+    assert.equal(findJob(tasks.dataDir, job.id).status, "queued");
+    assert.deepEqual(tasks.runs(), []);
+  });
+});
+
+test("a worker runs a queued job of a resumed session, which closed before the job was made", async () => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ enqueueBackgroundTask }) => {
+    const { job, request } = makeQueuedTask(tasks.cwd);
+    job.sessionId = "resumed-session";
+    await closeSession(tasks.cwd, job.sessionId, new Date(Date.now() - 60000).toISOString());
+    await enqueueBackgroundTask(tasks.cwd, job, request, { spawnWorkerImpl: () => ({ pid: 424242 }) });
+
+    const worker = tasks.companion(["task-worker", "--job-id", job.id]);
+
+    assert.equal(worker.status, 0, worker.stderr);
+    assert.equal(findJob(tasks.dataDir, job.id).status, "completed");
+    assert.equal(tasks.runs().length, 1);
+  });
+});
+
 test("a started worker still counts as a launch when its pid cannot be saved, even with no log", async () => {
   for (const breakLog of [false, true]) {
     const tasks = setUpTasks();
