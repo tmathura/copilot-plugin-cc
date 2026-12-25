@@ -104,7 +104,8 @@ code review round, first make the two tests above. The resume still goes on from
   committed, starts a new loop. The commit of the spec review page and the commits of the PR review
   loop do not;
 - PR review loop step 5: when no commit but one of the spec review page is after the commit of step 6,
-  and the working tree is clean but for that page, steps 5 and 6 are done: go on at step 7 of that loop.
+  and the working tree is clean but for that page and for untracked files that are not the ticket's,
+  steps 5 and 6 are done: go on at step 7 of that loop.
   (Other changes that are not committed belong to a later round.) When the commit is pushed already, do
   what is left of steps 7 to 9.
 

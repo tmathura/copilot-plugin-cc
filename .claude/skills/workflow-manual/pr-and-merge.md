@@ -5,6 +5,18 @@
 Do "Spec review page" in REFERENCE.md, then invoke `workflow-pr`. The PR body follows
 "PR body" in REFERENCE.md.
 
+When the page step or `workflow-pr` stops on a change that is not committed, no round has reviewed it.
+Under `workflow-auto` the ticket is Not done. Otherwise:
+
+- **This run made the change for the ticket:** do Step 5, Step 6 with the file list, and a new Step 7
+  round, then start Step 8 again. An untracked file that is not the ticket's must be gone first, because a
+  commit and a review of the working tree take it in: stop and ask.
+- **Any other change** (a tracked file that the ticket did not change, a file whose owner is not clear, a
+  file that the subagent of the page changed): stop and ask what happens to it. Commit nothing. When the
+  answer puts it in the ticket, it takes the path above.
+
+The commit of a page that the skill built needs no round.
+
 A draft PR needs a check, because online reviewers skip drafts. Read `isDraft` with
 `gh pr view <n> --json isDraft`, and the comments from all pages with
 `gh api --paginate repos/tmathura/copilot-plugin-cc/issues/<n>/comments --jq '.[] | {id, login: .user.login, created_at, html_url}'`.

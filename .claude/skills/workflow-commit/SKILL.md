@@ -18,9 +18,9 @@ can also name the files that the commit holds (the file list of step 3), and the
 each with the reason.
 
 `--allow-empty` as the first word, before the description, marks a review round commit with no
-change (`REVIEW-LOOP.md` "Code review round"). Then `git status --porcelain` must print nothing: if
-any file is staged, changed or new, stop and report it. Skip steps 3, 4 and 5, and commit with
-`--allow-empty` in step 8.
+change (`REVIEW-LOOP.md` "Code review round"). Then `git status --porcelain --untracked-files=all` must
+print nothing but untracked files that the caller names as left out: if any other file is staged, changed or
+new, stop and report it. Skip steps 3, 4 and 5, and commit with `--allow-empty` in step 8.
 
 ## Steps
 

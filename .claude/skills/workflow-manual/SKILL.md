@@ -31,7 +31,8 @@ Also stop and ask when:
 - a review finding is unclear, or the blind plans differ in a way that needs a decision;
 - a loop reaches its round limit, or can end because no finding changes a requirement or a contract,
   or a fix would change an existing test (`REVIEW-LOOP.md` "No requirement or contract change");
-- untracked files appear that this ticket did not create;
+- untracked files appear that this ticket did not create (not in the page step or in `workflow-pr`: there
+  they stop nothing and are named in the report);
 - a step skill fails (one that `EXPORT.md` calls follows `EXPORT.md`'s failure rules instead, with no
   question);
 - a check finds a secret that is already public: take "A public secret" in `EXPORT.md`.
