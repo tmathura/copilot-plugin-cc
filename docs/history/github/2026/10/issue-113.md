@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T09:12:55Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/113"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,34]
+body_lines: [10,47]
 ---
 
 # Issue #113: List untracked files from the repo root when choosing the review scope
@@ -47,3 +47,16 @@ Scope `auto` sees the same untracked files whatever folder the command runs from
 - [ ] The review context and the patch files list that file.
 - [ ] A test covers the companion and the stop gate.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex and Copilot (blind plans) and Claude agree: `resolveReviewTarget` must read the working tree from the repo root. The other callers do so already.
+- They agree that the stop gate is not affected: it asks for the working tree itself. It still gets a test from a subfolder.
+- Taken from the plan review: the root comes from `ensureGitRepository`, which has it already, so there is no second git call (Codex); the tests start from a repo with no tracked change, because such a change hides the bug (Codex); the README names the difference from the Codex plugin (Codex, Copilot).
+- Not taken: a test with a root that git finds but cannot list (Codex): no code path here changes for it; another version number (Codex): lower versions are for tickets that come first.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. The other findings are applied.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/113-list-untracked-from-root/

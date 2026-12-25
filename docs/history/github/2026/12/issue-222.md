@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-22T15:29:43Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/222"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,33]
+body_lines: [10,45]
 ---
 
 # Issue #222: Review against the default branch when a tag has the same name
@@ -46,3 +46,15 @@ A default branch that the plugin detects itself is always read as the branch.
 - [ ] A test proves that a tag named like the default branch does not change the review.
 - [ ] A test proves that `--base <tag>` still uses the tag.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex and Copilot (blind plans) and Claude agree: the plugin finds the default branch with full refs, but gives git the short name. Git must get the full ref, the user still sees the short name, and a `--base` of the user stays as it is.
+- Taken from the plan review: the size check of the two review commands uses the full name too, because an empty result there can end the review (Codex); the JSON output does not get a new field (Codex); an `origin/HEAD` that points to a missing branch fails as today (Codex); the tests use one name for the branch and the tag, with and without `origin/HEAD`, and look at the summary (Codex, Copilot).
+- Not taken: another version number (Codex, Copilot): 1.0.39 and 1.0.40 are for #224 and #225, which come first.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. The other findings are applied.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/222-review-against-default-branch/

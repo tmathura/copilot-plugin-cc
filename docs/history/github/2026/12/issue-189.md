@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:41:01Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/189"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,35]
+body_lines: [10,46]
 ---
 
 # Issue #189: Stop workflow-pr from committing changes that no review round saw
@@ -48,3 +48,14 @@ Another repo with a similar workflow has this rule in its PR skill: it never com
 - [ ] A ticket change left uncommitted stops the push, and the report names it.
 - [ ] An unrelated untracked file does not stop the push.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex and Copilot (blind plans) and Claude agree: check 4 of `workflow-pr` never commits; it reads `git status --porcelain --untracked-files=all`; a change of the ticket stops the push and is named; an unrelated untracked file is named and the push goes on; the caller commits the change and runs a review round first; the commit of the spec review page still pushes.
+- Taken from the plan review: an unattended run holds the ticket, and does not repair it by itself (Codex); the other rules that would still stop on an unrelated untracked file get the same exception: the page step, the resume rule, the empty round commit, `workflow-commit` with a file list, and the tables of `workflow-manual` and `workflow-auto` (Codex, Copilot); the checks name `npm test` (Codex, Copilot).
+- Rejected: an unrelated file that shows up while the review page is built should not stop the step (Codex): nobody can tell then whose file it is.
+- Not taken: tests that look for words in rule texts. They only repeat the text.
+- Plan review: 3 rounds, Codex and Copilot `needs-attention` in each. In round 3 both asked that only a page that the skill built is free of a review round; applied. The other findings are applied or rejected as above.
+
+loop ended: no finding changed a requirement or a contract

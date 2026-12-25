@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T09:13:04Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/116"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,32]
+body_lines: [10,45]
 ---
 
 # Issue #116: Give the git calls in the SessionEnd hook a time limit
@@ -45,3 +45,16 @@ Every step of the SessionEnd hook, also the git calls, ends inside the hook's bu
 - [ ] With a `git` that blocks, the SessionEnd hook ends within 5 s and records the close.
 - [ ] A normal SessionEnd runs `git rev-parse` once, not twice.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes on ubuntu, macOS and Windows.
+
+
+## Plan comparison
+
+- Codex and Copilot (blind plans) and Claude agree: a time limit for the `git rev-parse` of the hook, taken from its budget; the close goes to the nearest folder with a `.git`, or to the folder itself, when git does not answer; the root is found once; a test with a git that blocks.
+- Taken from Codex: the call uses the runner that does not wait for a git that cannot be stopped. Copilot planned a `timeout` for the present call, which can still wait.
+- Taken from the plan review: only the hook keeps the root for later calls, so the other commands do not change; the test git cannot be stopped; tests for a git that prints nothing, prints another folder, is missing, or cannot be started.
+- Not taken: closing the session under two folders (only one of them is known); a saved copy of the root for each session (Codex, Copilot: with `core.worktree` or `GIT_DIR` the close still goes to another state folder when git blocks, as with a broken git today); a helper process that starts git (Codex); a limit on file reads of a sleeping drive (Codex; Node has none).
+- Plan review: 2 rounds, Codex and Copilot `needs-attention` in both. Each finding is applied, or rejected as above.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/116-limit-git-in-session-end/
