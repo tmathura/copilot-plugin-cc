@@ -10,6 +10,7 @@
 // review gate's internal --context-dir option, and its JSON output gives a failed run's failureMessage.
 // A job summary skips heading and bold label lines. Each saved pid has a mark that names its process,
 // and cancel stops no other process on that pid. --args-stdin reads a command's typed text from stdin.
+// The reviews and the task command read options only at the start of a one-string text, and keep the rest as it is.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -17,7 +18,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { parseArgs, splitRawArgumentString } from "./lib/args.mjs";
+import { parseArgs, splitLeadingOptions, splitRawArgumentString } from "./lib/args.mjs";
 import {
   buildPersistentTaskThreadName,
   CHECK_HINT,
@@ -190,30 +191,32 @@ function firstMeaningfulLine(text, fallback) {
   return fallback;
 }
 
-function normalizeArgv(argv, argsStdin = false) {
-  if (argsStdin && argv.at(-1) === "--args-stdin" && !argv.includes("--")) {
+function normalizeArgv(argv, config) {
+  const split = (text) => (config.freeText ? splitLeadingOptions(text, config) : splitRawArgumentString(text));
+  if (config.argsStdin && argv.at(-1) === "--args-stdin" && !argv.includes("--")) {
     // The command file's heredoc adds the last line break.
     const typedText = readStdinIfPiped().replace(/\r?\n$/, "");
-    return [...argv.slice(0, -1), ...splitRawArgumentString(typedText)];
+    return [...argv.slice(0, -1), ...split(typedText)];
   }
   if (argv.length === 1) {
     const [raw] = argv;
     if (!raw || !raw.trim()) {
       return [];
     }
-    return splitRawArgumentString(raw);
+    return split(raw);
   }
   return argv;
 }
 
 function parseCommandInput(argv, config = {}) {
-  return parseArgs(normalizeArgv(argv, config.argsStdin), {
+  const parseConfig = {
     ...config,
     aliasMap: {
       C: "cwd",
       ...(config.aliasMap ?? {})
     }
-  });
+  };
+  return parseArgs(normalizeArgv(argv, parseConfig), parseConfig);
 }
 
 function resolveCommandCwd(options = {}) {
@@ -894,6 +897,7 @@ async function runForegroundCommand(job, runner, options = {}) {
 async function handleReviewCommand(argv, config) {
   const { options, positionals } = parseCommandInput(argv, {
     argsStdin: true,
+    freeText: true,
     valueOptions: ["base", "scope", "model", "cwd"],
     booleanOptions: ["json", "background", "wait"],
     aliasMap: {
@@ -946,6 +950,7 @@ async function handleReview(argv) {
 
 async function handleTask(argv) {
   const { options, positionals } = parseCommandInput(argv, {
+    freeText: true,
     // --context-dir is internal: the review gate passes its patch folder, which Copilot may then read.
     valueOptions: ["model", "effort", "cwd", "prompt-file", "context-dir"],
     booleanOptions: ["json", "write", "resume-last", "resume", "fresh", "background"],

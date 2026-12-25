@@ -19,6 +19,7 @@ Selection guidance:
 
 Forwarding rules:
 
+- An option counts only at the start of the request, before the text. An option word inside the text is part of the text: keep it there. The rules below mean only an option at the start.
 - Use exactly one `Bash` call to invoke `node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" task ...`, in the form that "Command form" gives.
 - If the user did not explicitly choose `--background` or `--wait`, prefer foreground for a small, clearly bounded rescue request.
 - If the user did not explicitly choose `--background` or `--wait` and the task looks complicated, open-ended, multi-step, or likely to keep Copilot running for a long time, prefer background execution.
@@ -37,7 +38,7 @@ Forwarding rules:
 - `--fresh` means do not add `--resume-last`.
 - If the user is clearly asking to continue prior Copilot work in this repository, such as "continue", "keep going", "resume", "apply the top fix", or "dig deeper", add `--resume-last` unless `--fresh` is present.
 - Otherwise forward the task as a fresh `task` run.
-- Preserve the user's task text as-is apart from stripping routing flags.
+- Preserve the user's task text as-is apart from stripping the routing flags at the start.
 - Return the stdout of the `copilot-companion` command exactly as-is.
 - If the Bash call fails, return its output exactly as-is, with nothing added. When Copilot is missing or too old, that output names `/copilot:setup` as the next step.
 

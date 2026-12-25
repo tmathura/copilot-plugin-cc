@@ -2,6 +2,18 @@
 
 ## Copilot plugin
 
+### 1.0.33
+
+- The focus text of `/copilot:adversarial-review` now reaches Copilot as you typed it. Before, the plugin
+  removed backslashes and quotes and joined the lines, so `C:\repo\x` became `C:repox` and `it's` became
+  `its`.
+- Options must come before the text. The first word that is not an option of the command starts the text,
+  so options after it are text too. For example, `/copilot:adversarial-review check auth --base main` no
+  longer uses `main` as the base: write `--base main check auth`. The same holds for `/copilot:rescue`.
+- Quotes around the focus text now stay in it.
+- A backslash in an option value now stays, for example in `--cwd ".\worktrees\qa"`, when it stands
+  before a letter, a digit, `_`, `.` or `-`, or at the end of the text.
+
 ### 1.0.32
 
 - Security: the shell no longer reads the text that you type after a `/copilot:*` command. Before, a

@@ -224,6 +224,23 @@ test("typed option values go on a command line only in single quotes", () => {
   }
 });
 
+test("Claude reads an option only at the start of the request", () => {
+  for (const [file, words] of [
+    ["commands/rescue.md", "request"],
+    ["agents/copilot-rescue.md", "request"],
+    ["skills/copilot-cli-runtime/SKILL.md", "request"],
+    ["commands/adversarial-review.md", "raw arguments"]
+  ]) {
+    const rule = `An option counts only at the start of the ${words}, before the text. An option word inside the text is part of the text: keep it there.`;
+    assert.ok(read(file).includes(rule), file);
+  }
+  const rescue = read("commands/rescue.md");
+  assert.match(rescue, /add `--resume` at the start of the request/);
+  assert.match(rescue, /add `--fresh` at the start of the request/);
+  assert.match(rescue, /Put this note on its own line after the request/);
+  assert.match(read("commands/adversarial-review.md"), /The first word that is not an option of this command starts the text, so options after it are text too\./);
+});
+
 test("internal docs use task terminology for rescue runs", () => {
   const runtimeSkill = read("skills/copilot-cli-runtime/SKILL.md");
   const promptingSkill = read("skills/gpt-5-4-prompting/SKILL.md");
