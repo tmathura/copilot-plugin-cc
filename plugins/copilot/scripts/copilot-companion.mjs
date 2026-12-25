@@ -1213,7 +1213,11 @@ function updateJobRecord(workspaceRoot, jobId, change) {
     const index = state.jobs.findIndex((job) => job.id === jobId);
     const next = change(index === -1 ? null : state.jobs[index]);
     if (next) {
-      writeJobFile(workspaceRoot, jobId, { ...readStoredJobOrEmpty(workspaceRoot, jobId), ...next });
+      try {
+        writeJobFile(workspaceRoot, jobId, { ...readStoredJobOrEmpty(workspaceRoot, jobId), ...next });
+      } catch {
+        // Status and cancel act on the state entry, so it must be saved also without the job file.
+      }
       state.jobs[index] = { ...next, updatedAt: nowIso() };
     }
   });

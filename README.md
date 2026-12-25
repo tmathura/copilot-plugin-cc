@@ -481,9 +481,10 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   never sees half a file. Codex writes over the file. On Windows a rename fails while another
   process reads the file, and a reader can miss the file during a rename, so the plugin retries both
   for up to 2 seconds. For correctness, the plugin saves the final status of a job in the job state
-  also when the job file cannot be written. Otherwise a finished job would stay `running`. Also for
-  correctness, a run goes on when its progress cannot be written to the log. A run that shows its
-  progress on stderr shows the first such error there too.
+  also when the job file cannot be written. Otherwise a finished job would stay `running`. In that case
+  a cancel also still stops the job's processes, and a background worker that stops early still marks
+  its job `failed`. Also for correctness, a run goes on when its progress cannot be written to the
+  log. A run that shows its progress on stderr shows the first such error there too.
 - The review gate puts the working-tree diff in its prompt, because Copilot's reviews have no shell
   to run `git`. Above 256 KB it writes one exact patch per changed file to a folder in the plugin's
   job storage, lets Copilot read that folder, and deletes it when the hook ends. Codex runs `git`
