@@ -37,7 +37,7 @@ Execution mode rules:
 
 Argument handling:
 - Preserve the user's arguments exactly.
-- Keep the command in the form below, with `COPILOT_ARGUMENTS` in its quotes and alone on its last line. Then the shell reads the arguments only as text.
+- Keep the command in the form below, with `COPILOT_ARGUMENTS` in its quotes and alone on its last line. Then the shell reads the arguments only as text. If a line of the arguments is `COPILOT_ARGUMENTS`, use another end word, in both places, that is no line of the arguments.
 - Do not strip `--wait` or `--background` yourself.
 - Do not weaken the adversarial framing or rewrite the user's focus text.
 - The companion script parses `--wait` and `--background`, but Claude Code's `Bash(..., run_in_background: true)` is what actually detaches the run.

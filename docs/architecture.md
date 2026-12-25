@@ -164,10 +164,9 @@ sequenceDiagram
 
 - The command files give the typed text to the companion on stdin (`--args-stdin`), in a bash heredoc
   with a quoted end word, so bash expands nothing in it. The subagent gives the request to `task` in the
-  same way. The typed text hook refuses text with a line that is only the end word
-  (`COPILOT_ARGUMENTS`, or `COPILOT_REQUEST` for rescue). For `status`, `result` and `cancel` it also
-  refuses three backticks in a row, because they end the shell block that Claude Code runs. When the
-  hook cannot check the text, it refuses it too.
+  same way. The typed text hook refuses text that would end the heredoc or the shell block early, and
+  text that it cannot check. "Differences from the Codex plugin" in the [README](../README.md) says which
+  text that is.
 - The gate's run stops 14 minutes after the hook starts. Then the hook stops the companion's process
   tree and marks the job `cancelled`, inside Claude Code's 15-minute hook limit.
 - When the gate is on and its review cannot run, for example because `git` fails, the hook blocks

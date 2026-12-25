@@ -38,6 +38,12 @@
   for it too (FR-009).
 - Q: Which commands need Git Bash on Windows? → A: all of the seven, and the README says so (FR-007).
 
+### Session 2026-12-25 (code review, round 1)
+
+- Q: Must the three commands that Claude runs also say to take another end word? → A: yes, as rescue does,
+  because Claude can call `setup` itself and the hook does not see that call (FR-005). Before, only the hook
+  covered them.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Typed text runs nothing (Priority: P1)
@@ -121,8 +127,9 @@ agent is told to, and compare the prompt that Copilot gets.
   arguments MUST work as today. The name of the new option, as the last word, is the one exception.
 - **FR-005**: A hook MUST refuse the typed text of the six commands and of rescue, with a message that names
   the reason, before anything runs, when a line of it is the end word. For the three commands that Claude Code runs
-  itself, it MUST also refuse text with three backticks in a row, anywhere. The rescue agent can also start with no
-  typed command, so the agent and the skill MUST also say to take another end word.
+  itself, it MUST also refuse text with three backticks in a row, anywhere. The hook does not see a call that
+  Claude makes itself, so `review`, `adversarial-review`, `setup`, the rescue agent and the skill MUST also
+  say to take another end word.
 - **FR-006**: The three commands that Claude Code runs itself (`status`, `result`, `cancel`) MUST name bash
   as their shell, so that a system without it gives a clear message.
 - **FR-007**: The README section "Differences from the Codex plugin" MUST state the difference and its

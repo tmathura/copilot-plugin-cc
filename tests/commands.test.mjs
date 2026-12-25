@@ -204,6 +204,12 @@ test("typed text is never on a shell command line", () => {
   }
 });
 
+test("the commands that Claude runs take another end word when the text holds it", () => {
+  for (const name of ["review", "adversarial-review", "setup"]) {
+    assert.match(read(`commands/${name}.md`), /If a line of the arguments is `COPILOT_ARGUMENTS`, use another end word/, name);
+  }
+});
+
 test("typed option values go on a command line only in single quotes", () => {
   for (const file of ["commands/review.md", "commands/adversarial-review.md"]) {
     const source = read(file);

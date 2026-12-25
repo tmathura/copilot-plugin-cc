@@ -188,8 +188,8 @@ test("typed text runs nothing in any command", () => {
 
 test("a command with no typed text does what a call with no arguments does", () => {
   const cwd = makeRepo();
-  const { env, companion } = setUpTasks("ok", { cwd });
-  for (const name of [...SELF_RUN, "setup", "review"]) {
+  const { env, companion } = setUpTasks("ok", { cwd, env: { FAKE_COPILOT_ANSWER: REVIEW_JSON } });
+  for (const name of COMMANDS) {
     const direct = companion([name, ...(name === "setup" ? ["--json"] : [])]);
     const typed = runBash(withText(commandTexts(name)[0].command, ""), { cwd, env });
     assert.equal(typed.status, direct.status, typed.stderr);

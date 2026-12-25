@@ -16,7 +16,7 @@ keeps the same commands and layout, and calls the Copilot CLI instead of Codex.
 
 ## Requirements
 
-- Claude Code.
+- Claude Code. On Windows, also Git Bash, because the commands use it.
 - A GitHub Copilot plan that includes the Copilot CLI, or your own model provider (BYOK, see the
   FAQ). Each run counts toward your Copilot usage, or toward your provider's usage with BYOK, which
   needs no GitHub login.
@@ -530,7 +530,7 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   three backticks in a row. One limit stays: when the hook does not run, only Claude Code's own
   permission check is left to stop such text. This is so when hooks are turned off, when your Claude Code
   version does not have the `UserPromptExpansion` event, when the hook hits its time limit, or when
-  Claude calls the command itself. On Windows, all the commands need Git Bash.
+  Claude calls the command itself. On Windows, all the commands need Git Bash for this.
 
 ## Development
 
