@@ -9,17 +9,17 @@
 ## Summary
 
 The two cases of the issue no longer happen. All checks that ran passed. No test failed.
-The checks ran on commit `bf266f7` with the changes that were not committed yet.
+The checks ran on commit `2da48f8` with the changes that were not committed yet.
 
 ## Checks Performed
 
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|
 | Reproduction (post-fix) | a script that shows both cases of the issue | pass | The script makes the write fail itself. No real full disk was used. |
-| New tests | part of `npm test` | pass | All eleven new tests in `tests/tracked-jobs.test.mjs` passed. |
-| Regression suite | `npm test` | pass | 697 tests, 654 pass, 0 fail, 43 skipped |
+| New tests | `node --test tests/tracked-jobs.test.mjs` | pass | 25 tests, 25 pass, 0 fail, 0 skipped. This includes the twelve new tests. |
+| Regression suite | `npm test` | pass | 698 tests, 655 pass, 0 fail, 43 skipped |
 | Install | `npm ci --include=dev` | pass | exit 0 |
-| Type check | `npm run build` | pass | exit 0. Its file list does not include `tracked-jobs.mjs`. |
+| Type check | `npm run build` | pass | exit 0. It does not check `tracked-jobs.mjs`. |
 | Versions | `npm run check-version` | pass | exit 0 |
 | Plugin | `claude plugin validate .` | pass | exit 0 |
 
@@ -28,7 +28,7 @@ The checks ran on commit `bf266f7` with the changes that were not committed yet.
 Case 1 (the job file cannot be written, exit status 0):
 
 - State entry: `completed`, `pid` null, `copilotPid` null. The error message says that the result could not be saved in
-  the job file, and that it is only in the job log, with the path of the log.
+  the job file, with the reason. It says "If the job log has it, it is only there", with the path of the log.
 - Job log: holds the final output.
 - Old job file: still `running` with the old process id.
 
@@ -48,7 +48,7 @@ All version metadata matches 1.0.34.
 - The old job file still says `running` after case 1. The assessment expects this, because the file cannot be written.
 - The script does not cover a log write that fills the disk. Two of the new tests cover it with a made-up failure.
 - Tests ran on Windows only. Linux and macOS were not run here.
-- 43 tests were skipped.
+- 43 tests were skipped in `npm test`.
 - The script and the tests were not run against the code from before the fix in this step. `fix.md` records that result.
 
 ## Recommendation

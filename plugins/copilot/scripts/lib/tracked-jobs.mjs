@@ -359,7 +359,6 @@ export async function runTrackedJob(job, runner, options = {}) {
   const logFile = options.logFile ?? job.logFile ?? null;
   const completionStatus = execution.exitStatus === 0 ? "completed" : "failed";
   const completedAt = nowIso();
-  let fileErrorMessage = null;
   try {
     updateRunningJob(
       job.workspaceRoot,
@@ -385,10 +384,11 @@ export async function runTrackedJob(job, runner, options = {}) {
         copilotPid: null,
         completedAt
       },
-      (error) => {
-        fileErrorMessage = `The result could not be saved in the job file (${messageOf(error)}).`;
-        return { errorMessage: fileErrorMessage };
-      }
+      (error) => ({
+        errorMessage:
+          `The result could not be saved in the job file (${messageOf(error)}).` +
+          (logFile && execution.rendered ? ` If the job log has it, it is only there: ${logFile}` : "")
+      })
     );
   } catch (error) {
     logQuietly(logFile, `Could not save the final job status: ${messageOf(error)}`);
@@ -396,16 +396,8 @@ export async function runTrackedJob(job, runner, options = {}) {
   // Only after the final update: on an almost full disk, the log could take the space that the state needs.
   try {
     appendLogBlock(logFile, "Final output", execution.rendered);
-    if (fileErrorMessage && logFile && execution.rendered) {
-      updateState(job.workspaceRoot, (state) => {
-        const entry = state.jobs.find((stored) => stored.id === job.id);
-        if (entry?.errorMessage === fileErrorMessage) {
-          entry.errorMessage += ` It is only in the job log: ${logFile}`;
-        }
-      });
-    }
   } catch {
-    // Neither a log write nor the note on the log hides a finished run's result.
+    // A log write never hides a finished run's result.
   }
   return execution;
 }

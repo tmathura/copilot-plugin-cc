@@ -7,8 +7,8 @@
 - A finished job no longer stays `running` when its job file cannot be written, for example on a full
   disk. `/copilot:status` shows its final status, and `/copilot:cancel` no longer acts on its old process
   ids.
-- `/copilot:result` then says that the result could not be saved. When the job log has the result, it
-  also gives the path of the log.
+- `/copilot:result` then says that the result could not be saved. It also gives the path of the job
+  log, which can have the result.
 - When a run fails, its Copilot process cannot be stopped and the job file is damaged, the new job file
   now keeps the id of that process.
 

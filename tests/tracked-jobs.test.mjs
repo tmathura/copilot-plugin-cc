@@ -282,7 +282,7 @@ for (const [exitStatus, status] of [[0, "completed"], [1, "failed"]]) {
     assert.equal(job.copilotPid, null);
     assert.equal(
       job.errorMessage,
-      `The result could not be saved in the job file (disk full). It is only in the job log: ${logFile}`
+      `The result could not be saved in the job file (disk full). If the job log has it, it is only there: ${logFile}`
     );
     assert.match(fs.readFileSync(logFile, "utf8"), /Final output\ndone/);
     const shown = renderStoredJobResult(job, readJobFile(resolveJobFile(workspace, id)));
@@ -290,7 +290,7 @@ for (const [exitStatus, status] of [[0, "completed"], [1, "failed"]]) {
   });
 }
 
-test("the error message does not name the log when the log does not have the result", async (t) => {
+test("the error message does not claim that the log has the result", async (t) => {
   const workspace = makeTempDir();
   const logFile = createJobLogFile(workspace, "task-no-log", "Copilot Task");
 
@@ -305,6 +305,23 @@ test("the error message does not name the log when the log does not have the res
   const job = findJob(workspace, "task-no-log");
   assert.equal(job.status, "completed");
   assert.equal(job.pid, null);
+  assert.equal(
+    job.errorMessage,
+    `The result could not be saved in the job file (disk full). If the job log has it, it is only there: ${logFile}`
+  );
+});
+
+test("the error message does not name a log when the job has none", async (t) => {
+  const workspace = makeTempDir();
+
+  await runTrackedJob({ id: "task-without-log", workspaceRoot: workspace }, async () => {
+    failJobFileWrites(t, workspace, "task-without-log");
+    return execution;
+  });
+  t.mock.restoreAll();
+
+  const job = findJob(workspace, "task-without-log");
+  assert.equal(job.status, "completed");
   assert.equal(job.errorMessage, "The result could not be saved in the job file (disk full).");
 });
 
@@ -347,7 +364,9 @@ for (const throws of [false, true]) {
     assert.equal(job.copilotPid, null);
     assert.equal(
       job.errorMessage,
-      throws ? "copilot exited with code 1" : "The result could not be saved in the job file (disk full)."
+      throws
+        ? "copilot exited with code 1"
+        : `The result could not be saved in the job file (disk full). If the job log has it, it is only there: ${logFile}`
     );
   });
 }
