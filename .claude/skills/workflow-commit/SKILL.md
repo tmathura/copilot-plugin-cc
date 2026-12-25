@@ -13,7 +13,8 @@ A case not covered here: stop and ask.
 
 ## Input
 
-`$ARGUMENTS`: an optional one-line description. It can be followed by `--` and a commit body.
+`$ARGUMENTS`: an optional one-line description. It can be followed by `--` and a commit body. The caller
+can also name the files that the commit holds: the file list of step 3.
 
 `--allow-empty` as the first word, before the description, marks a review round commit with no
 change (`REVIEW-LOOP.md` "Code review round"). Then `git status --porcelain` must print nothing: if
@@ -25,19 +26,23 @@ any file is staged, changed or new, stop and report it. Skip steps 3, 4 and 5, a
 1. **Check the branch.** If `git branch --show-current` is `main` or empty, stop. Take `<n>` from the
    branch name `<type>/<n>-<slug>`, or from an export branch `export/<n>-history` (`EXPORT.md`).
    If the name does not match, stop and report.
-2. **Look at the changes** with `git status --porcelain --untracked-files=all` and `git diff --staged`.
-3. **Stage.** Stop and report the path when a file has staged and unstaged changes, or when a file whose
-   deletion is staged is on disk again: a part may be left out on purpose, so do not stage it. The caller
-   stages it, or puts the rest away. Then:
-   - **`workflow-manual` or `EXPORT.md` passed a file list:** the commit holds that list and nothing
-     else. When a staged file is not on it, stop and report that file. Stage the list by name
-     (`git add -- <files>`), also when a part of it is staged already. Leave out of the command a file
-     whose deletion is staged. When `git add` fails, stop and report it.
+2. **Look at the changes** with `git status --porcelain --no-renames --untracked-files=all` (a rename
+   shows as a new file and a deletion) and `git diff --staged`.
+3. **Stage.** Stop and report the path when a file has staged and unstaged changes, or when step 2 shows a
+   file as a staged deletion and as untracked (`??`): a part may be left out on purpose, so do not stage
+   it. The caller stages it, or puts the rest away, and starts this skill again. When the caller made the
+   later edit itself, as after a fix, it stages the file. Then:
+   - **The caller passed a file list:** the commit holds that list and nothing else. A folder on it
+     (`docs/history` of an export) stands for each file in it. When a staged file is not on it, stop and
+     report that file. Stage the list by name (`git --literal-pathspecs add -- <files>`, so that a `[` or
+     `*` in a name matches only that name), also when a part of it is staged already. Leave out of the
+     command a file whose deletion is staged. When `git add` fails, stop and report it.
    - **No list, and nothing is staged:** ask **Stage tracked changes with `git add -u`
      (Recommended)** / **Stop**.
    - **No list, something is staged, and other tracked files have changes:** ask **Stage them too with
      `git add -u` (Recommended)** / **Commit only what is staged** / **Stop**.
-   - Leave any other changed or untracked file alone, and ask whether it belongs to this ticket.
+   - Leave any other changed or untracked file alone, and ask whether it belongs to this ticket. Stage
+     each one that does by name.
    - If there is nothing to commit at all, say so and stop.
 4. **Bug notes.** When a staged file is under `.specify/bugs/`, read
    `.claude/skills/workflow-common/BUG-TRIAGE.md`. Its "Input" rule holds for the checks of step 5.
