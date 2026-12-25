@@ -2,12 +2,12 @@
 kind: "issue"
 number: 252
 title: "Read every release with the tag, drafts too, before a release run"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "not_planned"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:21Z"
-closed_at: null
+closed_at: "2026-12-25T19:05:49Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/252"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
 body_text: true
@@ -43,3 +43,15 @@ Both places read the releases with `gh api --paginate repos/tmathura/copilot-plu
 - [ ] Both places find a draft release with the tag.
 - [ ] Each place still handles "no release", "a release exists" and a failed read as before.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+***
+
+**Comment** by `tmathura`, 2026-12-25T19:05:48Z, https://github.com/tmathura/copilot-plugin-cc/issues/252#issuecomment-8074163556
+
+Closed with no change: the problem does not exist.
+
+The issue asks to check first, on a test draft, whether `gh release view <tag>` misses drafts. I made a draft release with a throwaway tag on 2026-12-25 (gh 2.101.0). `gh release view <tag>` found it, and so did the releases API. The draft was deleted at once, and no git tag was made.
+
+So both places already see a draft, and they send it to the owner, because a release that is a draft does not count as published.
+
+Not checked: an older version of gh.

@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:41:26Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/196"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,36]
+body_lines: [10,46]
 ---
 
 # Issue #196: Let workflow-auto start from a new task text
@@ -49,3 +49,13 @@ Another repo with a similar workflow has a `new <task text>` form. It plans and 
 - [ ] `/workflow-auto new <text>` creates and runs one issue, with the approvals under "To verify".
 - [ ] `/workflow-auto new` alone stops with a message.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: the form is `new <task text>`, the run creates the ticket itself after the plan review, and it then goes on with that ticket.
+- Difference: Copilot adds a test on the words of the rules. The plan does not, because such a test only repeats the text.
+- Taken from the plan review: the same run goes on, so the plan is not made twice (Codex); the issue number is written down at once, and a failure after that never makes a second issue (Codex); the report holds only the checked text (Codex); the hold file and the version check come first (Codex); `--ask-merge` counts before `new` or as the last word (Copilot); an empty task stops (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

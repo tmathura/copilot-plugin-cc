@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-19T01:16:10Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/210"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,40]
+body_lines: [10,50]
 ---
 
 # Issue #210: Run speckit-analyze until it is clean, and stop to ask after three passes
@@ -53,3 +53,13 @@ Another repo with a similar workflow makes `speckit-analyze` required in the spe
 - [ ] `docs/development.md` matches.
 - [ ] A clean run leaves a record that a resume can read.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: run `/speckit-analyze` again after each fix until it is clean, with a limit, keep the reasons of the findings that stay, and hold the ticket in `workflow-auto` when the limit is reached.
+- Difference: Claude's first plan kept the record in a commit message. It now goes into `review-rounds.md` of the spec folder (#181), with the hashes of the checked files (plan review, both).
+- Taken from the plan review: a break of the constitution is never left (Codex); a run with no report is not a clean pass (Codex); the row in `workflow-auto` covers both stops (Codex); ticks in `tasks.md` do not make the record old (Copilot); a change of the constitution does (Copilot); "Keeping the spec current" says the same (Copilot).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

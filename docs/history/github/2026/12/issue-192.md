@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:41:11Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/192"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,39]
+body_lines: [10,49]
 ---
 
 # Issue #192: Find a ticket's remote branch on resume and catch up with it first
@@ -52,3 +52,13 @@ Another repo with a similar workflow looks for any branch of the ticket, local o
 - [ ] A worktree behind `origin/<branch>` is fast-forwarded before any step runs.
 - [ ] A branch that has diverged stops and asks.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: look for the branch by its number, local and remote; the same name counts once; fast-forward when only the remote has commits; keep local commits; stop when both have some.
+- They differ on tests. Copilot adds tests for words in the rule texts. The plan has none, as in the earlier workflow tickets.
+- Taken from the plan review: a resumed worktree does the same step (both); every command runs in the ticket's worktree (both); the step comes before planning files are moved (both); a name that was found is taken as it is (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied. Rejected: the limit of 3 files (Codex): `workflow-auto` has no such limit, and the owner is asked in a run by hand.
+
+loop ended: no finding changed a requirement or a contract

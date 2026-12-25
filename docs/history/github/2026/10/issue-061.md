@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-13T17:36:02Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/61"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,41]
+body_lines: [10,55]
 ---
 
 # Issue #61: Show the review context as git and the disk have it
@@ -54,3 +54,17 @@ The review context shows an untracked file's content as it is on disk, apart fro
 - [ ] `npm test`, `npm run build` and `claude plugin validate .` pass.
 
 2026-10-26: scope: added item 3 (colour codes in the review diff), found in #108. It is the same kind of problem: the review context does not show what git and the disk hold.
+
+
+## Plan comparison
+
+- Codex and Copilot (blind plans) and Claude agree: remove one final new line at most from an untracked file, and give the diff stat as git prints it. A file with no final new line gets git's own marker, outside the code fence.
+- They differ on colour. Codex and Copilot set `color.ui=false` and add `--no-color` to each diff. The plan sets `color.ui=false` and `color.diff=false` once, for every git call of a review. That also covers `git log`, and a new call cannot miss it.
+- They differ on `\r\n`. Codex and Copilot remove the whole line end. The plan removes only the `\n`, so the text above the closing fence is the text on disk, byte for byte.
+- Taken from the plan review: tests of the measure at the exact limit (Codex); the short context as its own case (Codex, Copilot); staged and unstaged patches with both settings (Copilot).
+- Not taken: another version number (Copilot): lower versions are for tickets that come first.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. The other findings are applied.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/061-show-review-context/

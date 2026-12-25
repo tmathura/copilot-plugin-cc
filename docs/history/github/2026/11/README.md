@@ -14,7 +14,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #168: Build the spec review page with a Sonnet subagent](issue-168.md), closed
 - [Issue #169: Let workflow-auto take an issue number with instructions from the owner](issue-169.md), open
 - [Issue #172: Load only the release run parts that workflow-auto needs at its start](issue-172.md), closed
-- [Issue #173: Check the staged text of bug notes before each commit](issue-173.md), open
+- [Issue #173: Check the staged text of bug notes before each commit](issue-173.md), closed
 - [PR #155: build(deps-dev): Bump @types/node from 25.9.9 to 26.6.6](pull-155.md), closed
 - [PR #157: \[#156\] Copy the logged-in account names into the plugin's Copilot folder](pull-157.md), merged
 - [PR #161: \[#160\] Accept the release run table on the PR as proof](pull-161.md), merged

@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-22T15:29:36Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/220"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,33]
+body_lines: [10,47]
 ---
 
 # Issue #220: Accept a taskkill failure for an ended process on Windows in any language
@@ -46,3 +46,17 @@ A process that has already ended counts as ended, whatever the language of the s
 - [ ] A test with a German answer for an ended process gives no error.
 - [ ] A test proves that a real failure is still an error.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex and Copilot (blind plans) and Claude agree: an answer that names no process counts as "already ended" when the exit code is 128 and the root process is gone.
+- Added by Claude: the only number in the answer must be the pid that was asked for. `taskkill` gives 128 also when it could not stop a child, and in another language that line could be read as an ended process.
+- They differ on the English text. Copilot replaces it. The plan keeps it, so nothing changes on an English Windows.
+- Taken from the plan review: tests with exit code 1 and the text of an ended process (Codex, Copilot), with no text, and with a longer number that holds the pid (Codex); the text says that a real Windows in another language was not tried (Codex).
+- Not taken: the exit code and the process check also for the English text (Codex, Copilot): `main` accepts that text alone, and the issue asks for other languages.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. The other findings are applied.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/220-accept-ended-process/

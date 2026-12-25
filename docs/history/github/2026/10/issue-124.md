@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T09:13:28Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/124"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Decisions","Plan comparison"]
 body_text: true
-body_lines: [10,47]
+body_lines: [10,66]
 ---
 
 # Issue #124: Decide what to do with code that has no caller or runs twice
@@ -60,3 +60,22 @@ The owner has decided, item by item, what is removed and what stays for upstream
 - [ ] The approved removals are done, with their tests.
 - [ ] A review runs `resolveReviewTarget` once, and a background task probes the Copilot version once.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Decisions
+
+The owner gave the permission on 2026-12-25 to take the recommendations. The rule: remove what only this plugin has, keep what upstream has too.
+
+- Removed: `interruptPromptModeTurn` (the two fields in the JSON of `cancel` stay, both `false`), the empty `MODEL_ALIASES`, the fallback to `findLatestTaskThread` with its test, the second sort in `copilot.mjs`.
+- Kept, with a one-line reason: `inferLegacyJobPhase`, `looksLikeVerificationCommand` and `isProgressBlockTitle` in `job-control.mjs`, the four helpers in `fs.mjs`, the sort in `state.mjs`, `runShortCommand` with no check of its limit.
+- Made single: the review target, its check and the search for the repository root; the version check of a background task (in the launcher, for the folder in which the worker runs); `git rev-parse` in `status --wait`.
+- Changed for users: `--timeout-ms 0` looks once and does not wait.
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: the stub and the fallback go, the old phase names and `runShortCommand` stay, the target of a review and the workspace of `status --wait` are read once.
+- Differences: both would remove the four helpers in `fs.mjs`; the plan keeps them, because upstream has them. Copilot would remove the two fields of `cancel`; they stay, because a script can read them. Both would make the version check in the worker only; the plan keeps the launcher's, because the user sees the error at once there.
+- Taken from the plan review: the check counts only for the folder in which the worker runs (Codex); a review reads its model name as today (both); the repository root is found once too (both); each kept item gets its comment line (both); the version calls can be counted, and `status --wait` is tested over a few polls (Codex); the README and the call-site map name the removed function (Codex); a task that ends between two reads of the job list is named as a known difference (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

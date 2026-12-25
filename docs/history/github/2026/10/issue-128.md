@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T09:13:39Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/128"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,39]
+body_lines: [10,49]
 ---
 
 # Issue #128: Keep each fact in one doc and shorten the README differences section
@@ -52,3 +52,13 @@ Each fact lives in one file, and the other files link to it. The README differen
 - [ ] The README differences section is a table with one row per difference, each with a reason and a link, and no difference is lost.
 - [ ] A reader can find the inline-diff limits, the stop waits and the state folder rules in `docs/` without the README.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: a list of all differences first, then a table with a reason and a link, and one home for each fact.
+- Difference: both blind plans put the lowest Copilot version in `docs/configuration.md`. The plan keeps it in the README "Requirements", because a user needs it before the install.
+- Taken from the plan review: the version has one home, not two (both); the waits are separate facts, each with its name (both); one line for each behaviour, not for each bullet (Codex); the four commands run (both); moved text is made short (Copilot).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

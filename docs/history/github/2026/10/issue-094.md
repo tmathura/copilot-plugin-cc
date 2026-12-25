@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-19T21:25:33Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/94"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,41]
+body_lines: [10,52]
 ---
 
 # Issue #94: Handle Dependabot PRs as normal tickets
@@ -54,3 +54,14 @@ Each Dependabot update goes through the normal ticket workflow: an issue, a tick
 - [ ] #89 to #92 are handled as the last requirement says.
 
 2026-10-19: the owner decided that Dependabot PRs are handled with issues like normal tickets, and left the details to the recommendations above. The constitution stays as it is.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: one issue for each Dependabot PR, the commit moved to a ticket branch with `git cherry-pick -n`, the procedure in "Tickets" with pointers in `workflow-auto`, and groups in `.github/dependabot.yml`.
+- Decision: a security update runs without asking, also for a major version. `actions/checkout` and `actions/setup-node` run as normal tickets, as this issue says for #89 and #90; #176 took the place of #90. `typescript` 7 waits for the owner (#211 took the place of #92).
+- Taken from the plan review: the open `@types/node` PR is closed before the first look for new PRs (both); a security update is known by its open alert (Copilot); all commits of the PR are taken, and only when each is by Dependabot and the head is the one that was read (both); a conflict asks Dependabot for a new version of its PR (Codex); a PR that stays open is closed at a later start too (Codex); a title for a group (Copilot); updates of the same file run oldest first (Copilot).
+- Not taken: `app/dependabot` as the wrong name (both). `gh pr list` shows this name; the REST API shows `dependabot[bot]`. The plan names both.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each other finding is applied.
+
+loop ended: no finding changed a requirement or a contract

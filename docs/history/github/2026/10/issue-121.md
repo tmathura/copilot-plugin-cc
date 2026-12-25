@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T09:13:19Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/121"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,28]
+body_lines: [10,38]
 ---
 
 # Issue #121: Skip the symlink tests when the OS refuses to create a symlink
@@ -41,3 +41,13 @@ A developer runs `npm test` on any Windows setup and sees the two tests skipped 
 - [ ] On a Windows machine without the symlink right, `npm test` passes with the two tests skipped.
 - [ ] On CI (ubuntu, macOS, Windows) the two tests still run and pass.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: only the two tests that the issue names get the guard: `EPERM` skips the test with a reason, and each other error still fails it. A skip for all of Windows would be wrong, because CI on Windows can make links.
+- Taken from the plan review: only these two calls change; the log of both CI jobs is read, so that the tests really run there.
+- macOS is not tested: its CI job is paused.
+- Plan review: 1 round, `needs-attention`.
+
+loop ended: no finding changed a requirement or a contract

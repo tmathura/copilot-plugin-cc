@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T09:13:36Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/127"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,33]
+body_lines: [10,46]
 ---
 
 # Issue #127: Remove the patch folder when cancel stops a job on Windows
@@ -46,3 +46,16 @@ After a cancel, the job's patch folder is gone on Windows as it is on macOS and 
 - [ ] A cancel whose stop failed leaves the folder and keeps the pids, as today.
 - [ ] The README no longer lists the leftover folder as accepted.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes on Windows.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: one removal of the folder in `cancelJob`, on every system, and never after a failed stop.
+- Difference: a folder that cannot be removed does not fail the cancel. The blind plans do not name this case.
+- Taken from the plan review: the stops decide, not the save of the job record after them (both); the spec says that the review's own clean-up stays as it is (Codex) and that a locked folder can stay (Codex); each command must pass, and the Windows job in CI too (both).
+- Not taken: `/speckit-analyze` as a task (Copilot). The workflow runs it in each review round.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each other finding is applied.
+
+loop ended: no finding changed a requirement or a contract
+
+Spec: .specify/specs/127-remove-patches-after-cancel/

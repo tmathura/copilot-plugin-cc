@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-23T20:39:15Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/250"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,34]
+body_lines: [10,44]
 ---
 
 # Issue #250: Use the singular for a count of one in the history pages and the export message
@@ -47,3 +47,13 @@ A count of one uses the singular ("1 release run", "1 merged change", "1 raw cop
 - [ ] The index line and the export message use the singular for one.
 - [ ] Tests cover 0, 1 and 2.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: one small function gives the singular for 1 and the plural for each other number. It is used in the index and in the message of the export.
+- Difference: Copilot and Codex leave the built pages to the next export. The plan builds them in this PR, because `npm test` fails while a built page is behind.
+- Two present tests ask for "1 merged changes" and "1 new sensitive finds". They change, as the issue asks.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied, but the one that no page may be built in this PR (Copilot, see above).
+
+loop ended: no finding changed a requirement or a contract
