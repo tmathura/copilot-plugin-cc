@@ -2,6 +2,14 @@
 
 ## Copilot plugin
 
+### 1.0.45
+
+- A review now shows Copilot the exact end of a new (untracked) file: spaces, empty lines, and whether the
+  last line has a new line. Before, these were removed, so Copilot could not see such mistakes.
+- The git settings `color.ui=always` and `color.diff=always` no longer put colour codes in a review. Before,
+  they also stopped the split of a large diff into one file per changed file.
+- The first line of the diff stat in a branch review keeps its leading space.
+
 ### 1.0.44
 
 - A review of a large change now keeps its result when its patch folder cannot be deleted, for example

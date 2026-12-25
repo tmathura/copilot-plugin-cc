@@ -1,7 +1,8 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; adds tests for
 // a path with spaces, for git calls that start no hook or textconv program and write no index, for
 // a default branch that only the remote has, for a tag with the name of the default branch, for a
-// review from a subfolder, for an untracked nested repo, and for a damaged index.
+// review from a subfolder, for an untracked nested repo, for a damaged index, for the exact text of new
+// files and of the diff stat, and for a user's git colour settings.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -1400,6 +1401,8 @@ function newFileText(name, text) {
   return `### ${name}\n\`\`\`\n${text}\n\`\`\``;
 }
 
+const NO_NEW_LINE = "\\ No newline at end of file";
+
 function writeNewFiles(cwd, count, size) {
   const names = Array.from({ length: count }, (_, index) => `new-${String(index + 1).padStart(2, "0")}.txt`);
   for (const name of names) {
@@ -1502,7 +1505,7 @@ test("writeReviewPatches writes the text of each new file to untracked.md in ord
     ["new-2.bin", Buffer.from([0, 1, 2]), "### new-2.bin\n(skipped: binary file)"],
     ["new-3.txt", "", newFileText("new-3.txt", "")],
     ["new-4.txt", "x".repeat(24 * 1024 + 1), "### new-4.txt\n(skipped: 24577 bytes exceeds 24576 byte limit)"],
-    ["new-5.txt", "last", newFileText("new-5.txt", "last")]
+    ["new-5.txt", "last", `${newFileText("new-5.txt", "last")}\n${NO_NEW_LINE}`]
   ];
   for (const [name, data] of files) {
     fs.writeFileSync(path.join(cwd, name), data);
@@ -1532,3 +1535,92 @@ test("writeReviewPatches throws when untracked.md exists already, and keeps its 
   assert.throws(() => writeReviewPatches(context, dir), { code: "EEXIST" });
   assert.equal(fs.readFileSync(file, "utf8"), "left over\n");
 });
+
+test("a review shows the exact text of new files, inline, in the short context and in untracked.md", () => {
+  const cwd = makeThreeFileRepo();
+  const files = [
+    ["new-1.txt", "x  \t\n", newFileText("new-1.txt", "x  \t")],
+    ["new-2.txt", "x  \n\n\n", newFileText("new-2.txt", "x  \n\n")],
+    ["new-3.txt", "one\r\ntwo\r\n\r\n", newFileText("new-3.txt", "one\r\ntwo\r\n\r")],
+    ["new-4.txt", "last  ", `${newFileText("new-4.txt", "last  ")}\n${NO_NEW_LINE}`],
+    ["new-5.txt", "", newFileText("new-5.txt", "")],
+    ["new-6.txt", "end", `${newFileText("new-6.txt", "end")}\n${NO_NEW_LINE}`]
+  ];
+  for (const [name, data] of files) {
+    fs.writeFileSync(path.join(cwd, name), data);
+  }
+  const text = files.map(([, , shown]) => shown).join("\n\n");
+
+  const [inline, lightweight, untracked] = untrackedOutputs(cwd);
+
+  assert.ok(inline.endsWith(`## Untracked Files\n\n${text}\n`), inline);
+  assert.ok(lightweight.endsWith(`## Untracked Files\n\n${text}\n`), lightweight);
+  assert.equal(untracked, text);
+});
+
+// Each of the three changes, on the branch, staged and unstaged, is in both a.js and b.js.
+function makeRepoWithEachChange() {
+  const cwd = makeThreeFileRepo();
+  const change = (value) => {
+    for (const name of ["a.js", "b.js"]) {
+      fs.writeFileSync(path.join(cwd, name), `export const value = "${value}";\n`);
+    }
+  };
+  git(cwd, "checkout", "-qb", "feature");
+  change("branch");
+  git(cwd, "commit", "-qam", "change");
+  change("staged");
+  git(cwd, "add", "a.js", "b.js");
+  change("unstaged");
+  return cwd;
+}
+
+test("a branch review keeps the leading space of the first diff stat line, inline and with patch files", () => {
+  const cwd = makeRepoWithEachChange();
+  const target = resolveReviewTarget(cwd, { base: "main" });
+
+  for (const includeDiff of [true, false]) {
+    const { content } = collectReviewContext(cwd, target, { includeDiff });
+
+    assert.ok(content.includes("## Diff Stat\n\n a.js | 2 +-\n b.js | 2 +-\n 2 files changed"), content);
+  }
+});
+
+for (const setting of ["color.ui", "color.diff"]) {
+  test(`with ${setting}=always, a review has no colour codes and one patch for each file`, () => {
+    const cwd = makeRepoWithEachChange();
+    git(cwd, "config", setting, "always");
+    const labels = ["diff --git a/a.js b/a.js", "diff --git a/b.js b/b.js"];
+
+    for (const [options, expected] of [
+      [{ base: "main" }, labels],
+      [{ scope: "working-tree" }, [...labels, ...labels, "untracked files"]]
+    ]) {
+      const target = resolveReviewTarget(cwd, options);
+      const inline = collectReviewContext(cwd, target);
+      const lightweight = collectReviewContext(cwd, target, { maxInlineFiles: 0 });
+      const entries = writeReviewPatches(lightweight, makeTempDir());
+
+      for (const text of [inline.content, lightweight.content, readPatches(entries).toString("utf8")]) {
+        assert.equal(text.includes("\u001b"), false, JSON.stringify(text));
+      }
+      assert.deepEqual(entries.map(({ label }) => label), expected);
+    }
+  });
+
+  test(`with ${setting}=always, the inline limit counts the bytes of the plain diff`, () => {
+    const cwd = makeRepoWithEachChange();
+    const plainBytes = [
+      [{ base: "main" }, diffBytes(cwd, "main..HEAD").length],
+      [{ scope: "working-tree" }, diffBytes(cwd, "--cached").length + diffBytes(cwd).length]
+    ];
+    git(cwd, "config", setting, "always");
+
+    for (const [options, bytes] of plainBytes) {
+      const target = resolveReviewTarget(cwd, options);
+
+      assert.equal(collectReviewContext(cwd, target, { maxInlineDiffBytes: bytes }).inputMode, "inline-diff");
+      assert.equal(collectReviewContext(cwd, target, { maxInlineDiffBytes: bytes - 1 }).inputMode, "self-collect");
+    }
+  });
+}
