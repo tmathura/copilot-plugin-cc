@@ -316,8 +316,9 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   reached through a junction keeps its name and diff. Codex shows the names and reads the files
   that git lists. The reason is safety. Two limits stay: git still walks into a junction, so a
   junction to a big folder can make a review slow; and Copilot's own `view` tool can open a file
-  through a folder link or junction in the repo (seen on Windows with a junction), which the plugin
-  cannot stop.
+  through a folder link or junction in the repo (seen on Windows with a junction). The plugin cannot
+  stop that, except for a link into `.git`, which Copilot now refuses (also seen on Windows with a
+  junction).
 - A review reads an untracked file whose name has non-ASCII letters, a tab or a newline. It shows a
   non-ASCII name as it is (`core.quotePath=false`) in the status, the file lists and the patches.
   Codex shows git's quoted form, such as `"caf\303\251.js"`, and skips such an untracked file as
@@ -391,6 +392,11 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   read-only run that starts any other tool is stopped. Before each such run, the plugin copies the
   names of your logged-in accounts (`host` and `login`, never a token) into that folder, because some
   Copilot versions find a login in the credential store only through these names.
+- In reviews and read-only tasks, Copilot's read tools cannot open the `.git` folder. The plugin passes
+  two deny rules for it. The reason is safety: `.git/config` can hold a token, and Copilot's answer goes
+  into the job files. Codex has no such rule in its plugin, because its reviews run in Codex's own
+  sandbox. [Permission profiles](docs/configuration.md#permission-profiles) gives the rules and their
+  limits, such as `--write` tasks, which can still read `.git`.
 - A helper command, such as `git`, that is stopped by a signal counts as failed. Codex counts it as
   a success (exit code 0).
 - When the companion is stopped with `SIGTERM` or `SIGINT`, it first stops its Copilot process and

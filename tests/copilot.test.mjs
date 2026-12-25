@@ -78,6 +78,8 @@ test("the read-only profile builds exactly the read-only arguments", () => {
     ...COMMON_ARGS,
     "--available-tools=view,glob,grep",
     "--deny-tool=write,shell,memory",
+    "--deny-tool=read(.[gG][iI][tT])",
+    "--deny-tool=read(.[gG][iI][tT]/**)",
     "--session-id=s-1"
   ]);
 });
@@ -522,6 +524,8 @@ test("the login check runs one read-only prompt in the plugin data folder", asyn
   const [run] = runs();
   assert.equal(fs.realpathSync(run.cwd), fs.realpathSync(dataDir));
   assert.ok(run.args.includes("--available-tools=view,glob,grep"));
+  assert.ok(run.args.includes("--deny-tool=read(.[gG][iI][tT])"));
+  assert.ok(run.args.includes("--deny-tool=read(.[gG][iI][tT]/**)"));
 });
 
 test("the login check reports no login from Copilot's real output", async () => {
