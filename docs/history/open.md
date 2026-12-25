@@ -8,7 +8,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#94 Handle Dependabot PRs as normal tickets](github/2026/10/issue-094.md) (`enhancement`)
 - [#98 Stop the Copilot that a gate job kept when its companion ends by itself](github/2026/10/issue-098.md) (`bug`)
 - [#109 Tick the acceptance criteria when a ticket is done](github/2026/10/issue-109.md) (`enhancement`)
-- [#111 Keep backslashes and apostrophes in focus text and rescue prompts](github/2026/10/issue-111.md) (`bug`)
 - [#113 List untracked files from the repo root when choosing the review scope](github/2026/10/issue-113.md) (`bug`)
 - [#116 Give the git calls in the SessionEnd hook a time limit](github/2026/10/issue-116.md) (`bug`)
 - [#118 Leave a queued job unclaimed when its session is closed](github/2026/10/issue-118.md) (`bug`)
@@ -79,6 +78,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#254 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-254.md) (`enhancement`)
 - [#255 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-255.md) (`bug`)
 - [#268 Keep the review result when its patch folder cannot be removed](github/2026/12/issue-268.md) (`bug`)
+- [#277 Stop a state lock test from failing on a slow computer](github/2026/12/issue-277.md) (`bug`)
 
 ## PRs
 

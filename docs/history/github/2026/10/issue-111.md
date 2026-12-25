@@ -2,16 +2,16 @@
 kind: "issue"
 number: 111
 title: "Keep backslashes and apostrophes in focus text and rescue prompts"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:12:48Z"
-closed_at: null
+closed_at: "2026-12-25T12:23:39Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/111"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,41]
+body_lines: [10,63]
 ---
 
 # Issue #111: Keep backslashes and apostrophes in focus text and rescue prompts
@@ -54,3 +54,25 @@ Focus text and a rescue prompt reach Copilot as the user typed them: backslashes
 - [ ] A focus text or rescue prompt with an apostrophe, a quoted word and a line break reaches Copilot unchanged.
 - [ ] Tests cover the one-argument path with these cases.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+
+## Plan comparison
+
+Codex, Copilot and Claude each made a plan before they saw another one.
+
+- **Same in all:** the companion's own splitter is the cause. Read only the known options at the start, and keep the rest as one unchanged text. A smaller change of the quote and backslash rules is not enough, because quotes around a word and line breaks would still be lost. The rescue agent stays on stdin, with no `--prompt-file`.
+- **Different:** Codex and Copilot did not name the option values. Claude also keeps the backslash in a value such as `--cwd ".\worktrees\qa"`, which a review of #115 found.
+- **Taken from the others:** `--` ends the options (both), and the test that held the changed text changes (both).
+
+Plan review: 3 rounds, last result Codex `needs-attention`, Copilot `approve`. Applied: escapes before a space and a backslash in option values keep their meaning, options count only at the start in the texts that Claude follows too, a missing value and empty quotes still give today's error, and a second existing test that held the changed text. Rejected:
+- Copilot: read options only at the start in a call with several arguments too: the shell has split those already, and the issue is about the one text.
+- Codex: `/copilot:review ""` must still run: two quotes are typed text, and that command takes none.
+- Codex: keep the white space at both ends of a prompt: `main` drops it, and the issue is about the text itself.
+- Codex: forbid the rescue agent to tighten a request: the upstream design allows it.
+- Codex: leave the backslash rule for option values as it is: a dropped backslash is the defect that the issue describes.
+- Codex: a rule for `--` in a `/copilot:rescue` request: that command has no such rule today.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/111-keep-typed-text-unchanged/
