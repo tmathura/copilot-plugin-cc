@@ -51,7 +51,7 @@ because `splitLeadingOptions` did not exist.
 - `node --test tests/runtime-typed-arguments.test.mjs` → 15 pass, 0 fail
 - `node --test tests/runtime-task.test.mjs` → 24 pass, 0 fail
 - `node --test tests/commands.test.mjs` → 12 pass, 0 fail
-- Not run in this step: the full `npm test` and `claude plugin validate .`.
+- The full `npm test` and `claude plugin validate .` ran in the test step: see `test.md`.
 
 ## Deviations from Assessment
 
@@ -68,10 +68,14 @@ so the fix differs from it:
 The same review led to two clearer texts: the rescue command puts its note on the mode after the request,
 and the README, the changelog and the adversarial review command say which word starts the text.
 
+**2026-12-25**, after code review round 1. Two texts that Claude follows are clearer: the rescue agent and
+its runtime skill say that the note on the mode is not part of the task text, and the adversarial review
+command names all its options, so that Claude and the companion find the same start of the text.
+
 Two small text changes go with it: the README section on `/copilot:rescue` also says
 that the flags come first, and two comments in `tests/runtime-task.test.mjs` that described the old split
 were corrected or removed.
 
 ## Follow-ups
 
-- Run the full `npm test` and `claude plugin validate .`.
+None.

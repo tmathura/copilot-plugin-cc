@@ -238,7 +238,12 @@ test("Claude reads an option only at the start of the request", () => {
   assert.match(rescue, /add `--resume` at the start of the request/);
   assert.match(rescue, /add `--fresh` at the start of the request/);
   assert.match(rescue, /Put this note on its own line after the request/);
-  assert.match(read("commands/adversarial-review.md"), /The first word that is not an option of this command starts the text, so options after it are text too\./);
+  for (const file of ["agents/copilot-rescue.md", "skills/copilot-cli-runtime/SKILL.md"]) {
+    assert.match(read(file), /That line at the end of the request is a note for you: leave it out of the task text\./, file);
+  }
+  const adversarialReview = read("commands/adversarial-review.md");
+  assert.match(adversarialReview, /The options of this command are `--wait`, `--background` and `--json`, and with a value `--base`, `--scope`, `--model` \(`-m`\) and `--cwd` \(`-C`\)\./);
+  assert.match(adversarialReview, /The first word that is not an option of this command starts the text, so options after it are text too\./);
 });
 
 test("internal docs use task terminology for rescue runs", () => {
