@@ -4,11 +4,18 @@ argument-hint: '[--enable-review-gate|--disable-review-gate]'
 allowed-tools: Bash(node:*), Bash(npm:*), AskUserQuestion
 ---
 
+Raw slash-command arguments:
+`$ARGUMENTS`
+
 Run:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" setup --json $ARGUMENTS
+node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" setup --json --args-stdin <<'COPILOT_ARGUMENTS'
+$ARGUMENTS
+COPILOT_ARGUMENTS
 ```
+
+Keep both `setup` commands of this file in this form, with `COPILOT_ARGUMENTS` in its quotes and alone on its last line. Then the shell reads the arguments only as text. If a line of the arguments is `COPILOT_ARGUMENTS`, use another end word, in both places, that is no line of the arguments.
 
 If the result says Copilot is missing (`copilot.missing` is `true`) and npm is available:
 - Use `AskUserQuestion` exactly once to ask whether Claude should install Copilot now.
@@ -25,7 +32,9 @@ npm install -g @github/copilot
 - Then rerun:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" setup --json $ARGUMENTS
+node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" setup --json --args-stdin <<'COPILOT_ARGUMENTS'
+$ARGUMENTS
+COPILOT_ARGUMENTS
 ```
 
 If Copilot is already installed, even in an unsupported version, or npm is unavailable:

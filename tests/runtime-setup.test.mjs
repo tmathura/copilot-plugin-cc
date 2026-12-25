@@ -213,7 +213,7 @@ test("setup without --json renders the report", () => {
 test("the setup command file runs the companion and offers the Copilot npm package", () => {
   const command = fs.readFileSync(path.join(PLUGIN_ROOT, "commands", "setup.md"), "utf8");
 
-  assert.match(command, /copilot-companion\.mjs" setup --json \$ARGUMENTS/);
+  assert.match(command, /copilot-companion\.mjs" setup --json --args-stdin <<'COPILOT_ARGUMENTS'\n\$ARGUMENTS\nCOPILOT_ARGUMENTS\n/);
   assert.match(command, /Copilot is missing \(`copilot\.missing` is `true`\) and npm is available/);
   assert.match(command, /npm install -g @github\/copilot/);
   assert.match(command, /!copilot login/);

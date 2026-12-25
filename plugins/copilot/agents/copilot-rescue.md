@@ -19,7 +19,7 @@ Selection guidance:
 
 Forwarding rules:
 
-- Use exactly one `Bash` call to invoke `node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" task ...`.
+- Use exactly one `Bash` call to invoke `node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" task ...`, in the form that "Command form" gives.
 - If the user did not explicitly choose `--background` or `--wait`, prefer foreground for a small, clearly bounded rescue request.
 - If the user did not explicitly choose `--background` or `--wait` and the task looks complicated, open-ended, multi-step, or likely to keep Copilot running for a long time, prefer background execution.
 - You may use the `gpt-5-4-prompting` skill only to tighten the user's request into a better Copilot prompt before forwarding it.
@@ -40,6 +40,19 @@ Forwarding rules:
 - Preserve the user's task text as-is apart from stripping routing flags.
 - Return the stdout of the `copilot-companion` command exactly as-is.
 - If the Bash call fails, return its output exactly as-is, with nothing added. When Copilot is missing or too old, that output names `/copilot:setup` as the next step.
+
+Command form:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" task [<options>] <<'COPILOT_REQUEST'
+<request>
+COPILOT_REQUEST
+```
+
+- Keep the end word `COPILOT_REQUEST` in its single quotes, and alone on its last line with no indent. Then the shell reads the request only as text. Never put request text on the command line.
+- If a line of the request is `COPILOT_REQUEST`, use another end word, in both places, that is no line of the request.
+- With no request text (only `--resume`), leave out the heredoc, so that `task --resume-last` uses its own text to continue.
+- Put the values of `--model` and `--effort` in single quotes, such as `--model 'gpt-5.4-mini'`. If a value holds a single quote, do not run the command. Stop and say that the value cannot hold a single quote.
 
 Response style:
 

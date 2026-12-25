@@ -8,8 +8,9 @@ in [configuration.md](configuration.md). The job states, files and cancel are in
 
 Claude Code reads the plugin's commands, agent, skills and hooks. The commands and the agent run one
 Node script, the companion. The hooks run their own scripts: the session hook works on the job state
-directly, and the review gate hook starts the companion. The companion keeps the job state and calls
-Copilot through one adapter module. The adapter starts one `copilot` process for each run.
+directly, the review gate hook starts the companion, and the typed text hook only checks text. The
+companion keeps the job state and calls Copilot through one adapter module. The adapter starts one
+`copilot` process for each run.
 
 ```mermaid
 flowchart LR
@@ -22,6 +23,7 @@ flowchart LR
   AGENT --> COMP
   HOOKS --> LIFE["scripts/session-lifecycle-hook.mjs"]
   HOOKS --> GATE["scripts/stop-review-gate-hook.mjs"]
+  HOOKS --> TYPED["scripts/typed-text-hook.mjs"]
   GATE --> COMP
   COMP --> ADAPTER["lib/copilot.mjs"]
   COMP --> STATE["lib/state.mjs"]
@@ -47,6 +49,7 @@ flowchart LR
 | `scripts/lib/args.mjs`, `prompts.mjs`, `fs.mjs`, `workspace.mjs` | Argument parsing, prompt templates, file helpers and the workspace folder. |
 | `scripts/session-lifecycle-hook.mjs` | `SessionStart` exports the Claude session id and the plugin data folder (`COPILOT_COMPANION_PLUGIN_DATA`) for the commands. `SessionEnd` cancels the session's jobs and removes them, except a job whose processes could not be stopped, which stays for `/copilot:cancel`. |
 | `scripts/stop-review-gate-hook.mjs` | The `Stop` hook. When the review gate is on, it runs a read-only Copilot review of the last turn and can block the stop. |
+| `scripts/typed-text-hook.mjs` | The `UserPromptExpansion` hook. It refuses typed text that would end a command's shell text early. |
 | `prompts/*.md` | Prompt templates for the review, the adversarial review and the review gate. |
 | `schemas/review-output.schema.json` | The answer format of the adversarial review. |
 
@@ -140,10 +143,13 @@ sequenceDiagram
 sequenceDiagram
   participant CC as Claude Code
   participant L as session-lifecycle-hook
+  participant T as typed-text-hook
   participant G as stop-review-gate-hook
   participant C as Companion (task, read-only)
   CC->>L: SessionStart
   L-->>CC: export COPILOT_COMPANION_SESSION_ID and COPILOT_COMPANION_PLUGIN_DATA
+  CC->>T: UserPromptExpansion (command name and typed text)
+  T-->>CC: let the command run, or refuse it with the reason
   CC->>G: Stop (last assistant message)
   alt gate off
     G-->>CC: let Claude stop (note about running jobs)
@@ -156,6 +162,11 @@ sequenceDiagram
   L->>L: close the session, cancel and stop its jobs, remove its finished and stopped jobs
 ```
 
+- The command files give the typed text to the companion on stdin (`--args-stdin`), in a bash heredoc
+  with a quoted end word, so bash expands nothing in it. The subagent gives the request to `task` in the
+  same way. The typed text hook refuses text that would end the heredoc or the shell block early, and
+  text that it cannot check. "Differences from the Codex plugin" in the [README](../README.md) says which
+  text that is.
 - The gate's run stops 14 minutes after the hook starts. Then the hook stops the companion's process
   tree and marks the job `cancelled`, inside Claude Code's 15-minute hook limit.
 - When the gate is on and its review cannot run, for example because `git` fails, the hook blocks

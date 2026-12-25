@@ -9,7 +9,17 @@ user-invocable: false
 Use this skill only inside the `copilot:copilot-rescue` subagent.
 
 Primary helper:
-- `node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" task "<raw arguments>"`
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" task [<options>] <<'COPILOT_REQUEST'
+<request>
+COPILOT_REQUEST
+```
+
+- Keep the end word `COPILOT_REQUEST` in its single quotes, and alone on its last line with no indent. Then the shell reads the request only as text. Never put request text on the command line.
+- If a line of the request is `COPILOT_REQUEST`, use another end word, in both places, that is no line of the request.
+- With no request text (only `--resume`), leave out the heredoc, so that `task --resume-last` uses its own text to continue.
+- Put the values of `--model` and `--effort` in single quotes, such as `--model 'gpt-5.4-mini'`. If a value holds a single quote, do not run the command. Stop and say that the value cannot hold a single quote.
 
 Execution rules:
 - The rescue subagent is a forwarder, not an orchestrator. Its only job is to invoke `task` once and return that stdout unchanged.
