@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-25T20:01:45Z
+- Newest event in the raw copies: 2026-12-25T20:51:19Z
 - Last release: [v1.0.35](github/2026/12/release-v1.0.35.md), published 2026-12-25
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-25: [#189 Stop workflow-pr from committing changes that no review round saw](2026/12/ticket-189.md), merged, not a release
 - 2026-12-25: [#173 Check the staged text of bug notes before each commit](2026/12/ticket-173.md), merged, not a release
 - 2026-12-25: [#286 Skip a rate-limited CodeRabbit in the review poll](2026/12/ticket-286.md), merged, not a release
 - 2026-12-25: [#217 Keep a run going when its job log cannot be written](2026/12/ticket-217.md), released as v1.0.35 (release, release run)
 - 2026-12-25: [#219 Save the final job status when the job file cannot be written](2026/12/ticket-219.md), released as v1.0.34 (release, release run)
-- 2026-12-25: [#277 Stop a state lock test from failing on a slow computer](2026/12/ticket-277.md), merged, not a release
 
-## Open (72 issues, 4 PRs)
+## Open (71 issues, 4 PRs)
 
 - [#283 Stop the processes of a job when its job file cannot be written](github/2026/12/issue-283.md) (`bug`)
 - [#280 Do not count a CodeRabbit thread reply as a review in the poll](github/2026/12/issue-280.md) (`bug`)
@@ -29,4 +29,4 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#249 Resume a history export after a summary of the conversation](github/2026/12/issue-249.md) (`enhancement`)
 - [#248 Hold the run while a release waits for a fix ticket or a publish answer](github/2026/12/issue-248.md) (`enhancement`)
 
-The newest 10 of 76. All of them: [open issues and PRs](open.md).
+The newest 10 of 75. All of them: [open issues and PRs](open.md).

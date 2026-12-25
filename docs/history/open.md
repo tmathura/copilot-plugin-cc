@@ -40,7 +40,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#185 Read every review thread and every finding in a Copilot review body](github/2026/12/issue-185.md) (`enhancement`)
 - [#186 Time the Copilot drop check of a re-trigger from the re-trigger itself](github/2026/12/issue-186.md) (`bug`)
 - [#187 Keep polling for reviews through a short gh outage](github/2026/12/issue-187.md) (`enhancement`)
-- [#189 Stop workflow-pr from committing changes that no review round saw](github/2026/12/issue-189.md) (`bug`)
 - [#190 Make workflow-pr look only for an open PR on the branch](github/2026/12/issue-190.md) (`bug`)
 - [#191 Resume a ticket whose PR has merged, and stop on a closed issue](github/2026/12/issue-191.md) (`enhancement`)
 - [#192 Find a ticket's remote branch on resume and catch up with it first](github/2026/12/issue-192.md) (`enhancement`)

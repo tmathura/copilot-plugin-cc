@@ -2,12 +2,12 @@
 kind: "issue"
 number: 189
 title: "Stop workflow-pr from committing changes that no review round saw"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:01Z"
-closed_at: null
+closed_at: "2026-12-25T20:51:19Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/189"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true

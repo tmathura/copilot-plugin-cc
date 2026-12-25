@@ -37,5 +37,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-25: [Release run v1.0.35](release-run-v1.0.35.md), PR #287.
 - 2026-12-25: [#286 Skip a rate-limited CodeRabbit in the review poll](ticket-286.md). Commit `f59613b`, PR #289, merged, not a release.
 - 2026-12-25: [#173 Check the staged text of bug notes before each commit](ticket-173.md). Commit `2af985c`, PR #291, merged, not a release.
+- 2026-12-25: [#189 Stop workflow-pr from committing changes that no review round saw](ticket-189.md). Commit `d911cb5`, PR #293, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

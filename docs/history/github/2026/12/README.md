@@ -13,7 +13,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #186: Time the Copilot drop check of a re-trigger from the re-trigger itself](issue-186.md), open
 - [Issue #187: Keep polling for reviews through a short gh outage](issue-187.md), open
 - [Issue #188: Keep the reviewers in one list, with one file per reviewer and a way to add or remove one](issue-188.md), closed
-- [Issue #189: Stop workflow-pr from committing changes that no review round saw](issue-189.md), open
+- [Issue #189: Stop workflow-pr from committing changes that no review round saw](issue-189.md), closed
 - [Issue #190: Make workflow-pr look only for an open PR on the branch](issue-190.md), open
 - [Issue #191: Resume a ticket whose PR has merged, and stop on a closed issue](issue-191.md), open
 - [Issue #192: Find a ticket's remote branch on resume and catch up with it first](issue-192.md), open
@@ -93,6 +93,7 @@ Built by `npm run history`. Do not edit.
 - [PR #287: \[#217\] Keep a run going when its job log cannot be written](pull-287.md), merged
 - [PR #289: \[#286\] Skip a rate-limited CodeRabbit in the review poll](pull-289.md), merged
 - [PR #291: \[#173\] Check the staged copy of bug notes before a commit](pull-291.md), merged
+- [PR #293: \[#189\] Stop a push when a change of the ticket is not committed](pull-293.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
