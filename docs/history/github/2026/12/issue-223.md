@@ -2,12 +2,12 @@
 kind: "issue"
 number: 223
 title: "Limit how much text of new files a review reads into memory"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:47Z"
-closed_at: null
+closed_at: "2026-12-25T22:20:17Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/223"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true

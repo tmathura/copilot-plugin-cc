@@ -42,7 +42,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #220: Accept a taskkill failure for an ended process on Windows in any language](issue-220.md), open
 - [Issue #221: Pick the right review target when the working tree has nothing to review](issue-221.md), open
 - [Issue #222: Review against the default branch when a tag has the same name](issue-222.md), open
-- [Issue #223: Limit how much text of new files a review reads into memory](issue-223.md), open
+- [Issue #223: Limit how much text of new files a review reads into memory](issue-223.md), closed
 - [Issue #224: Free a state lock that another program holds for a moment on Windows](issue-224.md), open
 - [Issue #225: Use one job list for a workspace that is opened by another name](issue-225.md), open
 - [Issue #226: Delete the files of a removed job that were locked](issue-226.md), open
@@ -64,6 +64,8 @@ Built by `npm run history`. Do not edit.
 - [Issue #280: Do not count a CodeRabbit thread reply as a review in the poll](issue-280.md), open
 - [Issue #283: Stop the processes of a job when its job file cannot be written](issue-283.md), closed
 - [Issue #286: Skip a rate-limited CodeRabbit in the review poll](issue-286.md), closed
+- [Issue #297: Keep a new file with a code block inside its own block in a review](issue-297.md), open
+- [Issue #298: Split the text of new files into parts that Copilot can read whole](issue-298.md), open
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: build(deps-dev): bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -95,6 +97,7 @@ Built by `npm run history`. Do not edit.
 - [PR #291: \[#173\] Check the staged copy of bug notes before a commit](pull-291.md), merged
 - [PR #293: \[#189\] Stop a push when a change of the ticket is not committed](pull-293.md), merged
 - [PR #295: \[#283\] Stop a job when its job file cannot be written](pull-295.md), merged
+- [PR #299: \[#223\] Count the text of new files toward the review limit](pull-299.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -105,3 +108,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.34](release-v1.0.34.md), published
 - [Release v1.0.35](release-v1.0.35.md), published
 - [Release v1.0.36](release-v1.0.36.md), published
+- [Release v1.0.37](release-v1.0.37.md), published
