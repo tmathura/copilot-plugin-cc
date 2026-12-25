@@ -38,7 +38,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #215: Let read-only Copilot runs use the search tool named rg](issue-215.md), closed
 - [Issue #217: Keep a run going when its job log cannot be written](issue-217.md), open
 - [Issue #218: Show the job status when one job log cannot be read](issue-218.md), open
-- [Issue #219: Save the final job status when the job file cannot be written](issue-219.md), open
+- [Issue #219: Save the final job status when the job file cannot be written](issue-219.md), closed
 - [Issue #220: Accept a taskkill failure for an ended process on Windows in any language](issue-220.md), open
 - [Issue #221: Pick the right review target when the working tree has nothing to review](issue-221.md), open
 - [Issue #222: Review against the default branch when a tag has the same name](issue-222.md), open
@@ -62,6 +62,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #271: Make the fix in release run step 7 visible to the Stop hook](issue-271.md), closed
 - [Issue #277: Stop a state lock test from failing on a slow computer](issue-277.md), closed
 - [Issue #280: Do not count a CodeRabbit thread reply as a review in the poll](issue-280.md), open
+- [Issue #283: Stop the processes of a job when its job file cannot be written](issue-283.md), open
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: build(deps-dev): bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -87,6 +88,7 @@ Built by `npm run history`. Do not edit.
 - [PR #275: \[#115\] Keep typed command text away from the shell](pull-275.md), merged
 - [PR #278: \[#111\] Keep focus text and one-string prompts unchanged](pull-278.md), merged
 - [PR #281: \[#277\] Stop a state lock test from failing on a slow computer](pull-281.md), merged
+- [PR #284: \[#219\] Save the final job status when the job file cannot be written](pull-284.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -94,3 +96,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.31](release-v1.0.31.md), published
 - [Release v1.0.32](release-v1.0.32.md), published
 - [Release v1.0.33](release-v1.0.33.md), published
+- [Release v1.0.34](release-v1.0.34.md), published

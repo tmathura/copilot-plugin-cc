@@ -2,16 +2,16 @@
 kind: "issue"
 number: 219
 title: "Save the final job status when the job file cannot be written"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:33Z"
-closed_at: null
+closed_at: "2026-12-25T16:27:07Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/219"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,36]
+body_lines: [10,51]
 ---
 
 # Issue #219: Save the final job status when the job file cannot be written
@@ -49,3 +49,18 @@ Found while the same code was ported in tmathura/antigravity-plugin-cc (PR #14),
 - [ ] A test proves that a finished job is not `running` when its job file could not be written.
 - [ ] A test proves that a damaged job file does not lose the pid of a Copilot that still runs.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+Codex, Copilot and Claude each made a plan before they saw another one.
+
+- **Same in all:** the job file is written inside the state update, so its error stops the state update too. The error is caught inside the same locked update, and the state entry gets the final status. A damaged job file takes the id of a Copilot that still runs from the state entry. A failed progress write is tried again as before.
+- **Different:** Codex also wants the state lock to need only the state folder, not the `jobs` folder. Copilot looked at writing the state first and the job file later, and dropped it, because a cancel could come between the two.
+- **Taken:** the catch inside the locked update, only for the final status. The state lock stays as it is: a deleted `jobs` folder is made again, and a folder that was replaced by something else is another case.
+
+Plan review: 1 round, last result Codex `needs-attention`, Copilot `needs-attention`. Applied: more tests on failed runs and damaged job files, the README entry, and a lower severity. Rejected: Codex: a `jobs` folder that was replaced by something else still stops the update: not what the issue describes. Codex: `/copilot:result` stops on a job file that is damaged and cannot be replaced: it needs both faults at once, and `main` reports a damaged file in the same way.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/219-save-final-job-status/

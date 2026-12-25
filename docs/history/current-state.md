@@ -2,22 +2,23 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-25T14:23:30Z
-- Last release: [v1.0.33](github/2026/12/release-v1.0.33.md), published 2026-12-25
+- Newest event in the raw copies: 2026-12-25T16:33:26Z
+- Last release: [v1.0.34](github/2026/12/release-v1.0.34.md), published 2026-12-25
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
 - All entries by month: [index](README.md)
 
 ## Last merged changes
 
+- 2026-12-25: [#219 Save the final job status when the job file cannot be written](2026/12/ticket-219.md), released as v1.0.34 (release, release run)
 - 2026-12-25: [#277 Stop a state lock test from failing on a slow computer](2026/12/ticket-277.md), merged, not a release
 - 2026-12-25: [#111 Keep backslashes and apostrophes in focus text and rescue prompts](2026/12/ticket-111.md), released as v1.0.33 (release, release run)
 - 2026-12-25: [#115 Stop bash from expanding command arguments before they reach the companion](2026/12/ticket-115.md), released as v1.0.32 (release, release run)
 - 2026-12-25: [#271 Make the fix in release run step 7 visible to the Stop hook](2026/12/ticket-271.md), merged, not a release
-- 2026-12-25: [#153 Keep Copilot's review tools out of the .git folder](2026/12/ticket-153.md), released as v1.0.31 (release, release run)
 
 ## Open (75 issues, 4 PRs)
 
+- [#283 Stop the processes of a job when its job file cannot be written](github/2026/12/issue-283.md) (`bug`)
 - [#280 Do not count a CodeRabbit thread reply as a review in the poll](github/2026/12/issue-280.md) (`bug`)
 - [#268 Keep the review result when its patch folder cannot be removed](github/2026/12/issue-268.md) (`bug`)
 - [#255 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-255.md) (`bug`)
@@ -27,6 +28,5 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#251 Create the release so that a tag on another commit cannot win](github/2026/12/issue-251.md) (`enhancement`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
 - [#249 Resume a history export after a summary of the conversation](github/2026/12/issue-249.md) (`enhancement`)
-- [#248 Hold the run while a release waits for a fix ticket or a publish answer](github/2026/12/issue-248.md) (`enhancement`)
 
 The newest 10 of 79. All of them: [open issues and PRs](open.md).
