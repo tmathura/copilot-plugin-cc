@@ -401,7 +401,9 @@ function readUntrackedText(cwd, files, maxBytes) {
 
 function collectWorkingTreeContext(cwd, state, options = {}) {
   const includeDiff = options.includeDiff !== false;
-  const untrackedBody = options.untrackedText ?? "The text of the new files is in the untracked.md patch file.";
+  const untrackedBody =
+    options.untrackedText ??
+    "The untracked.md patch file has the text of each new file, or the reason why it was skipped. Read untracked.md first, and do not open a file that it marks as a symlink.";
   // A colour code before "??" would hide a line from the link filter.
   const status = dropLinkedStatusLines(
     gitChecked(cwd, ["-c", "color.status=false", "status", "--short", "--untracked-files=all"]).stdout,

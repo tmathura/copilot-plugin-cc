@@ -1184,6 +1184,8 @@ function assertNewFilesOnlyNamed(context, names) {
   assert.match(context.collectionGuidance, /lightweight summary/);
   assert.doesNotMatch(context.content, /NEW_TEXT_MARKER/);
   assert.match(context.content, /## Untracked Files\n\n[^\n]*untracked\.md[^\n]*\n/);
+  assert.match(context.content, /or the reason why it was skipped/);
+  assert.match(context.content, /do not open a file that it marks as a symlink/);
   const changedFiles = context.content.split("## Changed Files\n\n")[1].split("\n\n## ")[0].split("\n");
   for (const name of names) {
     assert.ok(changedFiles.includes(name), name);

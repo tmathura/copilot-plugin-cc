@@ -9,7 +9,8 @@
 ## Summary
 
 The bug does not reproduce. Above the limit the prompt has no text of the new files, names each of them, and
-`untracked.md` has all of them. All checks passed on Windows.
+`untracked.md` has all of them. All checks passed on Windows. This run includes the changed sentence of the prompt from
+review round 1.
 
 ## Checks Performed
 
@@ -17,19 +18,20 @@ The bug does not reproduce. Above the limit the prompt has no text of the new fi
 |-------|------------------|--------|-------|
 | Reproduction (post-fix) | A script: a new repo with 300 new files of 2 KB, then `collectReviewContext` for the working tree and `writeReviewPatches` | pass | Before the fix: `inline-diff`, 615275 bytes, 300 files read, 300 bodies in the prompt. Now: see below |
 | New / updated tests | `tests/git.test.mjs`, `tests/runtime-review-safety.test.mjs` | pass | git: 58 pass, 1 skipped. Review safety: 23 pass, 1 skipped |
-| Regression suite | every test file | pass | 717 tests: 674 pass, 0 fail, 43 skipped |
+| Regression suite | every test file | pass | 745 tests: 702 pass, 0 fail, 43 skipped |
 | Type check | `npm run build` | pass | exit 0 |
 | Version check | `npm run check-version` | pass | 1.0.37 |
 | Plugin check | `claude plugin validate .` | pass | exit 0 |
 
-The test files ran one by one, some in parts, after `npm ci --include=dev` (0 vulnerabilities).
+The test files ran in parallel, not one by one, some in parts, after `npm ci --include=dev` (0 vulnerabilities).
+`tests/runtime-review.test.mjs` has 15 tests, all passed.
 
 ## Output Excerpts
 
 Reproduction:
 
 ```
-mode: self-collect prompt bytes: 8276 files read: 129 bodies in the prompt: 0 names: 300
+mode: self-collect prompt bytes: 8384 files read: 129 bodies in the prompt: 0 names: 300
 bodies in untracked.md: 300
 ```
 
@@ -38,8 +40,8 @@ The byte number is the size of the collected context. Reading stopped after 129 
 Suite:
 
 ```
-tests: 717
-pass: 674
+tests: 745
+pass: 702
 fail: 0
 cancelled: 0
 skipped: 43
