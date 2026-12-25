@@ -2,16 +2,16 @@
 kind: "issue"
 number: 153
 title: "Keep Copilot's review tools out of the .git folder"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-27T23:42:15Z"
-closed_at: null
+closed_at: "2026-12-25T00:35:55Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/153"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,67]
+body_lines: [10,71]
 ---
 
 # Issue #153: Keep Copilot's review tools out of the .git folder
@@ -78,5 +78,9 @@ job files through the plugin.
   through the plugin, the login-check test, a refused-read test with the event shape the real CLI
   sends, the `.git*` files that must stay readable, the subfolder case, and the README limits.
   Rejected: a `.git` probe in the release-run steps (a workflow change for its own ticket).
+- Second plan (2026-12-25): the first assessment was never committed, so it was written again from the points above. The blind plans did not run again. New probes with Copilot CLI 1.0.129 and 1.0.93 gave the same result. With both rules, a junction to `.git`, short and odd Windows spellings, a worktree and a subfolder are refused too.
+- Plan review of the second plan (1 round, Codex and Copilot). Applied: the real check must show each refused call, also in a real review; the README text on folder links; the limits (bare repo, git folder with another name, a resumed older session, tested on Windows only). Rejected: a new test for a CLI that refuses the new flag (Codex), because the existing `reject-flags` test covers any refused flag; a rule for the real git folder (Copilot), because the issue is about `.git`, so it is a stated limit.
+
+loop ended: no finding changed a requirement or a contract
 
 Bug notes: .specify/bugs/153-keep-tools-out-of-git-folder/

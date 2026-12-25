@@ -31,7 +31,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#137 Decide whether a page with an empty snapshot counts as a previous page](github/2026/10/issue-137.md) (`enhancement`, `question`): waits for the owner
 - [#138 Say in the delta error which kind of previous page the builder found](github/2026/10/issue-138.md) (`bug`)
 - [#139 Use contextlib.suppress for the temp file cleanup in the builder](github/2026/10/issue-139.md) (`enhancement`)
-- [#153 Keep Copilot's review tools out of the .git folder](github/2026/10/issue-153.md) (`bug`)
 - [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
 - [#165 Add badges and a note on AI use to the README](github/2026/11/issue-165.md) (`documentation`)
 - [#169 Let workflow-auto take an issue number with instructions from the owner](github/2026/11/issue-169.md) (`enhancement`)
@@ -81,6 +80,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#254 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-254.md) (`enhancement`)
 - [#255 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-255.md) (`bug`)
 - [#268 Keep the review result when its patch folder cannot be removed](github/2026/12/issue-268.md) (`bug`)
+- [#271 Make the fix in release run step 7 visible to the Stop hook](github/2026/12/issue-271.md) (`enhancement`)
 
 ## PRs
 
