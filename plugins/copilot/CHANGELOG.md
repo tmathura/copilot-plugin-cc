@@ -2,6 +2,13 @@
 
 ## Copilot plugin
 
+### 1.0.43
+
+- A new (untracked) folder that is a git repo of its own no longer counts as a change when a review chooses
+  what to review. Before, when it was the only change, the review was empty and missed the commits of the branch.
+- A review with `--base` or `--scope branch` no longer reads the working tree to choose what to review. Before,
+  an error there stopped the review.
+
 ### 1.0.42
 
 - A review that you start in a subfolder now also sees new (untracked) files in the rest of the repo when it

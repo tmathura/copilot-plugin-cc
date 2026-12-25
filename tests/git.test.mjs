@@ -1,7 +1,7 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; adds tests for
 // a path with spaces, for git calls that start no hook or textconv program and write no index, for
-// a default branch that only the remote has, for a tag with the name of the default branch, and for a
-// review from a subfolder.
+// a default branch that only the remote has, for a tag with the name of the default branch, for a
+// review from a subfolder, for an untracked nested repo, and for a damaged index.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -1179,6 +1179,75 @@ test("a nested repo stays one entry, and a link to a nested repo becomes the lin
   assert.ok(untracked.includes("nested/"), untracked.join(", "));
   assert.ok(untracked.includes("linkrepo"), untracked.join(", "));
   assert.ok(!untracked.some((file) => file.startsWith("linkrepo/")), untracked.join(", "));
+});
+
+// A branch with one commit more than main, where an untracked nested repo is the only new entry.
+function makeBranchWithNestedRepo() {
+  const { base, root } = makeLinkRepo();
+  git(root, "checkout", "-b", "feature");
+  fs.writeFileSync(path.join(root, "app.js"), "console.log('BRANCH_MARKER');\n");
+  git(root, "commit", "-am", "feature");
+  fs.mkdirSync(path.join(root, "nested"));
+  initGitRepo(path.join(root, "nested"));
+  return { base, root };
+}
+
+test("scope auto picks the branch when an untracked nested repo is the only new entry", () => {
+  const { root } = makeBranchWithNestedRepo();
+
+  const target = resolveReviewTarget(root, {});
+  const context = collectReviewContext(root, target);
+
+  assert.equal(target.mode, "branch");
+  assert.equal(target.baseRef, "main");
+  assert.match(context.content, /BRANCH_MARKER/);
+});
+
+for (const name of ["new.js", "newdir/new.js"]) {
+  test(`scope auto picks the working tree when ${name} is new next to a nested repo`, () => {
+    const { root } = makeBranchWithNestedRepo();
+    fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    fs.writeFileSync(path.join(root, name), "console.log('NEW_MARKER');\n");
+
+    const target = resolveReviewTarget(root, {});
+    const { content } = collectReviewContext(root, target);
+
+    assert.equal(target.mode, "working-tree");
+    assert.match(content, /NEW_MARKER/);
+    assert.match(content, /### nested\/\n\(skipped: directory\)/);
+  });
+}
+
+test("scope auto picks the working tree when a link to a nested repo is new next to a nested repo", () => {
+  const { base, root } = makeBranchWithNestedRepo();
+  const other = path.join(base, "other");
+  fs.mkdirSync(other);
+  initGitRepo(other);
+  fs.symlinkSync(other, path.join(root, "linkrepo"), FOLDER_LINK);
+
+  assert.equal(resolveReviewTarget(root, {}).mode, "working-tree");
+});
+
+test("a damaged index stops only the choice of scope auto and the read of the working tree", (t) => {
+  const { base, root } = makeBranchWithNestedRepo();
+  const index = path.join(base, "damaged-index");
+  fs.writeFileSync(index, "not an index\n".repeat(20));
+  const before = process.env.GIT_INDEX_FILE;
+  t.after(() => {
+    if (before === undefined) {
+      delete process.env.GIT_INDEX_FILE;
+    } else {
+      process.env.GIT_INDEX_FILE = before;
+    }
+  });
+  process.env.GIT_INDEX_FILE = index;
+
+  assert.equal(resolveReviewTarget(root, { base: "main" }).mode, "branch");
+  assert.equal(resolveReviewTarget(root, { scope: "branch" }).mode, "branch");
+  assert.throws(() => resolveReviewTarget(root, {}), /index file corrupt/);
+  const target = resolveReviewTarget(root, { scope: "working-tree" });
+  assert.equal(target.mode, "working-tree");
+  assert.throws(() => collectReviewContext(root, target), /index file corrupt/);
 });
 
 test("a folder that cannot be checked counts as a link, and no name or text behind it is shown", (t) => {

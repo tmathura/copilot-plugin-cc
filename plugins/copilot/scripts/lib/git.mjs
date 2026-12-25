@@ -9,8 +9,9 @@
 // sections remove only trailing new lines, so Git Status keeps the leading space of its first line; the default branch from origin/HEAD is origin/<name> when
 // there is no local branch of that name; git gets the full ref of a detected default branch, so a tag
 // with its name does not replace it; the review target counts new files in the whole repository, not
-// only in the current folder; the arguments of the call that finds the repository root are
-// exported, for a caller that runs git with a time limit.
+// only in the current folder; an untracked nested repository does not make the working tree the review
+// target, and only the auto scope reads the working tree to choose the target; the arguments of the
+// call that finds the repository root are exported, for a caller that runs git with a time limit.
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -189,7 +190,8 @@ export function getWorkingTreeState(cwd, repoRoot = null) {
     unstaged,
     untracked,
     linkFolders,
-    isDirty: staged.length > 0 || unstaged.length > 0 || untracked.length > 0
+    // An entry that ends in "/" is a nested repo, which a review skips.
+    isDirty: staged.length > 0 || unstaged.length > 0 || untracked.some((file) => !file.endsWith("/"))
   };
 }
 

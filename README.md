@@ -79,7 +79,7 @@ branch against a base branch such as `main`.
 | Flag | What it does |
 | --- | --- |
 | `--base <ref>` | Review the branch against `<ref>`. |
-| `--scope auto\|working-tree\|branch` | Choose the target. `auto` (the default) reviews the working tree when it has changes, and the branch otherwise. |
+| `--scope auto\|working-tree\|branch` | Choose the target. `auto` (the default) reviews the working tree when it has changes, and the branch otherwise. An untracked folder that is a git repo of its own does not count as a change. |
 | `--wait` | Run in the foreground. |
 | `--background` | Run as a Claude background task. Without `--wait` or `--background`, Claude estimates the size and asks. |
 | `--model <model>`, `-m <model>` | A model name that your Copilot CLI accepts. Without it, Copilot uses its default. |
@@ -306,6 +306,11 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
 - With `--scope auto`, a review from a subfolder also sees new (untracked) files elsewhere in the
   repo, so it reviews the working tree. Codex looks for new files only in the current folder. When
   they are the only change, it reviews the branch, which can be empty. The reason is correctness.
+- With `--scope auto`, an untracked folder that is a git repo of its own does not count as a change,
+  because a review skips it. When it is the only new entry, the plugin reviews the branch. Codex
+  reviews the working tree, which then has nothing to review. The reason is correctness.
+- With `--base` or `--scope branch`, the plugin does not read the working tree to choose the target.
+  Codex reads it first, so an error there stops the branch review. The reason is correctness.
 - On macOS and Linux, the plugin's state folders and new job files are readable only by you, also
   inside the data folder that Claude Code gives the plugin ([Folders](docs/configuration.md#folders)
   gives which folders, and what stays as it is). The job files hold your prompts and Copilot's answers. Codex makes them with the default
