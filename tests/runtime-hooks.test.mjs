@@ -759,6 +759,10 @@ for (const name of ["spawn", "spawnSync"]) {
       child.kill = () => false;
       return child;
     }
+    if (mode === "starts slowly") {
+      // Starting a process is one blocking call in Node, so no time limit can end it. The limit is 1 s.
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1200);
+    }
     if (mode === "throws") {
       throw new Error("spawn failed");
     }
@@ -873,8 +877,8 @@ test("SessionEnd from a subfolder records the close under the folder that git pr
 });
 
 // The companion looks up the root of the folder, and then the root of that answer. The job is where the
-// second lookup says, and the hook needs two starts of git to find it.
-async function assertClosesTheCompanionsJob({ cwd, root, env, mode = "works", beforeEnd = () => {} }) {
+// second lookup says, and the hook needs two starts of git to find it, or one when no time is left.
+async function assertClosesTheCompanionsJob({ cwd, root, env, mode = "works", starts = 2, beforeEnd = () => {} }) {
   const tasks = setUpTasks("ok", { cwd, env });
   const worker = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
   try {
@@ -894,7 +898,7 @@ async function assertClosesTheCompanionsJob({ cwd, root, env, mode = "works", be
     await assertClosedUnder(root, tasks.dataDir);
     assert.equal(findJob(tasks.dataDir, "task-running"), null);
     await waitFor(() => worker.exitCode !== null || worker.signalCode !== null);
-    assert.equal(gitStarts.length, 2);
+    assert.equal(gitStarts.length, starts);
   } finally {
     worker.kill("SIGKILL");
   }
@@ -967,6 +971,31 @@ test("SessionEnd with core.worktree in a folder of another repository, and a git
   git(cwd, "config", "core.worktree", plain);
 
   await assertClosesTheCompanionsJob({ cwd, root, mode: "works once, then blocks" });
+});
+
+test("SessionEnd with a relative GIT_DIR, from a subfolder of a repository inside another one, stops the job that the companion made", async () => {
+  const root = makeTempDir();
+  const inner = path.join(root, "inner");
+  const cwd = path.join(inner, "sub");
+  fs.mkdirSync(cwd, { recursive: true });
+  for (const repo of [root, inner]) {
+    initGitRepo(repo);
+    git(repo, "config", "core.worktree", repo);
+  }
+
+  await assertClosesTheCompanionsJob({ cwd, root, env: { GIT_DIR: "../.git" } });
+});
+
+test("SessionEnd with core.worktree in a folder of another repository, and a git whose start uses up the time limit, stops the job that the companion made", async () => {
+  const cwd = makeTempDir();
+  const root = makeTempDir();
+  const plain = path.join(root, "plain");
+  fs.mkdirSync(plain);
+  initGitRepo(cwd);
+  initGitRepo(root);
+  git(cwd, "config", "core.worktree", plain);
+
+  await assertClosesTheCompanionsJob({ cwd, root, mode: "starts slowly", starts: 1 });
 });
 
 test("SessionEnd does not start git a second time when the first one used up the time limit", async () => {

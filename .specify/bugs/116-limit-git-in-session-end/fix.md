@@ -1,7 +1,7 @@
 # Bug Fix: A git that blocks makes the SessionEnd hook lose the session close
 
 - **Slug**: 116-limit-git-in-session-end
-- **Fixed**: 2026-12-25
+- **Fixed**: 2026-12-25, last changed 2026-12-26
 - **Assessment**: ./assessment.md
 - **Status**: applied
 
@@ -9,9 +9,10 @@
 
 The SessionEnd hook now gives git 1 second to name the repository. It normally starts git once. It asks a second
 time, inside the same second, only when the companion could get another folder from its own second lookup. That can be so
-when git names another folder than the repository of the working folder, when `GIT_WORK_TREE` is set, or when git
-fails at once in a subfolder. When a call gives no usable answer, the hook uses the nearest folder that holds `.git`,
-or else the folder of that call. It still closes the session and stops its jobs. Patch release 1.0.38.
+when git names another folder than the repository of the working folder, when `GIT_DIR` or `GIT_WORK_TREE` is set, or
+when git fails at once in a subfolder. When a call gives no usable answer, the hook uses the nearest folder that holds
+`.git`, or else the folder of that call. It does the same from the first answer when no time is left for a second call
+that is due. It still closes the session and stops its jobs. Patch release 1.0.38.
 
 ## Changes
 
@@ -22,7 +23,7 @@ or else the folder of that call. It still closes the session and stops its jobs.
 | `plugins/copilot/scripts/lib/git.mjs` | modified | new `repositoryRootArgs`, also used by `ensureGitRepository` |
 | `plugins/copilot/scripts/session-lifecycle-hook.mjs` | modified | `GIT_TIMEOUT_MS` is 1000; `cleanupSessionJobs` uses the two new functions |
 | `plugins/copilot/scripts/lib/process.mjs` | modified | only a comment that listed the callers of `runCommandAsync` |
-| `tests/runtime-hooks.test.mjs` | tests added | ten tests, see below |
+| `tests/runtime-hooks.test.mjs` | tests added | twelve tests, see below |
 | `README.md` | modified | the difference from the Codex plugin |
 | `plugins/copilot/CHANGELOG.md` | modified | 1.0.38 |
 | `package.json`, `package-lock.json`, `plugins/copilot/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | modified | version 1.0.38 |
@@ -46,6 +47,10 @@ process and logs each start.
 - "SessionEnd with core.worktree, from a subfolder that was deleted, stops the job that the companion made"
 - "SessionEnd with core.worktree in a folder of another repository, and a git that blocks at its second start, stops the
   job that the companion made"
+- "SessionEnd with a relative GIT_DIR, from a subfolder of a repository inside another one, stops the job that the
+  companion made"
+- "SessionEnd with core.worktree in a folder of another repository, and a git whose start uses up the time limit, stops
+  the job that the companion made"
 - "SessionEnd does not start git a second time when the first one used up the time limit"
 
 The first three tests were written first, and all three failed on the old code. With a git that blocks, the hook was ended after
@@ -66,11 +71,14 @@ Two tests came with review round 3: the deleted subfolder, and the git that bloc
 failed before that change: the close went to a second state folder. The second one passed before the change. It fails
 when the hook uses the first answer after a failed second call, and not the repository that this folder lies in.
 
+Two tests came with review round 4: the relative `GIT_DIR`, and the git whose start uses up the time limit. Both failed
+before that change: the close went to a second state folder.
+
 ## Local Verification
 
 - `npm run build` → exit 0
 - `npm run check-version` → exit 0, "All version metadata matches 1.0.38."
-- `node --test tests/runtime-hooks.test.mjs` → 36 pass, 0 fail
+- `node --test tests/runtime-hooks.test.mjs` → 38 pass, 0 fail
 - `node --test tests/state.test.mjs` → 45 pass, 0 fail, 3 skipped
 - `node --test tests/git.test.mjs` → 58 pass, 0 fail, 1 skipped (before review round 1, not run again after it)
 - The reproduction from the assessment: with a git that blocks, the hook ends after about 1.1 s with exit 0, one git
@@ -93,13 +101,20 @@ when the hook uses the first answer after a failed second call, and not the repo
   That repository can have its own `core.worktree`. The `.git` can also be an empty folder inside another repository,
   and git then uses the outer one. In both cases the close went to another state folder, and the jobs kept running. The
   hook now never asks again when the first answer is the working folder itself. For another answer, it asks again when
-  that is not the repository that the working folder lies in, or when `GIT_WORK_TREE` is set. A normal session end from a subfolder still starts git once.
+  that is not the repository that the working folder lies in, or when `GIT_WORK_TREE` is set. Round 4 added `GIT_DIR`. A normal session end from a subfolder still starts git once.
 - 2026-12-26, review round 3: when the first git call failed at once, the hook used the fallback folder and did not ask
   git again, unless `GIT_WORK_TREE` was set. The companion does ask again there. For example, a repository has
   `core.worktree`, and the subfolder of the session is deleted before the session ends. Git cannot start in that
   subfolder, but it works in the repository. The close then went to another state folder, and the job kept running. The
   hook now asks git again in the fallback folder, when that is not the working folder and time is left. So a git that
   fails at once from a subfolder is started twice. A git that blocks from its first call is still started once.
+- 2026-12-26, review round 4: two more cases put the close in another state folder, and the job kept running. In the
+  first case, `GIT_DIR` is a relative path, and a repository lies inside another one. The path then names another
+  repository from the root than from the subfolder. The hook skipped the second call, because the first answer was the
+  repository of the working folder. It now skips the call for such an answer only when neither `GIT_DIR` nor
+  `GIT_WORK_TREE` is set. In the second case, the start of git itself takes longer than the limit, and git then names a
+  folder inside another repository. The hook used that folder as it was. It now uses the repository that the folder lies
+  in, as it does after a second call that fails, and does not start git again.
 
 ## Follow-ups
 
