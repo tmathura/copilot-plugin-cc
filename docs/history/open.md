@@ -10,7 +10,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#109 Tick the acceptance criteria when a ticket is done](github/2026/10/issue-109.md) (`enhancement`)
 - [#111 Keep backslashes and apostrophes in focus text and rescue prompts](github/2026/10/issue-111.md) (`bug`)
 - [#113 List untracked files from the repo root when choosing the review scope](github/2026/10/issue-113.md) (`bug`)
-- [#115 Stop bash from expanding command arguments before they reach the companion](github/2026/10/issue-115.md) (`bug`)
 - [#116 Give the git calls in the SessionEnd hook a time limit](github/2026/10/issue-116.md) (`bug`)
 - [#118 Leave a queued job unclaimed when its session is closed](github/2026/10/issue-118.md) (`bug`)
 - [#119 Remove the job and log files of a background launch that fails](github/2026/10/issue-119.md) (`bug`)

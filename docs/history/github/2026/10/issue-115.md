@@ -2,16 +2,16 @@
 kind: "issue"
 number: 115
 title: "Stop bash from expanding command arguments before they reach the companion"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:01Z"
-closed_at: null
+closed_at: "2026-12-25T09:22:34Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/115"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,34]
+body_lines: [10,47]
 ---
 
 # Issue #115: Stop bash from expanding command arguments before they reach the companion
@@ -47,3 +47,16 @@ Text a user types after a slash command reaches the companion as typed. Nothing 
 - [ ] `setup.md` no longer passes `$ARGUMENTS` unquoted.
 - [ ] A test covers the chosen transport end to end with the fake copilot CLI.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+
+## Plan comparison
+
+- **All three plans agree** (Claude, Codex, Copilot): the shell must not see the typed text as code, all six command files change, the companion gets one new input option, and a test runs the text end to end with the fake Copilot CLI. The rescue agent and its skill change too.
+- **They differ on the transport.** Copilot: Claude writes the text to a file, and the companion reads it with `--args-file`. Codex: a new `UserPromptExpansion` hook writes that file. Claude: a heredoc with a quoted end word, read from stdin. Taken: the heredoc. It needs no file and no cleanup, `status`, `result` and `cancel` still run at once, and a test with Claude Code 2.1.358 showed the text arriving unchanged. From Codex's plan comes the hook, but only as a check: it refuses text that would end the heredoc or the command block early.
+- **#111 stays its own ticket.** Codex and Copilot also change the companion's splitter here. The issue asks for one transport, which this is; what the splitter does to backslashes and quotes is #111. The rescue request no longer goes through the splitter.
+- **Plan review:** 5 rounds. Codex and Copilot found that pasted text could end the heredoc early, so the hook was added. They also led to single quotes for typed option values, and to a size check that is skipped for an unsafe base name. Copilot approves. Rejected: moving rescue to #111 (Codex; it has the same defect), stopping every command when the hook does not run (Codex and Copilot; stated limit), code around what a model writes in its own command (Copilot; the plugin has no place for it), the new option name in a direct call (Codex; every option takes its name), an end word with spaces around it passes (Codex; refusing it is the safe side), open stdin at a rescue with only `--resume` (Codex; same as on `main`, and Claude's Bash tool gives an empty stdin).
+
+  loop ended: no finding changed a requirement or a contract
+
+Spec: .specify/specs/115-typed-text-stays-text/
