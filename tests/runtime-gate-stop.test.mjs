@@ -1,6 +1,7 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): split out of tests/runtime.test.mjs;
 // the Stop gate tests run the plugin's hooks against the fake copilot CLI.
 import { spawn } from "node:child_process";
+import fs from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
@@ -9,9 +10,11 @@ import { readFakeChildPids } from "./fake-copilot-fixture.mjs";
 import {
   GATE_HOOK,
   GATE_TITLE,
+  breakStops,
   findJob,
   findPatchDirs,
   isAlive,
+  killLeftCopilots,
   makeLargeRepo,
   makeRepo,
   readJobs,
@@ -191,6 +194,92 @@ test("a gate whose companion is killed outright cancels its job, stops Copilot a
     assert.deepEqual([stopped.status, stopped.copilotPid], ["cancelled", null]);
     assert.equal(stopped.errorMessage, "The stop-time review's companion ended before its job did.");
     assert.deepEqual(findPatchDirs(tasks.dataDir), []);
+  });
+});
+
+// The gate's companion ends when its job is already over and names a Copilot that still runs. On Windows,
+// Copilot ends together with its companion, so another process stands in for it.
+async function endGateJob(tasks, status) {
+  const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+  let job = null;
+  await waitFor(() => {
+    job = findJobByTitle(tasks.dataDir, GATE_TITLE);
+    return job?.copilotPid && readFakeChildPids(tasks.binDir).length > 0;
+  }, 30000);
+  const copilot = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+  updateState(tasks.cwd, (state) => {
+    Object.assign(
+      state.jobs.find((entry) => entry.id === job.id),
+      { status, phase: status, pid: null, copilotPid: copilot.pid, copilotPidMark: null, errorMessage: "The first error." }
+    );
+  });
+  process.kill(job.pid, "SIGKILL");
+  return { jobId: job.id, logFile: job.logFile, copilot };
+}
+
+for (const status of ["failed", "cancelled"]) {
+  test(`a gate whose companion ended stops the Copilot that its ${status} job still names`, async () => {
+    const tasks = setUpTasks("hang", { cwd: makeRepo() });
+    await withCompanionEnv(tasks.env, async () => {
+      const { runStopReview } = await import(pathToFileURL(GATE_HOOK).href);
+      const pending = runStopReview(tasks.cwd, { last_assistant_message: "Edited." }, { timeoutMs: 60000 });
+      const { jobId, logFile, copilot } = await endGateJob(tasks, status);
+      try {
+        const review = await pending;
+
+        assert.equal(review.ok, false);
+        await waitFor(() => !isAlive(copilot.pid));
+        const stopped = findJob(tasks.dataDir, jobId);
+        assert.deepEqual([stopped.status, stopped.errorMessage, stopped.copilotPid], [status, "The first error.", null]);
+        assert.match(fs.readFileSync(logFile, "utf8"), /The stop-time review's job ended, but its Copilot still ran\./);
+      } finally {
+        copilot.kill("SIGKILL");
+        killLeftCopilots(tasks.binDir);
+      }
+    });
+  });
+}
+
+test("a gate that cannot stop the Copilot of its failed job blocks, and a cancel can still stop it", async () => {
+  const tasks = setUpTasks("hang", { cwd: makeRepo() });
+  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+    const { runStopReview } = await import(pathToFileURL(GATE_HOOK).href);
+    const pending = runStopReview(tasks.cwd, { last_assistant_message: "Edited." }, { timeoutMs: 60000 });
+    const { jobId, copilot } = await endGateJob(tasks, "failed");
+    const mendStops = breakStops();
+    try {
+      const review = await pending.finally(mendStops);
+
+      assert.equal(review.ok, false);
+      assert.match(review.reason, /could not be stopped \(the stop failed\)\. Run \/copilot:cancel \S+ again\./);
+      const kept = findJob(tasks.dataDir, jobId);
+      assert.deepEqual([kept.status, kept.errorMessage, kept.copilotPid], ["failed", "The first error.", copilot.pid]);
+      assert.ok(isAlive(copilot.pid));
+
+      await cancelJob(tasks.cwd, jobId);
+
+      await waitFor(() => !isAlive(copilot.pid));
+    } finally {
+      copilot.kill("SIGKILL");
+      killLeftCopilots(tasks.binDir);
+    }
+  });
+});
+
+test("a gate whose job failed and names no process does not try to cancel it", async () => {
+  const tasks = setUpTasks("old-version", { cwd: makeRepo() });
+  await withCompanionEnv(tasks.env, async () => {
+    const { runStopReview } = await import(pathToFileURL(GATE_HOOK).href);
+
+    const review = await runStopReview(tasks.cwd, { last_assistant_message: "Edited." }, { timeoutMs: 60000 });
+
+    // The companion ended with no JSON message, so the reason holds its stderr and any error of the cancel.
+    const job = findJobByTitle(tasks.dataDir, GATE_TITLE);
+    assert.equal(review.ok, false);
+    assert.ok(review.reason.includes(job.errorMessage), review.reason);
+    assert.doesNotMatch(review.reason, /nothing to cancel/);
+    assert.deepEqual([job.status, job.pid, job.copilotPid], ["failed", null, null]);
+    assert.doesNotMatch(fs.readFileSync(job.logFile, "utf8"), /its Copilot still ran/);
   });
 });
 

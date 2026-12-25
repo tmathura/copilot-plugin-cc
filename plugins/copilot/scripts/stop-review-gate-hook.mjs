@@ -5,9 +5,9 @@
 // the limit, or when the hook itself is stopped, the hook stops the companion's process tree and
 // cancels its job, which stops the job's Copilot process, also when the companion saved the job as
 // failed while it was being stopped; it also cancels the job of a companion that ended before its job
-// did. The hook uses Claude Code's own CLAUDE_PLUGIN_DATA, not an inherited companion export. A failed
-// run's message gives the reason from the task's JSON payload. A patch folder that cannot be removed does
-// not stop the gate.
+// did, and stops the Copilot that a failed or cancelled job still names. The hook uses Claude Code's own
+// CLAUDE_PLUGIN_DATA, not an inherited companion export. A failed run's message gives the reason from the
+// task's JSON payload. A patch folder that cannot be removed does not stop the gate.
 
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -23,6 +23,7 @@ import { collectReviewContext, resolveReviewTarget } from "./lib/git.mjs";
 import { terminateProcessTree } from "./lib/process.mjs";
 import { loadPromptTemplate, interpolateTemplate } from "./lib/prompts.mjs";
 import {
+  hasPendingStop,
   LAUNCHED_AT_ENV,
   listJobs,
   loadState,
@@ -178,14 +179,18 @@ function parseStopReviewOutput(rawOutput) {
 // when no new Copilot can start. It is found by the gate's run id, which a pid or a prompt cannot
 // fake, and read strictly, so a state that cannot be read is an error, not "no job". When the gate
 // stopped the companion itself (`overrideFailed`), a job that the companion saved as failed while it
-// was being stopped is cancelled too, because the gate's stop is what ended it.
+// was being stopped is cancelled too, because the gate's stop is what ended it. Any other job that is
+// over but still names a process keeps its status, and only its processes are stopped.
 async function cancelCompanionJob(workspaceRoot, runId, reason, { overrideFailed = false } = {}) {
+  const cancels = (entry) => entry.status === "running" || (overrideFailed && entry.status === "failed");
   const job = loadState(workspaceRoot, { strict: true }).jobs.find(
-    (entry) =>
-      entry.stopGateRunId === runId && (entry.status === "running" || (overrideFailed && entry.status === "failed"))
+    (entry) => entry.stopGateRunId === runId && (cancels(entry) || hasPendingStop(entry))
   );
   if (job) {
-    await cancelJob(workspaceRoot, job.id, { reason, overrideFailed });
+    await cancelJob(workspaceRoot, job.id, {
+      reason: cancels(job) ? reason : "The stop-time review's job ended, but its Copilot still ran.",
+      overrideFailed
+    });
   }
 }
 

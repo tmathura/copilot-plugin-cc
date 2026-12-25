@@ -1,0 +1,56 @@
+# Bug Verification: The review gate leaves a Copilot that its ended job still names
+
+- **Slug**: 098-stop-kept-gate-copilot
+- **Tested**: 2026-12-25
+- **Assessment**: ./assessment.md
+- **Fix**: ./fix.md
+- **Result**: verified
+
+## Summary
+
+The bug does not reproduce. The fix held, and the full checks showed no failed test.
+
+## Checks Performed
+
+| Check | Command / Action | Result | Notes |
+|-------|------------------|--------|-------|
+| Reproduction (post-fix) | a script with the case of the assessment | pass | With a `failed` and a `cancelled` job, the named process is gone after the gate. The job keeps its status and first error, and no pid. |
+| Reproduction (before the fix) | the same script on `main` | pass | The bug shows: in both cases the process still runs and the job keeps the pid. |
+| New / updated tests | `tests/runtime-gate-stop.test.mjs`, in the full run | pass | 10 tests: 9 pass, 0 fail, 1 skipped (not for Windows). |
+| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 776 tests: 733 pass, 0 fail, 43 skipped. |
+| Type check | `npm run build` | pass | Exit 0. |
+| Version check | `npm run check-version` | pass | All version metadata matches 1.0.47. |
+| Plugin check | `claude plugin validate .` | pass | Validation passed. |
+
+## Output Excerpts
+
+Reproduction, with the fix (exit 0):
+
+    failed: alive=false status=failed error=first pidKept=false
+    cancelled: alive=false status=cancelled error=first pidKept=false
+
+Reproduction, on `main` (exit 0):
+
+    failed: alive=true status=failed error=first pidKept=true
+    cancelled: alive=true status=cancelled error=first pidKept=true
+
+Full run (42 test runs):
+
+    tests: 776
+    pass: 733
+    fail: 0
+    cancelled: 0
+    skipped: 43
+    result: PASS
+
+## Residual Risks
+
+- The checks ran on Windows only. Not checked: macOS (its CI job is paused) and Linux (CI covers it).
+- On Windows, Copilot ends together with its companion. So the script and the tests write the ended job themselves, with another live process in the place of Copilot.
+- The gate was not run in a live Claude Code session with the real Copilot CLI.
+- The reproduction covers the `failed` and `cancelled` jobs. The other cases of the assessment are covered by the tests only.
+- 43 tests were skipped.
+
+## Recommendation
+
+Close the bug. The reproduction and the checks passed.
