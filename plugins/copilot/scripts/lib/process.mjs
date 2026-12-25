@@ -62,8 +62,8 @@ export function runCommand(command, args = [], options = {}) {
 }
 
 // Like runCommand, but the wait does not block the event loop, so several commands can run at once.
-// Its callers, taskkill and the start time lookup, read no input, so it has no input, maxBuffer or
-// stdio option.
+// Its callers, such as taskkill and the start time lookup, read no input, so it has no input, maxBuffer
+// or stdio option.
 export function runCommandAsync(command, args = [], options = {}) {
   return new Promise((resolve) => {
     const child = spawn(command, args, {

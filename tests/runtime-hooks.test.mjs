@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
 import { readFakeChildPids } from "./fake-copilot-fixture.mjs";
-import { deadPid, makeTempDir, run } from "./helpers.mjs";
+import { deadPid, initGitRepo, makeTempDir, run } from "./helpers.mjs";
 import {
   GATE_HOOK,
   GATE_TITLE,
@@ -736,6 +736,138 @@ test("SessionEnd in a workspace with no state yet still refuses a companion that
     );
     assert.deepEqual(tasks.runs(), []);
   });
+});
+
+// Stands in for git in the hook's process, and logs each start of git there.
+const FAKE_GIT_SOURCE = `import childProcess from "node:child_process";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+
+const { FAKE_GIT_MODE: mode, FAKE_GIT_LOG: log, FAKE_GIT_ROOT: otherRoot } = process.env;
+for (const name of ["spawn", "spawnSync"]) {
+  const real = childProcess[name];
+  childProcess[name] = (command, args, options) => {
+    if (command !== "git") {
+      return real(command, args, options);
+    }
+    fs.appendFileSync(log, "start " + args.join(" ") + "\\n");
+    if (mode === "blocks") {
+      const child = real(process.execPath, ["-e", "setTimeout(() => {}, 10000)"], options);
+      fs.appendFileSync(log, "pid " + child.pid + "\\n");
+      child.kill = () => false;
+      return child;
+    }
+    if (mode === "throws") {
+      throw new Error("spawn failed");
+    }
+    if (mode === "missing") {
+      return real("copilot-plugin-missing-git", args, options);
+    }
+    if (mode === "prints nothing") {
+      return real("git", ["rev-parse"], options);
+    }
+    return real("git", mode === "prints another folder" ? ["-C", otherRoot, ...args] : args, options);
+  };
+}
+syncBuiltinESMExports();
+`;
+
+// Runs SessionEnd with that git, and stops the hook after 5 s, as Claude Code does.
+function endSessionWithGit(mode, { cwd, dataDir, env = process.env, otherRoot = "" }) {
+  const dir = makeTempDir();
+  const preload = path.join(dir, "fake-git.mjs");
+  const log = path.join(dir, "git.log");
+  fs.writeFileSync(preload, FAKE_GIT_SOURCE);
+  fs.writeFileSync(log, "");
+  const result = run(process.execPath, ["--import", pathToFileURL(preload).href, SESSION_HOOK, "SessionEnd"], {
+    // Only the hook's input names the session's folder.
+    cwd: dir,
+    env: { ...env, CLAUDE_PLUGIN_DATA: dataDir, FAKE_GIT_MODE: mode, FAKE_GIT_LOG: log, FAKE_GIT_ROOT: otherRoot },
+    input: JSON.stringify({ session_id: "git-session", cwd }),
+    timeout: 5000
+  });
+  const lines = fs.readFileSync(log, "utf8").split("\n");
+  const valuesOf = (key) => lines.filter((line) => line.startsWith(`${key} `)).map((line) => line.slice(key.length + 1));
+  for (const pid of valuesOf("pid").map(Number)) {
+    // The hook cannot stop this git, so the test does.
+    if (isAlive(pid)) {
+      process.kill(pid, "SIGKILL");
+    }
+  }
+  return { result, gitStarts: valuesOf("start") };
+}
+
+async function assertClosedUnder(root, dataDir, label) {
+  const { resolveStateDir } = await import("../plugins/copilot/scripts/lib/state.mjs");
+  const stateRoot = path.join(dataDir, "state");
+  const folders = fs.existsSync(stateRoot) ? fs.readdirSync(stateRoot) : [];
+  assert.deepEqual(folders, [path.basename(resolveStateDir(root))], label);
+  assert.deepEqual(readClosedSessions(dataDir).map((entry) => entry.id), ["git-session"], label);
+}
+
+test("SessionEnd with a git that blocks and cannot be stopped still closes the session and stops its job within 5 s", async () => {
+  const repo = makeTempDir();
+  initGitRepo(repo);
+  const subfolder = path.join(repo, "sub");
+  fs.mkdirSync(subfolder);
+  const tasks = setUpTasks("ok", { cwd: repo });
+  const first = tasks.companion(["task", "first"]);
+  assert.equal(first.status, 0, first.stderr);
+  const worker = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+  try {
+    await withCompanionEnv(tasks.env, async () => {
+      const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+      updateState(repo, (state) => {
+        state.jobs.unshift({ id: "task-running", status: "running", jobClass: "task", sessionId: "git-session", pid: worker.pid });
+      });
+    });
+
+    const { result, gitStarts } = endSessionWithGit("blocks", { cwd: subfolder, dataDir: tasks.dataDir, env: tasks.env });
+
+    assert.equal(result.status, 0, `signal ${result.signal}: ${result.stderr}`);
+    await assertClosedUnder(repo, tasks.dataDir);
+    assert.equal(findJob(tasks.dataDir, "task-running"), null);
+    await waitFor(() => worker.exitCode !== null || worker.signalCode !== null);
+    assert.equal(gitStarts.length, 1);
+  } finally {
+    worker.kill("SIGKILL");
+  }
+});
+
+test("SessionEnd outside a repository, with a git that blocks, records the close under the folder itself", async () => {
+  const cwd = makeTempDir();
+  const dataDir = makeTempDir();
+
+  const { result, gitStarts } = endSessionWithGit("blocks", { cwd, dataDir });
+
+  assert.equal(result.status, 0, `signal ${result.signal}: ${result.stderr}`);
+  await assertClosedUnder(cwd, dataDir);
+  assert.equal(gitStarts.length, 1);
+});
+
+test("SessionEnd from a subfolder starts git once and records the close under the folder that git prints, or else the repository root", async () => {
+  const repo = makeTempDir();
+  const otherRoot = makeTempDir();
+  initGitRepo(repo);
+  initGitRepo(otherRoot);
+  const subfolder = path.join(repo, "sub");
+  fs.mkdirSync(subfolder);
+  for (const [mode, root] of [
+    ["works", repo],
+    ["prints another folder", otherRoot],
+    ["prints nothing", repo],
+    ["missing", repo],
+    ["throws", repo]
+  ]) {
+    const dataDir = makeTempDir();
+
+    const { result, gitStarts } = endSessionWithGit(mode, { cwd: subfolder, dataDir, otherRoot });
+
+    assert.equal(result.status, 0, `${mode}: ${result.stderr}`);
+    await assertClosedUnder(root, dataDir, mode);
+    assert.equal(gitStarts.length, 1, mode);
+    assert.match(gitStarts[0], /^--no-optional-locks -c core\.fsmonitor=false .*rev-parse --show-toplevel$/, mode);
+  }
 });
 
 test("after SessionEnd, a companion from before the close cannot create, claim or start a job, while a new one can", async () => {

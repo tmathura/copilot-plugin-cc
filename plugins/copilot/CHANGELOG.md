@@ -2,6 +2,12 @@
 
 ## Copilot plugin
 
+### 1.0.38
+
+- When a Claude session ends while git does not answer, for example on a slow network drive, the plugin now
+  still closes the session and stops its jobs. Before, it waited for git until Claude Code ended the hook, and
+  the jobs went on.
+
 ### 1.0.37
 
 - The text of new (untracked) files now counts toward the 256 KB that a review puts in the prompt. Before,

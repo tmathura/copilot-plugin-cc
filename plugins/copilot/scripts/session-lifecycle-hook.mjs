@@ -5,8 +5,8 @@
 // CLAUDE_PLUGIN_DATA over an inherited export. SessionEnd closes the session and marks its
 // active jobs cancelled in one locked update, stops their companions and Copilot processes by one
 // shared deadline, and then removes the session's finished jobs and the jobs it stopped, all inside the
-// hook's 5 s timeout. A pid whose stop shows it has exited, or that now belongs to another program,
-// counts as stopped.
+// hook's 5 s timeout. The search for the workspace starts git once, with a time limit. A pid
+// whose stop shows it has exited, or that now belongs to another program, counts as stopped.
 
 import fs from "node:fs";
 import process from "node:process";
@@ -18,6 +18,7 @@ import {
   COMPANION_PLUGIN_DATA_ENV,
   hasPendingStop,
   readJobFile,
+  rememberWorkspaceRoot,
   resolveJobFile,
   resolvePluginDataDir,
   updateState,
@@ -25,10 +26,12 @@ import {
   writeJobFile
 } from "./lib/state.mjs";
 import { nowIso, reusedPidNote, SESSION_ID_ENV, stopJobProcesses, stopMarks } from "./lib/tracked-jobs.mjs";
-import { resolveWorkspaceRoot } from "./lib/workspace.mjs";
+import { resolveWorkspaceRootWithin } from "./lib/workspace.mjs";
 
 // The hook's timeout is 5 s, and Node's start and a slow machine come out of it.
 const SESSION_END_BUDGET_MS = 3500;
+// A git that blocks must leave time for the lock, the stops and the last update.
+const GIT_TIMEOUT_MS = 1000;
 const STOP_WAIT_MS = 2000;
 // The stop wait leaves this much for the last update, which removes the stopped jobs.
 const FINAL_UPDATE_RESERVE_MS = 500;
@@ -84,7 +87,8 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
   const deadline = Date.now() + SESSION_END_BUDGET_MS;
   const timeLeft = () => Math.max(0, deadline - Date.now());
   // The close is recorded even with no state yet: a companion may still be preparing the first job.
-  const workspaceRoot = resolveWorkspaceRoot(cwd);
+  const workspaceRoot = await resolveWorkspaceRootWithin(cwd, GIT_TIMEOUT_MS);
+  rememberWorkspaceRoot(workspaceRoot);
 
   // A job whose earlier stop did not finish keeps its record for a later cancel; its pids may be old.
   const removedIds = new Set();
