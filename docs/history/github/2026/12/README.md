@@ -62,7 +62,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #271: Make the fix in release run step 7 visible to the Stop hook](issue-271.md), closed
 - [Issue #277: Stop a state lock test from failing on a slow computer](issue-277.md), closed
 - [Issue #280: Do not count a CodeRabbit thread reply as a review in the poll](issue-280.md), open
-- [Issue #283: Stop the processes of a job when its job file cannot be written](issue-283.md), open
+- [Issue #283: Stop the processes of a job when its job file cannot be written](issue-283.md), closed
 - [Issue #286: Skip a rate-limited CodeRabbit in the review poll](issue-286.md), closed
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
@@ -94,6 +94,7 @@ Built by `npm run history`. Do not edit.
 - [PR #289: \[#286\] Skip a rate-limited CodeRabbit in the review poll](pull-289.md), merged
 - [PR #291: \[#173\] Check the staged copy of bug notes before a commit](pull-291.md), merged
 - [PR #293: \[#189\] Stop a push when a change of the ticket is not committed](pull-293.md), merged
+- [PR #295: \[#283\] Stop a job when its job file cannot be written](pull-295.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -103,3 +104,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.33](release-v1.0.33.md), published
 - [Release v1.0.34](release-v1.0.34.md), published
 - [Release v1.0.35](release-v1.0.35.md), published
+- [Release v1.0.36](release-v1.0.36.md), published
