@@ -31,5 +31,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-25: [#111 Keep backslashes and apostrophes in focus text and rescue prompts](ticket-111.md). Commit `de72f54`, PR #278, released as v1.0.33 (release, release run).
 - 2026-12-25: [Release run v1.0.33](release-run-v1.0.33.md), PR #278.
 - 2026-12-25: [#277 Stop a state lock test from failing on a slow computer](ticket-277.md). Commit `7069be2`, PR #281, merged, not a release.
+- 2026-12-25: [#219 Save the final job status when the job file cannot be written](ticket-219.md). Commit `751a330`, PR #284, released as v1.0.34 (release, release run).
+- 2026-12-25: [Release run v1.0.34](release-run-v1.0.34.md), PR #284.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
