@@ -58,7 +58,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#208 Add the reproducing test, the move to the spec flow and the test.md order to bug triage](github/2026/12/issue-208.md) (`enhancement`)
 - [#209 Read the ticket's spec or bug notes at session start and after a summary](github/2026/12/issue-209.md) (`enhancement`)
 - [#210 Run speckit-analyze until it is clean, and stop to ask after three passes](github/2026/12/issue-210.md) (`enhancement`)
-- [#217 Keep a run going when its job log cannot be written](github/2026/12/issue-217.md) (`bug`)
 - [#218 Show the job status when one job log cannot be read](github/2026/12/issue-218.md) (`bug`)
 - [#220 Accept a taskkill failure for an ended process on Windows in any language](github/2026/12/issue-220.md) (`bug`)
 - [#221 Pick the right review target when the working tree has nothing to review](github/2026/12/issue-221.md) (`bug`)
@@ -79,6 +78,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#268 Keep the review result when its patch folder cannot be removed](github/2026/12/issue-268.md) (`bug`)
 - [#280 Do not count a CodeRabbit thread reply as a review in the poll](github/2026/12/issue-280.md) (`bug`)
 - [#283 Stop the processes of a job when its job file cannot be written](github/2026/12/issue-283.md) (`bug`)
+- [#286 Skip a rate-limited CodeRabbit in the review poll](github/2026/12/issue-286.md) (`enhancement`)
 
 ## PRs
 

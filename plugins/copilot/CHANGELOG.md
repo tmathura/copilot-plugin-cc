@@ -2,6 +2,13 @@
 
 ## Copilot plugin
 
+### 1.0.35
+
+- A run no longer fails when its job log cannot be written, for example on a full disk or when another
+  program holds the file. The run goes on and gives its result.
+- When a progress line cannot be written to the log, a run that shows its progress says so once, with the
+  reason. The plugin still tries to write each later line.
+
 ### 1.0.34
 
 - A finished job no longer stays `running` when its job file cannot be written, for example on a full
