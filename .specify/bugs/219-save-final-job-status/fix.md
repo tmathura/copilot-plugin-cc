@@ -15,8 +15,8 @@ release 1.0.34.
 
 | File | Change | Notes |
 |------|--------|-------|
-| `plugins/copilot/scripts/lib/tracked-jobs.mjs` | modified | `updateRunningJob` gets `onFileError` and gives the state entry to `buildRecord`; the final output goes to the log before the final update; file notice updated |
-| `tests/tracked-jobs.test.mjs` | tests added | seven tests, see below |
+| `plugins/copilot/scripts/lib/tracked-jobs.mjs` | modified | `updateRunningJob` gets `onFileError` and gives the state entry to `buildRecord`; after the final output is in the log, a second small update adds the path of the log to the message; file notice updated |
+| `tests/tracked-jobs.test.mjs` | tests added | eleven tests, see below |
 | `README.md` | modified | the difference from the Codex plugin |
 | `plugins/copilot/CHANGELOG.md` | modified | 1.0.34 |
 | `package.json`, `package-lock.json`, `plugins/copilot/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | modified | version 1.0.34 |
@@ -29,28 +29,42 @@ All are in `tests/tracked-jobs.test.mjs`. No existing test changed.
   status 1 and `failed`: no process ids, the caller gets the result, the message names the log, and
   `renderStoredJobResult` shows the message.
 - "the error message does not name the log when the log does not have the result".
+- "a log write that fills the disk does not stop the final status of a run that returns", and the same for a
+  run that throws: the log write fails, and after it every rename fails too. The state entry still says
+  `completed` or `failed` and has no process ids.
 - "a run that throws is saved as failed without its job file, and the log says why", and the same "also without
   a log": the state entry keeps the runner's own error and has no process ids.
 - "a job file that is empty does not lose the pid of a Copilot that still runs", and the same for a file that
   holds only `{}`: both records keep `copilotPid` and its mark.
+- "a Copilot that still runs keeps its pid when its job file cannot be written", and the same for a damaged
+  job file: the state entry says `failed` and keeps `copilotPid` and its mark, and the caller gets the runner's
+  own error.
 
-All seven failed before the fix. In the first five, the state entry still said `running`. In the last two, the
-new job file did not have `copilotPid` (empty file) or the job's `id` (`{}`).
+The first version of this fix came with seven of these tests, and all seven failed before it. In five of them,
+the state entry still said `running`. In the two on a damaged job file that can be replaced, the new job file
+did not have `copilotPid` (empty file) or the job's `id` (`{}`).
+
+Review round 1 added the other four. The two tests on the full disk each failed before their part of the fix,
+because the state entry still said `running`. The two on a job file that cannot be written already passed there.
 
 ## Local Verification
 
-- `node --test tests/tracked-jobs.test.mjs` → 20 pass, 0 fail
-- `node --test tests/state.test.mjs` → 45 pass, 0 fail, 3 skipped
+- `node --test tests/tracked-jobs.test.mjs` → 24 pass, 0 fail
+- `node --test tests/state.test.mjs` → 45 pass, 0 fail, 3 skipped (run on the first version of the fix)
 - `npm run build` → exit 0
 - `npm run check-version` → exit 0, "All version metadata matches 1.0.34."
-- A script that shows both cases of the issue: before the fix, case 1 stayed `running` and the job file of case 2
+- A script that shows both cases of the issue (run on the first version of the fix): before the fix, case 1 stayed `running` and the job file of case 2
   had no `copilotPid`. After the fix, case 1 is `completed` with no process ids, and both records of case 2 have
   `copilotPid`.
 - The full `npm test` and `claude plugin validate .` were not run in this step.
 
 ## Deviations from Assessment
 
-None.
+**2026-12-25**, after review round 1. The final output goes to the log after the final update, not before it.
+On an almost full disk, a log write that fails halfway can use the last free space. Then `state.json` could not
+be saved, and the job stayed `running`. The final update now saves the message without the log. When the log
+has the result, a second small update adds the path of the log, but only while the message is still the same.
+The same holds for a run that throws: the line on the job file error goes to the log after the update.
 
 ## Follow-ups
 

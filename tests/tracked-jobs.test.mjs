@@ -308,6 +308,50 @@ test("the error message does not name the log when the log does not have the res
   assert.equal(job.errorMessage, "The result could not be saved in the job file (disk full).");
 });
 
+for (const throws of [false, true]) {
+  test(`a log write that fills the disk does not stop the final status of a run that ${throws ? "throws" : "returns"}`, async (t) => {
+    const workspace = makeTempDir();
+    const id = `task-log-fills-${throws}`;
+    const logFile = createJobLogFile(workspace, id, "Copilot Task");
+
+    const run = runTrackedJob({ id, workspaceRoot: workspace }, async () => {
+      saveCopilotPid(workspace, id);
+      const jobFile = resolveJobFile(workspace, id);
+      const renameSync = fs.renameSync;
+      let diskFull = false;
+      t.mock.method(fs, "renameSync", (from, to) => {
+        if (diskFull || to === jobFile) {
+          throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
+        }
+        return renameSync(from, to);
+      });
+      t.mock.method(fs, "appendFileSync", () => {
+        diskFull = true;
+        throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
+      });
+      if (throws) {
+        throw new Error("copilot exited with code 1");
+      }
+      return execution;
+    }, { logFile });
+    if (throws) {
+      await assert.rejects(run, /copilot exited with code 1/);
+    } else {
+      assert.equal(await run, execution);
+    }
+    t.mock.restoreAll();
+
+    const job = findJob(workspace, id);
+    assert.equal(job.status, throws ? "failed" : "completed");
+    assert.equal(job.pid, null);
+    assert.equal(job.copilotPid, null);
+    assert.equal(
+      job.errorMessage,
+      throws ? "copilot exited with code 1" : "The result could not be saved in the job file (disk full)."
+    );
+  });
+}
+
 for (const logWorks of [true, false]) {
   test(`a run that throws is saved as failed without its job file, ${logWorks ? "and the log says why" : "also without a log"}`, async (t) => {
     const workspace = makeTempDir();
@@ -358,5 +402,32 @@ for (const [name, text] of [["empty", ""], ["without its fields", "{}"]]) {
       assert.equal(record.copilotPid, 4242);
       assert.deepEqual(record.copilotPidMark, { savedAt: 1 });
     }
+  });
+}
+
+for (const damaged of [false, true]) {
+  test(`a Copilot that still runs keeps its pid when its ${damaged ? "damaged " : ""}job file cannot be written`, async (t) => {
+    const workspace = makeTempDir();
+    const id = `task-still-running-no-file-${damaged}`;
+
+    await assert.rejects(
+      runTrackedJob({ id, workspaceRoot: workspace }, async () => {
+        saveCopilotPid(workspace, id);
+        if (damaged) {
+          fs.writeFileSync(resolveJobFile(workspace, id), "", "utf8");
+        }
+        failJobFileWrites(t, workspace, id);
+        throw Object.assign(new Error("copilot did not stop"), { copilotStillRunning: true });
+      }),
+      /copilot did not stop/
+    );
+    t.mock.restoreAll();
+
+    const job = findJob(workspace, id);
+    assert.equal(job.status, "failed");
+    assert.equal(job.errorMessage, "copilot did not stop");
+    assert.equal(job.pid, null);
+    assert.equal(job.copilotPid, 4242);
+    assert.deepEqual(job.copilotPidMark, { savedAt: 1 });
   });
 }
