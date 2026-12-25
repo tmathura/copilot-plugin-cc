@@ -28,17 +28,22 @@ any file is staged, changed or new, stop and report it. Skip steps 3, 4 and 5, a
    If the name does not match, stop and report.
 2. **Look at the changes** with `git status --porcelain --no-renames --untracked-files=all` (a rename
    shows as a new file and a deletion) and `git diff --staged`.
-3. **Stage.** Stop and report the path when a file has staged and unstaged changes, or when step 2 shows a
-   file as a staged deletion and as untracked (`??`): a part may be left out on purpose, so do not stage
-   it. The caller stages it, or puts the rest away, and starts this skill again. The caller stages it
-   without a question only when `git diff -- <file>` shows nothing but its own later edit, as after a
-   fix. Then:
+3. **Stage.** Each `git add` of this skill that names a file is `git --literal-pathspecs add -- <files>`, so
+   that a `[` or `*` in a name matches only that name. When any `git add` fails, stop and report it:
+   commit nothing. First stop and report the path in these two cases, because a part may be left out on
+   purpose:
+   - a file has staged and unstaged changes. The caller stages it, or puts the rest away, and starts this
+     skill again. It stages the file without a question only when `git diff -- <file>` shows nothing but
+     its own later edit, as after a fix;
+   - a file whose deletion is staged is on the disk (`[ -e <file> ] || [ -L <file> ]`; `git status` does
+     not show it when it is ignored). The caller always asks before it stages this file.
+
+   Then:
    - **The caller passed a file list:** the commit holds that list and nothing else. A folder on it
      (`docs/history` of an export) stands for each file in it. When a staged file is not on it, stop and
-     report that file. Stage the list by name (`git --literal-pathspecs add -- <files>`, so that a `[` or
-     `*` in a name matches only that name), also when a part of it is staged already. Leave out of the
-     command a file whose deletion is staged. When `git add` fails, stop and report it. Leave every other
-     changed or untracked file alone, and name it in the report.
+     report that file. Stage the list by name, also when a part of it is staged already. Leave out of the
+     command a file whose deletion is staged. Leave every other changed or untracked file alone, and name
+     it in the report.
    - **No list, and nothing is staged:** ask **Stage tracked changes with `git add -u`
      (Recommended)** / **Stop**.
    - **No list, something is staged, and other tracked files have changes:** ask **Stage them too with
@@ -91,6 +96,8 @@ any file is staged, changed or new, stop and report it. Skip steps 3, 4 and 5, a
    `git commit --allow-empty -F "<scratchpad>/commit-msg.txt"`.
 
 9. **Check** with `git status --porcelain --untracked-files=all` and `git log -1 --oneline`. Report the
-   hash, the subject, and each changed or untracked file that is not in the commit.
+   hash, the subject, and each changed or untracked file that is not in the commit. Before its next
+   step, the caller commits each of these that belongs to the ticket with a second call, and says why each
+   other one stays out.
 
 Do not push. `workflow-pr` pushes.
