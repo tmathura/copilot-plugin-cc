@@ -1,10 +1,13 @@
 // Wait until every online reviewer has finished with one PR head.
-// Usage: node poll-reviews.mjs <head sha> <pr> [tries=60] [intervalSec=30] [--no-copilot]
+// Usage: node poll-reviews.mjs <head sha> <pr> [tries=60] [intervalSec=30] [--no-copilot | --no-coderabbit]
 // Exit 0: all reviewers done. Exit 1: timed out (prints who is still pending).
 // Exit 2: bad arguments (prints the usage line) or gh failed (prints "gh failed").
 // Exit 4: Copilot dropped its request (prints the request time): 2 minutes after this poll started,
 //   the PR timeline has no copilot_work_started event since the request. Ends the poll at once.
+// Exit 5: CodeRabbit reached its review limit on this head and has no review at work. Ends the poll at
+//   once. Never with --no-copilot: an old limited run can still be on the head after a new request.
 // --no-copilot: wait for CodeRabbit only (after Copilot dropped a second request for this head).
+// --no-coderabbit: wait for Copilot only (after exit 5 for this head). Not together with --no-copilot.
 //
 // Reviewers (keep in step with the online table in "Reviewers" in REFERENCE.md):
 // - copilot: done when it has a review on the head SHA. Its request time is the later of its newest
@@ -29,15 +32,30 @@ import { fileURLToPath } from "node:url";
 
 const repo = "repos/tmathura/copilot-plugin-cc";
 const DROP_GRACE_MS = 120_000;
-const USAGE = "usage: node poll-reviews.mjs <40-character head sha> <pr number> [tries] [intervalSec] [--no-copilot]";
+const USAGE =
+  "usage: node poll-reviews.mjs <40-character head sha> <pr number> [tries] [intervalSec] [--no-copilot | --no-coderabbit]";
 
 // Exact bot logins, so a look-alike account cannot end the wait. The REST API may add "[bot]".
 const isCopilot = (login) => /^copilot-pull-request-reviewer(\[bot\])?$/.test(login);
 const isCodeRabbit = (login) => /^coderabbitai(\[bot\])?$/.test(login);
 const time = (value) => Date.parse(value ?? "");
 // A paused or limited CodeRabbit also reports success; that is not a review of the head. Its status
-// says "rate limited" and its comment "Review limit reached"; a check run's words are not known.
+// says "rate limited" and its comment "Review limit reached". A limited check run is completed and
+// neutral, with the title "Review rate limited".
 const NOT_REVIEWED = /paused|rate limit|limit reached/i;
+const isRabbitRun = (run) => run.app?.slug === "coderabbitai" && run.name === "CodeRabbit";
+const isProcessing = (comments) =>
+  comments.some((c) => isCodeRabbit(c.user?.login) && /Currently processing/.test(c.body));
+
+// While a new review is at work, a limited run on the head is old.
+function isRabbitLimited(comments, runs) {
+  const mine = runs.filter(isRabbitRun);
+  return (
+    !isProcessing(comments) &&
+    mine.every((run) => run.status === "completed") &&
+    mine.some((run) => run.conclusion === "neutral" && run.output?.title === "Review rate limited")
+  );
+}
 
 // `gh api --paginate --slurp` prints one entry per page; a check-suites or check-runs page wraps its list.
 function items(pages) {
@@ -45,14 +63,16 @@ function items(pages) {
 }
 
 export function parseArgs(argv) {
-  const flag = argv.indexOf("--no-copilot");
+  const noCopilot = argv.indexOf("--no-copilot");
+  const noCodeRabbit = argv.indexOf("--no-coderabbit");
   const [rawSha = "", pr = "", tries = "60", intervalSec = "30", ...extra] = argv.filter(
-    (arg) => arg !== "--no-copilot"
+    (arg) => arg !== "--no-copilot" && arg !== "--no-coderabbit"
   );
   const positive = /^[1-9]\d*$/;
   // A short SHA never matches a review's commit_id, so the poll would wait until it timed out.
   if (
-    (flag !== -1 && flag < 2) ||
+    [noCopilot, noCodeRabbit].some((flag) => flag !== -1 && flag < 2) ||
+    (noCopilot !== -1 && noCodeRabbit !== -1) ||
     extra.length > 0 ||
     !/^[0-9a-f]{40}$/i.test(rawSha) ||
     ![pr, tries, intervalSec].every((value) => positive.test(value))
@@ -64,7 +84,8 @@ export function parseArgs(argv) {
     pr,
     tries: Number(tries),
     intervalMs: Number(intervalSec) * 1000,
-    skipCopilot: flag !== -1
+    skipCopilot: noCopilot !== -1,
+    ...(noCodeRabbit !== -1 && { skipCodeRabbit: true })
   };
 }
 
@@ -74,6 +95,7 @@ export async function pollReviews({
   tries,
   intervalMs,
   skipCopilot = false,
+  skipCodeRabbit = false,
   ghPages,
   now = Date.now,
   sleep,
@@ -88,10 +110,10 @@ export async function pollReviews({
     // A deleted account leaves `user: null`; its login is then undefined and matches no reviewer.
     copilot: (reviews) => reviews.some((r) => isCopilot(r.user?.login) && r.commit_id === sha),
     coderabbit: (reviews, comments, statuses, runs) => {
-      const mine = comments.filter((c) => isCodeRabbit(c.user?.login));
-      if (mine.some((c) => /Currently processing/.test(c.body))) {
+      if (isProcessing(comments)) {
         return false;
       }
+      const mine = comments.filter((c) => isCodeRabbit(c.user?.login));
       const reviewedHead = reviews.some((r) => isCodeRabbit(r.user?.login) && r.commit_id === sha);
       const finishedSince = mine.some(
         (c) => time(c.updated_at) > startedAt && /Review finished|Review completed/.test(c.body)
@@ -104,8 +126,7 @@ export async function pollReviews({
       // clean review counts.
       const headRunDone = runs.some(
         (run) =>
-          run.app?.slug === "coderabbitai" &&
-          run.name === "CodeRabbit" &&
+          isRabbitRun(run) &&
           run.status === "completed" &&
           run.conclusion === "success" &&
           /^Result: Success - Review completed\b/.test(run.output?.summary ?? "") &&
@@ -117,6 +138,9 @@ export async function pollReviews({
   if (skipCopilot) {
     delete reviewers.copilot;
   }
+  if (skipCodeRabbit) {
+    delete reviewers.coderabbit;
+  }
 
   let pending = Object.keys(reviewers);
   for (let attempt = 1; attempt <= tries; attempt += 1) {
@@ -126,9 +150,12 @@ export async function pollReviews({
     let runs;
     try {
       reviews = read(`pulls/${pr}/reviews`);
-      comments = read(`issues/${pr}/comments`);
-      statuses = read(`commits/${sha}/statuses`);
-      runs = read(`commits/${sha}/check-runs`);
+      // Only CodeRabbit's rules use these, so without it a failed read of them must not end the poll.
+      if (!skipCodeRabbit) {
+        comments = read(`issues/${pr}/comments`);
+        statuses = read(`commits/${sha}/statuses`);
+        runs = read(`commits/${sha}/check-runs`);
+      }
     } catch (error) {
       return { code: 2, message: `gh failed: ${error.message}` };
     }
@@ -137,6 +164,9 @@ export async function pollReviews({
       .map(([name]) => name);
     if (pending.length === 0) {
       return { code: 0, message: `all reviewers done after ${attempt} check(s)` };
+    }
+    if (!skipCopilot && pending.includes("coderabbit") && isRabbitLimited(comments, runs)) {
+      return { code: 5, message: "coderabbit reached its review limit on this head" };
     }
     // The timeline is long and paged; read it only when a drop could be reported, until a start shows.
     if (pending.includes("copilot") && !copilotStarted && now() - startedAt >= dropGraceMs) {

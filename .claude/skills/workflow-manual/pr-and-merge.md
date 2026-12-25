@@ -33,8 +33,9 @@ The PR is ready when all of these are true:
 
 - Both review loops ended by their own rules, and every finding is fixed or rejected with its
   reason. Any reviewer marked unavailable is named as not available in the PR body.
-- `gh pr checks <n>` shows every check passed, or there are no checks. Wait for running checks in the
-  background with `gh pr checks <n> --watch --interval 30`.
+- `gh pr checks <n>` shows every check passed, or there are no checks. The one exception: the `CodeRabbit`
+  check shows `skipping`, and the PR body names CodeRabbit as not available for this head. Wait for
+  running checks in the background with `gh pr checks <n> --watch --interval 30`.
 - `gh pr view <n> --json state,isDraft,mergeable,mergeStateStatus,headRefOid,baseRefName` shows
   `OPEN`, not a draft, `MERGEABLE`, `CLEAN`, a `headRefOid` equal to `git rev-parse HEAD`, and the
   base `main`. Read it after the checks have ended: while a required check runs, the state is
