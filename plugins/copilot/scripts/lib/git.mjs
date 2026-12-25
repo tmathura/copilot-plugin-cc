@@ -7,7 +7,8 @@
 // above it the self-collect guidance points Copilot at the files that writeReviewPatches writes: one
 // patch file per changed file, and untracked.md with the text of the untracked files; the review
 // sections remove only trailing new lines, so Git Status keeps the leading space of its first line; the default branch from origin/HEAD is origin/<name> when
-// there is no local branch of that name.
+// there is no local branch of that name; the arguments of the call that finds the repository root are
+// exported, for a caller that runs git with a time limit.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -100,8 +101,12 @@ function buildBranchComparison(cwd, baseRef) {
   };
 }
 
+export function repositoryRootArgs() {
+  return safeGitArgs(["rev-parse", "--show-toplevel"]);
+}
+
 export function ensureGitRepository(cwd) {
-  const result = git(cwd, ["rev-parse", "--show-toplevel"]);
+  const result = runCommand("git", repositoryRootArgs(), { cwd });
   const errorCode = result.error && "code" in result.error ? result.error.code : null;
   if (errorCode === "ENOENT") {
     throw new Error("git is not installed. Install Git and retry.");

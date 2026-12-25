@@ -6,7 +6,8 @@
 // limits the Windows retries of an update; the companion's own data folder export wins over
 // CLAUDE_PLUGIN_DATA; a lock file is linked into place with its owner already written; the state and
 // jobs folders and the job files are owner-only on macOS and Linux, also under CLAUDE_PLUGIN_DATA; a
-// lock owner counts as dead when its pid now belongs to another process.
+// lock owner counts as dead when its pid now belongs to another process; a caller that already knows the
+// workspace root can store it, so that no lookup starts git.
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -49,18 +50,26 @@ function defaultState() {
 // while a companion runs.
 const workspaceRoots = new Map();
 
+function storeWorkspaceRoot(cwd, workspaceRoot) {
+  let canonicalWorkspaceRoot = workspaceRoot;
+  try {
+    canonicalWorkspaceRoot = fs.realpathSync.native(workspaceRoot);
+  } catch {
+    canonicalWorkspaceRoot = workspaceRoot;
+  }
+  workspaceRoots.set(cwd, { workspaceRoot, canonicalWorkspaceRoot });
+}
+
 function resolveWorkspaceRoots(cwd) {
   if (!workspaceRoots.has(cwd)) {
-    const workspaceRoot = resolveWorkspaceRoot(cwd);
-    let canonicalWorkspaceRoot = workspaceRoot;
-    try {
-      canonicalWorkspaceRoot = fs.realpathSync.native(workspaceRoot);
-    } catch {
-      canonicalWorkspaceRoot = workspaceRoot;
-    }
-    workspaceRoots.set(cwd, { workspaceRoot, canonicalWorkspaceRoot });
+    storeWorkspaceRoot(cwd, resolveWorkspaceRoot(cwd));
   }
   return workspaceRoots.get(cwd);
+}
+
+// For the SessionEnd hook: a lookup here would start git with no time limit.
+export function rememberWorkspaceRoot(workspaceRoot) {
+  storeWorkspaceRoot(workspaceRoot, workspaceRoot);
 }
 
 export function resolveStateDir(cwd) {
