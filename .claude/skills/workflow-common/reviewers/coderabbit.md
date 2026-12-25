@@ -12,35 +12,39 @@ Pushes start it, until it pauses itself ("Reviews paused" in its summary comment
 
 The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it.
 
-- Exit 5: CodeRabbit has used up its free reviews, so it has not reviewed the head. Poll again with
-  `--no-coderabbit`, and keep that option in each later poll of this head. Do not ask CodeRabbit for
-  this head. When the poll ends with exit 0, Copilot has reviewed the head, and CodeRabbit is not
-  available for it. Write its not-run record (below) right away (`workflow-pr`). A new head starts with
-  CodeRabbit again.
-- **Copilot is not available for the head either** (it dropped its request twice, or the owner said so
-  after timeouts). Then no online reviewer has read the head, and the limit is no reason to skip
-  CodeRabbit. Before the poll with `--no-copilot`, read the check run and the commit status:
+- **Limited** means: CodeRabbit has used up its free reviews, so it has not reviewed the head. Exit 5 of the
+  poll says so. Where a rule below says to check for the limit, read the check runs, the commit status and
+  the summary comment of the head:
 
   ```bash
-  gh api "repos/tmathura/copilot-plugin-cc/commits/<head sha>/check-runs?check_name=CodeRabbit" --jq '.check_runs[] | [.status, .conclusion, .output.title] | join(" ")'
-  gh api repos/tmathura/copilot-plugin-cc/commits/<head sha>/statuses --jq '.[] | select(.creator.login == "coderabbitai[bot]") | .description'
+  gh api "repos/tmathura/copilot-plugin-cc/commits/<head sha>/check-runs?check_name=CodeRabbit" --jq '.check_runs[] | [.app.slug, .status, .conclusion, .output.title] | join(" ")'
+  gh api repos/tmathura/copilot-plugin-cc/commits/<head sha>/statuses --jq '[.[] | select(.creator.login == "coderabbitai[bot]") | .description][0]'
   ```
 
-  When one of them says "Review rate limited", wait the time that its summary comment gives (a background
-  `exec sleep`, as "Background calls" in `REVIEW-LOOP.md` says; a foreground one is blocked). Then post
-  `@coderabbitai review`, and poll with `--no-copilot`. The wait does not count toward the poll
-  timeouts. A poll with `--no-copilot` never gives exit 5, because the old limited run can still be on
-  the head.
+  It is limited when a run of `coderabbitai` or the newest status says "Review rate limited". It is not
+  limited while a run is not completed, or while the comment says "Currently processing": a new review is
+  then at work, and the limit is old.
+- **Limited, and Copilot can review the head** (exit 5, or the check for the limit after an exit 1 with
+  `coderabbit` pending): poll again with `--no-coderabbit`, and keep that option in each later poll of this
+  head. Do not ask CodeRabbit for this head, and do not count a timeout for it. When the poll ends with
+  exit 0, Copilot has reviewed the head, and CodeRabbit is not available for it. Write its not-run record
+  (below) right away (`workflow-pr`). A new head starts with CodeRabbit again.
+- **Limited, and Copilot is not available for the head** (it dropped its request twice, or the owner said
+  so after timeouts). Then no online reviewer has read the head, and the limit is no reason to skip
+  CodeRabbit. Check for the limit before the poll with `--no-copilot`, and again when that poll ends with
+  exit 1 (it never gives exit 5, because the old limited run can still be on the head). For the first
+  limit of this head, wait the time that the summary comment gives (a background `exec sleep`, as
+  "Background calls" in `REVIEW-LOOP.md` says; a foreground one is blocked). Then post
+  `@coderabbitai review`, and poll with `--no-copilot`. The wait, and the poll that found this limit, do
+  not count toward the poll timeouts. A second limit, after the wait, counts as a timeout.
 - A push while it works cancels its review ("Pull request base or head changed").
-- Exit 1 with `coderabbit` pending: the shared timeout rule at the end of the steps. `@coderabbitai review`
-  triggers it again, paused or not. After a poll with `--no-copilot`, first read the check run and the
-  status again: a limit that was not waited for yet on this head gets the wait above, and that poll is
-  not a timeout. A second limit, after the wait, is a timeout.
+- Exit 1 with `coderabbit` pending: check for the limit first. When it is not limited, the shared timeout
+  rule at the end of the steps holds, and `@coderabbitai review` triggers it again, paused or not.
 
 ## Not-run and skip records
 
 In the PR body's **Review rounds**: `CodeRabbit: not available for <short sha> (review limit reached)`
-after exit 5, or that CodeRabbit is not available, with the reason, when the owner chose that after
+for that limit, or that CodeRabbit is not available, with the reason, when the owner chose that after
 timeouts. An export PR names the limit too, and does not fail for it. A status, or a run's title or
 summary, that says "paused", "rate limit" or "limit reached" is not a review of the head.
 
