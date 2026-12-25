@@ -4,6 +4,7 @@ import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -653,5 +654,161 @@ test("a cancel updates the record only after both stops, because the wait for th
     assert.deepEqual([saved.pid, saved.copilotPid], [null, null]);
     assert.equal(saved.errorMessage, `Cancelled by user. ${reusedNote(111111)} ${reusedNote(222222)}`);
     assert.equal(job.errorMessage, saved.errorMessage);
+  });
+});
+
+// Only the rename to this file fails, so every other write still works.
+async function withFailingWrite(t, file, fn) {
+  const renameSync = fs.renameSync;
+  const failing = t.mock.method(fs, "renameSync", (from, to) => {
+    if (to === file) {
+      throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
+    }
+    return renameSync(from, to);
+  });
+  try {
+    return await fn();
+  } finally {
+    failing.mock.restore();
+  }
+}
+
+function markedJob(id) {
+  return {
+    id,
+    status: "running",
+    jobClass: "task",
+    write: true,
+    pid: 111111,
+    pidMark: { savedAt: 1000 },
+    copilotPid: 222222,
+    copilotPidMark: { savedAt: 2000 }
+  };
+}
+
+test("a cancel stops both processes and saves its status when the job file cannot be written", async (t) => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+    const { resolveJobFile, upsertJob } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    const id = "task-cancel-no-job-file";
+    upsertJob(tasks.cwd, markedJob(id));
+    const stops = [];
+    let atFirstStop = null;
+
+    const { job } = await withFailingWrite(t, resolveJobFile(tasks.cwd, id), () =>
+      cancelJob(tasks.cwd, id, {
+        terminateImpl: async (pid, { mark }) => {
+          atFirstStop ??= findJob(tasks.dataDir, id);
+          stops.push([pid, mark]);
+          return { attempted: true, delivered: true, method: "taskkill" };
+        }
+      })
+    );
+
+    assert.deepEqual(stops, [[111111, { savedAt: 1000 }], [222222, { savedAt: 2000 }]]);
+    assert.deepEqual([atFirstStop.status, atFirstStop.pid, atFirstStop.copilotPid], ["cancelled", 111111, 222222]);
+    const saved = findJob(tasks.dataDir, id);
+    assert.deepEqual([saved.status, saved.pid, saved.copilotPid], ["cancelled", null, null]);
+    assert.deepEqual([job.id, job.status, job.pid, job.copilotPid], [id, "cancelled", null, null]);
+  });
+});
+
+test("a cancel fails and stops nothing when the job state cannot be written", async (t) => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+    const { resolveStateFile, upsertJob } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    const id = "task-cancel-no-state";
+    upsertJob(tasks.cwd, markedJob(id));
+    const stops = [];
+
+    await withFailingWrite(t, resolveStateFile(tasks.cwd), () =>
+      assert.rejects(cancelJob(tasks.cwd, id, { terminateImpl: async (pid) => stops.push(pid) }), /disk full/)
+    );
+
+    assert.deepEqual(stops, []);
+    const saved = findJob(tasks.dataDir, id);
+    assert.deepEqual([saved.status, saved.pid, saved.copilotPid], ["running", 111111, 222222]);
+  });
+});
+
+test("a cancel without its job file keeps only the pid whose stop failed, and a second cancel stops only that one", async (t) => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+    const { resolveJobFile, upsertJob } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    const id = "task-cancel-half-no-job-file";
+    upsertJob(tasks.cwd, markedJob(id));
+    const stops = [];
+
+    await withFailingWrite(t, resolveJobFile(tasks.cwd, id), async () => {
+      await assert.rejects(
+        cancelJob(tasks.cwd, id, {
+          terminateImpl: async (pid) => {
+            if (pid === 222222) {
+              throw new Error("taskkill failed");
+            }
+            return { attempted: true, delivered: true, method: "taskkill" };
+          }
+        }),
+        /could not be stopped \(taskkill failed\)\. Run \/copilot:cancel task-cancel-half-no-job-file again\.$/
+      );
+      const pending = findJob(tasks.dataDir, id);
+      assert.deepEqual(
+        [pending.status, pending.pid, pending.copilotPid, pending.copilotPidMark],
+        ["cancelled", null, 222222, { savedAt: 2000 }]
+      );
+
+      await cancelJob(tasks.cwd, id, {
+        terminateImpl: async (pid, { mark }) => {
+          stops.push([pid, mark]);
+          return { attempted: true, delivered: true, method: "taskkill" };
+        }
+      });
+    });
+
+    assert.deepEqual(stops, [[222222, { savedAt: 2000 }]]);
+    const done = findJob(tasks.dataDir, id);
+    assert.deepEqual([done.status, done.pid, done.copilotPid], ["cancelled", null, null]);
+  });
+});
+
+test("a worker that claimed its job marks it failed when the job file cannot be written", async () => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ enqueueBackgroundTask }) => {
+    const { job, request } = makeQueuedTask(tasks.cwd);
+    // The write must fail in the worker's own process, so the worker loads this module first.
+    const preload = path.join(tasks.binDir, "fail-job-file.mjs");
+    fs.writeFileSync(
+      preload,
+      `import fs from "node:fs";
+import path from "node:path";
+const renameSync = fs.renameSync;
+fs.renameSync = (from, to) => {
+  if (path.basename(to) === ${JSON.stringify(`${job.id}.json`)}) {
+    throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
+  }
+  return renameSync(from, to);
+};
+`
+    );
+
+    await enqueueBackgroundTask(tasks.cwd, job, request, {
+      spawnWorkerImpl: (cwd, jobId) => {
+        const worker = run(
+          process.execPath,
+          ["--import", pathToFileURL(preload).href, SCRIPT, "task-worker", "--cwd", cwd, "--job-id", jobId],
+          { cwd, env: tasks.env, timeout: 30000 }
+        );
+        assert.equal(worker.status, 1, worker.stderr);
+        assert.match(worker.stderr, /disk full/);
+        return { pid: 424242 };
+      }
+    });
+
+    const failed = findJob(tasks.dataDir, job.id);
+    assert.deepEqual(
+      [failed.status, failed.pid, failed.copilotPid ?? null, failed.errorMessage],
+      ["failed", null, null, "The background worker stopped: disk full"]
+    );
+    assert.deepEqual(tasks.runs(), []);
   });
 });

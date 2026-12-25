@@ -2,6 +2,14 @@
 
 ## Copilot plugin
 
+### 1.0.36
+
+- `/copilot:cancel` now stops the processes of a job also when its job file cannot be written, for example
+  on a full disk. Before, the cancel failed and the processes went on.
+- A background worker that stops early now leaves its job `failed`, not `running`, also when the job file
+  cannot be written.
+- Both need the job state to be written. When that fails too, the cancel still fails and stops nothing.
+
 ### 1.0.35
 
 - A run no longer fails when its job log cannot be written, for example on a full disk or when another
