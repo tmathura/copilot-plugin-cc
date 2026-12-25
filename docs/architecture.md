@@ -94,8 +94,8 @@ Copilot no shell.
 ```mermaid
 flowchart TD
   T["resolveReviewTarget: working tree or branch"] --> C["collectReviewContext"]
-  C -->|diff up to 256 KB| I["diff inline in the prompt"]
-  C -->|diff above 256 KB| W["withReviewPatches: one patch per changed file in jobs/&lt;id&gt;.patches"]
+  C -->|diff and text of new files up to 256 KB together| I["diff and text of new files inline in the prompt"]
+  C -->|above 256 KB together| W["withReviewPatches: one patch per changed file, and untracked.md with the text of new files, in jobs/&lt;id&gt;.patches"]
   W --> D["--add-dir=&lt;patch folder&gt;; Copilot reads it with view"]
   I --> R["read-only run"]
   D --> R

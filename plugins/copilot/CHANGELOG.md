@@ -2,6 +2,14 @@
 
 ## Copilot plugin
 
+### 1.0.37
+
+- The text of new (untracked) files now counts toward the 256 KB that a review puts in the prompt. Before,
+  only the diff counted, so a folder with many small new files made a prompt that was far too big.
+- When the diff and the new files are over 256 KB together, the prompt only names the new files. Copilot
+  can read their text from a file in the review's patch folder.
+- This holds for `/copilot:review`, `/copilot:adversarial-review` and the review gate.
+
 ### 1.0.36
 
 - `/copilot:cancel` now stops the processes of a job also when its job file cannot be written, for example

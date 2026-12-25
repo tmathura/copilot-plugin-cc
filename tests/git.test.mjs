@@ -1155,3 +1155,141 @@ test(
     assert.match(context.content, /\+v2/);
   }
 );
+
+// The text of a new file as the review shows it.
+function newFileText(name, text) {
+  return `### ${name}\n\`\`\`\n${text}\n\`\`\``;
+}
+
+function writeNewFiles(cwd, count, size) {
+  const names = Array.from({ length: count }, (_, index) => `new-${String(index + 1).padStart(2, "0")}.txt`);
+  for (const name of names) {
+    fs.writeFileSync(path.join(cwd, name), `NEW_TEXT_MARKER ${"x".repeat(size)}`);
+  }
+  return names;
+}
+
+// The context, and the names of the new files that were read for it.
+function collectAndRecordReads(t, cwd, options) {
+  const target = resolveReviewTarget(cwd, {});
+  const reads = t.mock.method(fs, "readFileSync");
+  const context = collectReviewContext(cwd, target, options);
+  const read = reads.mock.calls.map((call) => path.basename(String(call.arguments[0])));
+  reads.mock.restore();
+  return { context, read };
+}
+
+function assertNewFilesOnlyNamed(context, names) {
+  assert.equal(context.inputMode, "self-collect");
+  assert.match(context.collectionGuidance, /lightweight summary/);
+  assert.doesNotMatch(context.content, /NEW_TEXT_MARKER/);
+  assert.match(context.content, /## Untracked Files\n\n[^\n]*untracked\.md[^\n]*\n/);
+  assert.match(context.content, /or the reason why it was skipped/);
+  assert.match(context.content, /Do not open a new file by its own name, because it can be a link/);
+  const changedFiles = context.content.split("## Changed Files\n\n")[1].split("\n\n## ")[0].split("\n");
+  for (const name of names) {
+    assert.ok(changedFiles.includes(name), name);
+  }
+}
+
+test("collectReviewContext counts the diff and the text of new files together, in bytes, against the limit", () => {
+  const cwd = makeThreeFileRepo();
+  writeMarkers(cwd);
+  const target = resolveReviewTarget(cwd, {});
+  const { diffBytes: trackedBytes } = collectReviewContext(cwd, target);
+  fs.writeFileSync(path.join(cwd, "new-1.txt"), "NEW_TEXT_MARKER é€\n");
+  fs.writeFileSync(path.join(cwd, "new-2.txt"), "NEW_TEXT_MARKER 😀\n");
+  const text = [newFileText("new-1.txt", "NEW_TEXT_MARKER é€"), newFileText("new-2.txt", "NEW_TEXT_MARKER 😀")].join("\n\n");
+  const limit = trackedBytes + Buffer.byteLength(text);
+
+  const atLimit = collectReviewContext(cwd, target, { maxInlineDiffBytes: limit });
+  assert.equal(atLimit.inputMode, "inline-diff");
+  assert.ok(atLimit.content.includes(`## Untracked Files\n\n${text}\n`), atLimit.content);
+
+  assertNewFilesOnlyNamed(collectReviewContext(cwd, target, { maxInlineDiffBytes: limit - 1 }), ["new-1.txt", "new-2.txt"]);
+});
+
+test("collectReviewContext reads no new file after the one that crosses the limit", (t) => {
+  const cwd = makeThreeFileRepo();
+  const names = writeNewFiles(cwd, 30, 10 * 1024);
+
+  const { context, read } = collectAndRecordReads(t, cwd);
+
+  // 25 files of about 10 KB fit in 256 KB, and the next one crosses the limit.
+  assert.deepEqual(read, names.slice(0, 26));
+  assertNewFilesOnlyNamed(context, names);
+});
+
+test("collectReviewContext stops reading new files when the few bytes that the diff leaves are used", (t) => {
+  const cwd = makeThreeFileRepo();
+  writeMarkers(cwd);
+  const { diffBytes: trackedBytes } = collectReviewContext(cwd, resolveReviewTarget(cwd, {}));
+  const names = writeNewFiles(cwd, 3, 10);
+
+  const { context, read } = collectAndRecordReads(t, cwd, { maxInlineDiffBytes: trackedBytes + 5 });
+
+  assert.deepEqual(read, names.slice(0, 1));
+  assertNewFilesOnlyNamed(context, names);
+});
+
+test("collectReviewContext reads no new file when the diff alone is at or over the limit", (t) => {
+  const cwd = makeThreeFileRepo();
+  writeMarkers(cwd);
+  const { diffBytes: trackedBytes } = collectReviewContext(cwd, resolveReviewTarget(cwd, {}));
+  const names = writeNewFiles(cwd, 1, 10);
+
+  for (const maxInlineDiffBytes of [trackedBytes, trackedBytes - 1]) {
+    const { context, read } = collectAndRecordReads(t, cwd, { maxInlineDiffBytes });
+
+    assert.deepEqual(read, []);
+    assertNewFilesOnlyNamed(context, names);
+  }
+});
+
+test("collectReviewContext uses the patch folder for new files over the limit, whatever the mode options say", () => {
+  const cwd = makeThreeFileRepo();
+  const names = writeNewFiles(cwd, 30, 10 * 1024);
+  const target = resolveReviewTarget(cwd, {});
+
+  for (const options of [{ includeDiff: true }, { maxInlineFiles: 0 }]) {
+    assertNewFilesOnlyNamed(collectReviewContext(cwd, target, options), names);
+  }
+});
+
+test("writeReviewPatches writes the text of each new file to untracked.md in order, with its line count", () => {
+  const cwd = makeThreeFileRepo();
+  const files = [
+    ["new-1.txt", "one\ntwo é\n", newFileText("new-1.txt", "one\ntwo é")],
+    ["new-2.bin", Buffer.from([0, 1, 2]), "### new-2.bin\n(skipped: binary file)"],
+    ["new-3.txt", "", newFileText("new-3.txt", "")],
+    ["new-4.txt", "x".repeat(24 * 1024 + 1), "### new-4.txt\n(skipped: 24577 bytes exceeds 24576 byte limit)"],
+    ["new-5.txt", "last", newFileText("new-5.txt", "last")]
+  ];
+  for (const [name, data] of files) {
+    fs.writeFileSync(path.join(cwd, name), data);
+  }
+  const context = collectReviewContext(cwd, resolveReviewTarget(cwd, {}), { maxInlineFiles: 0 });
+  const dir = makeTempDir();
+
+  const entry = writeReviewPatches(context, dir).at(-1);
+
+  const file = path.join(dir, "untracked.md");
+  const written = fs.readFileSync(file, "utf8");
+  assert.equal(written, files.map(([, , text]) => text).join("\n\n"));
+  assert.deepEqual(entry, { file, label: "untracked files", lines: countLines(written) });
+  if (process.platform !== "win32") {
+    assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  }
+});
+
+test("writeReviewPatches throws when untracked.md exists already, and keeps its content", () => {
+  const cwd = makeThreeFileRepo();
+  writeNewFiles(cwd, 2, 10);
+  const context = collectReviewContext(cwd, resolveReviewTarget(cwd, {}), { maxInlineFiles: 0 });
+  const dir = makeTempDir();
+  const file = path.join(dir, "untracked.md");
+  fs.writeFileSync(file, "left over\n");
+
+  assert.throws(() => writeReviewPatches(context, dir), { code: "EEXIST" });
+  assert.equal(fs.readFileSync(file, "utf8"), "left over\n");
+});
