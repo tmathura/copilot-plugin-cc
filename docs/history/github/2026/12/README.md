@@ -82,8 +82,10 @@ Built by `npm run history`. Do not edit.
 - [PR #267: \[#159\] Ask once more when a review ends with an empty last turn](pull-267.md), merged
 - [PR #270: \[#153\] Keep Copilot's read tools out of the .git folder](pull-270.md), merged
 - [PR #273: \[#271\] Make the fix in release run step 7 visible to the Stop hook](pull-273.md), merged
+- [PR #275: \[#115\] Keep typed command text away from the shell](pull-275.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
 - [Release v1.0.30](release-v1.0.30.md), published
 - [Release v1.0.31](release-v1.0.31.md), published
+- [Release v1.0.32](release-v1.0.32.md), published
