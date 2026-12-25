@@ -303,6 +303,9 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   `main`. Codex gives git the short name, and git takes the tag first, so the review can be wrong or
   empty. With `--base main` git still takes the tag. Use `--base refs/heads/main` for the branch. The
   reason is correctness.
+- With `--scope auto`, a review from a subfolder also sees new (untracked) files elsewhere in the
+  repo, so it reviews the working tree. Codex looks for new files only in the current folder. When
+  they are the only change, it reviews the branch, which can be empty. The reason is correctness.
 - On macOS and Linux, the plugin's state folders and new job files are readable only by you, also
   inside the data folder that Claude Code gives the plugin ([Folders](docs/configuration.md#folders)
   gives which folders, and what stays as it is). The job files hold your prompts and Copilot's answers. Codex makes them with the default

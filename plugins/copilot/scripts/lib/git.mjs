@@ -8,7 +8,8 @@
 // patch file per changed file, and untracked.md with the text of the untracked files; the review
 // sections remove only trailing new lines, so Git Status keeps the leading space of its first line; the default branch from origin/HEAD is origin/<name> when
 // there is no local branch of that name; git gets the full ref of a detected default branch, so a tag
-// with its name does not replace it; the arguments of the call that finds the repository root are
+// with its name does not replace it; the review target counts new files in the whole repository, not
+// only in the current folder; the arguments of the call that finds the repository root are
 // exported, for a caller that runs git with a time limit.
 import fs from "node:fs";
 import path from "node:path";
@@ -281,11 +282,12 @@ function defaultBranchTarget(cwd, explicit) {
 }
 
 export function resolveReviewTarget(cwd, options = {}) {
-  ensureGitRepository(cwd);
+  const repoRoot = ensureGitRepository(cwd);
 
   const requestedScope = options.scope ?? "auto";
   const baseRef = options.base ?? null;
-  const state = getWorkingTreeState(cwd);
+  // git ls-files lists new files only under its folder, while git diff covers the whole repository.
+  const state = getWorkingTreeState(repoRoot);
   const supportedScopes = new Set(["auto", "working-tree", "branch"]);
 
   if (baseRef) {

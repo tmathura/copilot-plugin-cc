@@ -1,6 +1,7 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; adds tests for
 // a path with spaces, for git calls that start no hook or textconv program and write no index, for
-// a default branch that only the remote has, and for a tag with the name of the default branch.
+// a default branch that only the remote has, for a tag with the name of the default branch, and for a
+// review from a subfolder.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -35,6 +36,21 @@ test("resolveReviewTarget prefers working tree when repo is dirty", () => {
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v2');\n");
 
   const target = resolveReviewTarget(cwd, {});
+
+  assert.equal(target.mode, "working-tree");
+});
+
+test("resolveReviewTarget from a subfolder prefers the working tree when the only change is a new file elsewhere", () => {
+  const cwd = makeTempDir();
+  initGitRepo(cwd);
+  fs.mkdirSync(path.join(cwd, "pkg"));
+  fs.writeFileSync(path.join(cwd, "pkg", "app.js"), "console.log('v1');\n");
+  git(cwd, "add", "pkg/app.js");
+  git(cwd, "commit", "-m", "init");
+  fs.mkdirSync(path.join(cwd, "lib"));
+  fs.writeFileSync(path.join(cwd, "lib", "new.js"), "console.log('new');\n");
+
+  const target = resolveReviewTarget(path.join(cwd, "pkg"), {});
 
   assert.equal(target.mode, "working-tree");
 });

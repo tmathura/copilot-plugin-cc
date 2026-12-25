@@ -22,6 +22,7 @@ import {
   isAlive,
   makeLargeRepo,
   makeQueuedTask,
+  makeRepo,
   patchListEntry,
   patchesOf,
   readJobs,
@@ -29,7 +30,8 @@ import {
   setUpTasks,
   waitFor,
   waitForCopilotStart,
-  withCompanionEnv
+  withCompanionEnv,
+  writeFile
 } from "./runtime-helpers.mjs";
 
 const SESSION_HOOK = path.join(PLUGIN_ROOT, "scripts", "session-lifecycle-hook.mjs");
@@ -190,6 +192,22 @@ test("the gate reviews a repository that Claude opened through a link", () => {
   assert.equal(result.stdout, "");
   assert.doesNotMatch(gateRun().prompt, /not a Git repository/);
   assert.match(gateRun().prompt, /\+export const value = items\[0\]\.id;/);
+});
+
+test("the gate in a subfolder reviews a new file elsewhere in the repo", () => {
+  const repo = makeRepo();
+  writeFile(repo, "pkg/app.js", "export const app = 1;\n");
+  git(repo, "add", ".");
+  git(repo, "commit", "-q", "-m", "add pkg");
+  writeFile(repo, "lib/new.js", "export const added = 1;\n");
+  const { gate, gateRun } = setUpGate("ok", { repo, env: { FAKE_COPILOT_ANSWER: "ALLOW: nothing to fix" } });
+
+  const result = gate({ cwd: path.join(repo, "pkg"), last_assistant_message: "Added lib/new.js." });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "");
+  const { prompt } = gateRun();
+  assert.ok(prompt.includes("### lib/new.js\n```\nexport const added = 1;\n```"), prompt);
 });
 
 test("the gate says why it did not run when the job state cannot be read", () => {
