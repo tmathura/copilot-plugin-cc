@@ -7,7 +7,8 @@
 // CLAUDE_PLUGIN_DATA; a lock file is linked into place with its owner already written; the state and
 // jobs folders and the job files are owner-only on macOS and Linux, also under CLAUDE_PLUGIN_DATA; a
 // lock owner counts as dead when its pid now belongs to another process; a caller that already knows the
-// workspace root can store it, so that no lookup starts git.
+// workspace root can store it, so that no lookup starts git; a lock file that another program holds is
+// tried again, and the next update frees one that could not be released.
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -29,6 +30,7 @@ const DEFAULT_LOCK_TIMEOUT_MS = 5000;
 const LOCK_RETRY_MS = 25;
 const WINDOWS_RETRY_MS = 2000;
 const WINDOWS_RETRY_STEP_MS = 5;
+const LOCK_RELEASE_MS = 250;
 const CLOSED_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 function nowIso() {
@@ -253,12 +255,16 @@ function makeOwnerCheck(options, deadline) {
   };
 }
 
+function parseLockOwner(text) {
+  const owner = JSON.parse(text);
+  // A pid of 0 or below names a process group, not an owner, so such a lock counts as unreadable.
+  const valid = Number.isInteger(owner?.pid) && owner.pid > 0 && typeof owner.token === "string" && owner.token;
+  return valid ? owner : null;
+}
+
 function readLockOwner(lockFile) {
   try {
-    const owner = JSON.parse(fs.readFileSync(lockFile, "utf8"));
-    // A pid of 0 or below names a process group, not an owner, so such a lock counts as unreadable.
-    const valid = Number.isInteger(owner?.pid) && owner.pid > 0 && typeof owner.token === "string" && owner.token;
-    return valid ? owner : null;
+    return parseLockOwner(fs.readFileSync(lockFile, "utf8"));
   } catch {
     return null;
   }
@@ -304,9 +310,29 @@ function tryLinkLock(ownerFile, lockFile) {
   }
 }
 
-function releaseLock(lockFile, token) {
-  if (readLockOwner(lockFile)?.token === token) {
-    fs.rmSync(lockFile, { force: true });
+// Lock file to token. This process still runs, so no other process would free these locks.
+const unreleasedLocks = new Map();
+
+// Never throws: the caller's result or error must not be lost over it.
+function releaseLock(lockFile, token, callerDeadline = Infinity) {
+  try {
+    retryOnWindows(
+      () => {
+        if (parseLockOwner(fs.readFileSync(lockFile, "utf8"))?.token === token) {
+          fs.rmSync(lockFile, { force: true });
+        }
+      },
+      isBusyFileError,
+      Math.min(Date.now() + LOCK_RELEASE_MS, callerDeadline)
+    );
+    unreleasedLocks.delete(lockFile);
+  } catch (error) {
+    // A lock that is gone, or whose text is not JSON, is not this process's lock any more.
+    if (error?.code === "ENOENT" || error instanceof SyntaxError) {
+      unreleasedLocks.delete(lockFile);
+    } else {
+      unreleasedLocks.set(lockFile, token);
+    }
   }
 }
 
@@ -325,7 +351,7 @@ function nextReclaimLevel(lockFile, owner, seen, isAlive) {
 }
 
 // Age alone never frees a lock: a long update by a live process must keep it.
-function reclaimDeadLock(lockFile, isAlive, deadline) {
+function reclaimDeadLock(lockFile, isAlive, deadline, callerDeadline = Infinity) {
   const holder = readLockOwner(lockFile);
   if (!holder || isAlive(holder)) {
     return;
@@ -360,8 +386,13 @@ function reclaimDeadLock(lockFile, isAlive, deadline) {
     if (current && !isAlive(current)) {
       fs.rmSync(lockFile, { force: true });
     }
+  } catch (error) {
+    // The caller's wait loop tries a busy file again.
+    if (process.platform !== "win32" || !isBusyFileError(error)) {
+      throw error;
+    }
   } finally {
-    releaseLock(reclaimFile, reclaimer.token);
+    releaseLock(reclaimFile, reclaimer.token, Math.min(deadline, callerDeadline));
   }
 }
 
@@ -419,10 +450,14 @@ function acquireStateLock(cwd, options) {
   const ownerFile = writeOwnerFile(lockFile, owner);
   try {
     for (;;) {
+      for (const [file, token] of unreleasedLocks) {
+        // A deadline in the past gives one try.
+        releaseLock(file, token, 0);
+      }
       if (tryLinkLock(ownerFile, lockFile)) {
         return { lockFile, token: owner.token };
       }
-      reclaimDeadLock(lockFile, isAlive, deadline);
+      reclaimDeadLock(lockFile, isAlive, deadline, options.deadline);
       if (Date.now() >= deadline) {
         throw new Error(
           `Timed out after ${timeoutMs} ms waiting for the state lock ${lockFile}. The state was not changed. ` +
@@ -537,7 +572,7 @@ export function updateState(cwd, mutate, options = {}) {
     }
     return nextState;
   } finally {
-    releaseLock(lock.lockFile, lock.token);
+    releaseLock(lock.lockFile, lock.token, options.deadline);
   }
 }
 
