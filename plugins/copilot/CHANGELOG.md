@@ -6,7 +6,7 @@
 
 - When a Claude session ends while git does not answer, for example on a slow network drive, the plugin now
   still closes the session and stops its jobs. Before, it waited for git until Claude Code ended the hook, and
-  the jobs went on.
+  the jobs went on. In a repository that uses `core.worktree` or `GIT_DIR`, it can still miss both then.
 
 ### 1.0.37
 
