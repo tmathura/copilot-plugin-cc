@@ -25,25 +25,29 @@ any file is staged, changed or new, stop and report it. Skip steps 3, 4 and 5, a
 1. **Check the branch.** If `git branch --show-current` is `main` or empty, stop. Take `<n>` from the
    branch name `<type>/<n>-<slug>`, or from an export branch `export/<n>-history` (`EXPORT.md`).
    If the name does not match, stop and report.
-2. **Look at the changes** with `git status` and `git diff --staged`.
-3. **Check bug notes.** When a file under `.specify/bugs/` (also a new one) is staged, or before you
-   stage one in step 4, read `.claude/skills/workflow-common/BUG-TRIAGE.md` and check the bug folder as
-   its "Input" rule says.
-4. **If nothing is staged:**
-   - When `workflow-manual` or `EXPORT.md` passed a file list, stage those files by name
-     (`git add -- <files>`). Leave any other changed or untracked files alone, and ask whether they
-     belong to this ticket.
-   - Otherwise ask: **Stage tracked changes with `git add -u` (Recommended)** / **Pick files** /
-     **Stop**.
+2. **Look at the changes** with `git status --porcelain --untracked-files=all` and `git diff --staged`.
+3. **Stage.** Stop and report the path when a file has staged and unstaged changes, or when a file whose
+   deletion is staged is on disk again: a part may be left out on purpose, so do not stage it. The caller
+   stages it, or puts the rest away. Then:
+   - **`workflow-manual` or `EXPORT.md` passed a file list:** the commit holds that list and nothing
+     else. When a staged file is not on it, stop and report that file. Stage the list by name
+     (`git add -- <files>`), also when a part of it is staged already. Leave out of the command a file
+     whose deletion is staged. When `git add` fails, stop and report it.
+   - **No list, and nothing is staged:** ask **Stage tracked changes with `git add -u`
+     (Recommended)** / **Stop**.
+   - **No list, something is staged, and other tracked files have changes:** ask **Stage them too with
+     `git add -u` (Recommended)** / **Commit only what is staged** / **Stop**.
+   - Leave any other changed or untracked file alone, and ask whether it belongs to this ticket.
    - If there is nothing to commit at all, say so and stop.
-5. **Check what is staged for sensitive text,** for every commit, also when step 4 staged nothing. Do
+4. **Bug notes.** When a staged file is under `.specify/bugs/`, read
+   `.claude/skills/workflow-common/BUG-TRIAGE.md`. Its "Input" rule holds for the checks of step 5.
+5. **Check what is staged for sensitive text,** for every commit, also when step 3 staged nothing. Do
    the two checks of "Sensitive text" in `EXPORT.md` now, after the staging:
    - List the staged files with
      `git -c core.quotePath=false diff --staged --name-only --diff-filter=d` in a scratchpad file.
      These are the files to check. Check the list itself too, because a path name is public as well.
    - `git -c core.quotePath=false diff --name-only` names each file with a change that is not staged.
-     For a file that both commands name, ask: **Stage the whole file (Recommended)** / **Stop**. After
-     `git add -- <file>`, list again. Leave other changed files alone, as above.
+     When both commands name a file, stop as in step 3. Leave other changed files alone, as above.
    - Check each staged text file twice (text by its content, not by `.gitattributes`): the file on
      disk (an LFS file's real text is only there), and its staged copy, which can differ. Write
      `git cat-file -p :<path>` to `<scratchpad>/staged/<path>`, the same path under a fresh folder. A
@@ -79,6 +83,7 @@ any file is staged, changed or new, stop and report it. Skip steps 3, 4 and 5, a
    Then run `git commit -F "<scratchpad>/commit-msg.txt"`, or with `--allow-empty`, run
    `git commit --allow-empty -F "<scratchpad>/commit-msg.txt"`.
 
-9. **Check** with `git status` and `git log -1 --oneline`. Report the hash and the subject.
+9. **Check** with `git status --porcelain --untracked-files=all` and `git log -1 --oneline`. Report the
+   hash, the subject, and each changed or untracked file that is not in the commit.
 
 Do not push. `workflow-pr` pushes.
