@@ -73,6 +73,9 @@ its runtime skill say that the note on the mode is not part of the task text, an
 command names all its options, so that Claude and the companion find the same start of the text. After
 round 2, the note starts with `Note for the subagent:`, so that the agent leaves out no line of the user.
 
+**2026-12-25**, after the first PR review. The note has two exact forms and counts only with `--resume`.
+Any other last line stays in the text, also one that starts with the same words.
+
 Two small text changes go with it: the README section on `/copilot:rescue` also says
 that the flags come first, and two comments in `tests/runtime-task.test.mjs` that described the old split
 were corrected or removed.

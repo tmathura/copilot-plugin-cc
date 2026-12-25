@@ -8,8 +8,8 @@
 
 ## Summary
 
-The bug does not reproduce, the fix held, and the full test run had no failures. This run was made after code
-review round 2 changed the texts and one test file.
+The bug does not reproduce, the fix held, and the full test run had no failures. This run was made after the
+local review of the PR fix changed two texts and the test once more.
 
 An earlier full run had one failure in `tests/state.test.mjs:864` (a 200 ms lock timeout, not touched by this
 fix, ticket #277).
@@ -51,6 +51,9 @@ All version metadata matches 1.0.33.
   ran in Claude Code 2.1.358 with the real Copilot CLI 1.0.129 on Windows. A path with backslashes, an
   apostrophe, two spaces, a quoted word, a line break (review only) and option words inside the text reached
   Copilot unchanged. These runs were not repeated for this report.
+- Also on 2026-12-25, with the final texts: in one Claude Code session, `/copilot:rescue --wait --fresh <text>`
+  ran, then `/copilot:rescue --wait --resume <text>`. Copilot continued the first task and got the text without
+  the note on the mode.
 - The tests ran on Windows only. CI covers Linux.
 - 43 tests were skipped in the full run. The skip reasons seen are mostly about Unix features that Windows
   does not have.

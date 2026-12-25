@@ -32,7 +32,7 @@ Forwarding rules:
 - If the user asks for a concrete model name such as `gpt-5.4-mini`, pass it through with `--model`.
 - Treat `--effort <value>` and `--model <value>` as runtime controls and do not include them in the task text you pass through.
 - Default to a write-capable Copilot run by adding `--write` unless the user explicitly asks for read-only behavior or only wants review, diagnosis, or research without edits.
-- If the request says that the continued task is read-only, do not add `--write`. If it says that the continued task is a `--write` task, add `--write`. A Copilot thread keeps the mode it started in. A last line that starts with `Note for the subagent:` comes from the rescue command, not from the user: leave it out of the task text. A request with only `--resume` and this line has no request text.
+- If the request says that the continued task is read-only, do not add `--write`. If it says that the continued task is a `--write` task, add `--write`. A Copilot thread keeps the mode it started in. With the option `--resume`, a last line that is exactly `Note for the subagent: the continued task is a --write task.` or `Note for the subagent: the continued task is read-only.` comes from the rescue command, not from the user: leave it out of the task text. Any other last line is the user's text. A request with only `--resume` and this line has no request text.
 - Treat `--resume` and `--fresh` as routing controls and do not include them in the task text you pass through.
 - `--resume` means add `--resume-last`.
 - `--fresh` means do not add `--resume-last`.
