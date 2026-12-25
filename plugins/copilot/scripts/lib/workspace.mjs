@@ -1,6 +1,7 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): when git fails inside a repository, the
 // workspace is the nearest folder above the real path that holds .git, not the working folder;
-// resolveWorkspaceRootWithin does the same with a time limit for git.
+// resolveWorkspaceRootWithin finds the folder that the state of the companion is under, with a time
+// limit for git.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -50,7 +51,7 @@ export function resolveWorkspaceRoot(cwd) {
 }
 
 // Not runCommand with a time limit: that one still waits for a git that cannot be stopped.
-export async function resolveWorkspaceRootWithin(cwd, timeoutMs) {
+async function askGitForRoot(cwd, timeoutMs) {
   try {
     const result = await runCommandAsync("git", repositoryRootArgs(), { cwd, timeoutMs });
     const root = result.stdout.trim();
@@ -61,4 +62,15 @@ export async function resolveWorkspaceRootWithin(cwd, timeoutMs) {
     // A git that cannot be started counts as one that fails.
   }
   return rootWithoutGit(cwd);
+}
+
+// The companion looks up the root of the folder, and the state module then looks up the root of that
+// answer. With core.worktree or a relative GIT_WORK_TREE the two can differ, so git is asked again then.
+export async function resolveWorkspaceRootWithin(cwd, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  const root = await askGitForRoot(cwd, timeoutMs);
+  const canDiffer =
+    path.resolve(root) !== path.resolve(cwd) && (!hasEntry(path.join(root, ".git")) || Boolean(process.env.GIT_WORK_TREE));
+  const timeLeft = deadline - Date.now();
+  return canDiffer && timeLeft > 0 ? askGitForRoot(root, timeLeft) : root;
 }

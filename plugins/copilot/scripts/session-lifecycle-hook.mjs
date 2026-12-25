@@ -5,7 +5,7 @@
 // CLAUDE_PLUGIN_DATA over an inherited export. SessionEnd closes the session and marks its
 // active jobs cancelled in one locked update, stops their companions and Copilot processes by one
 // shared deadline, and then removes the session's finished jobs and the jobs it stopped, all inside the
-// hook's 5 s timeout. The search for the workspace starts git once, with a time limit. A pid
+// hook's 5 s timeout. The search for the workspace has one time limit for all its git calls. A pid
 // whose stop shows it has exited, or that now belongs to another program, counts as stopped.
 
 import fs from "node:fs";

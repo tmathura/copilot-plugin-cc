@@ -67,7 +67,7 @@ function resolveWorkspaceRoots(cwd) {
   return workspaceRoots.get(cwd);
 }
 
-// For the SessionEnd hook: a second git call would have no time limit.
+// For the SessionEnd hook: a lookup here would start git with no time limit.
 export function rememberWorkspaceRoot(workspaceRoot) {
   storeWorkspaceRoot(workspaceRoot, workspaceRoot);
 }
