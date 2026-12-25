@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-22T15:29:47Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/223"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,34]
+body_lines: [10,48]
 ---
 
 # Issue #223: Limit how much text of new files a review reads into memory
@@ -47,3 +47,17 @@ The text of new files counts toward the limit of the inline context, and reading
 - [ ] A test proves that many small new files above the limit are not put in the prompt.
 - [ ] A test proves that such a review still gets the content of each file.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+## Plan comparison
+
+Codex, Copilot and Claude each made a plan before they saw another one.
+
+- **Same in all:** one limit of 256 KB for the diff and the text of the new files together. When it is reached, reading stops, the text that was read is dropped, each file is still named, and the patch folder gives the content.
+- **Different:** Codex also wants `untracked.md` written one file at a time, because it is joined in memory now. Codex counts the formatted text, Copilot the bytes of the files.
+- **Taken:** the file is written in parts, and the formatted text is counted. Not done: a limit on the number of files, because it does not limit the bytes.
+
+Plan review: 3 rounds, last result Codex `needs-attention`, Copilot `needs-attention`. Applied: the new files may use only what the diff leaves of the limit, in every mode; the review uses the patch folder whenever the text was dropped; tests for the exact limit, a failed write and a file that exists already. Rejected: Codex, Copilot: a bounded read for a file that grows between its size check and its read: `main` does the same, and the issue is about the number of files.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/223-limit-untracked-file-text/

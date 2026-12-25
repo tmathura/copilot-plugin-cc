@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-25T15:26:55Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/283"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,36]
+body_lines: [10,50]
 ---
 
 # Issue #283: Stop the processes of a job when its job file cannot be written
@@ -49,3 +49,17 @@ A cancel stops the processes of the job also when the job file cannot be written
 - [ ] A test proves that a cancel stops the processes and marks the job `cancelled` when its job file cannot be written.
 - [ ] A test proves that a worker that stops early leaves its job `failed` when its job file cannot be written.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+## Plan comparison
+
+Codex, Copilot and Claude each made a plan before they saw another one.
+
+- **Same in all:** `updateJobRecord` writes the job file before the state entry, so an error of that write ends the cancel before any stop. The function catches this error, and the state entry is saved in the same locked step. An error of the state file still comes out before any stop.
+- **Different:** Copilot looked at a catch in each caller. Codex wants the worker test to check the original error too.
+- **Taken:** the check of the original error. Not done: a catch in each caller, because it repeats the same lines.
+
+Plan review: 1 round, last result Codex `needs-attention`, Copilot `needs-attention`. Applied: a test where one stop works and the other fails, a worker test on a job that is already claimed, a correct text on who reads the old job file, and `npm ci` in the checks. Rejected: none.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/283-stop-job-on-file-error/
