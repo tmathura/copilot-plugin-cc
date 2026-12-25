@@ -21,7 +21,7 @@ Execution mode rules:
 - Otherwise, estimate the review size before asking:
   - For working-tree review, start with `git --no-optional-locks -c core.fsmonitor=false -c diff.autoRefreshIndex=false status --short --untracked-files=all`.
   - For working-tree review, also inspect both `git --no-optional-locks -c core.fsmonitor=false -c diff.autoRefreshIndex=false diff --shortstat --no-textconv --cached` and `git --no-optional-locks -c core.fsmonitor=false -c diff.autoRefreshIndex=false diff --shortstat --no-textconv`.
-  - For base-branch review, use `git --no-optional-locks -c core.fsmonitor=false -c diff.autoRefreshIndex=false diff --shortstat --no-textconv <base>...HEAD`.
+  - For base-branch review, use `git --no-optional-locks -c core.fsmonitor=false -c diff.autoRefreshIndex=false diff --shortstat --no-textconv '<base>...HEAD'`. Keep the single quotes. If the base holds a single quote or starts with `-`, do not run this command: skip the size check and take the size as unclear. The review itself still gets the base.
   - Use these git options as written. They stop git from writing `.git/index`, and from starting a `core.fsmonitor` hook or a `textconv` program. Clean filters, such as Git LFS, still run, and so can a `textconv` program in a changed submodule.
   - Treat untracked files or directories as reviewable work even when the `--shortstat` output is empty.
   - Only conclude there is nothing to review when the relevant working-tree status is empty or the explicit branch diff is empty.
@@ -34,6 +34,7 @@ Execution mode rules:
 
 Argument handling:
 - Preserve the user's arguments exactly.
+- Keep the command in the form below, with `COPILOT_ARGUMENTS` in its quotes and alone on its last line. Then the shell reads the arguments only as text.
 - Do not strip `--wait` or `--background` yourself.
 - Do not add extra review instructions or rewrite the user's intent.
 - The companion script parses `--wait` and `--background`, but Claude Code's `Bash(..., run_in_background: true)` is what actually detaches the run.
@@ -43,17 +44,19 @@ Argument handling:
 Foreground flow:
 - Run:
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" review "$ARGUMENTS"
+node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" review --args-stdin <<'COPILOT_ARGUMENTS'
+$ARGUMENTS
+COPILOT_ARGUMENTS
 ```
 - Return the command stdout verbatim, exactly as-is.
 - Do not paraphrase, summarize, or add commentary before or after it.
 - Do not fix any issues mentioned in the review output.
 
 Background flow:
-- Launch the review with `Bash` in the background:
+- Launch the review with `Bash` in the background. The command is the same as in the foreground flow, with `run_in_background: true`:
 ```typescript
 Bash({
-  command: `node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" review "$ARGUMENTS"`,
+  command: <the command of the foreground flow>,
   description: "Copilot review",
   run_in_background: true
 })

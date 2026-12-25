@@ -3,9 +3,14 @@ description: Show active and recent Copilot jobs for this repository, including 
 argument-hint: '[job-id] [--wait] [--timeout-ms <ms>] [--all]'
 disable-model-invocation: true
 allowed-tools: Bash(node:*)
+shell: bash
 ---
 
-!`node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" status "$ARGUMENTS"`
+```!
+node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" status --args-stdin <<'COPILOT_ARGUMENTS'
+$ARGUMENTS
+COPILOT_ARGUMENTS
+```
 
 If the user did not pass a job ID:
 - Render the command output as a single Markdown table for the current and past runs in this session.

@@ -3,9 +3,14 @@ description: Show the stored final output for a finished Copilot job in this rep
 argument-hint: '[job-id]'
 disable-model-invocation: true
 allowed-tools: Bash(node:*)
+shell: bash
 ---
 
-!`node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" result "$ARGUMENTS"`
+```!
+node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" result --args-stdin <<'COPILOT_ARGUMENTS'
+$ARGUMENTS
+COPILOT_ARGUMENTS
+```
 
 Present the full command output to the user. Do not summarize or condense it. Preserve all details including:
 - Job ID and status

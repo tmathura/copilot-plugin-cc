@@ -521,6 +521,16 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   plugin's jobs and review gate setting.
 - A long option written as `--name=value` keeps every `=` in its value, so `--base=refs/x=y` gives
   `refs/x=y`. Codex cuts the value at the second `=` without an error.
+- The commands give the text that you type to the plugin on stdin, in a bash heredoc in which bash
+  expands nothing. The rescue subagent gives its request in the same way, and typed option values go in
+  single quotes. So a `$(...)`, a backtick or a `$VAR` in your text is only text. Codex puts the text on
+  the shell's command line, where bash can run a part of it. The reason is security. A hook refuses
+  text that would end the heredoc early: a line that is only `COPILOT_ARGUMENTS`, or `COPILOT_REQUEST`
+  for `/copilot:rescue`. For `/copilot:status`, `/copilot:result` and `/copilot:cancel` it also refuses
+  three backticks in a row. One limit stays: when the hook does not run, only Claude Code's own
+  permission check is left to stop such text. This is so when hooks are turned off, when your Claude Code
+  version does not have the `UserPromptExpansion` event, when the hook hits its time limit, or when
+  Claude calls the command itself. On Windows, all the commands need Git Bash.
 
 ## Development
 

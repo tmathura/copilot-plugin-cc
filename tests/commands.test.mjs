@@ -1,6 +1,7 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; no transfer, no
 // spark and no README checks yet; the review commands' git commands must write no index and start no
-// repository programs, and rescue keeps a continued task in its mode.
+// repository programs, rescue keeps a continued task in its mode, and typed text stays off the shell's
+// command line.
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -15,6 +16,10 @@ function read(relativePath) {
   return fs.readFileSync(path.join(PLUGIN_ROOT, relativePath), "utf8");
 }
 
+function typedTextCommand(call) {
+  return `\nnode "\${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" ${call} --args-stdin <<'COPILOT_ARGUMENTS'\n$ARGUMENTS\nCOPILOT_ARGUMENTS\n`;
+}
+
 test("review command uses AskUserQuestion and background Bash while staying review-only", () => {
   const source = read("commands/review.md");
   assert.match(source, /AskUserQuestion/);
@@ -24,10 +29,10 @@ test("review command uses AskUserQuestion and background Bash while staying revi
   assert.match(source, /return Copilot's output verbatim to the user/i);
   assert.match(source, /```bash/);
   assert.match(source, /```typescript/);
-  assert.match(source, /review "\$ARGUMENTS"/);
+  assert.ok(source.includes(typedTextCommand("review")));
   assert.match(source, /\[--scope auto\|working-tree\|branch\]/);
   assert.match(source, /run_in_background:\s*true/);
-  assert.match(source, /command:\s*`node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/copilot-companion\.mjs" review "\$ARGUMENTS"`/);
+  assert.match(source, /The command is the same as in the foreground flow, with `run_in_background: true`/);
   assert.match(source, /description:\s*"Copilot review"/);
   assert.match(source, /Do not call `BashOutput`/);
   assert.match(source, /Return the command stdout verbatim, exactly as-is/i);
@@ -52,10 +57,10 @@ test("adversarial review command uses AskUserQuestion and background Bash while 
   assert.match(source, /return Copilot's output verbatim to the user/i);
   assert.match(source, /```bash/);
   assert.match(source, /```typescript/);
-  assert.match(source, /adversarial-review "\$ARGUMENTS"/);
+  assert.ok(source.includes(typedTextCommand("adversarial-review")));
   assert.match(source, /\[--scope auto\|working-tree\|branch\] \[focus \.\.\.\]/);
   assert.match(source, /run_in_background:\s*true/);
-  assert.match(source, /command:\s*`node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/copilot-companion\.mjs" adversarial-review "\$ARGUMENTS"`/);
+  assert.match(source, /The command is the same as in the foreground flow, with `run_in_background: true`/);
   assert.match(source, /description:\s*"Copilot adversarial review"/);
   assert.match(source, /Do not call `BashOutput`/);
   assert.match(source, /Return the command stdout verbatim, exactly as-is/i);
@@ -178,7 +183,38 @@ test("status, result, and cancel commands are exposed as deterministic runtime e
   for (const name of ["status", "result", "cancel"]) {
     const source = read(`commands/${name}.md`);
     assert.match(source, /disable-model-invocation:\s*true/, name);
-    assert.match(source, new RegExp(`copilot-companion\\.mjs" ${name} "\\$ARGUMENTS"`), name);
+    assert.ok(source.includes(`\`\`\`!${typedTextCommand(name)}\`\`\`\n`), name);
+    assert.match(source, /^---\n(?:.+\n)*shell: bash\n(?:.+\n)*---\n/, name);
+  }
+});
+
+test("typed text is never on a shell command line", () => {
+  for (const file of fs.readdirSync(path.join(PLUGIN_ROOT, "commands"))) {
+    // The raw text for Claude in inline code, or a whole line: rescue's prompt text, or the heredoc's text.
+    const lines = read(`commands/${file}`).split("\n").filter((line) => line.includes("$ARGUMENTS"));
+    assert.ok(lines.length > 0, file);
+    for (const line of lines) {
+      assert.ok(line === "$ARGUMENTS" || line === "`$ARGUMENTS`", `${file}: ${line}`);
+    }
+  }
+  for (const file of ["agents/copilot-rescue.md", "skills/copilot-cli-runtime/SKILL.md"]) {
+    const source = read(file);
+    assert.deepEqual(source.split("\n").filter((line) => line.includes("<request>")), ["<request>"], file);
+    assert.doesNotMatch(source, /\btask "/, file);
+  }
+});
+
+test("typed option values go on a command line only in single quotes", () => {
+  for (const file of ["commands/review.md", "commands/adversarial-review.md"]) {
+    const source = read(file);
+    assert.match(source, /--no-textconv '<base>\.\.\.HEAD'`/, file);
+    assert.match(source, /If the base holds a single quote or starts with `-`, do not run this command: skip the size check and take the size as unclear/, file);
+  }
+  for (const file of ["agents/copilot-rescue.md", "skills/copilot-cli-runtime/SKILL.md"]) {
+    const source = read(file);
+    assert.match(source, /Put the values of `--model` and `--effort` in single quotes/, file);
+    assert.match(source, /If a value holds a single quote, do not run the command\. Stop and say/, file);
+    assert.match(source, /If a line of the request is `COPILOT_REQUEST`, use another end word/, file);
   }
 });
 
@@ -187,7 +223,7 @@ test("internal docs use task terminology for rescue runs", () => {
   const promptingSkill = read("skills/gpt-5-4-prompting/SKILL.md");
   const promptRecipes = read("skills/gpt-5-4-prompting/references/copilot-prompt-recipes.md");
 
-  assert.match(runtimeSkill, /copilot-companion\.mjs" task "<raw arguments>"/);
+  assert.match(runtimeSkill, /copilot-companion\.mjs" task \[<options>\] <<'COPILOT_REQUEST'\n<request>\nCOPILOT_REQUEST\n/);
   assert.match(runtimeSkill, /Use `task` for every rescue request/i);
   assert.match(runtimeSkill, /task --resume-last/i);
   assert.match(promptingSkill, /Use `task` when the task is diagnosis/i);

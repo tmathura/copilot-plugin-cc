@@ -9,7 +9,7 @@
 // mode, never into a review gate job, and there is no spark model alias. The task command takes the
 // review gate's internal --context-dir option, and its JSON output gives a failed run's failureMessage.
 // A job summary skips heading and bold label lines. Each saved pid has a mark that names its process,
-// and cancel stops no other process on that pid.
+// and cancel stops no other process on that pid. --args-stdin reads a command's typed text from stdin.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -190,7 +190,12 @@ function firstMeaningfulLine(text, fallback) {
   return fallback;
 }
 
-function normalizeArgv(argv) {
+function normalizeArgv(argv, argsStdin = false) {
+  if (argsStdin && argv.at(-1) === "--args-stdin" && !argv.includes("--")) {
+    // The command file's heredoc adds the last line break.
+    const typedText = readStdinIfPiped().replace(/\r?\n$/, "");
+    return [...argv.slice(0, -1), ...splitRawArgumentString(typedText)];
+  }
   if (argv.length === 1) {
     const [raw] = argv;
     if (!raw || !raw.trim()) {
@@ -202,7 +207,7 @@ function normalizeArgv(argv) {
 }
 
 function parseCommandInput(argv, config = {}) {
-  return parseArgs(normalizeArgv(argv), {
+  return parseArgs(normalizeArgv(argv, config.argsStdin), {
     ...config,
     aliasMap: {
       C: "cwd",
@@ -261,6 +266,7 @@ async function buildSetupReport(cwd, actionsTaken = []) {
 
 async function handleSetup(argv) {
   const { options } = parseCommandInput(argv, {
+    argsStdin: true,
     valueOptions: ["cwd"],
     booleanOptions: ["json", "enable-review-gate", "disable-review-gate"]
   });
@@ -887,6 +893,7 @@ async function runForegroundCommand(job, runner, options = {}) {
 
 async function handleReviewCommand(argv, config) {
   const { options, positionals } = parseCommandInput(argv, {
+    argsStdin: true,
     valueOptions: ["base", "scope", "model", "cwd"],
     booleanOptions: ["json", "background", "wait"],
     aliasMap: {
@@ -1106,6 +1113,7 @@ function failWorkerJob(workspaceRoot, jobId, error) {
 
 async function handleStatus(argv) {
   const { options, positionals } = parseCommandInput(argv, {
+    argsStdin: true,
     valueOptions: ["cwd", "timeout-ms", "poll-interval-ms"],
     booleanOptions: ["json", "all", "wait"]
   });
@@ -1133,6 +1141,7 @@ async function handleStatus(argv) {
 
 function handleResult(argv) {
   const { options, positionals } = parseCommandInput(argv, {
+    argsStdin: true,
     valueOptions: ["cwd"],
     booleanOptions: ["json"]
   });
@@ -1321,6 +1330,7 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
 
 async function handleCancel(argv) {
   const { options, positionals } = parseCommandInput(argv, {
+    argsStdin: true,
     valueOptions: ["cwd"],
     booleanOptions: ["json"]
   });

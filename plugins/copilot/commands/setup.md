@@ -7,8 +7,12 @@ allowed-tools: Bash(node:*), Bash(npm:*), AskUserQuestion
 Run:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" setup --json $ARGUMENTS
+node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" setup --json --args-stdin <<'COPILOT_ARGUMENTS'
+$ARGUMENTS
+COPILOT_ARGUMENTS
 ```
+
+Keep the command in this form, with `COPILOT_ARGUMENTS` in its quotes and alone on its last line. Then the shell reads the arguments only as text.
 
 If the result says Copilot is missing (`copilot.missing` is `true`) and npm is available:
 - Use `AskUserQuestion` exactly once to ask whether Claude should install Copilot now.
@@ -25,7 +29,9 @@ npm install -g @github/copilot
 - Then rerun:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" setup --json $ARGUMENTS
+node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" setup --json --args-stdin <<'COPILOT_ARGUMENTS'
+$ARGUMENTS
+COPILOT_ARGUMENTS
 ```
 
 If Copilot is already installed, even in an unsupported version, or npm is unavailable:
