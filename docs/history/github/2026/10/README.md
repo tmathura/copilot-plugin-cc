@@ -92,7 +92,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #141: Read the workflow rules again after a summary and fail loudly on a malformed rejected entry](issue-141.md), closed
 - [Issue #149: Read no untracked file that git reaches only through a link](issue-149.md), closed
 - [Issue #151: Fix release run step 4 of v1.0.23](issue-151.md), closed
-- [Issue #153: Keep Copilot's review tools out of the .git folder](issue-153.md), open
+- [Issue #153: Keep Copilot's review tools out of the .git folder](issue-153.md), closed
 - [PR #2: \[#1\] Initialise Spec Kit with the Claude Code integration](pull-002.md), merged
 - [PR #4: \[#3\] Ratify the constitution and add lean project docs](pull-004.md), merged
 - [PR #13: \[#5\] Choose the Copilot transport and map the Codex calls](pull-013.md), merged
