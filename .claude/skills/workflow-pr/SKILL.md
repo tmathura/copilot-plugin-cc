@@ -25,7 +25,8 @@ Stop and report if one of these fails:
    - a tracked change, staged or not, or an untracked file that the ticket created (it is in the ticket's
      file list or planning folder, or the plan names it): the check fails. Name each path;
    - an untracked file that is not the ticket's: name it in the report and go on, because a push sends only
-     commits. When you cannot tell whose file it is, the check fails;
+     commits. Say there that the file must go before a review of the working tree and before the merge.
+     When you cannot tell whose file it is, the check fails;
    - for an export branch, each line fails the check (`EXPORT.md`).
 5. After `git fetch origin`, `git log origin/main..HEAD` shows at least one commit.
 6. Not for an export branch: "Spec review page" in REFERENCE.md has nothing left to do on this `HEAD`.

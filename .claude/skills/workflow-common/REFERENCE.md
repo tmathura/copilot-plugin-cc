@@ -372,7 +372,8 @@ commit: `workflow-manual` Step 8 and step 7 of `PR-REVIEW-LOOP.md` do. `<folder>
 planning folder, the one in the issue's `Spec:` or `Bug notes:` line, without the `/` at its end. With
 no such line, do nothing. Untracked files that are not the ticket's stop nothing here: leave the ones that
 are there before the call out of each look at the changes below, name them to `workflow-commit` as left
-out, and name them in the report. When you cannot tell whose file it is, stop and report it.
+out, and name them in the report. A file in `<folder>` always counts as the ticket's, because the page can
+hold its text. When you cannot tell whose file it is, stop and report it.
 
 If the only change that is not committed is `<folder>/review.html`, look for the skill's marker in it
 (Step 1 of `spec-review-page`), or in its copy in HEAD when the file is deleted. With the marker, a page

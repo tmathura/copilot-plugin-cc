@@ -12,7 +12,8 @@ Under `workflow-auto` the ticket is Not done. Otherwise:
   round, then start Step 8 again. Tell `workflow-commit` which untracked files are not the ticket's, as
   left out, in each commit from now on.
 - **Any other change** (a tracked file that the ticket did not change, a file whose owner is not clear, a
-  file that the subagent of the page changed): stop and ask what happens to it. Commit nothing.
+  file that the subagent of the page changed): stop and ask what happens to it. Commit nothing. When the
+  answer puts it in the ticket, it takes the path above.
 
 The commit of a page that the skill built needs no round.
 
@@ -52,14 +53,13 @@ The PR is ready when all of these are true:
   `OPEN`, not a draft, `MERGEABLE`, `CLEAN`, a `headRefOid` equal to `git rev-parse HEAD`, and the
   base `main`. Read it after the checks have ended: while a required check runs, the state is
   `BLOCKED`.
-- The working tree is clean, but for untracked files that are not the ticket's.
+- The working tree is clean.
 
 **Bring the branch up to date.** The ruleset on `main` merges a PR only when its branch has the latest
 `main` and its CI passed on that code. When `mergeStateStatus` is `BEHIND`, or `mergeable` is
 `CONFLICTING`, "Fix first" is:
 
-1. `git status --porcelain` must show nothing but untracked files that are not the ticket's. If it
-   shows anything else, stop and ask.
+1. `git status --porcelain` must be empty. If not, stop and ask.
 2. `git fetch origin`. If it fails, stop and report.
 3. `git merge --no-commit --no-ff origin/main`, so the merge stays staged for Step 5. If it
    stops on a conflict that needs a decision, run `git merge --abort`, then stop and ask. Resolve

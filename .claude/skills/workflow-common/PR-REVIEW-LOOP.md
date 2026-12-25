@@ -37,8 +37,8 @@ Each round:
    belongs to one reviewer: "Wait and retry" in its file says what to do. A CodeRabbit that has used up
    its free reviews (exit 5) is skipped for a head that Copilot reviews; its file gives the rule.
 
-   A not-run record that is due while fixes are not committed yet, here or after a timeout, goes into the
-   PR body with `gh pr edit`, as in step 4: `workflow-pr` would stop on the fixes.
+   A not-run record, here or after a timeout, goes into the PR body with `gh pr edit`, as in step 4. Do not
+   use `workflow-pr` for it: it also pushes, and it stops on fixes that are not committed yet.
 
    Never push while a reviewer is still working, also between a poll that ended early and the next one:
    a push can cancel its review. Make fixes locally and push after the poll ends.
@@ -96,7 +96,7 @@ Each round:
 If the poll times out (exit 1), trigger the pending reviewer again once, as "Wait and retry" in its file
 says, and poll again. If it still times out, ask: **Wait longer (Recommended)** / **Treat <reviewer> as
 unavailable** / **Stop**. An unavailable reviewer counts as done for this head. Name it, as not
-available, in the PR body's **Review rounds** right away (`workflow-pr`): the merge needs it.
+available, in the PR body's **Review rounds** right away (step 2): the merge needs it.
 
 The loop ends only when every reviewer is done with the current head (the poll exits 0, or the
 reviewer was marked unavailable for that head, as above or by "Wait and retry" in its file), all its

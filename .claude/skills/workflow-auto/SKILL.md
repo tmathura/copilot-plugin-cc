@@ -147,7 +147,7 @@ as before, and the same stop holds it again.
 | No finding of a review round changes a requirement or a contract (`REVIEW-LOOP.md`, end condition 3) | End the loop. List the round's applied and rejected findings under "To verify". |
 | A review loop reaches its round limit | One more round. There is no cap. |
 | Untracked files that this ticket did not create | Not done. In the page step ("Spec review page" in `REFERENCE.md`) and in `workflow-pr` they stop nothing: name them in the report. |
-| The page step or `workflow-pr` stops on a change that is not committed | Not done. The comment names each path. |
+| The page step or `workflow-pr` stops on a change that is not committed | Not done. The comment names each path. An export PR follows the failure rule of `EXPORT.md` instead. |
 | A step skill fails | Retry once, then Not done |
 | A subagent returns a question or a failure ("Subagents" in REFERENCE.md) | The answer of the row for that question or failure. "Subagents" says which subagent goes on with it. One that changed what its task cannot change: Not done |
 | Bug triage stops (verdict `invalid`, open clarification items, fix `partial` or `not-applied`) | Not done, but an upstream port with verdict `invalid` follows `BUG-TRIAGE.md` "Upstream port". |

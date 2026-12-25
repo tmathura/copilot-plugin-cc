@@ -30,7 +30,7 @@ The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it.
   `coderabbit` pending): poll again with `--no-coderabbit`, and keep that option in each later poll of this
   head. Do not ask CodeRabbit for this head, and do not count a timeout for it. When the poll ends with
   exit 0, Copilot has reviewed the head, and CodeRabbit is not available for it. Write its not-run record
-  (below) right away (`workflow-pr`). A new head starts with CodeRabbit again.
+  (below) right away, as step 2 there says. A new head starts with CodeRabbit again.
 - **Limited, and Copilot is not available for the head** (it dropped its request twice, or the owner said
   so after timeouts). Then no online reviewer has read the head, and the limit is no reason to skip
   CodeRabbit. Check for the limit before the poll with `--no-copilot`, and again when that poll ends with
