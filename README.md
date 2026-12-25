@@ -299,6 +299,10 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
 - A branch review in a clone whose `origin/HEAD` names a branch with no local copy, such as one
   made with `git clone -b <other branch>`, compares against `origin/<name>`. Codex uses the name
   from `origin/HEAD` as a local branch, so `git merge-base` fails. The reason is correctness.
+- A review against the default branch still uses that branch when a tag has the same name, such as
+  `main`. Codex gives git the short name, and git takes the tag first, so the review can be wrong or
+  empty. With `--base main` git still takes the tag. Use `--base refs/heads/main` for the branch. The
+  reason is correctness.
 - On macOS and Linux, the plugin's state folders and new job files are readable only by you, also
   inside the data folder that Claude Code gives the plugin ([Folders](docs/configuration.md#folders)
   gives which folders, and what stays as it is). The job files hold your prompts and Copilot's answers. Codex makes them with the default

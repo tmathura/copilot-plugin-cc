@@ -2,6 +2,12 @@
 
 ## Copilot plugin
 
+### 1.0.41
+
+- A review against the default branch is now correct when the repo also has a tag with the name of that branch,
+  for example `main`. Before, git took the tag, so the review compared with the wrong commit and could be empty.
+- With `--base main`, git still takes the tag. To name the branch, use `--base refs/heads/main`.
+
 ### 1.0.40
 
 - A folder outside git now has one job list, also when you open it by a link or by a short Windows name.
