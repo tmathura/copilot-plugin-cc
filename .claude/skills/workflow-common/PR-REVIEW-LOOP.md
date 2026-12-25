@@ -34,7 +34,11 @@ Each round:
 
    Exit 0: every reviewer is done. Exit 1: timed out; it prints which reviewer is still pending.
    Exit 2: bad arguments (the SHA must be the full 40 characters) or `gh` failed. Any other exit code
-   belongs to one reviewer: "Wait and retry" in its file says what to do.
+   belongs to one reviewer: "Wait and retry" in its file says what to do. A CodeRabbit that has used up
+   its free reviews (exit 5) is skipped for a head that Copilot reviews; its file gives the rule.
+
+   A not-run record, here or after a timeout, goes into the PR body with `gh pr edit`, as in step 4. Do not
+   use `workflow-pr` for it: it also pushes, and it stops on fixes that are not committed yet.
 
    Never push while a reviewer is still working, also between a poll that ended early and the next one:
    a push can cancel its review. Make fixes locally and push after the poll ends.
@@ -61,19 +65,24 @@ Each round:
    check the loop's end rule below. The body keeps every rejected finding ("PR body" in
    `REFERENCE.md`). Check it for sensitive text and skip words before the edit, and check the live title
    and body first too ("Sensitive text" in `EXPORT.md`): a new find in them stops the edit.
-5. **Run a local review round on the fixes** (`REVIEW-LOOP.md`): each ready local reviewer, with the
+5. **Run a local review round on the fixes** (`REVIEW-LOOP.md`). An untracked file that is not the
+   ticket's must be gone first, because the reviewers would get its text: stop and ask. Then: each ready
+   local reviewer, with the
    working-tree call of its file and the findings as the focus. Check its findings too. If you fix any
    of them, run the commands again. Repeat this step until the loop ends by the end conditions of
    `REVIEW-LOOP.md`. When condition 3 ends it, its end line goes in the commit body of step 6.
 6. **Review the diff.** Read "Code review round" in `REVIEW-LOOP.md` before this step. Run `code-review`
-   on the working diff, with the list of rejected findings, then the docs check of `workflow-manual`
-   Step 7 and, with Spec Kit feature planning, its `/speckit-analyze`. All skip the spec review page
-   ("The spec review page is not reviewed" in `REVIEW-LOOP.md`). Check the findings, fix the confirmed
-   ones, run the commands again, and repeat until no confirmed finding is left. A finding with a
-   `not applied:` line from step 5 is not applied here either, and this step does not repeat because of
-   it. If it comes back with new evidence, handle it as a new finding, but a fix that the owner refused
-   still needs the owner's answer. Then **commit** with `workflow-commit`. The body lists each finding
-   and what happened to it.
+   on the working diff, with the list of rejected findings, then the docs check of `workflow-manual` Step
+   7 and, with Spec Kit feature planning, its `/speckit-analyze`. All skip the spec review page ("The spec
+   review page is not reviewed" in `REVIEW-LOOP.md`). Check the findings, fix the confirmed ones, run the
+   commands again, and repeat until no confirmed finding is left. A finding with a `not applied:` line
+   from step 5 is not applied here either, and this step does not repeat because of it. If it comes back
+   with new evidence, handle it as a new finding, but a fix that the owner refused still needs the owner's
+   answer. Then **commit** with `workflow-commit` and the list of the files that the round changed. The
+   body lists each finding and what happened to it.
+
+   When step 7 stops on a change that is not committed, do what `workflow-manual` Step 8 says for it, with
+   the commands and steps 5 and 6 here in place of its Steps 5 to 7.
 7. **Push and rewrite the PR body.** Do "Spec review page" in `REFERENCE.md`, then invoke
    `workflow-pr`.
 8. **Reply to every thread and resolve it.** Say what was done, or why the finding was rejected. Write
@@ -89,7 +98,7 @@ Each round:
 If the poll times out (exit 1), trigger the pending reviewer again once, as "Wait and retry" in its file
 says, and poll again. If it still times out, ask: **Wait longer (Recommended)** / **Treat <reviewer> as
 unavailable** / **Stop**. An unavailable reviewer counts as done for this head. Name it, as not
-available, in the PR body's **Review rounds** right away (`workflow-pr`): the merge needs it.
+available, in the PR body's **Review rounds** right away (step 2): the merge needs it.
 
 The loop ends only when every reviewer is done with the current head (the poll exits 0, or the
 reviewer was marked unavailable for that head, as above or by "Wait and retry" in its file), all its

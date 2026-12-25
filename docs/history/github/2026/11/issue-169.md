@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-11-17T23:50:48Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/169"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,76]
+body_lines: [10,86]
 ---
 
 # Issue #169: Let workflow-auto take an issue number with instructions from the owner
@@ -89,6 +89,16 @@ repo does not need that part, because each ticket merges before the next one sta
       "To verify".
 - [ ] `docs/development.md`, the `description` and the `argument-hint` match the new form.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: words after the issue number are instructions of the owner; they are kept in a comment of the owner on the issue; the newest wins; they are checked before a branch is made; an instruction that cannot be followed holds the ticket.
+- Difference: Copilot adds a test on the words of the rules. The plan does not, because such a test only repeats the text.
+- Taken from the plan review: an instruction never answers a hold of #207 (Codex); instructions in `decision:` comments are read too (both); a call with no number stays a backlog run (both); the planning mode is chosen before the branch, so that the check can use it (both); dropping the instructions also ends the hold that they made (Copilot); comments of other people are listed (both); an instruction for a step that is done already is named (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract
 
 ***
 

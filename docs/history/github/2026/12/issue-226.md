@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-22T15:29:57Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/226"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,37]
+body_lines: [10,49]
 ---
 
 # Issue #226: Delete the files of a removed job that were locked
@@ -50,3 +50,15 @@ Files of a removed job that could not be deleted are deleted by a later update.
 - [ ] A test proves that a file that could not be deleted once is gone after a later update.
 - [ ] A test proves that the files of a listed job and of a job that is being created stay.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: `state.json` keeps the ids of removed jobs that still have a file, and each later update tries again. A search for files that no list names is not used, because a new job writes its files before it is in the list.
+- Taken from the plan review: the ids go into the list before the save; a second save that fails does not fail the update; an entry with a path in it is dropped.
+- Not taken: job ids that are used again (an id is random and holds the time); a `jobs` folder that is itself a link (it is followed on `main` too).
+- Plan review: 1 round, Codex and Copilot `needs-attention`.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/226-delete-locked-files-later/

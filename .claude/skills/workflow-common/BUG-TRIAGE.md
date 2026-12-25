@@ -17,9 +17,13 @@ fix and test only for a ticket that used bug triage.
   `$MAIN/.specify/bugs/` has it. Pass it as `slug=<slug>`. The `Slug:` line in the assess output must
   equal it; if not, stop.
 - **Input:** pull `main` before assess in the main checkout. For an issue, pass the text from
-  `gh issue view <n>`, not the URL, after it was checked as "Each read of GitHub text" in
-  `EXPORT.md` says. Before each commit of the bug folder, check that it holds no
-  token, password or signed URL (constitution Principle IV), and remove any you find.
+  `gh issue view <n>`, not the URL, after it was checked as "Each read of GitHub text" in `EXPORT.md`
+  says. Before each commit that changes the bug folder, check the text that the commit will hold: the
+  staged copy of each file, not only the file on disk (`workflow-commit` step 5 checks both). It holds
+  no token, password or signed URL (constitution Principle IV). Remove a find from the file on disk,
+  stage the file again, and check the new copy. When the file also has a change that is not staged, stop
+  and report the path before you change or stage anything: `git add` would add a change that was left
+  out. A staged deletion has no text to check.
 - **Results:**
   - assess verdict `invalid`, or no `assessment.md` written: stop and ask;
   - assess verdict `likely valid, needs reproduction` with open `[NEEDS CLARIFICATION]` items: stop
@@ -43,5 +47,8 @@ fix and test only for a ticket that used bug triage.
 - **Edits:** review-loop changes to `assessment.md` are made by hand, before the first fix. Never run
   assess again over an existing `assessment.md`, and never run fix again when `fix.md` exists (also on
   resume). After a later fix (a review round), add a dated entry under "Deviations from Assessment"
-  in `fix.md`, run test again, and confirm the overwrite of `test.md`.
+  in `fix.md`, run test again, and confirm the overwrite of `test.md`. When the test ran again only for the
+  after-compaction hook or a merge of `main`, with the same result for each check, and `test.md` was committed and unchanged
+  before that run, put it back with `git restore -- <folder>/test.md`. In any other case it goes into the next
+  commit. A changed `test.md` that is not committed stops the push.
 

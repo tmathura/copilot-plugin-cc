@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T09:13:45Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/130"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,44]
+body_lines: [10,55]
 ---
 
 # Issue #130: Add the docs a new contributor and a user need
@@ -57,3 +57,14 @@ A contributor finds how to contribute, how to run and write tests, and what ever
 - [ ] One doc gives the limits above with their values.
 - [ ] A tests section says how to run one file and how the fake copilot CLI is driven.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: `CONTRIBUTING.md`, a troubleshooting part and the state files in `docs/operations.md`, one table of the environment variables in `docs/configuration.md`, and a new `docs/companion-cli.md`.
+- Difference: Codex puts the "Tests" section in `docs/development.md`. The plan puts it in `docs/conventions.md`, which has a section on tests already.
+- The limit of two files for an inline diff in this issue is old. The code has only a limit on the size, and the docs say that.
+- Taken from the plan review: the fields of `state.json` and of the lock owner file (both); each shape of `--json`, not one run for each subcommand (Codex); a message of another program names its version and system (Codex); a queued job has no message, so the text names what the user sees (Codex); the new-session rule moves and the README links to it (Codex); the four commands run (both).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-19T01:13:26Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/206"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,47]
+body_lines: [10,56]
 ---
 
 # Issue #206: Give the spec and assessment reviews their own focus text, and have reviewers read large spec files directly
@@ -60,3 +60,12 @@ Another repo with a similar workflow has a focus text for each kind of review. T
 - [ ] The spec focus text tells the reviewer to read each folder file directly.
 - [ ] `BUG-TRIAGE.md` points to the assessment focus text.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: three focus texts, one for each kind of review. The text for a spec names each file and asks for a direct read, because the plugin leaves out new files of more than 24 KB. The code text and the plugin stay as they are.
+- Taken from the plan review (Codex): the spec text is used in both places where a spec is reviewed; the list holds the files of subfolders; a read that is cut off goes on by line ranges; the trial uses new files and asks for their last lines.
+- Plan review: 1 round, Codex `needs-attention`, Copilot `approve`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

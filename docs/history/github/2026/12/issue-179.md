@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:40:22Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/179"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,31]
+body_lines: [10,39]
 ---
 
 # Issue #179: Do not stop every later round on one malformed rejected entry
@@ -44,3 +44,11 @@ A malformed entry is named loudly once per round, as #141 asks. The round goes o
 
 - [ ] Tests: a malformed entry gives exit 3 with the full list on stdout; a git failure still gives exit 2.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: the collector repairs the form of a malformed entry, prints the whole list, names the lines on stderr and ends with exit 3. Exit 2 stays for bad arguments and git failures. The present tests on exit 1 change, as the issue asks.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. All findings are applied: a `Rejected:` with no mark in front stays plain text (both); the PR body also takes the list on exit 3 (Codex).
+
+loop ended: no finding changed a requirement or a contract

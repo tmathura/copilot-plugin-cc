@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-23T20:39:24Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/253"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,35]
+body_lines: [10,45]
 ---
 
 # Issue #253: Check every red CI run on main once, and make at most one fix ticket
@@ -48,3 +48,13 @@ Each red CI run on `main` is checked once and gets at most one fix ticket, whate
 - [ ] One red run never gets two fix tickets.
 - [ ] A failed CI fix ticket is not retried by itself.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: one section says how a red CI run on `main` is checked, all other places point to it, a run is known by its id, and a second failure of a fix waits for the owner.
+- Difference: Copilot keeps the state in the issue text only. The plan uses a small file for each red run, made so that only one session can make it (plan review, both).
+- Taken from the plan review: a run with a ticket is not started again (Codex); a release that fails in its CI step makes one ticket and not two (both); all records are read before one is acted on (Codex); the start also looks at the runs since the last check (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

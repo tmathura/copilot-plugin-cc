@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-22T15:29:40Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/221"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,36]
+body_lines: [10,50]
 ---
 
 # Issue #221: Pick the right review target when the working tree has nothing to review
@@ -49,3 +49,17 @@ A nested repo alone does not count as a change. A review with `--base` or `--sco
 - [ ] A test proves that a branch with commits and an untracked nested repo gets a branch review.
 - [ ] A test proves that `--base` and `--scope branch` do not read the working tree to choose the target.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex and Copilot (blind plans) and Claude agree: `--base` and the explicit scopes are handled before the working tree is read, and `auto` does not count an untracked nested repo.
+- They differ on how to see a nested repo. Taken from Codex: git lists it with a `/` at its end, and lists normal new files one by one, so no look on the disk is needed. Copilot's worry, a normal new folder that is left out, cannot occur; a test holds it.
+- They differ on the test for "does not read the working tree". Taken from Codex: a damaged index. Copilot wanted a replaced function.
+- Taken from the plan review: `--scope working-tree` with a damaged index, and a link to a nested repo (Codex).
+- Not taken: a test that no scope calls the read function (Copilot): the damaged index shows it; another version number (Codex): lower versions are for tickets that come first.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. The other findings are applied.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/221-pick-right-review-target/

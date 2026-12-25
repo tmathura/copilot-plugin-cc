@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T09:13:13Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/119"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,29]
+body_lines: [10,40]
 ---
 
 # Issue #119: Remove the job and log files of a background launch that fails
@@ -42,3 +42,14 @@ A background launch that fails leaves no job file and no log file behind.
 - [ ] After a failed background launch, `jobs/` holds no file for the job that was not recorded.
 - [ ] A successful launch still writes both files.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: when the job cannot be put into the list, the plugin removes the log and the job file of that start, each on its own, and gives the first error. A later failure keeps the files, because that job is in the list then.
+- The other option, to make the files inside the state update, holds the lock longer and still needs the cleanup.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/119-remove-files-of-failed-launch/

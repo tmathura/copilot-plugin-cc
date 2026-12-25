@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-23T20:39:30Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/255"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,32]
+body_lines: [10,41]
 ---
 
 # Issue #255: Count a CodeRabbit review that is carried forward in the review poll
@@ -45,3 +45,12 @@ A successful CodeRabbit check run on the head whose summary starts "Result: Succ
 - [ ] A carried-forward CodeRabbit run on the head ends the wait, with a test.
 - [ ] Other CodeRabbit results are counted as before.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: the check of the summary text also takes `Result: Success - Prior review carried forward`. All other conditions stay. The header and `reviewers/coderabbit.md` name the case.
+- Taken from Copilot: a test with a carried-forward run that also names a pause or a limit.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. All findings are applied: the word boundary holds for both phrases, and tests for a run that is not completed and for a summary that names a limit.
+
+loop ended: no finding changed a requirement or a contract

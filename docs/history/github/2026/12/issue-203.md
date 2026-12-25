@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:41:48Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/203"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,57]
+body_lines: [10,70]
 ---
 
 # Issue #203: Build the spec review page as Markdown that GitHub shows
@@ -70,3 +70,16 @@ Another repo with a similar workflow changed its page to `review.md`, which GitH
 - [ ] A page whose old snapshot is gone builds with "What moved" left out and the reason given.
 - [ ] The `build.py` usage line and the skill's command examples put the title and the folder in single quotes.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: Markdown for GitHub, checked citation tokens, a Sources list, a check through `gh api markdown`, the guards of the old builder, and `review.md` left out of each rule on Markdown files.
+- Decision on #135 to #139: they are done first on the HTML builder, because they are small. Their rules move to the new builder. Codex and Copilot would fold them into this ticket.
+- Difference: Copilot builds each old page new from its notes. The plan changes the old text with a script, looks at each result, and builds a page new only when it does not come out well.
+- Taken from the plan review: the builder itself checks the whole page for sensitive text before the first request (both); `review.html_url` in `scripts/history.mjs` stays (both); each citation is followed one by one (Codex); a page written by hand is never removed (Codex); the snapshot and the changes since leave the page out (Codex); no `gh` from the checkout (Codex); a citation in a code block stops the build (Copilot); a link that leads into the folder is refused as the content file (Copilot).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

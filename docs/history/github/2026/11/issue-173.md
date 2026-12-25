@@ -2,16 +2,16 @@
 kind: "issue"
 number: 173
 title: "Check the staged text of bug notes before each commit"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-11-18T10:17:23Z"
-closed_at: null
+closed_at: "2026-12-25T20:01:45Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/173"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,58]
+body_lines: [10,72]
 ---
 
 # Issue #173: Check the staged text of bug notes before each commit
@@ -71,6 +71,20 @@ was staged before the check. A commit never silently leaves out files from the p
 - [ ] No step stages a change that was left out of the commit on purpose.
 - [ ] `workflow-commit` does not silently leave out files from a passed file list.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex and Copilot (blind plans) and Claude agree: check the staged copy after the staging; stage a file again after a removal only when it has no other change; otherwise stop; keep the rule in `BUG-TRIAGE.md` with a pointer in `workflow-commit`.
+- On `main`, step 5 of `workflow-commit` already checks the staged copy of each file (added after this issue was written). So the plan is smaller: one rule says that a file with staged and unstaged changes stops the commit. Then a second staging can add nothing else.
+- Taken from the plan review: the question "Stage the whole file" goes away (Codex, Copilot); a failed `git add` stops (Codex); a deleted file that is on the disk again counts as a mixed file (Codex); a staged file that is not on the passed list stops the commit (Codex); with no list, the other tracked changes are offered too (Copilot); the report names each untracked file (Codex).
+- Taken from the comment on this issue: the option "Pick files" is gone.
+- Not taken: tests that look for words in the rule texts (Copilot); staging parts of a file with `git apply --cached`; a check of the names of deleted files (Codex; they are public on `main`); a rule for bug notes that a merge of `main` brings in (Codex; they are public already); a file that somebody edits while the check runs (Codex).
+- Plan review: 2 rounds, Codex and Copilot `needs-attention` in both. Each finding is applied, or rejected as above.
+
+Scope, 2026-12-25: `workflow-commit` no longer offers "Pick files", as the comment on this issue asks.
+
+loop ended: no finding changed a requirement or a contract
 
 ***
 

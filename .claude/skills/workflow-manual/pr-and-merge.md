@@ -5,6 +5,18 @@
 Do "Spec review page" in REFERENCE.md, then invoke `workflow-pr`. The PR body follows
 "PR body" in REFERENCE.md.
 
+When the page step or `workflow-pr` stops on a change that is not committed, no round has reviewed it.
+Under `workflow-auto` the ticket is Not done. Otherwise:
+
+- **This run made the change for the ticket:** do Step 5, Step 6 with the file list, and a new Step 7
+  round, then start Step 8 again. An untracked file that is not the ticket's must be gone first, because a
+  commit and a review of the working tree take it in: stop and ask.
+- **Any other change** (a tracked file that the ticket did not change, a file whose owner is not clear, a
+  file that the subagent of the page changed): stop and ask what happens to it. Commit nothing. When the
+  answer puts it in the ticket, it takes the path above.
+
+The commit of a page that the skill built needs no round.
+
 A draft PR needs a check, because online reviewers skip drafts. Read `isDraft` with
 `gh pr view <n> --json isDraft`, and the comments from all pages with
 `gh api --paginate repos/tmathura/copilot-plugin-cc/issues/<n>/comments --jq '.[] | {id, login: .user.login, created_at, html_url}'`.
@@ -33,8 +45,10 @@ The PR is ready when all of these are true:
 
 - Both review loops ended by their own rules, and every finding is fixed or rejected with its
   reason. Any reviewer marked unavailable is named as not available in the PR body.
-- `gh pr checks <n>` shows every check passed, or there are no checks. Wait for running checks in the
-  background with `gh pr checks <n> --watch --interval 30`.
+- `gh pr checks <n>` shows every check passed, or there are no checks. The one exception: the `CodeRabbit`
+  check shows `skipping`, its run on this head has the title "Review rate limited", and the PR body has
+  the record for that limit ("Not-run and skip records" in `reviewers/coderabbit.md`). Wait for running
+  checks in the background with `gh pr checks <n> --watch --interval 30`.
 - `gh pr view <n> --json state,isDraft,mergeable,mergeStateStatus,headRefOid,baseRefName` shows
   `OPEN`, not a draft, `MERGEABLE`, `CLEAN`, a `headRefOid` equal to `git rev-parse HEAD`, and the
   base `main`. Read it after the checks have ended: while a required check runs, the state is

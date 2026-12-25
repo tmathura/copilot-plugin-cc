@@ -91,7 +91,10 @@ function fakeGh(data, clock) {
   return { ghPages, calls };
 }
 
-async function run(data, { start = START, tries = 60, intervalMs = 30_000, skipCopilot = false, ghPages } = {}) {
+async function run(
+  data,
+  { start = START, tries = 60, intervalMs = 30_000, skipCopilot = false, skipCodeRabbit = false, ghPages } = {}
+) {
   const clock = { now: start };
   const fake = fakeGh(data, clock);
   const result = await pollReviews({
@@ -100,6 +103,7 @@ async function run(data, { start = START, tries = 60, intervalMs = 30_000, skipC
     tries,
     intervalMs,
     skipCopilot,
+    skipCodeRabbit,
     ghPages: ghPages ?? fake.ghPages,
     now: () => clock.now,
     sleep: async (ms) => {
@@ -587,4 +591,133 @@ test("limit: a CodeRabbit 'Review finished' from before the poll start does not 
     { skipCopilot: true, tries: 2 }
   );
   assert.equal(after.code, 0);
+});
+
+for (const [name, args] of [
+  ["--no-coderabbit before the sha", ["--no-coderabbit", SHA, "56"]],
+  ["--no-coderabbit before the pr", [SHA, "--no-coderabbit", "56"]],
+  ["--no-copilot with --no-coderabbit", [SHA, "56", "--no-copilot", "--no-coderabbit"]],
+  ["--no-coderabbit with --no-copilot", [SHA, "56", "--no-coderabbit", "--no-copilot"]]
+]) {
+  test(`poll-reviews rejects ${name} and names both options in the usage line`, () => {
+    const result = poll(args);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /^usage: .*\[--no-copilot \| --no-coderabbit\]/);
+  });
+}
+
+test("poll-reviews takes --no-coderabbit after the pr, also between tries and interval, and twice", () => {
+  const expected = { sha: SHA, pr: "56", tries: 3, intervalMs: 5000, skipCopilot: false, skipCodeRabbit: true };
+  assert.deepEqual(parseArgs([SHA, "56", "3", "5", "--no-coderabbit"]), expected);
+  assert.deepEqual(parseArgs([SHA, "56", "3", "--no-coderabbit", "5"]), expected);
+  assert.deepEqual(parseArgs([SHA, "56", "--no-coderabbit", "3", "--no-coderabbit", "5"]), expected);
+});
+
+// The fields of the check run that CodeRabbit leaves when it has used up its reviews.
+const limitedRun = (overrides = {}) =>
+  rabbitRun({ conclusion: "neutral", output: { title: "Review rate limited", summary: "" }, ...overrides });
+const PROCESSING = { user: { login: "coderabbitai[bot]" }, updated_at: at(START), body: "Currently processing new changes" };
+
+test("--no-coderabbit ends the wait when Copilot has reviewed the head", async () => {
+  const result = await run(
+    { reviews: [copilotReview()], "check-runs": [limitedRun()] },
+    { skipCodeRabbit: true }
+  );
+  assert.equal(result.code, 0, result.message);
+  assert.equal(result.waited, 0);
+});
+
+test("--no-coderabbit still waits for a Copilot review of the head", async () => {
+  const result = await run(
+    { reviews: [copilotReview("b".repeat(40))], "check-runs": [limitedRun()] },
+    { skipCodeRabbit: true, tries: 2 }
+  );
+  assert.equal(result.code, 1);
+  assert.equal(result.message, "timed out; still pending: copilot");
+});
+
+test("--no-coderabbit still reports a dropped Copilot request", async () => {
+  const result = await run(
+    { timeline: [request(PUSH + 5000)], "check-suites": [suite(PUSH)], "check-runs": [limitedRun()] },
+    { skipCodeRabbit: true }
+  );
+  assert.equal(result.code, 4);
+  assert.equal(result.waited, 120_000);
+});
+
+for (const name of ["comments", "statuses", "check-runs"]) {
+  test(`--no-coderabbit does not read the ${name}`, async () => {
+    const result = await run({ reviews: [copilotReview()], [name]: new Error("HTTP 502") }, { skipCodeRabbit: true });
+    assert.equal(result.code, 0, result.message);
+    assert.ok(!result.calls.some((call) => call.endsWith(`/${name}`)), result.calls.join(" "));
+  });
+}
+
+for (const [name, reviews] of [
+  ["done", [copilotReview()]],
+  ["pending", []]
+]) {
+  test(`a limited CodeRabbit ends the poll at once with Copilot ${name}`, async () => {
+    const result = await run({ reviews, "check-runs": [limitedRun()] });
+    assert.equal(result.code, 5, result.message);
+    assert.equal(result.message, "coderabbit reached its review limit on this head");
+    assert.equal(result.waited, 0);
+  });
+
+  test(`a CodeRabbit limit that shows during the poll ends it then with Copilot ${name}`, async () => {
+    const result = await run({ reviews, "check-runs": (now) => (now > START ? [limitedRun()] : []) });
+    assert.equal(result.code, 5, result.message);
+    assert.equal(result.waited, 30_000);
+  });
+}
+
+test("a CodeRabbit limit is reported before a dropped Copilot request", async () => {
+  const result = await run({
+    timeline: [request(PUSH + 5000)],
+    "check-suites": [suite(PUSH)],
+    "check-runs": (now) => (now >= START + 120_000 ? [limitedRun()] : [])
+  });
+  assert.equal(result.code, 5, result.message);
+});
+
+test("--no-copilot does not end on a CodeRabbit limit, and a later review ends the wait", async () => {
+  const pending = await run({ "check-runs": [limitedRun()] }, { skipCopilot: true, tries: 2 });
+  assert.equal(pending.code, 1);
+  assert.equal(pending.message, "timed out; still pending: coderabbit");
+  const done = await run(
+    { "check-runs": (now) => [now > START ? rabbitRun() : limitedRun()] },
+    { skipCopilot: true }
+  );
+  assert.equal(done.code, 0, done.message);
+  assert.equal(done.waited, 30_000);
+});
+
+for (const [name, data] of [
+  ["a run of another app", { "check-runs": [limitedRun({ app: { slug: "github-actions" } })] }],
+  ["a run with another name", { "check-runs": [limitedRun({ name: "CodeRabbit lint" })] }],
+  ["a limit that shows only as a commit status", { statuses: [rabbitStatus("Review rate limited")] }],
+  ["a run with another title", { "check-runs": [limitedRun({ output: { title: "Review paused", summary: "" } })] }],
+  ["a run with another conclusion", { "check-runs": [limitedRun({ conclusion: "failure" })] }],
+  ["a run that is not completed", { "check-runs": [limitedRun({ status: "in_progress" })] }],
+  ["a run with no output", { "check-runs": [limitedRun({ output: undefined })] }],
+  ["a run with a null output", { "check-runs": [limitedRun({ output: null })] }],
+  [
+    "a limited run next to a run that is still going",
+    { "check-runs": [limitedRun(), rabbitRun({ status: "in_progress", conclusion: null, output: null })] }
+  ],
+  ["a limited run while a comment says it is processing", { comments: [PROCESSING], "check-runs": [limitedRun()] }]
+]) {
+  test(`${name} is not a CodeRabbit limit`, async () => {
+    const result = await run(data, { tries: 2 });
+    assert.equal(result.code, 1, result.message);
+    assert.equal(result.message, "timed out; still pending: copilot, coderabbit");
+  });
+}
+
+test("a limited CodeRabbit run does not matter when CodeRabbit has reviewed the head", async () => {
+  const rabbitReview = { user: { login: "coderabbitai[bot]" }, commit_id: SHA };
+  const pending = await run({ reviews: [rabbitReview], "check-runs": [limitedRun()] }, { tries: 2 });
+  assert.equal(pending.message, "timed out; still pending: copilot");
+  const done = await run({ reviews: [rabbitReview, copilotReview()], "check-runs": [limitedRun()] });
+  assert.equal(done.code, 0, done.message);
 });

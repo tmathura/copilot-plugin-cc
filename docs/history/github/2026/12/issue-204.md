@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:41:51Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/204"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,44]
+body_lines: [10,55]
 ---
 
 # Issue #204: Colour the changed diagram boxes and add alert boxes to the spec review page
@@ -57,3 +57,14 @@ Another repo with a similar workflow added fixed box colours and GitHub alert bo
 - [ ] The skill states the alert-box writing rules and the `,` rule for colour lines.
 - [ ] The skill says the build cannot check boxes or colours, and who checks them.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: rule text in `SKILL.md` only, after #203, with the colours, the boxes and the look in GitHub's preview as the issue says.
+- Difference: Copilot would skip the test of a citation in a box. The plan keeps it, because the issue names it and it is small.
+- Taken from the plan review: `class` and `style` lines get no `;` either (both); each changed box gets its class (Codex); the page that is looked at has all three colours and two named boxes (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

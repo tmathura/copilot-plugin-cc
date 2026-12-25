@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T09:13:16Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/120"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,33]
+body_lines: [10,47]
 ---
 
 # Issue #120: Keep the answer of a finished run whose Copilot could not be stopped
@@ -46,3 +46,17 @@ A run that has its result keeps that result. The job still keeps the Copilot pid
 - [ ] A run whose Copilot cannot be stopped after its result shows that result in `/copilot:result`.
 - [ ] The job keeps its `copilotPid`, and `/copilot:cancel <id>` can still stop it.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex and Copilot (blind plans) and Claude agree: the job stays `failed` and keeps `result`, `rendered` and its Copilot pid. `/copilot:result` and `/copilot:cancel` work with such a job already. A `completed` job with a pid would need new code in several places.
+- They differ on how the answer travels. Copilot puts it on the thrown error. Codex and Claude return the run with the stop error, because a foreground command then also prints the answer.
+- Taken from the plan review: only a run that has a result and no error of its own keeps its answer this way (Codex); the pid and its mark come from the locked state entry (Codex); the status shows the stop error through the job's summary, so it does not depend on the log (Codex, Copilot); the tests check the stored answer before and after a cancel, and the second try (Codex, Copilot).
+- Not taken: another exit code for the background worker (Codex): it ends with 0 for each run that ended as `failed`, and nothing reads it.
+- The patch folder that cannot be removed (Codex) is #268, which comes first.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. The other findings are applied.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/120-keep-finished-answer/

@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:41:45Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/202"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,40]
+body_lines: [10,51]
 ---
 
 # Issue #202: Allow a refactor that a change needs, and make code reuse a rule
@@ -53,3 +53,14 @@ Another repo with a similar workflow added both rules (2026-12-08). Before that,
 - [ ] A needed refactor must be named in the planning file, with its callers and reason.
 - [ ] `workflow-auto` lists a needed refactor under "To verify".
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: one concern for each ticket; a fix or a feature can hold the refactor that it needs to reuse code; the planning notes name it, its callers and the reason; upstream copies and old duplicates on `main` stay out.
+- Difference: Copilot writes the full rule in each document. The plan keeps it in the constitution, and the other files say the short form and point there.
+- Taken from the plan review: look for existing code first (Codex); the rule holds from the planning on, not only from Step 4 (Copilot); no sync report (Copilot); the four checks are named (both).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-20T00:38:34Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/98"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,31]
+body_lines: [10,44]
 ---
 
 # Issue #98: Stop the Copilot that a gate job kept when its companion ends by itself
@@ -44,6 +44,19 @@ When the gate's companion ends by itself, any Copilot that its job still names i
 - [ ] A test: the companion ends by itself with its job `failed` and a live `copilotPid`; after the gate, that pid is gone and the job is still `failed`.
 - [ ] A job that ended with no pids is left as it is (no "nothing to cancel" error on stderr).
 - [ ] `npm test`, `npm run build` and `claude plugin validate .` pass, and CI passes on ubuntu, macOS and Windows.
+
+
+## Plan comparison
+
+- Codex and Copilot (blind plans) and Claude agree on the condition from the owner's comment: the gate also takes a job for which `hasPendingStop` is true. `cancelJob` does the rest and keeps the status.
+- Taken from the plan review: the test of a job with no pid makes the gate show its stderr, so that a wrong condition cannot pass (Codex); a test where the stop fails again (Codex); the text says that the gate tries once more, not that no Copilot stays (Codex).
+- Copilot (plan review) found no other point: the folder of the notes is always part of a bug fix.
+- Not taken: the new condition only when the companion ends by itself (Codex). The owner's comment gives it for both cases, and the stop of a `cancelled` job with a pid left is the same. The macOS criterion is not decided again (Codex, Copilot): its CI job is paused by an earlier decision, and the PR says that macOS was not checked.
+- Plan review: 1 round. The other findings are applied.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/098-stop-kept-gate-copilot/
 
 ***
 

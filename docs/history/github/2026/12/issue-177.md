@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-09T09:47:16Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/177"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,37]
+body_lines: [10,48]
 ---
 
 # Issue #177: Read only the changed items in a history export
@@ -50,3 +50,14 @@ A normal export reads the full issue and PR lists, and reads the reviews, review
 - [ ] `npm run build`, `npm test`, `npm run check-version` and `claude plugin validate .` pass.
 
 Depends on #162
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: read the lists in full, read the details only of the items that changed, use the raw copy for the rest, and add `--full`.
+- Difference: with `--export-base` the plan still reads all of GitHub. This is the proof before the merge, and a copy that was changed by hand must be found (plan review, Codex).
+- Taken from the plan review: the one read of all comments goes away (Codex); a release run entry of an item that did not change stays live (both); a PR that is merged after its copy gets its version (Codex); an item that is back after `gone` is read (Codex); list texts and kept copies are scanned each time (both); a new private term makes the item read again (Codex).
+- A named limit: export PRs have no raw copy, so their details are read each time.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

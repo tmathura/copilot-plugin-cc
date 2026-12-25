@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T09:13:50Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/132"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,29]
+body_lines: [10,39]
 ---
 
 # Issue #132: Say which scripts Principle V covers
@@ -42,3 +42,13 @@ Principle V says what counts as a repo script and which runtimes are allowed: ba
 - [ ] The constitution version and "Last Amended" date are raised.
 - [ ] `docs/conventions.md` and `REFERENCE.md` do not disagree with it.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: bash for shell commands, Node for tools, Python only for a special need, no PowerShell and no fixed paths. The version goes to the next MINOR.
+- Difference: Copilot repeats the rule in `docs/conventions.md`. The plan points to the constitution, so the rule stands once.
+- Taken from the plan review (Codex): the text says that it is for repo tooling and not for the code of the plugin, which calls `powershell.exe` on Windows; it covers the commands of the workflow and of CI too; it is two sentences; no sync report.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

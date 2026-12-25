@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:40:26Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/180"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,66]
+body_lines: [10,77]
 ---
 
 # Issue #180: Record the reviewer and the outcome of every review finding in the round commits
@@ -79,3 +79,14 @@ Every review round's record gives, for each reviewer, its verdict, each finding 
 - [ ] A loop ends only on a pass whose named head is its round commit's parent.
 - [ ] The record rules cover split findings and `verdict unknown`.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: one form for each round commit, defined in one place; each round commits; the first line names the head and the verdicts; the next round reviews the whole branch after a gap; the collector reads the old and the new form.
+- Taken from the blind plans and the plan review: the lines of the form are not wrapped (Codex); the first line decides which form a body has, so that an old reason that looks like a new class stays right (Codex); a round of online reviewers that only rejects makes a commit that is not pushed alone (Codex); each pass of the local reviews in the PR loop has its own commit (Codex); a choice of the owner that comes back is a repeat (both); the check for a change that no finding explains stays (Copilot); each rewrite of a PR body keeps the closing records, also for an export (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

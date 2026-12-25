@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T08:04:22Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/109"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,35]
+body_lines: [10,44]
 ---
 
 # Issue #109: Tick the acceptance criteria when a ticket is done
@@ -48,6 +48,15 @@ When a ticket's PR merges, every acceptance criterion it met is ticked on the is
 - [ ] `workflow-manual` Step 9 checks the criteria before the merge question and ticks them after the merge.
 - [ ] Every closed issue follows the new rule, and the audit passes for every issue.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: a rule in "Tickets", a check before the merge, ticks after the merge with a safe edit, and one pass over the closed issues.
+- Taken from the plan review: one comment on the issue names each criterion that is not met (both); the criteria as they were read before the merge are kept, so that a new one is never ticked unseen (Copilot); export PRs are left out (Codex); the rules on `fix.md` and `test.md` stay as they are (Codex); this ticket itself is judged last (Codex); the plan of a plan-mode ticket counts too (Codex); the script for the closed issues calls `gh` with no shell (Codex); the audit is written again, because the one of #64 is not in the repo (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract
 
 ***
 

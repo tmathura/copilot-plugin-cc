@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T09:13:53Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/133"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,32]
+body_lines: [10,44]
 ---
 
 # Issue #133: Add a whole-repo audit to the workflow at a fixed interval
@@ -45,3 +45,15 @@ The workflow has one whole-repo audit at a fixed interval (for example every ten
 - [ ] `docs/development.md` describes the audit, its scope and where its findings go.
 - [ ] A skill or a `workflow-auto` rule runs it at the interval.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+Decision (2026-12-25): an audit is started by hand. When ten releases were published since the last one, `workflow-auto` lists "an audit is due" for the owner. It never starts one by itself, because an audit costs a lot and its tickets need the owner.
+
+- Codex, Copilot (blind plans) and Claude agree: a skill `workflow-audit`, a section in `docs/development.md`, no step for each ticket, and a search for duplicates before a new ticket.
+- Difference: Copilot prefers once a month, and Codex a calendar reminder. The plan counts releases, because an audit is of use after changes, not after time.
+- Taken from the plan review: the record of an audit is a closed issue, not a file in `docs/decisions/` (both); the count starts at the close of this issue when there is no audit yet, and counts published releases (both); the three code reads run at the same time (both); each file of the plugin gets one reader, all on one commit (both); closed duplicates are followed (Codex); the checks for private text run on each read (Codex); the test that counts the workflow skills goes from seven to eight (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

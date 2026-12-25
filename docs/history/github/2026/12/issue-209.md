@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-19T01:13:35Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/209"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,33]
+body_lines: [10,42]
 ---
 
 # Issue #209: Read the ticket's spec or bug notes at session start and after a summary
@@ -46,3 +46,12 @@ Another repo with a similar workflow has a rule in its root `CLAUDE.md`: at sess
 - [ ] The hook text tells the session to read the ticket's planning folder after a summary, and the test checks it.
 - [ ] `CLAUDE.md` has the session-start rule and the "spec is not the source of truth" sentence.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: a short instruction in `CLAUDE.md` and in the after-compaction hook, one line that says what was read, and no script.
+- Taken from the plan review: the rule stands before the sentence that ends the hook for other sessions (Codex); the folder is looked for in both places, because a `bugfix` branch can have a spec (Codex); the folder line of the issue is used when the number does not match (Copilot); the one line also comes after a summary (both).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

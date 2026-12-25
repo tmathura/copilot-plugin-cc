@@ -32,7 +32,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
 - [#165 Add badges and a note on AI use to the README](github/2026/11/issue-165.md) (`documentation`)
 - [#169 Let workflow-auto take an issue number with instructions from the owner](github/2026/11/issue-169.md) (`enhancement`)
-- [#173 Check the staged text of bug notes before each commit](github/2026/11/issue-173.md) (`bug`)
 - [#177 Read only the changed items in a history export](github/2026/12/issue-177.md) (`enhancement`)
 - [#179 Do not stop every later round on one malformed rejected entry](github/2026/12/issue-179.md) (`enhancement`)
 - [#180 Record the reviewer and the outcome of every review finding in the round commits](github/2026/12/issue-180.md) (`enhancement`)
@@ -41,7 +40,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#185 Read every review thread and every finding in a Copilot review body](github/2026/12/issue-185.md) (`enhancement`)
 - [#186 Time the Copilot drop check of a re-trigger from the re-trigger itself](github/2026/12/issue-186.md) (`bug`)
 - [#187 Keep polling for reviews through a short gh outage](github/2026/12/issue-187.md) (`enhancement`)
-- [#189 Stop workflow-pr from committing changes that no review round saw](github/2026/12/issue-189.md) (`bug`)
 - [#190 Make workflow-pr look only for an open PR on the branch](github/2026/12/issue-190.md) (`bug`)
 - [#191 Resume a ticket whose PR has merged, and stop on a closed issue](github/2026/12/issue-191.md) (`enhancement`)
 - [#192 Find a ticket's remote branch on resume and catch up with it first](github/2026/12/issue-192.md) (`enhancement`)
@@ -71,14 +69,12 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#249 Resume a history export after a summary of the conversation](github/2026/12/issue-249.md) (`enhancement`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
 - [#251 Create the release so that a tag on another commit cannot win](github/2026/12/issue-251.md) (`enhancement`)
-- [#252 Read every release with the tag, drafts too, before a release run](github/2026/12/issue-252.md) (`bug`)
 - [#253 Check every red CI run on main once, and make at most one fix ticket](github/2026/12/issue-253.md) (`enhancement`)
 - [#254 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-254.md) (`enhancement`)
 - [#255 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-255.md) (`bug`)
 - [#268 Keep the review result when its patch folder cannot be removed](github/2026/12/issue-268.md) (`bug`)
 - [#280 Do not count a CodeRabbit thread reply as a review in the poll](github/2026/12/issue-280.md) (`bug`)
 - [#283 Stop the processes of a job when its job file cannot be written](github/2026/12/issue-283.md) (`bug`)
-- [#286 Skip a rate-limited CodeRabbit in the review poll](github/2026/12/issue-286.md) (`enhancement`)
 
 ## PRs
 
