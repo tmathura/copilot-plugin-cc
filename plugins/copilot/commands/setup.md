@@ -4,6 +4,9 @@ argument-hint: '[--enable-review-gate|--disable-review-gate]'
 allowed-tools: Bash(node:*), Bash(npm:*), AskUserQuestion
 ---
 
+Raw slash-command arguments:
+`$ARGUMENTS`
+
 Run:
 
 ```bash
@@ -12,7 +15,7 @@ $ARGUMENTS
 COPILOT_ARGUMENTS
 ```
 
-Keep the command in this form, with `COPILOT_ARGUMENTS` in its quotes and alone on its last line. Then the shell reads the arguments only as text. If a line of the arguments is `COPILOT_ARGUMENTS`, use another end word, in both places, that is no line of the arguments.
+Keep both `setup` commands of this file in this form, with `COPILOT_ARGUMENTS` in its quotes and alone on its last line. Then the shell reads the arguments only as text. If a line of the arguments is `COPILOT_ARGUMENTS`, use another end word, in both places, that is no line of the arguments.
 
 If the result says Copilot is missing (`copilot.missing` is `true`) and npm is available:
 - Use `AskUserQuestion` exactly once to ask whether Claude should install Copilot now.

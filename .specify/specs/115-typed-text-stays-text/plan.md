@@ -41,7 +41,7 @@ README, architecture doc (the hooks), CHANGELOG and version files
 | II. Only reviewed code | Met | Code written in this repo. |
 | III. Copilot CLI through documented interfaces | Not relevant | No Copilot argument changes. |
 | IV. Safe by default | Met | Typed text does not reach a shell as code (T004, T005, T006, T010), and the hook refuses text that would (T003b). No permission changes. |
-| V. Cross-platform | Met | The heredoc is in command text, not in the runtime, which only reads stdin. The three commands that name bash allowed only the Bash tool before, so no system loses a command that worked (research §4). The companion reads stdin with Node. CI runs the bash test on Linux and Windows. |
+| V. Cross-platform | Met | The heredoc is in command text, not in the runtime, which only reads stdin. `status`, `result` and `cancel` allowed only the Bash tool before, so they lose nothing (research §4). The other three and rescue need Git Bash on Windows, which the README says (FR-007). The companion reads stdin with Node. CI runs the bash test on Linux and Windows. |
 | VI. Tested, including failure paths | Met | Tests run the real command text with a marker command in the typed text, an empty text, the option name as text, and each text that the hook refuses (T003b, T004, T005, T006). |
 
 No principle is "not met". Re-check after Phase 1: unchanged.
