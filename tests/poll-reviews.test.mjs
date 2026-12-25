@@ -695,6 +695,7 @@ test("--no-copilot does not end on a CodeRabbit limit, and a later review ends t
 for (const [name, data] of [
   ["a run of another app", { "check-runs": [limitedRun({ app: { slug: "github-actions" } })] }],
   ["a run with another name", { "check-runs": [limitedRun({ name: "CodeRabbit lint" })] }],
+  ["a limit that shows only as a commit status", { statuses: [rabbitStatus("Review rate limited")] }],
   ["a run with another title", { "check-runs": [limitedRun({ output: { title: "Review paused", summary: "" } })] }],
   ["a run with another conclusion", { "check-runs": [limitedRun({ conclusion: "failure" })] }],
   ["a run that is not completed", { "check-runs": [limitedRun({ status: "in_progress" })] }],
