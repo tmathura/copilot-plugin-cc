@@ -12,8 +12,11 @@ import { readFakeChildPids } from "./fake-copilot-fixture.mjs";
 import { run } from "./helpers.mjs";
 import {
   SCRIPT,
+  breakStops,
+  brokenStopEnv,
   findJob,
   isAlive,
+  killLeftCopilots,
   makeQueuedTask,
   setUpTasks,
   waitFor,
@@ -315,39 +318,155 @@ test("a cancel whose signal fails keeps that pid and blocks a resume, and a seco
   });
 });
 
-test("a run whose Copilot cannot be stopped keeps the Copilot pid, so a cancel can still stop it", async () => {
+const STOP_ERROR = /Copilot \(process \d+\) could not be stopped: the stop failed/;
+
+test("a run whose Copilot cannot be stopped keeps its answer and the Copilot pid, so a cancel can still stop it", async () => {
   const tasks = setUpTasks("hang-after-result");
-  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
-    const { guardCopilotStart, runTrackedJob } = await import("../plugins/copilot/scripts/lib/tracked-jobs.mjs");
-    const { runPromptModeTurn } = await import("../plugins/copilot/scripts/lib/copilot.mjs");
+  await withCompanionEnv(tasks.env, async ({ cancelJob, executeTaskRun }) => {
+    const { runTrackedJob } = await import("../plugins/copilot/scripts/lib/tracked-jobs.mjs");
+    const { readJobFile, resolveJobFile } = await import("../plugins/copilot/scripts/lib/state.mjs");
     const { resolveCancelableJob } = await import("../plugins/copilot/scripts/lib/job-control.mjs");
     const job = { id: "task-stuck-copilot", jobClass: "task", workspaceRoot: tasks.cwd };
+    const readRecord = () => readJobFile(resolveJobFile(tasks.cwd, job.id));
+    const mendStops = breakStops();
+    try {
+      const run = await runTrackedJob(job, () => executeTaskRun({ cwd: tasks.cwd, prompt: "x", jobId: job.id })).finally(mendStops);
 
-    await assert.rejects(
-      runTrackedJob(job, () =>
-        runPromptModeTurn(tasks.cwd, {
-          prompt: "x",
-          resultGraceMs: 100,
-          guardStart: guardCopilotStart(tasks.cwd, job.id),
-          terminateImpl: async () => {
-            throw new Error("taskkill failed");
-          }
-        })
-      ),
-      /Copilot \(process \d+\) could not be stopped: taskkill failed/
-    );
-    const failed = findJob(tasks.dataDir, job.id);
-    const [[copilotPid, childPid]] = readFakeChildPids(tasks.binDir);
-    assert.deepEqual([failed.status, failed.pid, failed.copilotPid], ["failed", null, copilotPid]);
-    assert.ok(isAlive(copilotPid));
-    assert.equal(resolveCancelableJob(tasks.cwd, job.id).job.id, job.id);
+      assert.equal(run.exitStatus, 1);
+      const [[copilotPid, childPid]] = readFakeChildPids(tasks.binDir);
+      const failed = findJob(tasks.dataDir, job.id);
+      for (const record of [failed, readRecord()]) {
+        assert.deepEqual([record.status, record.pid, record.copilotPid], ["failed", null, copilotPid]);
+        assert.ok(record.copilotPidMark);
+        assert.match(record.errorMessage, STOP_ERROR);
+      }
+      assert.equal(failed.summary, failed.errorMessage);
+      const { result, rendered } = readRecord();
+      assert.equal(result.rawOutput, "Fake Copilot answer.");
+      assert.match(result.failureMessage, STOP_ERROR);
+      assert.match(rendered, /^Fake Copilot answer\.\n/);
+      assert.match(rendered, STOP_ERROR);
+      assert.equal(tasks.runs().length, 1);
+      assert.ok(isAlive(copilotPid));
+      assert.equal(resolveCancelableJob(tasks.cwd, job.id).job.id, job.id);
 
-    await cancelJob(tasks.cwd, job.id);
+      await cancelJob(tasks.cwd, job.id);
 
-    await waitFor(() => !isAlive(copilotPid) && !isAlive(childPid));
-    const stopped = findJob(tasks.dataDir, job.id);
-    assert.deepEqual([stopped.status, stopped.copilotPid], ["failed", null]);
+      await waitFor(() => !isAlive(copilotPid) && !isAlive(childPid));
+      for (const record of [findJob(tasks.dataDir, job.id), readRecord()]) {
+        assert.deepEqual([record.status, record.copilotPid], ["failed", null]);
+      }
+      assert.deepEqual([readRecord().result, readRecord().rendered], [result, rendered]);
+    } finally {
+      killLeftCopilots(tasks.binDir);
+    }
   });
+});
+
+test("a background task whose Copilot cannot be stopped shows its answer and the process, also after a cancel", async () => {
+  const tasks = setUpTasks("hang-after-result");
+  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+    const { terminateProcessTree } = await import("../plugins/copilot/scripts/lib/process.mjs");
+    try {
+      const launch = tasks.companion(["task", "--background", "--json", "x"], brokenStopEnv());
+      assert.equal(launch.status, 0, launch.stderr);
+      const { jobId } = JSON.parse(launch.stdout);
+      await waitFor(() => findJob(tasks.dataDir, jobId)?.status === "failed", 30000);
+      const [[copilotPid, childPid]] = readFakeChildPids(tasks.binDir);
+      const assertResultShown = () => {
+        const shown = tasks.companion(["result", jobId]).stdout;
+        assert.match(shown, /^Fake Copilot answer\.\n/);
+        assert.match(shown, STOP_ERROR);
+      };
+
+      assertResultShown();
+      const status = tasks.companion(["status", jobId]).stdout;
+      assert.ok(status.includes(`Summary: Copilot (process ${copilotPid}) could not be stopped`), status);
+
+      // The worker has ended, so on Windows PowerShell can look up its Copilot, which can be slow.
+      await cancelJob(tasks.cwd, jobId, {
+        terminateImpl: (pid, options) => terminateProcessTree(pid, { ...options, deadline: Date.now() + 30000 })
+      });
+
+      await waitFor(() => !isAlive(copilotPid) && !isAlive(childPid));
+      assertResultShown();
+    } finally {
+      killLeftCopilots(tasks.binDir);
+    }
+  });
+});
+
+test("a worker whose final status cannot be saved keeps the pid of a Copilot that still runs", async () => {
+  const tasks = setUpTasks("hang-after-result");
+  // Only the first save of the failed status fails, so the worker's own second save works.
+  const preload = path.join(tasks.binDir, "fail-final-status.mjs");
+  fs.writeFileSync(
+    preload,
+    `import fs from "node:fs";
+import path from "node:path";
+const renameSync = fs.renameSync;
+let failed = false;
+fs.renameSync = (from, to) => {
+  if (!failed && path.basename(to) === "state.json" && JSON.parse(fs.readFileSync(from, "utf8")).jobs[0]?.status === "failed") {
+    failed = true;
+    throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
+  }
+  return renameSync(from, to);
+};
+`
+  );
+  const { NODE_OPTIONS } = brokenStopEnv();
+  try {
+    const launch = tasks.companion(["task", "--background", "--json", "x"], {
+      NODE_OPTIONS: `${NODE_OPTIONS} --import ${pathToFileURL(preload).href}`
+    });
+    assert.equal(launch.status, 0, launch.stderr);
+    const { jobId } = JSON.parse(launch.stdout);
+    await waitFor(() => findJob(tasks.dataDir, jobId)?.status === "failed", 30000);
+
+    const [[copilotPid]] = readFakeChildPids(tasks.binDir);
+    const job = findJob(tasks.dataDir, jobId);
+    assert.match(job.errorMessage, /its final status could not be saved/);
+    assert.equal(job.copilotPid, copilotPid);
+  } finally {
+    killLeftCopilots(tasks.binDir);
+  }
+});
+
+test("a run with no result, or with an error after its result, still throws when its Copilot cannot be stopped", async () => {
+  const toolStart = JSON.stringify({ type: "tool.execution_start", data: { toolCallId: "call-2", toolName: "create" } });
+  for (const [behavior, afterResult] of [
+    ["forbidden-tool", ""],
+    ["hang-after-result", toolStart],
+    ["hang-after-result", "this is not json"]
+  ]) {
+    const tasks = setUpTasks(behavior, { env: { FAKE_COPILOT_ANSWER: "An answer.", FAKE_COPILOT_AFTER_RESULT: afterResult } });
+    await withCompanionEnv(tasks.env, async () => {
+      const { guardCopilotStart, runTrackedJob } = await import("../plugins/copilot/scripts/lib/tracked-jobs.mjs");
+      const { runPromptModeTurn } = await import("../plugins/copilot/scripts/lib/copilot.mjs");
+      const job = { id: "task-stuck-copilot", jobClass: "task", workspaceRoot: tasks.cwd };
+      try {
+        await assert.rejects(
+          runTrackedJob(job, () =>
+            runPromptModeTurn(tasks.cwd, {
+              prompt: "x",
+              guardStart: guardCopilotStart(tasks.cwd, job.id),
+              terminateImpl: async () => {
+                throw new Error("the stop failed");
+              }
+            })
+          ),
+          STOP_ERROR
+        );
+
+        const [[copilotPid]] = readFakeChildPids(tasks.binDir);
+        const failed = findJob(tasks.dataDir, job.id);
+        assert.deepEqual([failed.status, failed.pid, failed.copilotPid], ["failed", null, copilotPid], `${behavior} ${afterResult}`);
+      } finally {
+        killLeftCopilots(tasks.binDir);
+      }
+    });
+  }
 });
 
 test("a worker that stops before it runs its job marks the job failed", () => {

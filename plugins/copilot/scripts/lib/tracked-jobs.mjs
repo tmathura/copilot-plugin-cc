@@ -3,7 +3,8 @@
 // starts Copilot inside a locked update and saves its pid there; a job record keeps the review gate's
 // run id; the job log is owner-only on macOS and Linux; each saved pid has a mark that names its
 // process, and cancel and SessionEnd share how a job's processes are stopped; a final status is saved
-// also when the job file cannot be written; a run goes on when its log cannot be written.
+// also when the job file cannot be written; a run goes on when its log cannot be written; a finished
+// run whose Copilot cannot be stopped keeps its result and the Copilot pid.
 import fs from "node:fs";
 import process from "node:process";
 
@@ -375,12 +376,13 @@ export async function runTrackedJob(job, runner, options = {}) {
   // A failed status write must not turn a finished run into a failed one, or hide its result.
   const logFile = options.logFile ?? job.logFile ?? null;
   const completionStatus = execution.exitStatus === 0 ? "completed" : "failed";
+  const stopError = execution.copilotStillRunning ? execution.errorMessage : null;
   const completedAt = nowIso();
   try {
     updateRunningJob(
       job.workspaceRoot,
       job.id,
-      () => ({
+      (_storedJob, stateEntry) => ({
         ...runningRecord,
         status: completionStatus,
         threadId: execution.threadId ?? null,
@@ -389,7 +391,10 @@ export async function runTrackedJob(job, runner, options = {}) {
         phase: completionStatus === "completed" ? "done" : "failed",
         completedAt,
         result: execution.payload,
-        rendered: execution.rendered
+        rendered: execution.rendered,
+        ...(stopError
+          ? { errorMessage: stopError, copilotPid: stateEntry.copilotPid, copilotPidMark: stateEntry.copilotPidMark }
+          : {})
       }),
       {
         status: completionStatus,
@@ -398,11 +403,13 @@ export async function runTrackedJob(job, runner, options = {}) {
         summary: execution.summary,
         phase: completionStatus === "completed" ? "done" : "failed",
         pid: null,
-        copilotPid: null,
+        // Status shows the summary, so it names the process that a cancel must still stop.
+        ...(stopError ? { summary: stopError, errorMessage: stopError } : { copilotPid: null }),
         completedAt
       },
       (error) => ({
         errorMessage:
+          (stopError ? `${stopError}\n` : "") +
           `The result could not be saved in the job file (${messageOf(error)}).` +
           (logFile && execution.rendered ? ` If the job log has it, it is only there: ${logFile}` : "")
       })

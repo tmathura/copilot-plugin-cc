@@ -5,7 +5,8 @@
 // inside its own locked step; a task's session name has a space in place of each character that
 // Copilot CLI refuses; a read-only run first copies the logged-in account names, never a token, into
 // the plugin's Copilot folder, and does not pass on RIPGREP_CONFIG_PATH; on Windows, a named pipe is held
-// while Copilot runs, so that a later stop can tell its pid from a reused one.
+// while Copilot runs, so that a later stop can tell its pid from a reused one; a finished run whose
+// Copilot cannot be stopped keeps its answer and counts as failed.
 /**
  * @typedef {import("./prompt-mode-protocol").PromptModeEvent} PromptModeEvent
  * @typedef {import("./prompt-mode-protocol").ResultEvent} ResultEvent
@@ -482,16 +483,25 @@ async function withPromptMode(cwd, options, fn) {
   if (!client) {
     throw new Error("The job was cancelled or removed before Copilot started, so Copilot was not started.");
   }
+  let turn = null;
   try {
-    return await fn(client);
+    turn = await fn(client);
   } finally {
-    // The run is over, but its Copilot may still run; the job keeps its pid so a cancel can stop it.
-    await client.close().catch((error) => {
-      throw Object.assign(new Error(`Copilot (process ${client.proc.pid}) could not be stopped: ${error.message}`), {
+    const closeError = await client.close().then(() => null, (error) => error);
+    if (closeError) {
+      // The run is over, but its Copilot may still run; the job keeps its pid so a cancel can stop it.
+      const error = Object.assign(new Error(`Copilot (process ${client.proc.pid}) could not be stopped: ${closeError.message}`), {
         copilotStillRunning: true
       });
-    });
+      // The failed stop also ends the client with an error. Any other error means that the run did not finish well.
+      const exit = await client.exitPromise;
+      if (!turn?.result || client.protocolError || turn.error !== exit.error) {
+        throw error;
+      }
+      turn = { ...turn, status: 1, error, copilotStillRunning: true };
+    }
   }
+  return turn;
 }
 
 /** @param {TurnCaptureState} turnState */

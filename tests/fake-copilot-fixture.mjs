@@ -53,6 +53,7 @@ export const NOT_LOGGED_IN_STDERR = [
 // message, which comes with the tool call. FAKE_COPILOT_RESUME_BEHAVIOR replaces the behaviour of a run
 // that is started with --resume=. FAKE_COPILOT_CRLF ends each event line with CRLF.
 // FAKE_COPILOT_EMPTY_TEXT gives the text of the empty last message of empty-last-turn, such as white space.
+// FAKE_COPILOT_AFTER_RESULT gives a line that hang-after-result writes after its result.
 // FAKE_COPILOT_DENIED makes Copilot refuse the tool call of a normal turn, with this error message.
 export function installFakeCopilot(binDir, behavior = "ok") {
   const scriptPath = path.join(binDir, "copilot");
@@ -288,6 +289,9 @@ process.stdin.on("end", () => {
       startChild();
       emitTurn();
       emitResult(0);
+      if (process.env.FAKE_COPILOT_AFTER_RESULT) {
+        process.stdout.write(process.env.FAKE_COPILOT_AFTER_RESULT + "\\n");
+      }
       runForever();
       break;
     default:
@@ -356,7 +360,8 @@ const MACHINE_AUTH_VARS = [
   "FAKE_COPILOT_TOOL",
   "FAKE_COPILOT_DENIED",
   "FAKE_COPILOT_CRLF",
-  "FAKE_COPILOT_EMPTY_TEXT"
+  "FAKE_COPILOT_EMPTY_TEXT",
+  "FAKE_COPILOT_AFTER_RESULT"
 ];
 
 // Windows keeps the search path as "Path"; a second "PATH" key would leave the child with either one.

@@ -2,6 +2,13 @@
 
 ## Copilot plugin
 
+### 1.0.46
+
+- A review or task now keeps its answer when Copilot has finished but its process cannot be stopped.
+  Before, only the error was shown and the answer was lost.
+- The job is still marked failed. `/copilot:result` shows the answer and the error, `/copilot:status`
+  names the process, and `/copilot:cancel` can stop it.
+
 ### 1.0.45
 
 - A review now shows Copilot the exact end of a new (untracked) text file of at most 24 KB: spaces, empty

@@ -1,6 +1,8 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): split out of tests/runtime.test.mjs;
 // the shared helpers of the runtime tests, which run the Copilot companion against the fake copilot CLI.
+import childProcess from "node:child_process";
 import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -160,6 +162,43 @@ if (process.send) {
 `
   );
   return { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --require ${JSON.stringify(preload)}` };
+}
+
+// From here on, this process cannot stop any other process. Returns the way back.
+export function breakStops() {
+  const { spawn } = childProcess;
+  const { kill } = process;
+  childProcess.spawn = (command, ...rest) => {
+    if (command === "taskkill") {
+      throw new Error("the stop failed");
+    }
+    return spawn(command, ...rest);
+  };
+  process.kill = (pid, signal) => {
+    if (signal !== 0) {
+      throw new Error("the stop failed");
+    }
+    return kill.call(process, pid, signal);
+  };
+  syncBuiltinESMExports();
+  return () => {
+    childProcess.spawn = spawn;
+    process.kill = kill;
+    syncBuiltinESMExports();
+  };
+}
+
+// The environment for a companion process with broken stops.
+export function brokenStopEnv() {
+  const preload = path.join(makeTempDir(), "broken-stop.mjs");
+  fs.writeFileSync(preload, `import { breakStops } from ${JSON.stringify(import.meta.url)};\nbreakStops();\n`);
+  return { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${pathToFileURL(preload).href}` };
+}
+
+export function killLeftCopilots(binDir) {
+  for (const pid of readFakeChildPids(binDir).flat().filter(isAlive)) {
+    process.kill(pid, "SIGKILL");
+  }
 }
 
 // One fake Copilot, one plugin data folder and one working folder, shared by the companion runs of a

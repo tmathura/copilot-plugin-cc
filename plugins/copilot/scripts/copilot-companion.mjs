@@ -12,6 +12,7 @@
 // and cancel stops no other process on that pid. --args-stdin reads a command's typed text from stdin.
 // The reviews and the task command read options only at the start of a one-string text, and keep the rest as it is.
 // A patch folder that cannot be removed is reported and does not replace the result of the run.
+// A finished run whose Copilot cannot be stopped shows its answer, and its job keeps the Copilot pid.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -408,7 +409,7 @@ export async function runWithSecondTry(runTurn, onProgress) {
   }
 }
 
-async function executeReviewRun(request) {
+export async function executeReviewRun(request) {
   ensureGitRepository(request.cwd);
 
   const target = resolveReviewTarget(request.cwd, {
@@ -453,6 +454,8 @@ async function executeReviewRun(request) {
 
     return {
       exitStatus: result.status,
+      copilotStillRunning: result.copilotStillRunning,
+      errorMessage: result.error?.message,
       threadId: result.threadId,
       turnId: result.turnId,
       payload,
@@ -525,6 +528,8 @@ async function executeReviewRun(request) {
 
   return {
     exitStatus: result.status !== 0 ? result.status : parsed.parseError ? 1 : 0,
+    copilotStillRunning: result.copilotStillRunning,
+    errorMessage: result.error?.message,
     threadId: result.threadId,
     turnId: result.turnId,
     payload,
@@ -624,7 +629,7 @@ async function resolveLatestTrackedTaskThread(cwd, options = {}) {
   return findLatestTaskThread(workspaceRoot, { write: options.write });
 }
 
-async function executeTaskRun(request) {
+export async function executeTaskRun(request) {
   const workspaceRoot = resolveWorkspaceRoot(request.cwd);
 
   const taskMetadata = buildTaskRunMetadata({
@@ -696,6 +701,8 @@ async function executeTaskRun(request) {
 
   return {
     exitStatus: result.status,
+    copilotStillRunning: result.copilotStillRunning,
+    errorMessage: result.error?.message,
     threadId: result.threadId,
     turnId: result.turnId,
     payload,
@@ -1041,14 +1048,16 @@ async function handleTaskWorker(argv) {
 
   const workspaceRoot = resolveCommandWorkspace(options);
   const jobId = options["job-id"];
+  let execution;
   try {
-    await runClaimedTask(workspaceRoot, jobId);
+    execution = await runClaimedTask(workspaceRoot, jobId);
   } catch (error) {
     failWorkerJob(workspaceRoot, jobId, error);
     throw error;
   }
   // The run's final status write can fail and be logged only; the job must not stay running.
-  failWorkerJob(workspaceRoot, jobId, new Error("its final status could not be saved; the job log has its output"));
+  const saveError = new Error("its final status could not be saved; the job log has its output");
+  failWorkerJob(workspaceRoot, jobId, Object.assign(saveError, { copilotStillRunning: execution?.copilotStillRunning }));
 }
 
 async function runClaimedTask(workspaceRoot, jobId) {
@@ -1092,7 +1101,7 @@ async function runClaimedTask(workspaceRoot, jobId) {
       logFile: storedJob.logFile ?? null
     }
   );
-  await runTrackedJob(
+  return runTrackedJob(
     {
       ...storedJob,
       workspaceRoot,
