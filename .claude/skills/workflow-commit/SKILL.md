@@ -34,13 +34,12 @@ any file is staged, changed or new, stop and report it. Skip steps 3, 4 and 5, a
    that a `[` or `*` in a name matches only that name. When any `git add` fails, stop and report it:
    commit nothing.
 
-   Stop and report the path when a file has staged and unstaged changes, because a part may be left out on
-   purpose. The caller asks, then stages the file or puts the rest away, and starts this skill again. It
-   does not ask when an earlier call of this skill staged the whole file and then stopped, and
-   `git diff -- <file>` shows only what the caller changed since.
-
-   A staged deletion stays a deletion: never stage that file, also when it is on the disk or shows as
-   untracked (`??`). Name it in the report.
+   Stop and report the path, always, in these two cases, because a part may be left out on purpose:
+   - a file has staged and unstaged changes. When every change in it is the caller's own work for this
+     commit, the caller stages the file and starts this skill again. If not, it asks first;
+   - step 2 shows a file as a staged deletion and as untracked (`??`). The caller asks which one the commit
+     holds. For the new file, it stages the file. For the deletion, it names the file as left out: then
+     that file does not stop the commit, and it is not staged.
 
    Then:
    - **The caller passed a file list:** the commit holds that list and nothing else. A folder on it
