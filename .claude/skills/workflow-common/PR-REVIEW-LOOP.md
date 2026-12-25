@@ -67,14 +67,14 @@ Each round:
    of them, run the commands again. Repeat this step until the loop ends by the end conditions of
    `REVIEW-LOOP.md`. When condition 3 ends it, its end line goes in the commit body of step 6.
 6. **Review the diff.** Read "Code review round" in `REVIEW-LOOP.md` before this step. Run `code-review`
-   on the working diff, with the list of rejected findings, then the docs check of `workflow-manual`
-   Step 7 and, with Spec Kit feature planning, its `/speckit-analyze`. All skip the spec review page
-   ("The spec review page is not reviewed" in `REVIEW-LOOP.md`). Check the findings, fix the confirmed
-   ones, run the commands again, and repeat until no confirmed finding is left. A finding with a
-   `not applied:` line from step 5 is not applied here either, and this step does not repeat because of
-   it. If it comes back with new evidence, handle it as a new finding, but a fix that the owner refused
-   still needs the owner's answer. Then **commit** with `workflow-commit`. The body lists each finding
-   and what happened to it.
+   on the working diff, with the list of rejected findings, then the docs check of `workflow-manual` Step
+   7 and, with Spec Kit feature planning, its `/speckit-analyze`. All skip the spec review page ("The spec
+   review page is not reviewed" in `REVIEW-LOOP.md`). Check the findings, fix the confirmed ones, run the
+   commands again, and repeat until no confirmed finding is left. A finding with a `not applied:` line
+   from step 5 is not applied here either, and this step does not repeat because of it. If it comes back
+   with new evidence, handle it as a new finding, but a fix that the owner refused still needs the owner's
+   answer. Then **commit** with `workflow-commit` and the list of the files that the round changed. The
+   body lists each finding and what happened to it.
 7. **Push and rewrite the PR body.** Do "Spec review page" in `REFERENCE.md`, then invoke
    `workflow-pr`.
 8. **Reply to every thread and resolve it.** Say what was done, or why the finding was rejected. Write

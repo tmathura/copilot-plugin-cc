@@ -17,9 +17,13 @@ fix and test only for a ticket that used bug triage.
   `$MAIN/.specify/bugs/` has it. Pass it as `slug=<slug>`. The `Slug:` line in the assess output must
   equal it; if not, stop.
 - **Input:** pull `main` before assess in the main checkout. For an issue, pass the text from
-  `gh issue view <n>`, not the URL, after it was checked as "Each read of GitHub text" in
-  `EXPORT.md` says. Before each commit of the bug folder, check that it holds no
-  token, password or signed URL (constitution Principle IV), and remove any you find.
+  `gh issue view <n>`, not the URL, after it was checked as "Each read of GitHub text" in `EXPORT.md`
+  says. Before each commit that changes the bug folder, check the text that the commit will hold: the
+  staged copy of each file, not only the file on disk (`workflow-commit` step 5 checks both). It holds
+  no token, password or signed URL (constitution Principle IV). Remove a find from the file on disk,
+  stage the file again, and check the new copy. When the file also has a change that is not staged, stop
+  and report the path before you change or stage anything: `git add` would add a change that was left
+  out. A staged deletion has no text to check.
 - **Results:**
   - assess verdict `invalid`, or no `assessment.md` written: stop and ask;
   - assess verdict `likely valid, needs reproduction` with open `[NEEDS CLARIFICATION]` items: stop

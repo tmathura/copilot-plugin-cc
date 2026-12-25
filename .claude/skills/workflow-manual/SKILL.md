@@ -199,13 +199,14 @@ point 3). Note `git rev-parse HEAD` before the reviewers of a round start.
    list of rejected findings, as for `code-review`.
 3. Report the checks that ran and the findings, with `path:lines` and their source, or "No deviations
    found".
-4. Check the findings of all of them together (REFERENCE.md "Checking review findings" and
-   "Subagents"). Fix the confirmed ones by the rules of Step 4, and run Step 5 again. With bug triage, a
-   round that changed the fix also updates `fix.md` (`BUG-TRIAGE.md`, Edits). Then test the end
-   conditions of `REVIEW-LOOP.md`, before the commit. Commit with `workflow-commit`, the description
-   `Address review round <k>` and a body that gives the outcome of each finding, with the record
-   that `REVIEW-LOOP.md` "Code review round" describes. A round that fixes nothing commits as that
-   section says. Then run the next round, until the loop ends by its rules.
+4. Check the findings of all of them together (REFERENCE.md "Checking review findings" and "Subagents").
+   Fix the confirmed ones by the rules of Step 4, and run Step 5 again. With bug triage, a round that
+   changed the fix also updates `fix.md` (`BUG-TRIAGE.md`, Edits). Then test the end conditions of
+   `REVIEW-LOOP.md`, before the commit. Commit with `workflow-commit`, the description
+   `Address review round <k>`, the list of the files that the round changed, and a body that gives the
+   outcome of each finding, with the record that `REVIEW-LOOP.md` "Code review round" describes. A
+   round that fixes nothing commits as that section says. Then run the next round, until the loop ends by
+   its rules.
 
 ## Steps 8, 8b and 9. Push and PR, PR review loop, merge
 

@@ -477,9 +477,8 @@ Things to know:
 - Commit the bug folder with the fix. Once the fix has merged, the folder is history. The twelve bugs
   fixed before the extension came in (#16 to #45) got their folders later, written in #59.
 - The assess skill quotes the report in `assessment.md` and records any URL it was given exactly as
-  given. Give it the issue text, not a URL. Pasted logs can also hold secrets. Before you commit the
-  folder, check that it holds no token, password or signed URL; the constitution (Principle IV)
-  keeps credentials out of the repo.
+  given. Give it the issue text, not a URL. Pasted logs can also hold secrets. The "Input" rule of
+  `.claude/skills/workflow-common/BUG-TRIAGE.md` says what to check before you commit the folder.
 - Tickets that use bug triage need no `.specify/specs/` folder and no `.specify/feature.json`.
 - Write the Constitution Check by hand as its own section at the end of `assessment.md`, before the
   first fix. It is then committed with the notes.

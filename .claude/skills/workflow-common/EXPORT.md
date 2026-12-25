@@ -257,8 +257,9 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
       public secret"; for anything else, the owner decides.
 - **A find.** In text that is not on GitHub yet (a new body, a prompt, a staged file, a commit
   message): replace the value with `[removed: <kind>]`, put the find on the list, and check again
-  before the write, the commit or the call. A redaction in a staged file also runs the Commands again
-  (and `npm run history -- build` when a record file changed). A skip word is reworded. In live text
+  before the write, the commit or the call. A file that is redacted before a commit is staged again, and
+  its staged copy (`git show :<path>`) is checked. A redaction in a staged file also runs the Commands
+  again (and `npm run history -- build` when a record file changed). A skip word is reworded. In live text
   on GitHub: a public secret takes "A public secret" before any edit; a private detail goes on the
   list as public, with no edit, and the ticket waits for the owner (an export PR: a failed export).
 - **Never print a found value:** not in chat, a commit message, a PR, an issue or a log. Say
