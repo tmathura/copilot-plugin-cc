@@ -65,7 +65,9 @@ Each round:
    check the loop's end rule below. The body keeps every rejected finding ("PR body" in
    `REFERENCE.md`). Check it for sensitive text and skip words before the edit, and check the live title
    and body first too ("Sensitive text" in `EXPORT.md`): a new find in them stops the edit.
-5. **Run a local review round on the fixes** (`REVIEW-LOOP.md`): each ready local reviewer, with the
+5. **Run a local review round on the fixes** (`REVIEW-LOOP.md`). An untracked file that is not the
+   ticket's must be gone first, because the reviewers would get its text: stop and ask. Then: each ready
+   local reviewer, with the
    working-tree call of its file and the findings as the focus. Check its findings too. If you fix any
    of them, run the commands again. Repeat this step until the loop ends by the end conditions of
    `REVIEW-LOOP.md`. When condition 3 ends it, its end line goes in the commit body of step 6.

@@ -48,7 +48,7 @@ fix and test only for a ticket that used bug triage.
   assess again over an existing `assessment.md`, and never run fix again when `fix.md` exists (also on
   resume). After a later fix (a review round), add a dated entry under "Deviations from Assessment"
   in `fix.md`, run test again, and confirm the overwrite of `test.md`. When the test ran again only for the
-  after-compaction hook or a merge of `main`, with the same result, and `test.md` was committed and unchanged
+  after-compaction hook or a merge of `main`, with the same result for each check, and `test.md` was committed and unchanged
   before that run, put it back with `git restore -- <folder>/test.md`. In any other case it goes into the next
   commit. A changed `test.md` that is not committed stops the push.
 
