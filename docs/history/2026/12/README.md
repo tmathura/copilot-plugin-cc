@@ -28,5 +28,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-25: [#271 Make the fix in release run step 7 visible to the Stop hook](ticket-271.md). Commit `1622cc8`, PR #273, merged, not a release.
 - 2026-12-25: [#115 Stop bash from expanding command arguments before they reach the companion](ticket-115.md). Commit `6cab926`, PR #275, released as v1.0.32 (release, release run).
 - 2026-12-25: [Release run v1.0.32](release-run-v1.0.32.md), PR #275.
+- 2026-12-25: [#111 Keep backslashes and apostrophes in focus text and rescue prompts](ticket-111.md). Commit `de72f54`, PR #278, released as v1.0.33 (release, release run).
+- 2026-12-25: [Release run v1.0.33](release-run-v1.0.33.md), PR #278.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
