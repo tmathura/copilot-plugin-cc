@@ -1,5 +1,7 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; the fallback
-// state root is in the home folder; adds tests for the state lock, pruning and closed sessions.
+// state root is in the home folder; adds tests for the state lock, pruning, closed sessions and
+// the name of the state folder.
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -135,6 +137,152 @@ test("resolveStateDir uses CLAUDE_PLUGIN_DATA when it is provided", () => {
   } finally {
     process.env.CLAUDE_PLUGIN_DATA = previousPluginDataDir;
   }
+});
+
+function stateDirNamed(workspace, name) {
+  const hash = createHash("sha256").update(fs.realpathSync.native(workspace)).digest("hex").slice(0, 16);
+  return path.join(process.env.CLAUDE_PLUGIN_DATA, "state", `${name}-${hash}`);
+}
+
+function stateDirsOf(workspace) {
+  const suffix = path.basename(stateDirNamed(workspace, ""));
+  return fs.readdirSync(path.join(process.env.CLAUDE_PLUGIN_DATA, "state")).filter((name) => name.endsWith(suffix));
+}
+
+// As an older version left it.
+function writeStateDir(stateDir, jobId) {
+  fs.mkdirSync(path.join(stateDir, "jobs"), { recursive: true });
+  fs.writeFileSync(path.join(stateDir, "state.json"), JSON.stringify({ version: 1, jobs: [{ id: jobId, status: "completed" }] }), "utf8");
+}
+
+function makeLinkedWorkspace() {
+  const base = makeTempDir();
+  const real = path.join(base, "real");
+  const link = path.join(base, "link");
+  fs.mkdirSync(real);
+  fs.symlinkSync(real, link, "junction");
+  return { real, link };
+}
+
+function jobIds(workspace) {
+  return listJobs(workspace).map((job) => job.id).sort();
+}
+
+test("a folder and a link to it have one state folder and one job list", () => {
+  const { real, link } = makeLinkedWorkspace();
+
+  upsertJob(link, { id: "job-link", status: "completed" });
+  upsertJob(real, { id: "job-real", status: "completed" });
+
+  assert.equal(resolveStateDir(link), stateDirNamed(real, "real"));
+  assert.equal(resolveStateDir(real), resolveStateDir(link));
+  assert.deepEqual(jobIds(real), ["job-link", "job-real"]);
+  assert.deepEqual(jobIds(link), ["job-link", "job-real"]);
+});
+
+test("a folder with a name of 250 characters can save a job", () => {
+  const workspace = path.join(makeTempDir(), "n".repeat(250));
+  fs.mkdirSync(path.toNamespacedPath(workspace));
+
+  upsertJob(workspace, { id: "job-long", status: "completed" });
+
+  assert.deepEqual(jobIds(workspace), ["job-long"]);
+  assert.match(path.basename(resolveStateDir(workspace)), /^n{64}-[a-f0-9]{16}$/);
+});
+
+test("the state folder that an older version named after a link stays in use", () => {
+  const { real, link } = makeLinkedWorkspace();
+  const oldDir = stateDirNamed(real, "link");
+  writeStateDir(oldDir, "job-old");
+
+  assert.deepEqual(jobIds(real), ["job-old"]);
+  upsertJob(real, { id: "job-new", status: "completed" });
+
+  assert.deepEqual(jobIds(link), ["job-new", "job-old"]);
+  assert.equal(resolveStateDir(real), oldDir);
+  assert.deepEqual(stateDirsOf(real), [path.basename(oldDir)]);
+});
+
+test("the state folder of the real name wins over an older one, which is not changed", () => {
+  const { real, link } = makeLinkedWorkspace();
+  const oldDir = stateDirNamed(real, "link");
+  writeStateDir(oldDir, "job-old");
+  writeStateDir(stateDirNamed(real, "real"), "job-real");
+  const before = fs.readFileSync(path.join(oldDir, "state.json"), "utf8");
+
+  upsertJob(link, { id: "job-new", status: "completed" });
+
+  assert.deepEqual(jobIds(link), ["job-new", "job-real"]);
+  assert.equal(fs.readFileSync(path.join(oldDir, "state.json"), "utf8"), before);
+  assert.deepEqual(fs.readdirSync(oldDir).sort(), ["jobs", "state.json"]);
+});
+
+test("of two older state folders, the one with the whole real name is used", () => {
+  const name = "n".repeat(100);
+  const workspace = path.join(makeTempDir(), name);
+  fs.mkdirSync(path.toNamespacedPath(workspace));
+  writeStateDir(stateDirNamed(workspace, "a-link"), "job-link");
+  writeStateDir(stateDirNamed(workspace, name), "job-whole");
+
+  assert.deepEqual(jobIds(workspace), ["job-whole"]);
+});
+
+test("of two older state folders with link names, the first by name is used", (t) => {
+  const workspace = makeTempDir();
+  writeStateDir(stateDirNamed(workspace, "a-link"), "job-a");
+  writeStateDir(stateDirNamed(workspace, "b-link"), "job-b");
+  // Windows lists by name already; other systems give any order.
+  const original = fs.readdirSync;
+  t.mock.method(fs, "readdirSync", (...args) => original(...args).reverse());
+
+  assert.deepEqual(jobIds(workspace), ["job-a"]);
+});
+
+test("an update stays in the older state folder when the new one appears while it holds the lock", () => {
+  const { real } = makeLinkedWorkspace();
+  const oldDir = stateDirNamed(real, "link");
+  const newDir = stateDirNamed(real, "real");
+  writeStateDir(oldDir, "job-old");
+
+  updateState(real, (state) => {
+    writeStateDir(newDir, "job-other");
+    state.jobs.push({ id: "job-new", status: "completed" });
+  });
+
+  const saved = JSON.parse(fs.readFileSync(path.join(oldDir, "state.json"), "utf8"));
+  assert.deepEqual(saved.jobs.map((job) => job.id).sort(), ["job-new", "job-old"]);
+  assert.deepEqual(fs.readdirSync(oldDir).sort(), ["jobs", "state.json"]);
+  assert.match(fs.readFileSync(path.join(newDir, "state.json"), "utf8"), /job-other/);
+});
+
+test("a folder with another hash, and a file or a link that ends in the hash, are not used as the state folder", () => {
+  const { real } = makeLinkedWorkspace();
+  writeStateDir(stateDirNamed(makeTempDir(), "real"), "job-other");
+  fs.writeFileSync(stateDirNamed(real, "a-file"), "", "utf8");
+  const target = makeTempDir();
+  writeStateDir(target, "job-target");
+  fs.symlinkSync(target, stateDirNamed(real, "b-link"), "junction");
+
+  assert.equal(resolveStateDir(real), stateDirNamed(real, "real"));
+  assert.deepEqual(jobIds(real), []);
+});
+
+test("an error of the list of state folders comes out, and no folder is made", (t) => {
+  const workspace = makeTempDir();
+  const stateRoot = path.dirname(stateDirNamed(workspace, ""));
+  fs.mkdirSync(stateRoot, { recursive: true });
+  const original = fs.readdirSync;
+  const list = t.mock.method(fs, "readdirSync", (folder, ...rest) => {
+    if (folder === stateRoot) {
+      throw Object.assign(new Error("list failed"), { code: "EACCES" });
+    }
+    return original(folder, ...rest);
+  });
+
+  assert.throws(() => upsertJob(workspace, { id: "job-1", status: "completed" }), { code: "EACCES" });
+
+  list.mock.restore();
+  assert.deepEqual(stateDirsOf(workspace), []);
 });
 
 test("updateState prunes dropped job artifacts when indexed jobs exceed the cap", () => {

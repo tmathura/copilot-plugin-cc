@@ -371,6 +371,12 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
 - Job state lives in `~/.copilot-companion/state` when Claude Code does not give a plugin data
   folder. Codex uses the shared temp folder, where another user on the same computer could create
   the folder first and plant job records.
+- A folder has one job list, also when you open it by a link or by a short Windows name. The name of
+  its state folder comes from the real path, and its readable part has at most 64 characters. Codex
+  takes the readable part from the path as given, with no limit. So a folder outside git that is
+  opened by a link gets a second job list there, and a folder with a very long name cannot save a job.
+  The plugin still uses a state folder that an older version named after a link, when there is none
+  with the real name. The reason is correctness.
 - Two companion processes can save job state at the same time without losing a job. Each save
   holds a lock file, and pruning never removes a queued or running job. Codex can lose a job in that
   case, and cancel then cannot find the process to stop. When another program holds the lock file for

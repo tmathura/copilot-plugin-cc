@@ -1,0 +1,63 @@
+# Bug Fix: A folder that is opened by another name gets a second job list
+
+- **Slug**: 225-one-job-list-per-workspace
+- **Fixed**: 2026-12-25
+- **Assessment**: ./assessment.md
+- **Status**: applied
+
+## Summary
+
+The readable part of the name of a state folder now comes from the real path, and is cut at 64 characters. When that
+folder does not exist, the plugin uses a folder of an older version with the same hash. The choice is kept while the
+process runs. Patch release 1.0.40.
+
+## Changes
+
+| File | Change | Notes |
+|------|--------|-------|
+| `plugins/copilot/scripts/lib/state.mjs` | modified | `resolveStateDir`, the new function `findStateDir` and the new map `stateDirs`; the map of the roots now holds only the real path |
+| `tests/state.test.mjs` | tests added | nine tests, see below |
+| `README.md` | modified | the difference from the Codex plugin |
+| `docs/configuration.md`, `docs/operations.md` | modified | how the state folder is named, and which one is used when there are two |
+| `plugins/copilot/CHANGELOG.md` | modified | 1.0.40 |
+| `package.json`, `package-lock.json`, `plugins/copilot/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | modified | version 1.0.40 |
+
+## Tests Added or Updated
+
+All are in `tests/state.test.mjs`. No existing test changed.
+
+- "a folder and a link to it have one state folder and one job list".
+- "a folder with a name of 250 characters can save a job".
+- "the state folder that an older version named after a link stays in use".
+- "the state folder of the real name wins over an older one, which is not changed".
+- "of two older state folders, the one with the whole real name is used".
+- "of two older state folders with link names, the first by name is used".
+- "an update stays in the older state folder when the new one appears while it holds the lock".
+- "a folder with another hash, and a file or a link that ends in the hash, are not used as the state folder".
+- "an error of the list of state folders comes out, and no folder is made".
+
+The tests were written first. On the old code seven of them failed. The one on the whole real name and the one on
+another hash, a file or a link pass before and after the fix: the old code never looked for another folder.
+
+## Local Verification
+
+- `node --test tests/state.test.mjs` → 65 pass, 0 fail, 3 skipped (not for Windows)
+- `node --test tests/runtime-hooks.test.mjs` → 29 pass, 0 fail
+- `node --test tests/state-modes.test.mjs` → 18 skipped (not for Windows)
+- `node --test tests/job-control.test.mjs tests/tracked-jobs.test.mjs` → 41 pass, 0 fail
+- `npm run build` → exit 0
+- `npm run check-version` → exit 0, "All version metadata matches 1.0.40."
+- The script of the assessment: the folder and the junction to it have the same state folder. The folder with a name of
+  250 characters has a state folder with a name of 81 characters, and its job is saved.
+- All checks ran on Windows. The full `npm test` and `claude plugin validate .` were not run in this step.
+
+## Deviations from Assessment
+
+- The assessment does not list `docs/configuration.md` and `docs/operations.md`. They say how the state folder is named
+  and that a workspace has one, so they changed too.
+- The map of the roots holds only the real path. The chosen folder is in a second map, because the choice also depends
+  on the data folder.
+
+## Follow-ups
+
+None.
