@@ -23,7 +23,8 @@ Built by `npm run history`. Do not edit.
 - 2026-12-24: [Release run v1.0.29](release-run-v1.0.29.md), PR #265.
 - 2026-12-24: [#159 Get a verdict when Copilot ends its last review turn with no answer](ticket-159.md). Commit `6196d99`, PR #267, released as v1.0.30 (release, release run).
 - 2026-12-24: [Release run v1.0.30](release-run-v1.0.30.md), PR #267.
-- 2026-12-25: [#153 Keep Copilot's review tools out of the .git folder](ticket-153.md). Commit `d814688`, PR #270, merged with version 1.0.31, not released (release run).
+- 2026-12-25: [#153 Keep Copilot's review tools out of the .git folder](ticket-153.md). Commit `d814688`, PR #270, released as v1.0.31 (release, release run).
 - 2026-12-25: [Release run v1.0.31](release-run-v1.0.31.md), PR #270.
+- 2026-12-25: [#271 Make the fix in release run step 7 visible to the Stop hook](ticket-271.md). Commit `1622cc8`, PR #273, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
