@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T20:26:29Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/136"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,31]
+body_lines: [10,40]
 ---
 
 # Issue #136: Read the previous spec review page once when --out names the same file
@@ -44,3 +44,12 @@ When `out` and the spec folder's `review.html` are the same file, the builder re
 - [ ] With `--out` omitted or equal to the spec folder's page, the page is read once (a stub or a count in the test proves it).
 - [ ] An `--out` preview still compares with the spec folder's page, as the test "an --out preview compares with the spec folder's page" says.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: when the page to write is the page of the spec folder, the first read is used for both checks. A preview file still gets a second read.
+- The plan review of Codex is applied. The error texts do not change.
+- Plan review: 1 round, Codex `needs-attention`, Copilot `approve`.
+
+loop ended: no finding changed a requirement or a contract

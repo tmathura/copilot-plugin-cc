@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:41:21Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/195"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,36]
+body_lines: [10,47]
 ---
 
 # Issue #195: Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings
@@ -49,3 +49,14 @@ Claude Code refuses those actions in every clone, whatever the session's context
 - [ ] The allow list holds only read-only calls, and the test checks it.
 - [ ] `workflow-auto` says it never edits `.claude/settings.json`.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: deny pushes to `main`, force pushes and edits of the files that Spec Kit manages; allow only read commands; `workflow-auto` never edits the settings file; a test holds both lists.
+- Differences: Codex adds a hook that reads the git arguments. The plan does not: the issue asks for lists, and the ruleset on GitHub stops a push to `main`. Codex also refuses each recursive `rm`. The plan refuses it only on the managed folders, because the release run and the cleanup need it.
+- Taken from the plan review: more forms of a push to `main` and of a force push (both); options that write or open a browser (both); `git fetch` and `git ls-remote` are not allowed, because an option of them starts a program (Codex); each rule is tried before it goes in (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. A plain `git push` from `main` stays a named limit.
+
+loop ended: no finding changed a requirement or a contract

@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T20:26:25Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/135"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,31]
+body_lines: [10,40]
 ---
 
 # Issue #135: Reject empty header values in the spec review page builder
@@ -44,3 +44,12 @@ Each of the four header values is stripped, and an empty result fails the build 
 - [ ] `--snapshot ' '` fails with an error that names `--snapshot`, and no page is written.
 - [ ] A value with outer spaces is written trimmed.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: one argparse type function strips the four values and refuses an empty one.
+- Taken from the plan review: a present test builds its old page with an empty snapshot, so it now empties the snapshot in a good page (Codex, Copilot); a test with no page there before (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

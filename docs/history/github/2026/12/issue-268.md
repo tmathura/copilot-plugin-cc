@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-24T21:38:22Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/268"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,40]
+body_lines: [10,52]
 ---
 
 # Issue #268: Keep the review result when its patch folder cannot be removed
@@ -53,3 +53,15 @@ A patch folder that cannot be removed never changes the result of a review. The 
 - [ ] When the removal fails in the signal handler, the companion still exits with the signal's exit code.
 - [ ] A test covers each case with a removal that fails.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes.
+
+
+## Plan comparison
+
+- Codex and Copilot (blind plans) and Claude agree: one function removes the patch folder, for `finally` and for the signal handler. It catches the error and reports the folder. There is no wait and no second try, and `runTrackedJob` does not change.
+- Taken from Codex: the next review gate skips an old folder that is still busy. Otherwise that folder would block the stop.
+- Taken from the plan review: an error of the report itself is dropped (Codex); the texts say that the plugin tries again, not that the folder will be gone (Codex); tests for the gate's own folder (Codex, Copilot), for a failed write of the patches (Copilot), for a signal before Copilot starts and for the job log after an error (Codex); the diagram in `docs/architecture.md` (Copilot).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/268-keep-review-result/

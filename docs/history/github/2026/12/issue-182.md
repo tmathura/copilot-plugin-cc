@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:40:35Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/182"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,38]
+body_lines: [10,49]
 ---
 
 # Issue #182: Add a command that counts review rounds and findings per reviewer
@@ -51,3 +51,14 @@ One command prints, per reviewer, for one ticket or all tickets: rounds reviewed
 - [ ] Old records without names show as unknown, and `--unknowns` lists them.
 - [ ] For old records, fixed findings are worked out from the counts and the not-fixed lines, before anything counts as unknown.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: a Node script that reads git refs and the PRs with `gh`, prints counts for each reviewer, and puts everything that is not clear under unknown.
+- Difference: the plan takes one source for each loop of a ticket, the first that exists. Codex and Copilot join several sources and remove the doubles. One source cannot count a finding twice.
+- Taken from the plan review: the two reviewers with the old name `Copilot` are told apart by the loop (both); reviews, threads and PR comments fill the gaps of old PRs (both); an old rejection with no class counts as unknown (Codex); `--ref` reads only that ref (Codex); an entry with no reviewer goes to the row unknown (both).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

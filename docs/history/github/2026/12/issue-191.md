@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:41:08Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/191"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,41]
+body_lines: [10,51]
 ---
 
 # Issue #191: Resume a ticket whose PR has merged, and stop on a closed issue
@@ -54,3 +54,13 @@ Another repo with a similar workflow added a close step after the merge, and a r
 - [ ] A resume after a merge finishes the cleanup, the pull and a release run that is due, and creates no worktree or branch.
 - [ ] After a merge, the run confirms the issue is closed, or closes it with a comment.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: read the issue and its PRs on GitHub before any edit, stop on a closed issue with no merged PR, send a merged ticket to the part of Step 9 after the merge, and close the issue by hand when the merge did not.
+- Taken from the plan review: the check of the issue is a point of its own, so a resume does it too (both); all pages of PRs are read, and each merged PR is finished (Codex); a branch is deleted only when the merged head contains its tip (both); a closed ticket with another open PR starts no work (Codex); the branch is named when there are two (Copilot).
+- The resume makes no ticket branch. An export or a release run still makes its own worktree (question of Codex on the wording of the criterion).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:41:14Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/193"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,54]
+body_lines: [10,66]
 ---
 
 # Issue #193: Give workflow-manual resume a table of where each ticket state resumes
@@ -67,6 +67,18 @@ Another repo with a similar workflow resumes from fixed tables where the first m
 - [ ] A resume where only the review page is uncommitted goes to the page step, and commits a current page without a rebuild.
 - [ ] A resume with an uncommitted round entry finishes and commits that round as round `<k>`.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: a table in `resume.md`, the first row that fits, one line that names it, and a stop when none fits. A review page that is current already is committed with no new build.
+- Difference: Copilot tests the words of the table. The plan walks through one state for each row and writes the result in the PR.
+- Taken from the plan review: the stops come before each row that acts (Codex); an entry must be the only one and have the next number (both); a bug ticket with `Mode: spec flow` never starts the fix (both); a `fix.md` that is partial stops (Codex); a plan that is ready goes to Step 4 (both); the head of the PR is compared (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract
 
 ***
 

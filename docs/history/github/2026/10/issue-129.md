@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T09:13:42Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/129"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,37]
+body_lines: [10,46]
 ---
 
 # Issue #129: Correct the small mistakes the documentation review found
@@ -50,3 +50,12 @@ Every statement in `docs/`, `README.md` and `UPSTREAM.md` matches the code and t
 - [ ] `docs/conventions.md` names this repo's fake fixture.
 - [ ] `UPSTREAM.md` has no stale date.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: each statement is checked against the code of today, the date in `UPSTREAM.md` goes away, and the old spec folder stays as it is.
+- Taken from the blind plans and the plan review: the list can show more than 8 jobs, because jobs at work and the last finished one always show; "up to 4 progress lines", and only for jobs that are queued, running or failed; `docs/operations.md` says it too.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

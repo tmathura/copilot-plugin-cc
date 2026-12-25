@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T09:13:48Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/131"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,31]
+body_lines: [10,42]
 ---
 
 # Issue #131: Run claude plugin validate in CI
@@ -44,3 +44,14 @@ CI runs `claude plugin validate .` on every PR and on every push to `main`, and 
 - [ ] A PR that breaks a manifest fails CI.
 - [ ] `docs/development.md` and `REFERENCE.md` say what CI runs.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: the check goes into the two required jobs, with a fixed version of Claude Code and no login. macOS stays off (#244), and the issue says why.
+- Difference: both install the package for the whole machine. The plan runs it with `npx`, which needs one line less.
+- Taken from the blind plans: the check of the plugin's own manifest (Codex); the sentence in `README.md` (Copilot).
+- Taken from the plan review: the broken manifest must fail this step and no earlier one, and its red commit is on purpose (Codex); the exact command is tried with no login (Codex); the reason for macOS stands in the issue (both).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

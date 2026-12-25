@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-19T01:13:29Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/207"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,44]
+body_lines: [10,54]
 ---
 
 # Issue #207: Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto
@@ -57,3 +57,13 @@ Another repo with a similar workflow holds the ticket in each of these cases, an
 - [ ] `workflow-auto` holds on a clarify question, on drift found while implementing, and on a scope-changing finding.
 - [ ] `REFERENCE.md` says a scope-changing finding is never applied without asking.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: three cases go to the owner: an open requirement, work that departs from the plan, and a finding that changes the scope. `workflow-auto` holds the ticket. One definition, and the other files point to it.
+- Difference: Codex and Copilot move the definition to `REFERENCE.md`. The plan keeps it in `REVIEW-LOOP.md`, where it is today. Copilot adds a test on the words of the rules; the plan does not, because such a test only repeats the text.
+- Taken from the plan review: no exception for a wide permission in the chat (both); a repair of the code is not a change of the scope (Codex); the question comes before the issue text is filled in (Codex); what happens in a round with both kinds (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

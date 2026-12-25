@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:40:50Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/186"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,31]
+body_lines: [10,41]
 ---
 
 # Issue #186: Time the Copilot drop check of a re-trigger from the re-trigger itself
@@ -44,3 +44,13 @@ A re-trigger that Copilot drops is reported as exit 4 about 2 minutes after the 
 
 - [ ] Tests in `tests/poll-reviews.test.mjs`: a dropped re-trigger gives exit 4 near 2 minutes; a review between the requests gives exit 0; without the option nothing changes.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: `--requested-at` gives the time of the new request; a start counts only from then on, and the 2 minutes run from then on. A review of the same head still counts. Without the option nothing changes.
+- Difference: both take the time from the clock of the computer. The plan takes it from GitHub's answer, because a wrong clock would give a wrong result (plan review, both).
+- Taken from the plan review: the time belongs to one head and goes away at a new push (Codex); the test starts the poll 90 seconds after the request (Codex); the check suites are not read with the option (Codex); step 1 of the loop names the option (both).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

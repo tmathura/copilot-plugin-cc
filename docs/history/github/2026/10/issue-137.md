@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T20:26:32Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/137"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,31]
+body_lines: [10,43]
 ---
 
 # Issue #137: Decide whether a page with an empty snapshot counts as a previous page
@@ -44,6 +44,18 @@ The owner decides which rule holds, and both the code and the test say the same.
 - [ ] The decision is in this issue.
 - [ ] The code and `tests/spec-review-page.test.mjs` follow it.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+
+## Plan comparison
+
+Decision, 2026-12-25: a page with an empty snapshot is no previous page. The owner gave the permission to take the recommendation.
+
+- Codex, Copilot (blind plans) and Claude agree: such a page counts as written by the skill, so it may be written over, but it gives no start for "What moved". The error says that it carries no snapshot. The snapshot command leaves `review.html` out.
+- Taken from the plan review: the test empties the snapshot in a page that was built well, because #135 refuses an empty one (both); a snapshot of only spaces counts as empty (both); the rule on "What moved" in `SKILL.md` says it too (Codex); the command keeps its output form (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract
 
 ***
 

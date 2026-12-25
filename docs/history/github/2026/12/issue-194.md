@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:41:18Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/194"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,33]
+body_lines: [10,42]
 ---
 
 # Issue #194: Bound the CI wait before a merge, and rerun an unrelated failed job in a manual run
@@ -46,3 +46,12 @@ Another repo with a similar workflow runs the check wait with a 30-minute backgr
 - [ ] The Step 9 CI wait has a time limit and a stated outcome when it runs out.
 - [ ] A manual run reruns an unrelated failed job once before it asks.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- The plan has one shared section for the CI wait. The ticket, the merge and the export use it.
+- Taken from the plan review: a required check that is missing is waited for (both); the run's `attempt` shows that a new result is there and that the one rerun is used up (both); a visible failure is handled also while another check runs (Codex); after the time limit `workflow-auto` holds the ticket at once (Codex); an export that waits too long is a failed export, with no question (both).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

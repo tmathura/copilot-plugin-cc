@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:40:31Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/181"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,51]
+body_lines: [10,62]
 ---
 
 # Issue #181: Keep every review record of a spec or bug folder in a review-rounds.md file
@@ -64,3 +64,14 @@ Each spec and bug folder holds all its review records in `review-rounds.md`. A p
 - [ ] Each plan review round is a comment on the issue, and a resumed plan loop numbers from them.
 - [ ] Each `speckit-analyze` run has an entry in `review-rounds.md`.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: one script finds commits that only add records, checks that each round has its entry, and says if a review page is current; plan rounds are comments on the issue; the old rounds are copied in one commit.
+- Taken from the plan review: `add` gets the message file, and the message is written before the staging, so that both texts are equal (both); the commits of the PR review loop count too (both); an old round is compared with the squash commit on `main` (both); rounds from before the issue exists are posted later in their order (both); a restore commit goes through the next round, any other commit with records only does not (Codex); a run of `speckit-analyze` has its place in planning and in a code round (both).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

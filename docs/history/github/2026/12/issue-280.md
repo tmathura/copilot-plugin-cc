@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-25T13:28:24Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/280"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,31]
+body_lines: [10,41]
 ---
 
 # Issue #280: Do not count a CodeRabbit thread reply as a review in the poll
@@ -44,3 +44,13 @@ The poll waits until CodeRabbit has reviewed the head. A reply in a thread does 
 - [ ] A CodeRabbit review that holds only replies in threads does not end the wait, with a test.
 - [ ] A real CodeRabbit review of the head ends the wait, with a test.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex and Copilot (blind plans) and Claude agree: a CodeRabbit review of the head with no text counts only when it starts a thread of its own. A review with text counts, as before.
+- They differ on the read. Codex and Copilot read all review comments of the PR and match the review id. The plan reads the comments of that one review.
+- Taken from Codex: a test that a reply review does not hide the review limit, and one that a comment of another review does not count.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Applied: each empty review is read, not only the first (Copilot); the read uses the shared read function (both); the fake `gh` tells the two kinds of comments apart, and the present fixture gets a body (Codex). Rejected: exit 5 does not exist (Copilot): it is on `main` since #286.
+
+loop ended: no finding changed a requirement or a contract

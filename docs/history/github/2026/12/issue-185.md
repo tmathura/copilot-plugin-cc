@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:40:47Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/185"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,32]
+body_lines: [10,42]
 ---
 
 # Issue #185: Read every review thread and every finding in a Copilot review body
@@ -45,3 +45,13 @@ The loop reads every thread and every finding in a Copilot review body.
 - [ ] The thread query uses `last:100` and checks `totalCount`.
 - [ ] `PR-REVIEW-LOOP.md` lists what counts as a Copilot body finding and what does not.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: read the threads page by page, compare the number of ids with `totalCount`, and list what counts as a finding in a review body.
+- Difference: Codex puts that list in the loop file. Copilot and Claude put it in the file of the reviewer, because since #188 each reviewer's file says how to read its review. The loop file points to it by name.
+- Taken from the plan review: older reviews and older comments of a thread are read by their cursor too (both); an "open issues" item counts also after its thread was resolved (Codex); the four checks are named (both).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied, but the copy of the list in the loop file (Codex, see above).
+
+loop ended: no finding changed a requirement or a contract
