@@ -2,7 +2,8 @@
 // progress writes go through one locked update and never revive a cancelled or missing job; a job
 // starts Copilot inside a locked update and saves its pid there; a job record keeps the review gate's
 // run id; the job log is owner-only on macOS and Linux; each saved pid has a mark that names its
-// process, and cancel and SessionEnd share how a job's processes are stopped.
+// process, and cancel and SessionEnd share how a job's processes are stopped; a final status is saved
+// also when the job file cannot be written.
 import fs from "node:fs";
 import process from "node:process";
 
@@ -103,20 +104,31 @@ function readJobFileOrNull(jobFile) {
 }
 
 // Writes the job file and its state entry only while the job is still running, so a cancel stays.
-function updateRunningJob(workspaceRoot, jobId, buildRecord, statePatch) {
+// Status and cancel act on the state entry, so a final write passes onFileError: the entry is then saved
+// also when the job file cannot be written, with the fields that onFileError returns.
+function updateRunningJob(workspaceRoot, jobId, buildRecord, statePatch, onFileError) {
   updateState(workspaceRoot, (state) => {
     const index = state.jobs.findIndex((job) => job.id === jobId);
     if (index === -1 || state.jobs[index].status !== "running") {
       return;
     }
     const jobFile = resolveJobFile(workspaceRoot, jobId);
-    const record = buildRecord(readJobFileOrNull(jobFile));
+    const record = buildRecord(readJobFileOrNull(jobFile), state.jobs[index]);
+    let fileErrorPatch = {};
     if (record) {
-      writeJobFile(workspaceRoot, jobId, record);
+      try {
+        writeJobFile(workspaceRoot, jobId, record);
+      } catch (error) {
+        if (!onFileError) {
+          throw error;
+        }
+        fileErrorPatch = onFileError(error);
+      }
     }
     state.jobs[index] = {
       ...state.jobs[index],
       ...statePatch,
+      ...fileErrorPatch,
       updatedAt: nowIso()
     };
   });
@@ -296,23 +308,27 @@ export async function runTrackedJob(job, runner, options = {}) {
   } catch (error) {
     const errorMessage = messageOf(error);
     const completedAt = nowIso();
+    const logFile = options.logFile ?? job.logFile ?? null;
     // A Copilot that could not be stopped keeps its pid, so a cancel can still stop it.
     const copilotPid = error?.copilotStillRunning ? {} : { copilotPid: null };
     try {
       updateRunningJob(
         job.workspaceRoot,
         job.id,
-        (storedJob) => {
-          const existing = storedJob ?? runningRecord;
+        (storedJob, stateEntry) => {
+          const existing = { ...runningRecord, ...storedJob };
           return {
             ...existing,
             status: "failed",
             phase: "failed",
             errorMessage,
             pid: null,
-            ...copilotPid,
+            // The job file can be damaged, so the ids of a Copilot that still runs come from the state entry.
+            ...(error?.copilotStillRunning
+              ? { copilotPid: stateEntry.copilotPid, copilotPidMark: stateEntry.copilotPidMark }
+              : copilotPid),
             completedAt,
-            logFile: options.logFile ?? job.logFile ?? existing.logFile ?? null
+            logFile: logFile ?? existing.logFile ?? null
           };
         },
         {
@@ -322,11 +338,12 @@ export async function runTrackedJob(job, runner, options = {}) {
           ...copilotPid,
           errorMessage,
           completedAt
-        }
+        },
+        (fileError) => logQuietly(logFile, `Could not write the job file: ${messageOf(fileError)}`)
       );
     } catch (saveError) {
       // The runner's own error is the one the caller must see.
-      logQuietly(options.logFile ?? job.logFile ?? null, `Could not save the failed job status: ${messageOf(saveError)}`);
+      logQuietly(logFile, `Could not save the failed job status: ${messageOf(saveError)}`);
     }
     throw error;
   }
@@ -335,6 +352,14 @@ export async function runTrackedJob(job, runner, options = {}) {
   const logFile = options.logFile ?? job.logFile ?? null;
   const completionStatus = execution.exitStatus === 0 ? "completed" : "failed";
   const completedAt = nowIso();
+  // The log comes first, so that the final update knows whether the log has the result.
+  let resultInLog = false;
+  try {
+    appendLogBlock(logFile, "Final output", execution.rendered);
+    resultInLog = Boolean(logFile && execution.rendered);
+  } catch {
+    // A log write never hides a finished run's result.
+  }
   try {
     updateRunningJob(
       job.workspaceRoot,
@@ -359,15 +384,15 @@ export async function runTrackedJob(job, runner, options = {}) {
         pid: null,
         copilotPid: null,
         completedAt
-      }
+      },
+      (error) => ({
+        errorMessage:
+          `The result could not be saved in the job file (${messageOf(error)}).` +
+          (resultInLog ? ` It is only in the job log: ${logFile}` : "")
+      })
     );
   } catch (error) {
     logQuietly(logFile, `Could not save the final job status: ${messageOf(error)}`);
-  }
-  try {
-    appendLogBlock(logFile, "Final output", execution.rendered);
-  } catch {
-    // A log write never hides a finished run's result.
   }
   return execution;
 }

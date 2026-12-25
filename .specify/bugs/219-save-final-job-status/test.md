@@ -1,0 +1,54 @@
+# Bug Verification: A finished job stays running when its job file cannot be written
+
+- **Slug**: 219-save-final-job-status
+- **Tested**: 2026-12-25
+- **Assessment**: ./assessment.md
+- **Fix**: ./fix.md
+- **Result**: verified
+
+## Summary
+
+The two cases of the issue no longer happen. All checks that ran passed. No test failed.
+
+## Checks Performed
+
+| Check | Command / Action | Result | Notes |
+|-------|------------------|--------|-------|
+| Reproduction (post-fix) | a script that shows both cases of the issue | pass | The script makes the write fail itself. No real full disk was used. |
+| New tests | part of `npm test` | pass | All seven new tests in `tests/tracked-jobs.test.mjs` passed. |
+| Regression suite | `npm test` | pass | 693 tests, 650 pass, 0 fail, 43 skipped |
+| Install | `npm ci --include=dev` | pass | exit 0 |
+| Type check | `npm run build` | pass | exit 0. Its file list does not include `tracked-jobs.mjs`. |
+| Versions | `npm run check-version` | pass | exit 0 |
+| Plugin | `claude plugin validate .` | pass | exit 0 |
+
+## Output Excerpts
+
+Case 1 (the job file cannot be written, exit status 0):
+
+- State entry: `completed`, `pid` null, `copilotPid` null. The error message says that the result could not be saved in
+  the job file, and names the job log.
+- Job log: holds the final output.
+- Old job file: still `running` with the old process id.
+
+Case 2 (damaged job file, Copilot still runs):
+
+- State entry and job file: both `failed`, `pid` null, `copilotPid` 4242.
+
+Other checks:
+
+```
+All version metadata matches 1.0.34.
+✔ Validation passed
+```
+
+## Residual Risks
+
+- The old job file still says `running` after case 1. The assessment expects this, because the file cannot be written.
+- Tests ran on Windows only. Linux and macOS were not run here.
+- 43 tests were skipped.
+- The script and the tests were not run against the code from before the fix in this step. `fix.md` records that result.
+
+## Recommendation
+
+The fix is verified on Windows. Check that the CI run on Linux passes before the merge.
