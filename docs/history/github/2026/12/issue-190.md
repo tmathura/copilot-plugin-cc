@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:41:04Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/190"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,28]
+body_lines: [10,37]
 ---
 
 # Issue #190: Make workflow-pr look only for an open PR on the branch
@@ -41,3 +41,12 @@ Another repo with a similar workflow lists only open PRs (`gh pr list --head <br
 
 - [ ] A branch with only a closed PR does not get that PR edited.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: look for an open PR into `main` first, edit only that one, and let the owner choose when only a closed one exists.
+- Taken from the plan review: the lookup asks for the state and for more than 30 PRs (Codex); a failed lookup never creates a PR (Codex); the state is read again before each edit, also in the PR review loop (Codex); a PR into another base does not count (Copilot); a merged PR also stops the automatic run (Copilot).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

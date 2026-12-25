@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-23T20:39:07Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/247"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,30]
+body_lines: [10,40]
 ---
 
 # Issue #247: Check the release tag again just before each publish
@@ -43,3 +43,13 @@ Right before each `gh release create`, the run checks again that the tag `vX.Y.Z
 - [ ] "Publishing" checks the tag right before `gh release create`.
 - [ ] A tag on another commit stops the publish and names the commit.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex and Copilot (blind plans) and Claude agree: the tag check moves to the start of "Publishing", is there only once, and "Result" and `docs/development.md` point to it.
+- Taken from Codex: "Result" keeps its early check through the pointer.
+- Taken from the plan review: the command block does not hold the `ls-remote` command, because a shell goes on after a wrong answer (Codex); for a tag with its own object, the commit in the `^{}` line counts (Codex); `docs/development.md` says where to run the check (Codex); the checks are named (Copilot).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

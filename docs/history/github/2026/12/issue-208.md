@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-19T01:13:32Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/208"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,41]
+body_lines: [10,51]
 ---
 
 # Issue #208: Add the reproducing test, the move to the spec flow and the test.md order to bug triage
@@ -54,3 +54,13 @@ Another repo with a similar workflow has all three rules in its bug triage.
 - [ ] The Constitution Check ends with a `Mode:` line, and `Mode: spec flow` sends the ticket to the spec flow.
 - [ ] A later fix deletes `test.md` before it changes the code.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: a test that shows the defect fails before the code changes, the Constitution Check ends with a `Mode:` line, and `test.md` goes away before a later fix.
+- Difference: Copilot adds a test on the words of the rules. The plan does not, because such a test only repeats the text.
+- Taken from the plan review: the owner decides too when the question comes up after the fix has started (both); a change of a documented output is a contract change, also when it repairs something (Codex); the test comes before the skill that writes the fix (Codex); the bug notes move along when the ticket goes to the spec flow (Codex); the rule holds in the PR review too (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

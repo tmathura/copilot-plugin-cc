@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T09:13:31Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/125"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,30]
+body_lines: [10,42]
 ---
 
 # Issue #125: Treat EPERM from linkSync as a busy lock only when a lock file exists
@@ -43,3 +43,15 @@ On a volume without hard links, the plugin fails fast with an error that names t
 - [ ] With a `linkSync` that always fails with `EPERM` and no lock file, `updateState` fails within one retry with an error that names the volume problem and the fix.
 - [ ] A real busy lock on Windows still waits and reclaims as today.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: one more try after a short pause, then an error that names the folder, the cause and the step. A lock file that exists keeps today's wait.
+- They differ on the proof. Codex and Copilot take a second `EPERM` with no lock file as the proof. Claude makes a test link with a name of its own first, because a lock file that Windows still deletes also looks absent, and can do so for longer than one pause.
+- No other lock method is added: it is a second thing to keep right, and the issue allows the plain error.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Applied: the test starts only after `EPERM`, one test link in each update, the error names what the system said, tests for the takeover and the cleanup (Codex, Copilot). Rejected: `COPILOT_COMPANION_PLUGIN_DATA` wins in the hooks too (Copilot): `main` gives the hooks the folder of Claude Code, and the issue does not ask for a change. `docs/operations.md` says what to move for the hooks.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/125-name-volume-without-links/

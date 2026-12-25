@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-18T23:41:29Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/197"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,30]
+body_lines: [10,40]
 ---
 
 # Issue #197: Keep the owner's answer to a hold when a later resume reaches the same question
@@ -43,3 +43,13 @@ A question the owner already answered on this ticket is not held again. The run 
 - [ ] A resumed ticket that reaches an answered question does not hold again.
 - [ ] The listed holds that depend on the current state still hold each time.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: each hold comment names its question, the run reads all answers of the owner, takes the newest one to the same question, and asks again when the question is about the state of the moment.
+- Difference: Copilot adds a test on the words of the rules. The plan does not, because such a test only repeats the text.
+- Taken from the plan review: the question names the finding or the principle, not only the table row (both); the newest answer wins, also after a correction (Copilot); a standing instruction is no answer (Codex); an answer to a question of the moment is used once (Codex); more such questions are on the list (both); an old hold counts when its text names one decision (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
+
+loop ended: no finding changed a requirement or a contract

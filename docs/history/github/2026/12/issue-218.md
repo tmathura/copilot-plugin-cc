@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-22T15:29:28Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/218"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,31]
+body_lines: [10,43]
 ---
 
 # Issue #218: Show the job status when one job log cannot be read
@@ -44,3 +44,15 @@ The status lists every job. A job whose log cannot be read has no progress lines
 
 - [ ] A test proves that the status shows all jobs when one log cannot be read.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex and Copilot (blind plans) and Claude agree: `readJobProgressPreview` catches the error of the read and gives no lines, as for a missing log. That covers the list and the status of one job.
+- Taken from the plan review: the check with `existsSync` stays, because it refuses a damaged entry whose log path is a number (Codex); the test reads the lines from `--json`, because the list in the chat shows none (Codex); a failed job with a missing log (Codex, Copilot).
+- Not taken: a test for each other read error (Copilot): one catch handles them all. No version number in the plan (Copilot): lower versions are for tickets that come first.
+- Plan review: 1 round, Codex and Copilot `needs-attention`. The other findings are applied.
+
+loop ended: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/218-show-jobs-with-bad-log/

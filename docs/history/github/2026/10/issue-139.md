@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-10-21T20:26:38Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/139"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,30]
+body_lines: [10,38]
 ---
 
 # Issue #139: Use contextlib.suppress for the temp file cleanup in the builder
@@ -43,3 +43,11 @@ The cleanup says in code that its failure is ignored on purpose, and behaves as 
 - [ ] The temp file cleanup uses `contextlib.suppress`, and no `except ...: pass` is left in the builder.
 - [ ] A failed write still reports the write error and leaves no temp file behind (existing test).
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: `contextlib.suppress` around the one cleanup call. The two other blocks return a value, so they stay. No test changes.
+- Plan review: 1 round, `needs-attention`: the plan names the import now (Copilot).
+
+loop ended: no finding changed a requirement or a contract

@@ -2,12 +2,12 @@
 kind: "issue"
 number: 173
 title: "Check the staged text of bug notes before each commit"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-11-18T10:17:23Z"
-closed_at: null
+closed_at: "2026-12-25T20:01:45Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/173"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
