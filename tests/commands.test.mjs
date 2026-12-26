@@ -228,6 +228,14 @@ test("the commands that Claude runs take another end word when the text holds it
   }
 });
 
+test("a review of another folder skips the size check, which looks only at the current one", () => {
+  for (const file of ["commands/review.md", "commands/adversarial-review.md"]) {
+    const source = read(file);
+    const rule = source.search(/With `--cwd` or `-C`, run none of the git commands below.*take the size as unclear/);
+    assert.ok(rule > 0 && rule < source.indexOf("--shortstat"), file);
+  }
+});
+
 test("typed option values go on a command line only in single quotes", () => {
   for (const file of ["commands/review.md", "commands/adversarial-review.md"]) {
     const source = read(file);

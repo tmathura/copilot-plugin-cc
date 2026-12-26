@@ -7,6 +7,8 @@
 - The hint that you see when you type a command now shows all the options that you can use. Before, some were
   missing, such as `--model` for the two reviews and `--poll-interval-ms` for `/copilot:status`.
 - The options themselves work as before.
+- When you review another folder with `--cwd`, Claude no longer estimates the size from the current folder. It could
+  say that there is nothing to review.
 
 ### 1.0.56
 
