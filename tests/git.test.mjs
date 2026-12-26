@@ -2,7 +2,8 @@
 // a path with spaces, for git calls that start no hook or textconv program and write no index, for
 // a default branch that only the remote has, for a tag with the name of the default branch, for a
 // review from a subfolder, for an untracked nested repo, for a damaged index, for the exact text of new
-// files and of the diff stat, and for a user's git colour settings.
+// files and of the diff stat, for a user's git colour settings, and for git calls that start no program
+// to check signatures.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -17,7 +18,7 @@ import {
   unquoteGitPath,
   writeReviewPatches
 } from "../plugins/copilot/scripts/lib/git.mjs";
-import { DIFF_ARGS, countLines, git, gitBytes, initGitRepo, makeTempDir, run } from "./helpers.mjs";
+import { DIFF_ARGS, countLines, git, gitBytes, initGitRepo, makeTempDir, run, writeExecutable } from "./helpers.mjs";
 
 function sha256File(filePath) {
   return createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
@@ -917,6 +918,41 @@ process.stdout.write(fs.readFileSync(process.argv[2]));\n`
   run("git", ["diff"], { cwd });
   assert.equal(fs.existsSync(fsmonitorMarker), true, "plain git status runs the configured hook");
   assert.equal(fs.existsSync(textconvMarker), true, "plain git diff runs the configured textconv");
+});
+
+test("collectReviewContext starts no program to check commit signatures", () => {
+  const cwd = makeTempDir("copilot plugin test ");
+  const toolsDir = makeTempDir("copilot plugin tools ");
+  const marker = path.join(toolsDir, "gpg-ran");
+  const gpg = path.join(toolsDir, "gpg.sh");
+  writeExecutable(gpg, `#!/bin/sh\necho ran > '${marker.replace(/\\/g, "/")}'\n`);
+  initGitRepo(cwd);
+  fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
+  git(cwd, "checkout", "-b", "feature/test");
+  fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v2');\n");
+  git(cwd, "commit", "-am", "signed change");
+  // Git starts the program for any commit with this header, so the test needs no real key.
+  const signature = "gpgsig -----BEGIN PGP SIGNATURE-----\n \n c3RhbmQtaW4=\n -----END PGP SIGNATURE-----\n";
+  const signed = run("git", ["hash-object", "-t", "commit", "-w", "--stdin"], {
+    cwd,
+    input: git(cwd, "cat-file", "commit", "HEAD").replace(/^committer .*\n/m, (line) => line + signature)
+  });
+  assert.equal(signed.status, 0, signed.stderr);
+  git(cwd, "update-ref", "refs/heads/feature/test", signed.stdout.trim());
+  git(cwd, "config", "log.showSignature", "true");
+  // A user's global gpg.format would make git read another setting than gpg.program.
+  git(cwd, "config", "gpg.format", "openpgp");
+  git(cwd, "config", "gpg.program", gpg.replace(/\\/g, "/"));
+
+  const context = collectReviewContext(cwd, resolveReviewTarget(cwd, { base: "main" }));
+
+  assert.match(context.content, /## Commit Log\n\n[^\n]* signed change\n/);
+  assert.equal(fs.existsSync(marker), false, "signature program ran");
+
+  git(cwd, "log", "--oneline");
+  assert.equal(fs.existsSync(marker), true, "plain git log runs the configured signature program");
 });
 
 test("collectReviewContext leaves .git/index unchanged when cached file data is stale", () => {

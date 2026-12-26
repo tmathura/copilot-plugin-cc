@@ -289,11 +289,12 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   from the PATH. The working folder can be the repo under review, so a program in it could run with
   your rights. The reason is security.
 - Before a review, the plugin runs `git` so that it does not write `.git/index` and does not start
-  a `core.fsmonitor` hook or a `textconv` program from the repo's git config. A review must leave
-  the repo as it was, and nothing controls these programs once git starts them. Clean filters, such
-  as Git LFS, still run, as in any `git diff`. So does a `textconv` program that your own git config
-  sets for a changed submodule, because git starts the submodule's diff itself. The review commands
-  tell Claude to use the same git options when it estimates the size of a review.
+  a `core.fsmonitor` hook or a `textconv` program from the repo's git config. It also does not start
+  a program that checks commit signatures, such as `gpg.program`, when `log.showSignature` is on. A
+  review must leave the repo as it was, and nothing controls these programs once git starts them.
+  Clean filters, such as Git LFS, still run, as in any `git diff`. So does a `textconv` program that
+  your own git config sets for a changed submodule, because git starts the submodule's diff itself.
+  The review commands tell Claude to use the same git options when it estimates the size of a review.
 - A review does not list a file whose only change is a new timestamp. The plugin does not let `git`
   refresh the index, so it compares the content instead.
 - A branch review in a clone whose `origin/HEAD` names a branch with no local copy, such as one
