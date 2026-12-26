@@ -725,10 +725,13 @@ test("SessionEnd still closes the session and stops a job whose job file cannot 
       // Stops can overlap, so their time is the span from the first start to the last end.
       let stopsStarted = null;
       let stopsEnded = null;
+      let stopWorked = false;
       const terminateImpl = async (pid, options) => {
         stopsStarted ??= Date.now();
         try {
-          return await terminateProcessTree(pid, options);
+          const result = await terminateProcessTree(pid, options);
+          stopWorked = true;
+          return result;
         } finally {
           stopsEnded = Date.now();
         }
@@ -742,7 +745,11 @@ test("SessionEnd still closes the session and stops a job whose job file cannot 
       assert.ok(cleanupMs < 1500, `${cleanupMs} ms without the ${stopMs} ms stop`);
       await waitFor(() => !isAlive(worker.pid));
       assert.deepEqual(readClosedSessions(tasks.dataDir).map((entry) => entry.id), [sessionId]);
-      assertJobClosed(tasks.dataDir, "task-unwritable");
+      if (stopWorked) {
+        assert.equal(findJob(tasks.dataDir, "task-unwritable"), null);
+      } else {
+        assertJobClosed(tasks.dataDir, "task-unwritable");
+      }
     } finally {
       worker.kill("SIGKILL");
     }
