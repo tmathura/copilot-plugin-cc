@@ -51,6 +51,8 @@ different runs, so the test compares only what was read.
   leaves a submodule's header at the end of the patch before it and labels it wrongly (round 1);
   keep a submodule header with the `diff --git` line after it, which joins an unrelated file to a
   header that has no diff of its own (round 2).
+  Changed 2026-12-26 (#337): git now gets `--submodule=log`, so a changed submodule gives one patch, with its
+  header and the subjects of its commits, and no patch per inner file. The split points stay.
 - **Conflict headers** (2026-10-21, PR review round 1, Copilot and `code-review`): during an
   unresolved merge, git prints a `diff --cc <path>` header or a `* Unmerged path <path>` note for a
   conflicted file. Git decides which one it prints, and whether a `diff --git` patch for the same

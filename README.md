@@ -290,11 +290,22 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   your rights. The reason is security.
 - Before a review, the plugin runs `git` so that it does not write `.git/index` and does not start
   a `core.fsmonitor` hook or a `textconv` program from the repo's git config. It also does not start
-  a program that checks commit signatures, such as `gpg.program`, when `log.showSignature` is on. A
-  review must leave the repo as it was, and nothing controls these programs once git starts them.
-  Clean filters, such as Git LFS, still run, as in any `git diff`. So does a `textconv` program that
-  your own git config sets for a changed submodule, because git starts the submodule's diff itself.
-  The review commands tell Claude to use the same git options when it estimates the size of a review.
+  a program that checks commit signatures, such as `gpg.program`, when `log.showSignature` is on, or
+  a diff program from the git config of a changed submodule. A review must leave the repo as it was,
+  and nothing controls these programs once git starts them. Clean filters, such as Git LFS, still
+  run, as in any `git diff`, also the ones from the config of a changed submodule.
+- A review does not fetch an object that the repo lacks, as a partial clone can
+  (`git clone --filter=blob:none`). The fetch can start a program from the repo's git config, such as
+  `core.sshCommand`. A review that needs such an object stops with an error. Run it in a full clone
+  then. With Codex, git fetches the object. The reason is security.
+- A review shows the commits of a changed submodule, with their subjects, and not the file changes in
+  it. For the file changes, git starts a second diff in the submodule, and that one can start a program
+  from the submodule's own git config. To review them, start the review in the submodule's folder.
+  Codex shows the file changes. The reason is security.
+- The review commands tell Claude to estimate the size of a review with git options that start no such
+  program and fetch no object. Git before 2.45 refuses the option `--no-lazy-fetch`, so the size then
+  counts as unclear. Git 2.45.0 can still fetch a missing object in that estimate. The review itself is
+  not affected by either.
 - A review does not list a file whose only change is a new timestamp. The plugin does not let `git`
   refresh the index, so it compares the content instead.
 - A branch review in a clone whose `origin/HEAD` names a branch with no local copy, such as one

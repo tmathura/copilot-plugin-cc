@@ -67,6 +67,7 @@ and the optional Stop-hook review gate. Drop transfer. The first ticket chooses 
 - Q: Does a review start a textconv program for a changed submodule? → A: It can, if the user's own
   git config sets one: git starts the submodule diff itself and does not pass `--no-textconv`.
   Kept as a documented limit (decided 2026-10-08, ticket 3 code review; research.md §4b).
+  Changed 2026-12-26 (#337): No. A review starts no diff in a submodule (research.md §4b).
 - Q: How is Copilot's real "not logged in" output recorded? → A: With `COPILOT_GH_HOST` set to a host
   that has no stored login. The owner's login comes from the GitHub CLI, and `/logout` cannot remove
   it (decided 2026-10-08, ticket 4; research.md §1 and §7). Rejected alternative: the owner logs out

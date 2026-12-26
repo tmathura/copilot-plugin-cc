@@ -3,7 +3,7 @@
 // a default branch that only the remote has, for a tag with the name of the default branch, for a
 // review from a subfolder, for an untracked nested repo, for a damaged index, for the exact text of new
 // files and of the diff stat, for a user's git colour settings, and for git calls that start no program
-// to check signatures.
+// to check signatures, none from the config of a submodule and none to fetch a missing object.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -13,11 +13,15 @@ import assert from "node:assert/strict";
 import {
   collectReviewContext,
   dropLinkedStatusLines,
+  ensureGitRepository,
+  formatGitFailure,
   getWorkingTreeState,
+  gitEnv,
   resolveReviewTarget,
   unquoteGitPath,
   writeReviewPatches
 } from "../plugins/copilot/scripts/lib/git.mjs";
+import { resolveWorkspaceRootWithin } from "../plugins/copilot/scripts/lib/workspace.mjs";
 import { DIFF_ARGS, countLines, git, gitBytes, initGitRepo, makeTempDir, run, writeExecutable } from "./helpers.mjs";
 
 function sha256File(filePath) {
@@ -955,6 +959,203 @@ test("collectReviewContext starts no program to check commit signatures", () => 
   assert.equal(fs.existsSync(marker), true, "plain git log runs the configured signature program");
 });
 
+// Git runs the program through its own shell, on Windows too, so the path has forward slashes.
+function makeMarkerProgram(name) {
+  const dir = makeTempDir("copilot-plugin-tools-");
+  const marker = path.join(dir, "ran");
+  const program = path.join(dir, name);
+  writeExecutable(program, `#!/bin/sh\necho ran > '${marker.replace(/\\/g, "/")}'\nexit 1\n`);
+  return { marker, command: program.replace(/\\/g, "/") };
+}
+
+// Marks a repo as a partial clone. A fetch of a missing object then starts the program.
+function configurePartialClone(repo, sshCommand) {
+  git(repo, "config", "core.repositoryformatversion", "1");
+  git(repo, "config", "extensions.partialClone", "origin");
+  git(repo, "config", "remote.origin.url", "ssh://example.invalid/repo");
+  git(repo, "config", "remote.origin.promisor", "true");
+  git(repo, "config", "protocol.ssh.allow", "always");
+  git(repo, "config", "core.sshCommand", sshCommand);
+}
+
+function removeObject(repo, id) {
+  const objects = path.resolve(repo, git(repo, "rev-parse", "--git-path", "objects").trim());
+  const file = path.join(objects, id.slice(0, 2), id.slice(2));
+  // Git makes a loose object read-only, and Windows does not delete such a file.
+  fs.chmodSync(file, 0o666);
+  fs.rmSync(file);
+}
+
+// Reads the repo in each way that a review does: inline and with patch files, for the branch and the working tree.
+function reviewEachWay(cwd) {
+  return [{ base: "main" }, { scope: "working-tree" }].map((options) => {
+    const target = resolveReviewTarget(cwd, options);
+    writeReviewPatches(collectReviewContext(cwd, target, { maxInlineFiles: 0 }), makeTempDir());
+    return collectReviewContext(cwd, target).content;
+  });
+}
+
+test("a review starts no diff program from the config of a changed submodule", () => {
+  const cwd = makeSubmoduleRepo();
+  const inner = path.join(cwd, "sub");
+  const attributes = path.resolve(inner, git(inner, "rev-parse", "--git-path", "info/attributes").trim());
+  fs.mkdirSync(path.dirname(attributes), { recursive: true });
+  fs.writeFileSync(attributes, "*.txt diff=marker\n");
+
+  for (const setting of ["diff.external", "diff.marker.command", "diff.marker.textconv"]) {
+    const { marker, command } = makeMarkerProgram("diff.sh");
+    git(inner, "config", setting, command);
+
+    const [branch, workingTree] = reviewEachWay(cwd);
+
+    assert.equal(fs.existsSync(marker), false, `${setting} program ran`);
+    assert.match(branch, /^Submodule sub [0-9a-f]+\.\.[0-9a-f]+:\n  > change\n/m);
+    assert.match(workingTree, /^Submodule sub contains modified content$/m);
+
+    for (const range of [["main..HEAD"], []]) {
+      run("git", ["diff", "--submodule=diff", ...range], { cwd });
+      assert.equal(fs.existsSync(marker), true, `plain git diff runs ${setting}`);
+      fs.rmSync(marker);
+    }
+    git(inner, "config", "--unset", setting);
+  }
+});
+
+test("a review of a dirty submodule starts no fsmonitor hook from the submodule's config", () => {
+  const cwd = makeSubmoduleRepo();
+  const { marker, command } = makeMarkerProgram("fsmonitor.sh");
+  git(path.join(cwd, "sub"), "config", "core.fsmonitor", command);
+
+  const [, workingTree] = reviewEachWay(cwd);
+
+  assert.match(workingTree, /^Submodule sub contains modified content$/m);
+  assert.equal(fs.existsSync(marker), false, "fsmonitor hook ran");
+
+  git(cwd, "status");
+  assert.equal(fs.existsSync(marker), true, "plain git status runs the hook of the submodule");
+});
+
+test("a review fetches no missing object of a submodule", () => {
+  const cwd = makeSubmoduleRepo();
+  const inner = path.join(cwd, "sub");
+  const { marker, command } = makeMarkerProgram("ssh.sh");
+  configurePartialClone(inner, command);
+  removeObject(inner, git(inner, "rev-parse", "HEAD~1:inner.txt").trim());
+  removeObject(inner, git(inner, "rev-parse", "HEAD~1").trim());
+
+  const [branch, workingTree] = reviewEachWay(cwd);
+
+  assert.match(branch, /^Submodule sub [0-9a-f]+\.\.\.?[0-9a-f]+/m);
+  assert.match(workingTree, /^Submodule sub contains modified content$/m);
+  assert.equal(fs.existsSync(marker), false, "ssh program ran");
+
+  run("git", ["diff", "--submodule=diff", "main..HEAD"], { cwd });
+  assert.equal(fs.existsSync(marker), true, "plain git diff fetches the missing object");
+});
+
+const MISSING_OBJECT_TEXT =
+  "The repository lacks an object that this review needs, as a partial clone can. A review does not fetch it, because that can start a program from the repository's git config. Run the review in a full clone.";
+
+// The base has another text of app.js. The blob of that text is the one to remove.
+function makePartialClone() {
+  const cwd = makeTempDir();
+  initGitRepo(cwd);
+  fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
+  const blob = git(cwd, "rev-parse", "HEAD:app.js").trim();
+  git(cwd, "checkout", "-b", "feature/test");
+  fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v2');\n");
+  git(cwd, "commit", "-am", "change");
+  const { marker, command } = makeMarkerProgram("ssh.sh");
+  configurePartialClone(cwd, command);
+  return { cwd, blob, marker };
+}
+
+test("a review of a partial clone that has each object it needs works", () => {
+  const { cwd, marker } = makePartialClone();
+
+  const context = collectReviewContext(cwd, resolveReviewTarget(cwd, { base: "main" }));
+
+  assert.match(context.content, /-console\.log\('v1'\);\n\+console\.log\('v2'\);/);
+  assert.equal(fs.existsSync(marker), false, "ssh program ran");
+});
+
+test("a review fetches no missing object, and its error says what to do", (t) => {
+  const { cwd, blob, marker } = makePartialClone();
+  const target = resolveReviewTarget(cwd, { base: "main" });
+  const context = collectReviewContext(cwd, target, { maxInlineFiles: 0 });
+  removeObject(cwd, blob);
+  const assertStops = (review) => {
+    assert.throws(review, (error) => {
+      assert.equal(fs.existsSync(marker), false, "ssh program ran");
+      return error.message.includes(blob) && error.message.endsWith(MISSING_OBJECT_TEXT);
+    });
+  };
+  const reviewBranch = () => {
+    assertStops(() => collectReviewContext(cwd, target));
+    assertStops(() => writeReviewPatches(context, makeTempDir()));
+  };
+
+  reviewBranch();
+  setEnv(t, { GIT_NO_LAZY_FETCH: "0", GIT_ALLOW_PROTOCOL: "ssh" });
+  reviewBranch();
+  assert.throws(
+    () => collectReviewContext(cwd, resolveReviewTarget(cwd, { base: "no-such-branch" })),
+    (error) => /no-such-branch/.test(error.message) && !error.message.includes(MISSING_OBJECT_TEXT)
+  );
+
+  // The change is now staged. With a limit of 0 bytes the size measurement stops early, so the inline diff fails.
+  git(cwd, "reset", "--soft", "main");
+  const stagedTarget = resolveReviewTarget(cwd, { scope: "working-tree" });
+  assertStops(() => collectReviewContext(cwd, stagedTarget, { maxInlineDiffBytes: 0, includeDiff: true }));
+
+  run("git", ["diff", "--cached"], { cwd });
+  assert.equal(fs.existsSync(marker), true, "plain git diff fetches the missing object");
+});
+
+test("formatGitFailure explains only a fetch that git did not make", () => {
+  const failure = (stderr) => ({ command: "git", args: ["diff"], status: 128, signal: null, stdout: "", stderr, error: null });
+
+  for (const stderr of ["warning: lazy fetching disabled; some objects may not be available\n", "fatal: transport 'ssh' not allowed\n"]) {
+    assert.equal(formatGitFailure(failure(stderr)), `git diff: exit=128: ${stderr.trim()}\n${MISSING_OBJECT_TEXT}`);
+  }
+  assert.equal(formatGitFailure(failure("fatal: bad revision 'x'\n")), "git diff: exit=128: fatal: bad revision 'x'");
+});
+
+test("each git process of the plugin gets the environment that stops a fetch", async (t) => {
+  const env = gitEnv({ KEPT: "yes", GIT_NO_LAZY_FETCH: "0", GIT_ALLOW_PROTOCOL: "ssh" });
+  assert.deepEqual(env, { KEPT: "yes", GIT_NO_LAZY_FETCH: "1", GIT_ALLOW_PROTOCOL: "" });
+
+  const cwd = makeTempDir();
+  initGitRepo(cwd);
+  const trace = path.join(makeTempDir(), "trace");
+  // Git writes the listed variables of each of its processes to the trace, but no empty one.
+  setEnv(t, {
+    GIT_NO_LAZY_FETCH: "0",
+    GIT_ALLOW_PROTOCOL: "ssh",
+    GIT_TRACE2_EVENT: trace,
+    GIT_TRACE2_ENV_VARS: "GIT_NO_LAZY_FETCH,GIT_ALLOW_PROTOCOL"
+  });
+  for (const call of [
+    () => ensureGitRepository(cwd),
+    () => resolveWorkspaceRootWithin(cwd, 30000),
+    () => getWorkingTreeState(cwd, cwd)
+  ]) {
+    fs.writeFileSync(trace, "");
+    await call();
+    const events = fs.readFileSync(trace, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
+    const starts = events.filter(({ event }) => event === "start");
+    const variables = events.filter(({ event, param }) => event === "def_param" && param.startsWith("GIT_"));
+    assert.ok(starts.length > 0, String(call));
+    assert.deepEqual(
+      variables.map(({ param, value }) => `${param}=${value}`),
+      starts.map(() => "GIT_NO_LAZY_FETCH=1"),
+      String(call)
+    );
+  }
+});
+
 test("collectReviewContext leaves .git/index unchanged when cached file data is stale", () => {
   const cwd = makeTempDir("copilot plugin test ");
   initGitRepo(cwd);
@@ -1031,19 +1232,18 @@ test("writeReviewPatches splits a branch diff into exact patches at each file an
   const mergeBase = git(cwd, "merge-base", "HEAD", "main").trim();
   assert.ok(readPatches(entries).equals(diffBytes(cwd, `${mergeBase}..HEAD`)));
   assert.ok(entries.every(({ file, lines }) => lines === countLines(fs.readFileSync(file, "latin1"))));
-  const names = ["001", "002", "003", "004", "005", "006"].map((number) => `branch-${number}.patch`);
+  const names = ["001", "002", "003", "004", "005"].map((number) => `branch-${number}.patch`);
   assert.deepEqual(entries.map(({ file }) => path.basename(file)), names);
   assert.deepEqual(fs.readdirSync(dir).sort(), names);
   const labels = entries.map(({ label }) => label);
   assert.deepEqual(labels.slice(0, 3), ["diff --git a/bin.dat b/bin.dat", "diff --git a/crlf.txt b/crlf.txt", "diff --git a/nonl.txt b/nonl.txt"]);
   assert.match(labels[3], /^Submodule sub [0-9a-f]+\.\.[0-9a-f]+:$/);
-  assert.equal(labels[4], "diff --git a/sub/inner.txt b/sub/inner.txt");
-  assert.equal(labels[5], "diff --git a/z.txt b/z.txt");
+  assert.equal(labels[4], "diff --git a/z.txt b/z.txt");
   const [binary, crlf, noNewLine, submodule] = entries.map(({ file }) => fs.readFileSync(file, "latin1"));
   assert.match(binary, /GIT binary patch/);
   assert.match(crlf, /\+TWO\r\n/);
   assert.match(noNewLine, /\+still no end\n\\ No newline at end of file\n$/);
-  assert.equal(submodule.split("\n").length, 2);
+  assert.match(submodule, /^[^\n]+:\n  > change\n$/);
 });
 
 test("writeReviewPatches gives a dirty submodule line its own patch and writes no empty staged patch", () => {
