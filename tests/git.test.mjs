@@ -1503,7 +1503,7 @@ test("writeReviewPatches writes the text of each new file to untracked.md in ord
   const files = [
     ["new-1.txt", "one\ntwo é\n", newFileText("new-1.txt", "one\ntwo é")],
     ["new-2.bin", Buffer.from([0, 1, 2]), "### new-2.bin\n(skipped: binary file)"],
-    ["new-3.txt", "", newFileText("new-3.txt", "")],
+    ["new-3.txt", "", "### new-3.txt\n```\n```"],
     ["new-4.txt", "x".repeat(24 * 1024 + 1), "### new-4.txt\n(skipped: 24577 bytes exceeds 24576 byte limit)"],
     ["new-5.txt", "last", `${newFileText("new-5.txt", "last")}\n${NO_NEW_LINE}`]
   ];
@@ -1543,8 +1543,9 @@ test("a review shows the exact text of new files, inline, in the short context a
     ["new-2.txt", "x  \n\n\n", newFileText("new-2.txt", "x  \n\n")],
     ["new-3.txt", "one\r\ntwo\r\n\r\n", newFileText("new-3.txt", "one\r\ntwo\r\n\r")],
     ["new-4.txt", "last  ", `${newFileText("new-4.txt", "last  ")}\n${NO_NEW_LINE}`],
-    ["new-5.txt", "", newFileText("new-5.txt", "")],
-    ["new-6.txt", "end", `${newFileText("new-6.txt", "end")}\n${NO_NEW_LINE}`]
+    ["new-5.txt", "", "### new-5.txt\n```\n```"],
+    ["new-6.txt", "\n", "### new-6.txt\n```\n\n```"],
+    ["new-7.txt", "end", `${newFileText("new-7.txt", "end")}\n${NO_NEW_LINE}`]
   ];
   for (const [name, data] of files) {
     fs.writeFileSync(path.join(cwd, name), data);

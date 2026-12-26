@@ -410,7 +410,8 @@ function formatUntrackedFile(cwd, relativePath) {
   }
 
   const text = buffer.toString("utf8");
-  const lines = [`### ${relativePath}`, "```", text.replace(/\n$/, ""), "```"];
+  // An empty file gets no line, so that it does not look like a file with one empty line.
+  const lines = [`### ${relativePath}`, "```", ...(text ? [text.replace(/\n$/, "")] : []), "```"];
   if (text && !text.endsWith("\n")) {
     lines.push("\\ No newline at end of file");
   }
