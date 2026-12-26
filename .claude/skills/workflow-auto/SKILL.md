@@ -214,6 +214,21 @@ as before, and the same stop holds it again. But a ticket does not start while a
 waits for its answer ("Checking review findings" in REFERENCE.md says which answer counts): do step 3
 of "Not done" again for the ones with no answer, and list the ticket there.
 
+**An earlier answer stays.** Read all pairs of a hold comment (`workflow-auto: waits for the owner`) and the
+owner's `decision:` comments after it and before the next hold. The newest one is the answer to that hold. (A
+`decision:` comment that says that it holds for the rest of the ticket is an instruction: "Owner instructions".)
+When the run reaches a question with the same meaning as the `question:` line of a hold, it takes the newest answer
+to it, holds nothing, and lists it under "To verify". When you cannot tell if the question is the same, hold.
+
+- An answer about the state of the moment is used once, on the resume right after it. Later the question is asked
+  again, because its facts are new. These are such questions: changes in the worktree that are not committed, a
+  merge conflict, untracked files, a test or an environment that fails, a tool or a login that is missing, a PR
+  that is not ready, a merge or a release under `--ask-merge`, and a public secret. The rule for any other
+  one: the answer is about what is there now, not about what the ticket must do.
+- An answer that names one finding holds for that finding only, and not when its code changed since.
+- An older hold comment has no `question:` line. When its text names one decision clearly, it counts in the same
+  way.
+
 | Question | Answer |
 | --- | --- |
 | Planning mode | The mode that REFERENCE.md "Planning mode" picks. For Claude plan mode, do not call `EnterPlanMode`: after the blind plan, write the merged plan and its comparison to `<scratchpad>/plan-review-<n>.md` and run the local review loop (`REVIEW-LOOP.md`) on it with the plan review call of each reviewer's file. If no row fits: Not done. |
@@ -264,10 +279,12 @@ For the ticket this run was working on:
    `workflow-manual` Step 8 reads it to know who made the draft.
 3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, and with a numbered list
    of each change of the scope that waits for the owner's answer (one keeps its number in a later comment), on the
-   PR if there is one, or else on the issue. The comment asks the owner to answer with a comment that starts
-   `decision:`, with an answer to each number, and then remove the label, and says that only the owner's comment
-   counts. Check the comment file before you post it ("Sensitive text" in `EXPORT.md`). Add the `question` label to
-   the issue, so later runs skip it.
+   PR if there is one, or else on the issue. It has the line `question: <the decision in one sentence>`, with what
+   makes it one of a kind: the principle, the finding with its file, or the difference of the plans. The name of
+   a table row alone is too wide. The comment asks the owner to answer with a comment that starts `decision:`,
+   with an answer to each number, and then remove the label, and says that only the owner's comment counts.
+   Check the comment file before you post it ("Sensitive text" in `EXPORT.md`). Add the `question`
+   label to the issue, so later runs skip it.
 4. If the session is in its worktree, leave it with `ExitWorktree` (`action: "keep"`), so the next
    ticket's commands run from the main checkout.
 5. Add it to the report, then go on with the next ticket that does not depend on it.
