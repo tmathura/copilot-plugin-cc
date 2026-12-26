@@ -231,8 +231,9 @@ Fix what is missing before the next ticket. Then:
 
 - An empty folder that the OS locks goes under "Leftover folders".
 - A CI run on `main` that is still red after its one rerun gets a fix ticket, unless the PR's release
-  run record names one already or says `fix ticket: creating`. In a backlog run the fix ticket runs next, and if it is Not done, the
-  run stops. A one-ticket run creates it, reports the red check and stops.
+  run record names one already. In a backlog run the fix ticket runs next, and if it is Not done, the
+  run stops. A one-ticket run creates it, reports the red check and stops. When the record of the red merge
+  commit says `fix ticket: creating` with no number, create none: the row "Publish the release" stops the run.
 - Anything else that cannot be fixed goes under "Not done" as the blocking condition, and the run
   stops.
 

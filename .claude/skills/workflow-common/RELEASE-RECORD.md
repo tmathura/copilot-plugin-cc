@@ -18,7 +18,8 @@ holds:
   that the run allows publishing and that the publish has not ended. It does not finish a record;
 - the line `publish answer: publish, notes <hash>`, written after the owner's answer **Publish**, or when
   `workflow-auto` runs without `--ask-merge` and goes on to publish. `<hash>` is the `git hash-object` of
-  the complete and checked notes file, so the answer holds only for that text;
+  the complete and checked notes file, taken before the file is shown, so the answer holds only for the
+  text that was shown;
 - the fix ticket's number, for a `failed` result;
 - the time of the last update.
 
@@ -50,14 +51,15 @@ Before a run, read every record. Skip a finished one, also this session's own. F
   background calls have ended, then go on with the run (`RELEASE.md`) from the record, without running Setup
   again.
 - This session's own record with the result `ready`, no `hold:` line, the cleanup state `closed` and its
-  table posted: go on with the publish, not with Setup or the steps. **Read the release** first, drafts
-  too, because a draft can have the same tag as a published release. Use the output only when the command
-  worked. If it fails, run it once more:
+  table posted: go on with the publish, not with Setup or the steps. When the summary says that the owner's
+  last answer for this version was **Not now**, remove the `publish answer` line, set the result to `waits`, and
+  ask nothing. In any other case, **read the release** first, drafts too, because a draft can have
+  the same tag as a published release. Use the output only when the command worked. If it fails, run it once more:
   `gh api --paginate repos/tmathura/copilot-plugin-cc/releases --jq '.[] | select(.tag_name == "vX.Y.Z") | .draft'`
-  - It prints nothing: when the record has the `publish answer` line and the notes file still has the hash
-    of that line, go on at **Latest** in "Publishing" in `RELEASE.md`, with that file. In every other case,
-    remove the line first. Then make and check the notes file again, show it, ask the publish question
-    (`workflow-auto` without `--ask-merge`: no question), and go on as after its answer.
+  - It prints nothing: when the record has the `publish answer` line and the notes file still
+    has the hash of that line, go on at **Latest** in "Publishing" in `RELEASE.md`, with that file. If not,
+    remove the line first. Then make the notes file again, and go on in "Publishing" where the file is checked and
+    its hash is noted, before it is shown (`workflow-auto` without `--ask-merge`: no publish question).
   - A line `false`: do the check after the create ("Result" in `RELEASE.md`).
   - Only `true`, or the command failed twice: set the result to `waits`. The release waits for the owner.
 

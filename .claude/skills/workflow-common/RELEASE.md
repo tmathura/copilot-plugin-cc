@@ -235,12 +235,21 @@ echo >> "<scratchpad>/release-notes-X.Y.Z.md"
 cat "<scratchpad>/release-generated-X.Y.Z.md" >> "<scratchpad>/release-notes-X.Y.Z.md"
 ```
 
-Check the file and show it. Get the owner's answer, when one is asked for. Then do **Latest**,
-**Tag check** and **Make the tag** (above). Only when they allow it, publish the file as it is, in a call of
+Check the file, note its `git hash-object`, and show it. Get the owner's answer, when one is asked for.
+On **Publish**, or when no answer is asked for, write the `publish answer` line to the record, with the hash
+that you noted. Then, in this order:
+
+1. Compare the hash of the file with that line.
+2. Do **Latest**, **Tag check** and **Make the tag** (above).
+3. Compare the hash once more.
+
+With another hash, do not go on: do what "Record" in `RELEASE-RECORD.md` says for a notes file that does not have
+the hash of the line. A tag that is made already stays, as after a create that failed. The owner who publishes by
+hand needs no line and does not compare. Only when all of this allows it, publish the file as it is, in a call of
 its own, with `--latest=false` when **Latest** says so:
 
 ```bash
-# Do Latest, Tag check and Make the tag (above) now. Go on only when they allow it.
+# Do Latest, Tag check, Make the tag and the second compare (above) now. Go on only when they allow it.
 # Add --latest=false when Latest says so.
 gh release create vX.Y.Z --verify-tag --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-notes-X.Y.Z.md"
 ```
