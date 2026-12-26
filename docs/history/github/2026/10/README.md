@@ -62,7 +62,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #110: Skip untracked files behind a directory junction on Windows](issue-110.md), closed
 - [Issue #111: Keep backslashes and apostrophes in focus text and rescue prompts](issue-111.md), closed
 - [Issue #112: Use the remote branch when the default branch has no local ref](issue-112.md), closed
-- [Issue #113: List untracked files from the repo root when choosing the review scope](issue-113.md), open
+- [Issue #113: List untracked files from the repo root when choosing the review scope](issue-113.md), closed
 - [Issue #114: Check that a stored pid still belongs to the job before stopping it](issue-114.md), closed
 - [Issue #115: Stop bash from expanding command arguments before they reach the companion](issue-115.md), closed
 - [Issue #116: Give the git calls in the SessionEnd hook a time limit](issue-116.md), closed

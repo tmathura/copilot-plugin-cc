@@ -8,7 +8,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#94 Handle Dependabot PRs as normal tickets](github/2026/10/issue-094.md) (`enhancement`)
 - [#98 Stop the Copilot that a gate job kept when its companion ends by itself](github/2026/10/issue-098.md) (`bug`)
 - [#109 Tick the acceptance criteria when a ticket is done](github/2026/10/issue-109.md) (`enhancement`)
-- [#113 List untracked files from the repo root when choosing the review scope](github/2026/10/issue-113.md) (`bug`)
 - [#118 Leave a queued job unclaimed when its session is closed](github/2026/10/issue-118.md) (`bug`)
 - [#119 Remove the job and log files of a background launch that fails](github/2026/10/issue-119.md) (`bug`)
 - [#120 Keep the answer of a finished run whose Copilot could not be stopped](github/2026/10/issue-120.md) (`bug`)
@@ -70,6 +69,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#298 Split the text of new files into parts that Copilot can read whole](github/2026/12/issue-298.md) (`bug`)
 - [#305 End a run when a child of Copilot keeps its output open](github/2026/12/issue-305.md) (`bug`)
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
+- [#317 Collect the right changes with a relative GIT_WORK_TREE](github/2026/12/issue-317.md) (`bug`)
 
 ## PRs
 
