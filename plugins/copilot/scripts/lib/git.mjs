@@ -53,7 +53,9 @@ const PATH_OPTIONS = ["-c", "core.quotePath=false"];
 // and --no-ext-diff and --no-textconv do not reach it, so it can start a program that is set there.
 const PATCH_OPTIONS = ["--binary", "--no-ext-diff", "--submodule=log"];
 const MISSING_OBJECT_HINT =
-  "The repository lacks an object that this review needs, as a partial clone can. A review does not fetch it, because that can start a program from the repository's git config. Run the review in a full clone.";
+  "The repository lacks an object that this review needs, as a partial clone can. A review does not fetch it, because that can start a program from the repository's git config. Run the review in a full clone. If you trust the repository, you can also run a plain git diff of the same changes yourself once, which fetches the object.";
+const MISSING_OBJECT_ERROR =
+  /lazy fetching disabled|transport '[^']*' not allowed|(unable to read (tree \()?|could not (read|fetch) )([0-9a-f]{64}|[0-9a-f]{40})\b/i;
 
 function safeGitArgs(args) {
   if (args[0] === "diff") {
@@ -71,7 +73,7 @@ export function gitEnv(env = process.env) {
 // Git translates these messages. In another language the user sees only git's own text.
 export function formatGitFailure(result) {
   const text = formatCommandFailure(result);
-  return /lazy fetching disabled|transport '[^']*' not allowed/.test(result.stderr) ? `${text}\n${MISSING_OBJECT_HINT}` : text;
+  return MISSING_OBJECT_ERROR.test(result.stderr) ? `${text}\n${MISSING_OBJECT_HINT}` : text;
 }
 
 // Git is directly executable on Windows. Repository-derived arguments must never pass through a shell.

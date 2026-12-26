@@ -33,11 +33,14 @@ the partial clone that lacks nothing.
 - "a review starts no diff program from the config of a changed submodule": `diff.external`, a
   `diff.<driver>.command` and a `textconv` program, for the branch and the working tree, inline and with patch files.
 - "a review of a dirty submodule starts no fsmonitor hook from the submodule's config".
-- "a review fetches no missing object of a submodule": the submodule lacks a commit and a blob.
+- "a review fetches no missing object of a submodule": the submodule lacks a commit and a blob. The review of
+  the branch says "(commits not present)".
 - "a review of a partial clone that has each object it needs works".
 - "a review fetches no missing object, and its error says what to do": the size measurement, the inline diff and
   the patch files, also when the caller's environment allows the fetch. Another failure gets no added sentence.
-- "formatGitFailure explains only a fetch that git did not make": both messages of git, and another message.
+- "a review fetches no missing tree of the base, and its error says what to do", and the same test for a missing commit.
+- "formatGitFailure explains only a missing object": each message of git, with ids of 40 and 64 digits. Two other
+  messages get no added sentence. One of them says "could not read", but has no id.
 - "each git process of the plugin gets the environment that stops a fetch": git's own trace shows the variables,
   also for the two root lookups.
 - Changed: "writeReviewPatches splits a branch diff into exact patches at each file and submodule header" expects
@@ -55,11 +58,14 @@ In `tests/commands.test.mjs`:
   with "ssh program ran". The tests on the error text, on the environment and on the command files failed too.
 - The fsmonitor test and the test on a partial clone that lacks nothing passed before the fix. They guard behaviour
   that was right already.
-- Commands run after the fix, on Windows with git 2.56.1: `node --test tests/git.test.mjs` → 90 tests, 89 passed, 0 failed,
-  1 skipped; `node --test tests/commands.test.mjs` → 14 tests, 14 passed, 0 failed, 0 skipped;
-  `node --test tests/shared-settings.test.mjs` → 8 tests, 8 passed, 0 failed, 0 skipped; `npm run build` → passed;
-  `npm run check-version` → all versions are 1.0.51; `git diff --check` → no problems.
-- Manual check: the script that showed both cases in the assessment now reports that no program started.
+- Before the change of code review round 1, the tests on a missing tree, on a missing commit and on `formatGitFailure`
+  failed, because the added sentence was missing. The test on a missing blob failed too, because the sentence had the old text.
+  The "(commits not present)" check passed before the change.
+- Commands run after code review round 1, on Windows with git 2.56.1: `node --test tests/git.test.mjs` → 92 tests, 91 passed,
+  0 failed, 1 skipped; `node --test tests/commands.test.mjs` → 14 tests, 14 passed, 0 failed, 0 skipped;
+  `npm run build` → passed; `npm run check-version` → all versions are 1.0.51; `git diff --check` → no problems.
+- Run before that round only: `node --test tests/shared-settings.test.mjs` → 8 tests, 8 passed, 0 failed, 0 skipped.
+- Manual check, before that round: the script that showed both cases in the assessment reports that no program started.
 - Not run yet: the full test suite, the new tests on Linux, a git before 2.56, and a real review.
 
 ## Deviations from Assessment
@@ -67,6 +73,11 @@ In `tests/commands.test.mjs`:
 - For a branch, the inline diff cannot fail first, because the size measurement and the diff stat need the same
   object. So the test of the inline diff uses a staged change.
 - `runCommandChecked` in `process.mjs` now has no caller in the plugin. It stays, as in upstream.
+- 2026-12-26, code review round 1: the added sentence of the error was missing when a tree or a commit is missing, because git
+  then prints other words. It now comes for these too, in English.
+- 2026-12-26, code review round 1: the sentence also says that a user who trusts the repo can run a plain `git diff` of
+  the same changes once by hand. The review gate always runs in the current repo, so "use a full clone" alone did not help
+  there. The sentence does not name the command of the error, because `git merge-base` fetches no missing commit.
 
 ## Follow-ups
 

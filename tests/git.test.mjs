@@ -1045,7 +1045,7 @@ test("a review fetches no missing object of a submodule", () => {
 
   const [branch, workingTree] = reviewEachWay(cwd);
 
-  assert.match(branch, /^Submodule sub [0-9a-f]+\.\.\.?[0-9a-f]+/m);
+  assert.match(branch, /^Submodule sub [0-9a-f]+\.\.\.[0-9a-f]+ \(commits not present\)$/m);
   assert.match(workingTree, /^Submodule sub contains modified content$/m);
   assert.equal(fs.existsSync(marker), false, "ssh program ran");
 
@@ -1054,9 +1054,9 @@ test("a review fetches no missing object of a submodule", () => {
 });
 
 const MISSING_OBJECT_TEXT =
-  "The repository lacks an object that this review needs, as a partial clone can. A review does not fetch it, because that can start a program from the repository's git config. Run the review in a full clone.";
+  "The repository lacks an object that this review needs, as a partial clone can. A review does not fetch it, because that can start a program from the repository's git config. Run the review in a full clone. If you trust the repository, you can also run a plain git diff of the same changes yourself once, which fetches the object.";
 
-// The base has another text of app.js. The blob of that text is the one to remove.
+// The base has another text of app.js, so a review needs the blob of that text, and the tree and the commit of the base.
 function makePartialClone() {
   const cwd = makeTempDir();
   initGitRepo(cwd);
@@ -1114,13 +1114,43 @@ test("a review fetches no missing object, and its error says what to do", (t) =>
   assert.equal(fs.existsSync(marker), true, "plain git diff fetches the missing object");
 });
 
-test("formatGitFailure explains only a fetch that git did not make", () => {
-  const failure = (stderr) => ({ command: "git", args: ["diff"], status: 128, signal: null, stdout: "", stderr, error: null });
+for (const [kind, revision] of [["tree", "main^{tree}"], ["commit", "main"]]) {
+  test(`a review fetches no missing ${kind} of the base, and its error says what to do`, () => {
+    const { cwd, marker } = makePartialClone();
+    const id = git(cwd, "rev-parse", revision).trim();
+    removeObject(cwd, id);
 
-  for (const stderr of ["warning: lazy fetching disabled; some objects may not be available\n", "fatal: transport 'ssh' not allowed\n"]) {
+    assert.throws(
+      () => collectReviewContext(cwd, resolveReviewTarget(cwd, { base: "main" })),
+      (error) => error.message.includes(id) && error.message.endsWith(MISSING_OBJECT_TEXT)
+    );
+    assert.equal(fs.existsSync(marker), false, "ssh program ran");
+
+    run("git", ["diff", "main..HEAD"], { cwd });
+    assert.equal(fs.existsSync(marker), true, `plain git diff fetches the missing ${kind}`);
+  });
+}
+
+test("formatGitFailure explains only a missing object", () => {
+  const failure = (stderr) => ({ command: "git", args: ["diff"], status: 128, signal: null, stdout: "", stderr, error: null });
+  const sha1 = "a1".repeat(20);
+  const sha256 = "a1".repeat(32);
+
+  for (const stderr of [
+    "warning: lazy fetching disabled; some objects may not be available\n",
+    "fatal: transport 'ssh' not allowed\n",
+    ...[sha1, sha256].flatMap((id) => [
+      `fatal: unable to read ${id}\n`,
+      `fatal: unable to read tree (${id})\n`,
+      `error: Could not read ${id}\nfatal: Not a valid commit name main\n`,
+      `fatal: could not fetch ${id} from promisor remote\n`
+    ])
+  ]) {
     assert.equal(formatGitFailure(failure(stderr)), `git diff: exit=128: ${stderr.trim()}\n${MISSING_OBJECT_TEXT}`);
   }
-  assert.equal(formatGitFailure(failure("fatal: bad revision 'x'\n")), "git diff: exit=128: fatal: bad revision 'x'");
+  for (const stderr of ["fatal: bad revision 'x'\n", "fatal: could not read Username for 'https://example.invalid'\n"]) {
+    assert.equal(formatGitFailure(failure(stderr)), `git diff: exit=128: ${stderr.trim()}`);
+  }
 });
 
 test("each git process of the plugin gets the environment that stops a fetch", async (t) => {
