@@ -42,7 +42,7 @@ The loop ends when one of these is true. Test them in this order:
    change", below). Test this after the round's fixes and checks, and before its record.
 
 While none of them is true, keep going without asking. Ask only the question of end condition 3, or
-for an unclear finding ("Checking review findings" in `REFERENCE.md`), or when 10 rounds have run:
+for an unclear finding or a change of the scope ("Checking review findings" in `REFERENCE.md`), or when 10 rounds have run:
 **One more round (Recommended)** / **Reject the open findings, each with its reason** / **Stop**. No
 finding is open at the merge: the constitution allows a merge only when each one is fixed or rejected
 with a reason.
@@ -70,6 +70,15 @@ It is not true when:
 When it is true, `workflow-manual` asks: **End the loop here (Recommended)** / **Run one more round**.
 `workflow-auto` ends the loop, and lists the round's applied and rejected findings under "To
 verify".
+
+**A repair or a change of the scope.** A finding that changes one of these is one or the other:
+
+- **a repair:** the code breaks the issue or the agreed plan, and the fix brings it back. Apply it without a
+  question. For end condition 3 it still counts as a change;
+- **a change of the scope:** the fix goes past what the issue and the plan agreed. That is a new dependency, a
+  change of a published contract (a command, a flag, an output shape or a file format), a change of the
+  constitution, or work outside the requirements of the issue. The owner decides first ("Checking review
+  findings" in `REFERENCE.md`).
 
 **An existing test.** In the reviews that end condition 3 covers, a fix that changes a test that
 `origin/main` has is never applied by this rule. Before such a fix, `workflow-manual` asks, also when

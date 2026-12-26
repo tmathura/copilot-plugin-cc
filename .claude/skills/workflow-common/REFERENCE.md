@@ -226,6 +226,9 @@ after a summary), do what "A lost or late report" in `RECOVERY.md` says.
 ## Spec Kit
 
 - Use Spec Kit only if `$MAIN/.specify/` exists and `command -v specify` finds the CLI.
+- A requirement that the issue leaves open is a question for the owner. Mark each one in the spec as
+  `[NEEDS CLARIFICATION: ...]`, also more than three, and never fill the gap with a guess. The questions of
+  `/speckit-clarify` go to the owner too.
 - The order is `/speckit-specify`, then `/speckit-clarify` if the spec has open questions, then
   `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze` (in a subagent: "Subagents").
 - Specs go in `.specify/specs/NNN-<name>/` (see "Naming"). `.specify/feature.json` points to the
@@ -354,12 +357,19 @@ asks for, or one that says this branch broke that behaviour, is checked as usual
 
 Mark each finding:
 
-- **confirmed**: it is true, and the rule above does not reject it. Apply it without asking. The one
-  exception is a fix that changes an existing test, in a review that "No requirement or contract
-  change" in `REVIEW-LOOP.md` covers.
+- **confirmed**: it is true, and the rule above does not reject it. Apply it without asking, with two
+  exceptions: a fix that changes an existing test, in a review that "No requirement or contract change" in
+  `REVIEW-LOOP.md` covers, and a change of the scope (below).
 - **rejected**: it is not true, or the rule above rejects it. Write the reason in one line.
 - **unclear**: you cannot tell. Ask: **Apply the confirmed findings, skip the unclear (Recommended)** /
   **Choose which** / **Stop the loop**.
+
+**A change of the scope** ("No requirement or contract change" in `REVIEW-LOOP.md` says what it is) is never
+applied without the owner's answer. This also holds for a true finding that would change what `main` does and
+that the issue cannot do without: ask, and do not reject it. Fix the other confirmed findings of the round, and
+give this one a `not applied:` line. Then ask: **Leave it out (Recommended)** / **Add it to this ticket** / **Make
+a ticket for it**. When the ticket cannot be right without the change, **Add it to this ticket** is the
+recommended one. After an answer that changes the scope, add the dated scope line to the issue first.
 
 Print the marks as a short list.
 
