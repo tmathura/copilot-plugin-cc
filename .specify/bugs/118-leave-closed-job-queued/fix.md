@@ -47,6 +47,10 @@ third passes before and after the fix.
 - The last check of the status, after the run, moved from `handleTaskWorker` to the end of `runClaimedTask`. That check
   needs to know whether Copilot still runs, and a return value of `true` cannot say that. The behaviour is the same.
   `runClaimedTask` therefore does not return whether it claimed the job, as the plan said.
+- 2026-12-26, review round 1: a correction of the last risk in the assessment. The status shows a refused job only in the
+  Claude session that made it, also after `claude --resume`. There it counts as an active job, so `--resume` of a task
+  refuses until the job is cancelled. Another session does not list it, and only a cancel with its id removes it. The code
+  did not change: the issue asks that the job stays `queued`.
 
 ## Follow-ups
 
