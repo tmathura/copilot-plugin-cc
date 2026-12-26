@@ -7,7 +7,8 @@
 // above it the self-collect guidance points Copilot at the files that writeReviewPatches writes: one
 // patch file per changed file, and untracked.md with the text of the untracked files; the review
 // sections remove only trailing new lines, so Git Status keeps the leading space of its first line; the default branch from origin/HEAD is origin/<name> when
-// there is no local branch of that name; the arguments of the call that finds the repository root are
+// there is no local branch of that name; git gets the full ref of a detected default branch, so a tag
+// with its name does not replace it; the arguments of the call that finds the repository root are
 // exported, for a caller that runs git with a time limit.
 import fs from "node:fs";
 import path from "node:path";
@@ -128,7 +129,10 @@ export function detectDefaultBranch(cwd) {
     if (remoteHead.startsWith("refs/remotes/origin/")) {
       const name = remoteHead.replace("refs/remotes/origin/", "");
       const local = git(cwd, ["show-ref", "--verify", "--quiet", `refs/heads/${name}`]);
-      return local.status === 0 ? name : `origin/${name}`;
+      if (local.status === 0) {
+        return { name, fullRef: `refs/heads/${name}` };
+      }
+      return { name: `origin/${name}`, fullRef: remoteHead };
     }
   }
 
@@ -136,11 +140,11 @@ export function detectDefaultBranch(cwd) {
   for (const candidate of candidates) {
     const local = git(cwd, ["show-ref", "--verify", "--quiet", `refs/heads/${candidate}`]);
     if (local.status === 0) {
-      return candidate;
+      return { name: candidate, fullRef: `refs/heads/${candidate}` };
     }
     const remote = git(cwd, ["show-ref", "--verify", "--quiet", `refs/remotes/origin/${candidate}`]);
     if (remote.status === 0) {
-      return `origin/${candidate}`;
+      return { name: `origin/${candidate}`, fullRef: `refs/remotes/origin/${candidate}` };
     }
   }
 
@@ -269,6 +273,13 @@ export function dropLinkedStatusLines(status, linkFolders) {
     .join("\n");
 }
 
+function defaultBranchTarget(cwd, explicit) {
+  const { name, fullRef } = detectDefaultBranch(cwd);
+  const target = { mode: "branch", label: `branch diff against ${name}`, baseRef: name, explicit };
+  // Not enumerable, because the companion prints this target with --json.
+  return Object.defineProperty(target, "baseFullRef", { value: fullRef });
+}
+
 export function resolveReviewTarget(cwd, options = {}) {
   ensureGitRepository(cwd);
 
@@ -301,13 +312,7 @@ export function resolveReviewTarget(cwd, options = {}) {
   }
 
   if (requestedScope === "branch") {
-    const detectedBase = detectDefaultBranch(cwd);
-    return {
-      mode: "branch",
-      label: `branch diff against ${detectedBase}`,
-      baseRef: detectedBase,
-      explicit: true
-    };
+    return defaultBranchTarget(cwd, true);
   }
 
   if (state.isDirty) {
@@ -318,13 +323,7 @@ export function resolveReviewTarget(cwd, options = {}) {
     };
   }
 
-  const detectedBase = detectDefaultBranch(cwd);
-  return {
-    mode: "branch",
-    label: `branch diff against ${detectedBase}`,
-    baseRef: detectedBase,
-    explicit: false
-  };
+  return defaultBranchTarget(cwd, false);
 }
 
 // Only trailing new lines go: a leading space is the staged column of `git status --short`, and a
@@ -612,7 +611,7 @@ export function collectReviewContext(cwd, target, options = {}) {
           diffBytes <= maxInlineDiffBytes));
     details = collectWorkingTreeContext(repoRoot, state, { includeDiff, untrackedText });
   } else {
-    const comparison = buildBranchComparison(repoRoot, target.baseRef);
+    const comparison = buildBranchComparison(repoRoot, target.baseFullRef ?? target.baseRef);
     const fileCount = gitChecked(repoRoot, ["diff", "--name-only", comparison.commitRange]).stdout.split("\n").filter(Boolean).length;
     diffBytes = measureGitOutputBytes(
       repoRoot,
@@ -627,7 +626,8 @@ export function collectReviewContext(cwd, target, options = {}) {
     cwd: repoRoot,
     repoRoot,
     branch: currentBranch,
-    target,
+    // The copy leaves out baseFullRef, which is not enumerable.
+    target: { ...target },
     fileCount: details.changedFiles.length,
     diffBytes,
     inputMode: includeDiff ? "inline-diff" : "self-collect",

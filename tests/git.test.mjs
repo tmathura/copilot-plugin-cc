@@ -1,6 +1,6 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; adds tests for
-// a path with spaces, for git calls that start no hook or textconv program and write no index, and
-// for a default branch that only the remote has.
+// a path with spaces, for git calls that start no hook or textconv program and write no index, for
+// a default branch that only the remote has, and for a tag with the name of the default branch.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -190,7 +190,68 @@ test("an origin/HEAD that points at a missing ref gives origin/<name> and fails 
   const target = resolveReviewTarget(clone, {});
 
   assert.equal(target.baseRef, "origin/gone");
-  assert.throws(() => collectReviewContext(clone, target), /merge-base HEAD origin\/gone/);
+  assert.throws(() => collectReviewContext(clone, target), /merge-base HEAD refs\/remotes\/origin\/gone/);
+});
+
+// A clone on feature with a tag on the newest commit that has the short name of the default branch.
+function cloneWithTag(tag, { localMain, originHead }) {
+  const clone = cloneFeature(makeOriginWithFeature());
+  if (localMain) {
+    git(clone, "branch", "main", "origin/main");
+  }
+  if (!originHead) {
+    git(clone, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD");
+  }
+  git(clone, "-c", "tag.gpgsign=false", "tag", tag, "HEAD");
+  return clone;
+}
+
+for (const { name, localMain } of [
+  { name: "main", localMain: true },
+  { name: "origin/main", localMain: false }
+]) {
+  for (const originHead of [true, false]) {
+    test(`a tag ${name} does not replace the default branch ${name}, ${originHead ? "with" : "without"} origin/HEAD`, () => {
+      const clone = cloneWithTag(name, { localMain, originHead });
+
+      for (const scope of ["branch", "auto"]) {
+        const target = resolveReviewTarget(clone, { scope });
+        const context = collectReviewContext(clone, target);
+
+        assert.deepEqual(context.changedFiles, ["app.js"]);
+        assert.match(context.content, /console\.log\('feature'\)/);
+        assert.equal(target.baseRef, name);
+        assert.equal(target.label, `branch diff against ${name}`);
+        assert.ok(context.summary.startsWith(`Reviewing branch feature against ${name} from merge-base `), context.summary);
+        assert.equal("baseFullRef" in context.target, false);
+        // The companion prints this target with --json.
+        assert.deepEqual(JSON.parse(JSON.stringify(target)), {
+          mode: "branch",
+          label: `branch diff against ${name}`,
+          baseRef: name,
+          explicit: scope === "branch"
+        });
+      }
+    });
+  }
+}
+
+test("a tag origin/gone does not replace a missing branch that origin/HEAD points at", () => {
+  const clone = cloneWithTag("origin/gone", { localMain: false, originHead: true });
+  git(clone, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/gone");
+
+  const target = resolveReviewTarget(clone, { scope: "branch" });
+
+  assert.equal(target.baseRef, "origin/gone");
+  assert.throws(() => collectReviewContext(clone, target), /merge-base HEAD .*origin\/gone/);
+});
+
+test("--base main takes the tag main, as git does", () => {
+  const clone = cloneWithTag("main", { localMain: true, originHead: true });
+
+  const context = collectReviewContext(clone, resolveReviewTarget(clone, { base: "main" }));
+
+  assert.deepEqual(context.changedFiles, []);
 });
 
 test("resolveReviewTarget honors explicit base overrides", () => {
