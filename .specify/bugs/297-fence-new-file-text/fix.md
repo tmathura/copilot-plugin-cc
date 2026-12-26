@@ -15,7 +15,7 @@ three at least. So a code block in the file no longer ends the block. Patch rele
 | File | Change | Notes |
 |------|--------|-------|
 | `plugins/copilot/scripts/lib/git.mjs` | modified | `formatUntrackedFile`, and the notice of the changes from upstream |
-| `tests/git.test.mjs` | tests added | three tests, see below; the helper `newFileText` takes the fence as an optional argument |
+| `tests/git.test.mjs` | tests added | four tests, see below; the helper `newFileText` takes the fence as an optional argument |
 | `tests/runtime-review-safety.test.mjs` | test added | one test, see below |
 | `README.md` | modified | the difference from the Codex plugin |
 | `plugins/copilot/CHANGELOG.md` | modified | 1.0.54 |
@@ -32,16 +32,18 @@ In `tests/git.test.mjs`:
 - "the fence of a new file is one backtick longer than the longest run in its text, and three at least, inline, in the
   short context and in untracked.md".
 - "the inline limit counts the wide fence of a new file, and one byte less moves its text to untracked.md".
+- "a new file that grows after its size is read, to 150,000 runs of backticks, does not stop the review".
 
 In `tests/runtime-review-safety.test.mjs`:
 
 - "a review sends Copilot a new file with a code block inside one block, in the prompt and in untracked.md".
 
-The tests were written first. On the old code all four failed.
+The tests were written first. On the old code the first three and the runtime test failed. The test on the file that grows
+was added on 2026-12-26. It failed with a RangeError on the first version of this fix. The old code has no such error.
 
 ## Local Verification
 
-- `node --test tests/git.test.mjs` → 78 pass, 0 fail, 1 skipped
+- `node --test tests/git.test.mjs` → 82 pass, 0 fail, 1 skipped
 - `node --test tests/runtime-review-safety.test.mjs` → 31 pass, 0 fail, 1 skipped
 - `npm run build` → exit 0
 - `npm run check-version` → exit 0, "All version metadata matches 1.0.54."
@@ -52,7 +54,10 @@ The tests were written first. On the old code all four failed.
 
 ## Deviations from Assessment
 
-None.
+- 2026-12-26: The first version of the fix gave `Math.max` one argument for each run of backticks. The size of a file is
+  checked before the file is read. A file that grows in between can hold more than 100,000 runs. The call then threw a
+  RangeError, and the review stopped. The code now goes through the runs one by one. There is no second size check,
+  because `main` has none. One test was added for this.
 
 ## Follow-ups
 

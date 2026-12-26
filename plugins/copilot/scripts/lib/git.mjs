@@ -444,7 +444,7 @@ function formatUntrackedFile(cwd, relativePath) {
   const text = buffer.toString("utf8");
   // A run of backticks in the text that is as long as the fence could end the block early.
   const runs = text.match(/`+/g) ?? [];
-  const fence = "`".repeat(Math.max(2, ...runs.map((run) => run.length)) + 1);
+  const fence = "`".repeat(runs.map((run) => run.length).reduce((longest, length) => Math.max(longest, length), 2) + 1);
   // An empty file gets no line, so that it does not look like a file with one empty line.
   const lines = [`### ${relativePath}`, fence, ...(text ? [text.replace(/\n$/, "")] : []), fence];
   if (text && !text.endsWith("\n")) {

@@ -1920,6 +1920,23 @@ test("the inline limit counts the wide fence of a new file, and one byte less mo
   assert.equal(fs.readFileSync(path.join(dir, "untracked.md"), "utf8"), text);
 });
 
+test("a new file that grows after its size is read, to 150,000 runs of backticks, does not stop the review", (t) => {
+  const cwd = makeThreeFileRepo();
+  const file = path.join(cwd, "grows.md");
+  fs.writeFileSync(file, "small\n");
+  const target = resolveReviewTarget(cwd, {});
+  const text = "` ".repeat(150_000);
+  const real = fs.readFileSync;
+  t.mock.method(fs, "readFileSync", (filePath, ...rest) =>
+    path.basename(String(filePath)) === "grows.md" ? Buffer.from(`${text}\n`) : real(filePath, ...rest)
+  );
+
+  const context = collectReviewContext(cwd, target, { maxInlineDiffBytes: 1_000_000 });
+
+  // No text in the message, because the text is 300,000 characters long.
+  assert.ok(context.content.endsWith(`## Untracked Files\n\n${newFileText("grows.md", text)}\n`), "wrong block");
+});
+
 // Each of the three changes, on the branch, staged and unstaged, is in both a.js and b.js.
 function makeRepoWithEachChange() {
   const cwd = makeThreeFileRepo();
