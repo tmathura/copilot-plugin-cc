@@ -188,9 +188,9 @@ do the tag check once more. It must show the merge commit.
 
 `gh release create` then runs with `--verify-tag`, so it stops when there is no tag. That option checks only
 that the tag exists, not its commit. When someone moves the tag in the seconds before the create, only
-the check after the create ("Result") sees it. When someone deletes it in those seconds, GitHub makes
-it again on the commit of `--target`, so that option stays. When the create fails, the tag stays too. Do
-the check in "Result" first, because a call that failed can still have made the release. When that check
+the check after the create ("Result") sees it. When someone deletes it after `gh` looked for it, GitHub
+makes it again on the commit of `--target`, so that option stays. When the create fails, the tag stays too.
+Do the check in "Result" first, because a call that failed can still have made the release. When that check
 does not count it as published, the release waits for the owner, who publishes by this section. Never
 move or delete a tag.
 
