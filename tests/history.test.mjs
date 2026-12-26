@@ -163,6 +163,10 @@ function fakes(state) {
     if (api.startsWith("issues/comments")) {
       return paged(state.comments ?? []);
     }
+    const commented = /^issues\/(\d+)\/comments/.exec(api);
+    if (commented) {
+      return paged((state.comments ?? []).filter((item) => item.issue_url.endsWith(`/${commented[1]}`)));
+    }
     if (api.startsWith("issues?")) {
       return paged([...(state.issues ?? []), ...(state.pulls ?? []).map((item) => ({ ...item, pull_request: {} }))]);
     }
@@ -254,9 +258,32 @@ function chunk(items, size) {
   return pages.length > 0 ? pages : [[]];
 }
 
+// GitHub moves `updated_at` of an item with each change to it or to its comments and reviews. The
+// fixtures change an item with no new time, so this gives the time that GitHub would give. With
+// `still` in the state, each item keeps the time that the test wrote.
+const served = new Map();
+function withTimes(root, state) {
+  if (state.still) {
+    return state;
+  }
+  const seen = served.get(root) ?? served.set(root, new Map()).get(root);
+  const timed = (item) => {
+    const comments = (state.comments ?? []).filter((one) => one.issue_url.endsWith(`/${item.number}`));
+    const print = JSON.stringify([item, comments, state.reviews?.[item.number], state.threads?.[item.number]]);
+    const last = seen.get(item.number);
+    let at = item.updated_at;
+    if (last !== undefined && at <= last.at) {
+      at = last.print === print ? last.at : new Date(Date.parse(last.at) + 1000).toISOString().replace(".000Z", "Z");
+    }
+    seen.set(item.number, { print, at });
+    return { ...item, updated_at: at };
+  };
+  return { ...state, issues: state.issues?.map(timed), pulls: state.pulls?.map(timed) };
+}
+
 function runExport(root, state, more = {}) {
   const log = [];
-  const { gh, git, calls } = fakes(state);
+  const { gh, git, calls } = fakes(withTimes(root, state));
   const code = exportHistory({ root, gh, git, log: (line) => log.push(line), ...more });
   return { code, log: log.join("\n"), calls };
 }
@@ -280,6 +307,8 @@ const tree = (root) =>
     .filter((file) => file !== DEVELOPMENT)
     .sort();
 const snapshot = (root) => Object.fromEntries(tree(root).map((file) => [file, read(root, file)]));
+// The text of a raw copy without GitHub's "updated" time, which moves also when a change is undone.
+const untimed = (text) => text.replace(/^updated_at: .*\n/m, "");
 
 // The entry text with one field set by hand.
 const setField = (text, name, value) => text.replace(new RegExp(`(## ${name}\\n\\n)[^\\n]*`), (_, start) => `${start}${value}`);
@@ -662,7 +691,8 @@ for (const [name, fail] of [
     assert.equal(runExport(root, state).code, 0);
     const before = snapshot(root);
     state.issues.push(issue(5));
-    const result = runExport(root, { ...state, fail });
+    // All is read: the version of a PR that has its copy needs no git call else.
+    const result = runExport(root, { ...state, fail }, { full: true });
     assert.equal(result.code, 2);
     assert.deepEqual(snapshot(root), before);
   });
@@ -1283,7 +1313,7 @@ test("the generated pages list the entries, the open items and the state", () =>
   const current = read(root, "docs/history/current-state.md");
   // The newest event, not GitHub's "updated" time (2026-11-09 in the open PR of this fixture).
   assert.match(current, /- Newest event in the raw copies: 2026-11-03T13:00:00Z/);
-  assert.ok(!Object.values(snapshot(root)).join("\n").includes("updated_at"));
+  assert.ok(!current.includes("updated_at") && !current.includes("2026-11-09"));
   assert.match(current, /- Last release: \[v0\.2\.0\]\(github\/2026\/11\/release-v0\.2\.0\.md\), published 2026-11-03/);
   assert.match(current, /- Decision records: 1 /);
   assert.match(current, /- 2026-11-03: \[#1 Issue 1\]\(2026\/11\/ticket-001\.md\), released as v0\.2\.0 \(release, no release run table on the PR\)/);
@@ -1782,7 +1812,7 @@ test("a private detail is replaced and listed once; a later value in the same pl
   state.comments[0].body = `Ask ${EMAIL_2} at Acme Corp.`;
   const before = read(root, RAW_ISSUE);
   assert.equal(runExport(root, state, { finds, acknowledged, terms }).code, 0);
-  assert.equal(read(root, RAW_ISSUE), before);
+  assert.equal(untimed(read(root, RAW_ISSUE)), untimed(before));
   assert.deepEqual(JSON.parse(fs.readFileSync(finds, "utf8")), [{ kind: "email address", group: "private", place, sha256: sha256(EMAIL_2), public: true }]);
 });
 
@@ -2314,13 +2344,14 @@ test("a write that stops half-way leaves the old entry whole, and a second run c
     throw new Error("disk full");
   };
   const result = runExport(root, next, {
+    full: true, // a merge commit keeps its version, so only a full read sees another one
     write: (full, text) => defaultWrite(full, text, full.includes("ticket-001.md") ? cut : fs.writeFileSync)
   });
   assert.equal(result.code, 2);
   assert.equal(read(root, ENTRY), withFact);
   assert.ok(!tree(root).some((file) => /.(partial|pending)$/.test(file)));
 
-  assert.equal(runExport(root, next).code, 0);
+  assert.equal(runExport(root, next, { full: true }).code, 0);
   assert.equal(parseEntry(read(root, ENTRY)).fields["Left open"], "A fact that no export can make again.");
   assert.match(read(root, ENTRY), /- State: merged with version 0\.2\.0, not released/);
   assert.deepEqual(check(root), []);
@@ -3113,7 +3144,8 @@ test("an entry that moves onto the path of another entry keeps its own text, and
   pair.pulls[0].title = "[#3] Change 1, now for ticket 3";
   pair.pulls[1].title = "[#1] Second change, now for ticket 1";
   assert.equal(runExport(swap, pair).code, 0);
-  assert.deepEqual(snapshot(swap), swappedState);
+  const texts = (files) => Object.entries(files).map(([name, text]) => [name, untimed(text)]);
+  assert.deepEqual(texts(snapshot(swap)), texts(swappedState));
 
   // A file that is left from a run that was killed is removed by the next run. A person's own
   // draft in docs/decisions is not.
@@ -3178,6 +3210,13 @@ test("the build and check commands work from the command line, and an option fil
   assert.equal(cli("build").status, 0);
   assert.equal(cli("check").status, 0);
   assert.equal(cli("build", "extra").status, 2);
+  // `--full` is an option of `export` only. The finds file in the repo stops that export before it reads GitHub.
+  for (const args of [["build", "--full"], ["check", "--full"], ["scan", "--full", "terms.txt"]]) {
+    assert.equal(cli(...args).status, 2, args.join(" "));
+  }
+  const full = cli("export", "--full", "--finds", "finds.json");
+  assert.equal(full.status, 2);
+  assert.match(full.stderr, /--finds must name a file outside the repo/);
 
   // The finds file must not be the word list: it would overwrite it.
   const local = path.join(root, "local", "terms.txt");
@@ -3232,18 +3271,20 @@ test("a version is set only when a merge raises it; a commit with no package.jso
   assert.equal(none.code, 0, none.log);
   assert.ok(!none.calls.some((call) => call.startsWith("git show")));
   assert.equal(parseTop(read(root, RAW_PULL)).version_set, null);
-  // The merge brought the first package.json: it set that version.
+  // The merge brought the first package.json: it set that version. (A merge commit keeps its
+  // version, so a normal export takes it from the copy: these cases read all.)
+  const all = { full: true };
   state.noPackage = [`${SHA("a")}^`];
-  assert.equal(runExport(root, state).code, 0);
+  assert.equal(runExport(root, state, all).code, 0);
   assert.equal(parseTop(read(root, RAW_PULL)).version_set, "0.1.0");
   // A lowered version sets none.
   state.noPackage = [];
   state.versions = { [SHA("a")]: "1.0.0", [`${SHA("a")}^`]: "1.0.1" };
-  assert.equal(runExport(root, state).code, 0);
+  assert.equal(runExport(root, state, all).code, 0);
   assert.equal(parseTop(read(root, RAW_PULL)).version_set, null);
   // A failed `git ls-tree` is a git failure, not "no version".
   const before = snapshot(root);
-  assert.equal(runExport(root, { ...state, fail: (tool, args) => tool === "git" && args[0] === "ls-tree" }).code, 2);
+  assert.equal(runExport(root, { ...state, fail: (tool, args) => tool === "git" && args[0] === "ls-tree" }, all).code, 2);
   assert.deepEqual(snapshot(root), before);
 });
 
@@ -3858,4 +3899,321 @@ test("an AWS secret access key is found by its name (also secret_key), with no k
   for (const text of [`${name} = ${value}`, `${name.toUpperCase()}="${value}"`, `"${name}": "${value}"`, `${short} = "${value}"`]) {
     assert.deepEqual(findSensitive(text).map((find) => find.kind), ["password or key value"], text);
   }
+});
+// ---------------------------------------------------------------------------------------------
+// An export that reads only the changed items
+
+// The calls that read the comments, reviews or review threads of one item, as `kind number`. The
+// call for the comments of the whole repo is `comments all`.
+const detailCalls = (calls) =>
+  calls.flatMap((call) => {
+    if (call.includes("/issues/comments")) {
+      return ["comments all"];
+    }
+    const match = /issues\/(\d+)\/comments/.exec(call) ?? /pulls\/(\d+)\/reviews/.exec(call) ?? /graphql.* n=(\d+) /s.exec(call);
+    return match ? [`${call.includes("graphql") ? "threads" : match[0].split("/")[2]} ${match[1]}`] : [];
+  });
+const changedFiles = (before, after) =>
+  [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((file) => before[file] !== after[file]).sort();
+const RUN_FILE = "docs/history/2026/11/release-run-v0.2.0.md";
+const LATER = "2026-11-20T10:00:00Z";
+const runTable = (number, id, result, more = {}) => comment(number, { id, body: `Release run v0.2.0\n\n| Step | Result |\n| --- | --- |\n| 1 | ${result} |`, ...more });
+
+// Two issues, and two merged PRs. PR 2 is a release with a run table.
+const TWO = () => ({
+  still: true,
+  issues: [issue(1), issue(3)],
+  pulls: [pull(2), pull(4, { merge_commit_sha: SHA("c"), merged_at: "2026-11-06T10:00:00Z" })],
+  versions: { [SHA("a")]: "0.2.0", [SHA("c")]: "0.2.0", [`${SHA("c")}^`]: "0.2.0" },
+  comments: [comment(1, { id: 1 }), runTable(2, 2, "pass"), comment(2, { id: 3, body: "After the table." })],
+  reviews: { 2: [{ user: { login: "copilot" }, state: "COMMENTED", submitted_at: "2026-11-03T09:30:00Z", commit_id: SHA("b"), html_url: `${URL}/pull/2#r1`, body: "A review." }] },
+  threads: { 2: [thread()] },
+  releases: [release("v0.2.0", { id: 71 })],
+  tags: { "v0.2.0": SHA("a") }
+});
+
+test("an export with no change on GitHub reads no comments, reviews or threads and changes no file; --full reads all and gives the same files", () => {
+  const root = makeRoot();
+  const state = TWO();
+  assert.equal(runExport(root, state).code, 0);
+  const before = snapshot(root);
+  assert.equal(parseTop(before[RAW_ISSUE]).updated_at, state.issues[0].updated_at);
+  assert.equal(parseTop(before[RAW_PULL]).updated_at, state.pulls[0].updated_at);
+  assert.match(before[RUN_FILE], /\| 1 \| pass \|/);
+
+  const again = runExport(root, state);
+  assert.equal(again.code, 0, again.log);
+  assert.deepEqual(detailCalls(again.calls), []);
+  assert.ok(!again.calls.some((call) => call.startsWith("git show")), again.calls.join("\n"));
+  assert.deepEqual(snapshot(root), before);
+
+  const full = runExport(root, state, { full: true });
+  assert.equal(full.code, 0, full.log);
+  assert.deepEqual(detailCalls(full.calls).sort(), ["comments all", "reviews 2", "reviews 4", "threads 2", "threads 4"]);
+  assert.ok(full.calls.includes(`git show ${SHA("a")}:package.json`));
+  assert.deepEqual(snapshot(root), before);
+  assert.deepEqual(check(root), []);
+
+  // A change that GitHub does not count as an update: only --full sees it.
+  state.reviews[2][0].body = "An edited review.";
+  assert.equal(runExport(root, state).code, 0);
+  assert.deepEqual(snapshot(root), before);
+  assert.equal(runExport(root, state, { full: true }).code, 0);
+  assert.deepEqual(changedFiles(before, snapshot(root)), [RAW_PULL]);
+});
+
+test("a new comment on one PR makes the export read that PR only", () => {
+  const root = makeRoot();
+  const state = TWO();
+  assert.equal(runExport(root, state).code, 0);
+  const before = snapshot(root);
+  state.comments.push(comment(4, { id: 9, body: "A new comment." }));
+  state.pulls[1].updated_at = LATER;
+  const result = runExport(root, state);
+  assert.equal(result.code, 0, result.log);
+  assert.deepEqual(detailCalls(result.calls).sort(), ["comments 4", "reviews 4", "threads 4"]);
+  // Its merge commit is the same, so its version comes from the copy, also when it set none.
+  assert.ok(!result.calls.some((call) => call.startsWith("git show")));
+  const raw = "docs/history/github/2026/11/pull-004.md";
+  assert.deepEqual(changedFiles(before, snapshot(root)), [raw]);
+  assert.match(read(root, raw), /A new comment\./);
+
+  // A new table on the release PR changes its copy and the pages built from it, and no other copy.
+  const next = snapshot(root);
+  state.comments.push(runTable(2, 10, "fail"));
+  state.pulls[0].updated_at = LATER;
+  const run = runExport(root, state);
+  assert.deepEqual(detailCalls(run.calls).sort(), ["comments 2", "reviews 2", "threads 2"]);
+  assert.ok(!run.calls.some((call) => call.startsWith("git show")));
+  assert.deepEqual(changedFiles(next, snapshot(root)), [RUN_FILE, RAW_PULL].sort());
+  const full = makeRoot();
+  assert.equal(runExport(full, state, { full: true }).code, 0);
+  assert.deepEqual(snapshot(root), snapshot(full));
+});
+
+test("a copy with no stored time, or one that a person broke, is read again", () => {
+  const root = makeRoot();
+  const state = TWO();
+  assert.equal(runExport(root, state).code, 0);
+  const before = snapshot(root);
+  for (const change of [
+    (text) => text.replace(/^updated_at: .*\n/m, ""),
+    (text) => text.replace(/^headings: .*\n/m, ""),
+    (text) => text.replace(/^version_set: .*\n/m, ""),
+    (text) => text.replace(/^merged_at: .*$/m, "merged_at: null"),
+    (text) => text.replace(/^kind: /m, 'note: "x"\nkind: '),
+    (text) => text.replace('kind: "pull"', "kind: pull")
+  ]) {
+    fs.writeFileSync(path.join(root, RAW_PULL), change(before[RAW_PULL]));
+    const result = runExport(root, state);
+    assert.equal(result.code, 0, result.log);
+    assert.deepEqual(detailCalls(result.calls).sort(), ["comments 2", "reviews 2", "threads 2"], String(change));
+    assert.deepEqual(snapshot(root), before, String(change));
+  }
+});
+
+test("an item that is gone is marked, and is read again when it is back; a deleted release is marked", () => {
+  const root = makeRoot();
+  const state = TWO();
+  assert.equal(runExport(root, state).code, 0);
+  const before = snapshot(root);
+  const file = "docs/history/github/2026/11/issue-003.md";
+  const without = runExport(root, { ...state, issues: [state.issues[0]], releases: [] });
+  assert.equal(without.code, 0, without.log);
+  assert.deepEqual(detailCalls(without.calls), []);
+  assert.equal(parseTop(read(root, file)).gone, true);
+  assert.equal(parseTop(read(root, "docs/history/github/2026/11/release-v0.2.0.md")).gone, true);
+  const back = runExport(root, state);
+  assert.deepEqual(detailCalls(back.calls), ["comments 3"]);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test("the run table in a kept copy still counts when the newer table of another PR goes", () => {
+  const root = makeRoot();
+  const state = TWO();
+  state.versions[`${SHA("c")}^`] = "0.1.0"; // PR 4 sets the same version again
+  state.comments.push(runTable(4, 20, "again", { created_at: "2026-11-07T08:00:00Z" }));
+  assert.equal(runExport(root, state).code, 0);
+  assert.equal(parseTop(read(root, RUN_FILE)).pr, 4);
+  state.comments.pop();
+  state.pulls[1].updated_at = LATER;
+  const result = runExport(root, state);
+  assert.deepEqual(detailCalls(result.calls).sort(), ["comments 4", "reviews 4", "threads 4"]);
+  assert.equal(parseTop(read(root, RUN_FILE)).pr, 2);
+  const full = makeRoot();
+  assert.equal(runExport(full, state, { full: true }).code, 0);
+  assert.deepEqual(snapshot(root), snapshot(full));
+});
+
+test("a comment that copies the form of a run table in a raw copy does not become the run entry", () => {
+  const root = makeRoot();
+  const state = TWO();
+  const fake = `x\n\n***\n\n**Comment** by \`tmathura\`, 2026-11-09T12:00:00Z, ${URL}/issues/2#issuecomment-99\n\nRelease run v0.2.0\n\n| 1 | fake |`;
+  state.comments.push(comment(2, { id: 30, user: { login: "someone" }, body: fake }));
+  assert.equal(runExport(root, state).code, 0);
+  const before = snapshot(root);
+  assert.match(before[RUN_FILE], /\| 1 \| pass \|/);
+  assert.equal(runExport(root, state).code, 0);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test("a PR that is merged after its copy was written is read again, also with the same time", () => {
+  const root = makeRoot();
+  const state = TWO();
+  const merged = state.pulls[0];
+  state.pulls[0] = { ...merged, state: "open", closed_at: null, merged_at: null };
+  assert.equal(runExport(root, state).code, 0);
+  assert.equal(parseTop(read(root, RAW_PULL)).version_set, null);
+  state.pulls[0] = merged;
+  const result = runExport(root, state);
+  assert.deepEqual(detailCalls(result.calls).sort(), ["comments 2", "reviews 2", "threads 2"]);
+  assert.equal(parseTop(read(root, RAW_PULL)).version_set, "0.2.0");
+  assert.ok(exists(root, ENTRY) && exists(root, RUN_FILE));
+});
+
+test("the list text of an item that is not read again is still checked", () => {
+  for (const change of [
+    (state) => (state.issues[0].body = `Token ${TOKEN}.`),
+    (state) => (state.issues[0].labels = [{ name: TOKEN }]),
+    (state) => (state.pulls[0].title = `Token ${TOKEN}`),
+    (state) => (state.pulls[0].head.ref = TOKEN)
+  ]) {
+    const root = makeRoot();
+    const state = TWO();
+    assert.equal(runExport(root, state).code, 0);
+    const before = snapshot(root);
+    change(state);
+    const result = runExport(root, state);
+    assert.equal(result.code, 4, result.log);
+    assert.deepEqual(detailCalls(result.calls), []);
+    assert.deepEqual(snapshot(root), before);
+  }
+});
+
+test("a kept copy is checked each time: a new word is replaced after a new read, and a secret stops the export", () => {
+  const root = makeRoot();
+  const out = makeTempDir();
+  const terms = path.join(out, "terms.txt");
+  const finds = path.join(out, "finds.json");
+  const state = TWO();
+  state.comments[0].body = "About Acme.";
+  assert.equal(runExport(root, state).code, 0);
+  const before = snapshot(root);
+  fs.writeFileSync(terms, "acme\n");
+  const result = runExport(root, state, { terms, finds });
+  assert.equal(result.code, 0, result.log);
+  assert.deepEqual(detailCalls(result.calls), ["comments 1"]);
+  assert.deepEqual(changedFiles(before, snapshot(root)), [RAW_ISSUE]);
+  assert.match(read(root, RAW_ISSUE), /About \[removed: private term\]\./);
+  assert.deepEqual(detailCalls(runExport(root, state, { terms, finds }).calls), []);
+
+  fs.appendFileSync(path.join(root, RAW_PULL), `\n${TOKEN}\n`);
+  const withSecret = snapshot(root);
+  assert.equal(runExport(root, state, { terms, finds }).code, 4);
+  assert.deepEqual(snapshot(root), withSecret);
+});
+
+test("an item that changes between the list and the read of its details is read again by the next export", () => {
+  const root = makeRoot();
+  const state = TWO();
+  const listed = state.issues[0].updated_at;
+  const { gh, git } = fakes(state);
+  const changing = (args) => {
+    const out = gh(args);
+    if (args.at(-1).includes("issues/1/comments")) {
+      state.comments.push(comment(1, { id: 40, body: "In between." }));
+      state.issues[0].updated_at = LATER;
+    }
+    return out;
+  };
+  assert.equal(exportHistory({ root, gh: changing, git, log: () => {} }), 0);
+  assert.equal(parseTop(read(root, RAW_ISSUE)).updated_at, listed);
+  assert.ok(!read(root, RAW_ISSUE).includes("In between."));
+  const next = runExport(root, state);
+  assert.deepEqual(detailCalls(next.calls), ["comments 1"]);
+  assert.match(read(root, RAW_ISSUE), /In between\./);
+});
+
+test("--export-base reads all, so a copy that was changed by hand is written again", () => {
+  const root = makeRoot();
+  const state = TWO();
+  assert.equal(runExport(root, state).code, 0);
+  const before = snapshot(root);
+  fs.writeFileSync(path.join(root, RAW_ISSUE), before[RAW_ISSUE].replace("A comment.", "Another comment.").replace(/^updated_at: .*$/m, 'updated_at: "2099-01-01T00:00:00Z"'));
+  assert.equal(runExport(root, state).code, 0);
+  assert.match(read(root, RAW_ISSUE), /Another comment\./);
+  const proof = runExport(root, { ...state, base: before }, { exportBase: "origin/main" });
+  assert.equal(proof.code, 0, proof.log);
+  assert.deepEqual(detailCalls(proof.calls).sort(), ["comments all", "reviews 2", "reviews 4", "threads 2", "threads 4"]);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test("a full read takes the comments after both lists, so a comment in between is not lost", () => {
+  const root = makeRoot();
+  const state = TWO();
+  const { gh, git, calls } = fakes(state);
+  let lists = 0;
+  const changing = (args) => {
+    const out = gh(args);
+    if (/\/(?:issues|pulls)\?state=all/.test(args.at(-1)) && (lists += 1) === 2) {
+      state.comments.push(comment(1, { id: 40, body: "In between." }), comment(2, { id: 41, body: "Also in between." }));
+      state.issues[0].updated_at = LATER;
+      state.pulls[0].updated_at = LATER;
+    }
+    return out;
+  };
+  assert.equal(exportHistory({ root, gh: changing, git, full: true, log: () => {} }), 0);
+  assert.equal(detailCalls(calls).filter((call) => call.startsWith("comments")).join(), "comments all");
+  assert.match(read(root, RAW_ISSUE), /In between\./);
+  assert.match(read(root, RAW_PULL), /Also in between\./);
+  // The stored time is that of the list, so the next export reads both items again.
+  assert.ok(parseTop(read(root, RAW_ISSUE)).updated_at < LATER);
+  assert.deepEqual(detailCalls(runExport(root, state).calls).sort(), ["comments 1", "comments 2", "reviews 2", "threads 2"]);
+});
+
+test("--export-base keeps a copy when only GitHub's time is newer, and writes any other copy again", () => {
+  const root = makeRoot();
+  const state = TWO();
+  assert.equal(runExport(root, state).code, 0);
+  const before = snapshot(root);
+  const prove = () => {
+    const proof = runExport(root, { ...state, base: before }, { exportBase: "origin/main" });
+    assert.equal(proof.code, 0, proof.log);
+  };
+  // A stored time that is newer than GitHub's, or that is no time, was changed by hand.
+  for (const time of ["2099-01-01T00:00:00Z", "0"]) {
+    fs.writeFileSync(path.join(root, RAW_ISSUE), before[RAW_ISSUE].replace(/^updated_at: .*$/m, `updated_at: "${time}"`));
+    prove();
+    assert.deepEqual(snapshot(root), before, time);
+  }
+  // The push of the export PR names the issue, which moves its time.
+  state.issues[0].updated_at = LATER;
+  state.pulls[0].updated_at = LATER;
+  prove();
+  assert.deepEqual(snapshot(root), before);
+  // With another change too, the copy is written as a whole, with the new time.
+  state.comments.push(comment(1, { id: 50, body: "A new comment." }));
+  prove();
+  assert.deepEqual(changedFiles(before, snapshot(root)), [RAW_ISSUE]);
+  assert.match(read(root, RAW_ISSUE), /A new comment\./);
+  assert.equal(parseTop(read(root, RAW_ISSUE)).updated_at, LATER);
+  // The next normal export reads the item whose time was kept.
+  const next = runExport(root, state);
+  assert.deepEqual(detailCalls(next.calls).sort(), ["comments 2", "reviews 2", "threads 2"]);
+  assert.equal(parseTop(read(root, RAW_PULL)).updated_at, LATER);
+});
+
+test("an export that finishes a cut-off run reads all items", () => {
+  const root = makeRoot();
+  const state = TWO();
+  assert.equal(runExport(root, state).code, 0);
+  const before = snapshot(root);
+  // The cut-off run left the new copy as a `.pending` file, and the old one at its path.
+  fs.writeFileSync(path.join(root, `${RAW_ISSUE}.pending`), before[RAW_ISSUE]);
+  fs.writeFileSync(path.join(root, RAW_ISSUE), before[RAW_ISSUE].replace("A comment.", "An old comment."));
+  fs.writeFileSync(path.join(root, "docs/history/.all-pending-files-are-complete"), "[]");
+  const result = runExport(root, state);
+  assert.equal(result.code, 0, result.log);
+  assert.deepEqual(detailCalls(result.calls).sort(), ["comments all", "reviews 2", "reviews 4", "threads 2", "threads 4"]);
+  assert.deepEqual(snapshot(root), before);
 });
