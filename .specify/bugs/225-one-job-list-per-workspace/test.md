@@ -8,7 +8,7 @@
 
 ## Summary
 
-The bug does not reproduce. The full checks ran once on the code after code review round 3. No test failed. One case is a
+The bug does not reproduce. The full checks ran on the code after code review round 4. No test failed. One case is a
 known limit: an empty folder of the real name wins over an older folder of a link name that holds jobs.
 
 ## Checks Performed
@@ -17,8 +17,8 @@ known limit: an empty folder of the real name wins over an older folder of a lin
 |-------|------------------|--------|-------|
 | Reproduction (post-fix) | a script with the cases of the assessment | pass | A folder and a junction to it have the same state folder. The folder with a name of 250 characters saves its job. |
 | Case of code review round 1 | a second script, see below | known limit | The folder of the real name is used. No job is listed and the review gate is off. |
-| New / updated tests | `tests/state.test.mjs`, in the full run | pass | 67 pass, 0 fail, 3 skipped. This includes all ten new tests. |
-| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 779 tests: 736 pass, 0 fail, 43 skipped. |
+| New / updated tests | `tests/state.test.mjs`, in the full run | pass | 68 pass, 0 fail, 4 skipped. Of the twelve new tests, eleven passed. The one for Linux only was skipped. |
+| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 781 tests: 737 pass, 0 fail, 44 skipped. |
 | Type check | `npm run build` | pass | Exit 0. |
 | Version check | `npm run check-version` | pass | All version metadata matches 1.0.40. |
 | Plugin check | `claude plugin validate .` | pass | Validation passed. |
@@ -30,8 +30,8 @@ the rest ran, at most 10 at the same time.
 
 Reproduction:
 
-    real -> real-ee6835f692f0068f saved
-    alias -> real-ee6835f692f0068f saved
+    real -> real-b57094fea1427b51 saved
+    alias -> real-b57094fea1427b51 saved
     long -> 81 characters saved
 
 Case of code review round 1. The session end hook of version 1.0.39 runs in the real folder and ran no job. It makes a
@@ -39,21 +39,22 @@ state folder of the real name with only a closed session. The folder of a link n
 The fixed code then reads this:
 
     hook exit 0 real-name folder made: true
-    used: real-ce578796522af217 jobs: none gate: false
+    used: real-cf1c370bd5cf2b29 jobs: none gate: false
 
 Full run, 42 test runs:
 
-    tests: 779, pass: 736, fail: 0, cancelled: 0, skipped: 43
+    tests: 781, pass: 737, fail: 0, cancelled: 0, skipped: 44
 
 ## Residual Risks
 
 - Known limit: the folder of the real name wins when it exists, also when it is empty. Code review round 3 decided this
   (`fix.md`, "Deviations from Assessment"). The jobs of the other folder stay on disk but are not listed, and its review
   gate setting does not count. It concerns only a folder outside git that was opened by two names before 1.0.40.
-- The checks ran on Windows only. macOS and Linux were not tested.
+- The checks ran on Windows only. macOS and Linux were not tested. So the test for two names that differ only in letter
+  case did not run.
 - A real short Windows name (`C:\PROGRA~1`) was tried by the main session. It gives the same state folder as its long name.
   This check did not repeat it.
-- 43 tests were skipped.
+- 44 tests were skipped.
 
 ## Recommendation
 

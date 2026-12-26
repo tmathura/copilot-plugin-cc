@@ -17,7 +17,7 @@ before the list of folders is read, the new folder is used. The choice is kept w
 | File | Change | Notes |
 |------|--------|-------|
 | `plugins/copilot/scripts/lib/state.mjs` | modified | `resolveStateDir`, the new function `findStateDir` and the new map `stateDirs`; the map of the roots now holds only the real path |
-| `tests/state.test.mjs` | tests added | ten tests, see below |
+| `tests/state.test.mjs` | tests added | twelve tests, see below |
 | `README.md` | modified | the difference from the Codex plugin |
 | `docs/configuration.md`, `docs/operations.md` | modified | how the state folder is named, and which one is used when there are two |
 | `plugins/copilot/CHANGELOG.md` | modified | 1.0.40 |
@@ -32,6 +32,9 @@ All are in `tests/state.test.mjs`. No existing test changed.
 - "the state folder that an older version named after a link stays in use".
 - "the state folder of the real name wins over an older one, which is not changed".
 - "of two older state folders, the one with the whole real name is used".
+- "of two older state folders, the one with the whole real name in other letter case is used".
+- "of two older state folders whose names differ only in letter case, the one with the exact real name is used" (only on
+  Linux).
 - "of two older state folders with link names, the first by name is used".
 - "an update stays in the older state folder when the new one appears while it holds the lock".
 - "the new state folder wins when it appears just before the list is read".
@@ -41,15 +44,16 @@ All are in `tests/state.test.mjs`. No existing test changed.
 The tests were written first. Nine of them came with the first fix. On the old code seven of these failed. The one on the
 whole real name and the one on another hash, a file or a link pass before and after the fix: the old code never looked for
 another folder. The tenth, on the new folder that appears just before the list is read, came with the early review. It
-failed on the code of the first fix.
+failed on the code of the first fix. The eleventh, on the whole real name in other letter case, came with code review
+round 4. It failed on the code before that round. The twelfth, on two names that differ only in letter case, came in the
+same round. It runs only on Linux, so it did not run on Windows.
 
 ## Local Verification
 
-The test files, the build and the version check ran on 2026-12-26, after the change of the early review. The script of the
-assessment ran on 2026-12-25, before that change. Code review round 3 brought this code back without a change; `test.md` has
-the checks after it.
+The test files, the build and the version check ran on 2026-12-26, after the change of code review round 4. The script of
+the assessment ran on 2026-12-25, before the change of the early review.
 
-- `node --test tests/state.test.mjs` → 67 pass, 0 fail, 3 skipped (not for Windows)
+- `node --test tests/state.test.mjs` → 68 pass, 0 fail, 4 skipped (not for Windows)
 - `node --test tests/runtime-hooks.test.mjs` → 38 pass, 0 fail
 - `node --test tests/state-modes.test.mjs` → 18 skipped (not for Windows)
 - `node --test tests/job-control.test.mjs tests/tracked-jobs.test.mjs` → 41 pass, 0 fail
@@ -75,6 +79,9 @@ the checks after it.
   rounds 1 and 2 back. The rule is again the one of the assessment: the folder of the real name wins when it exists. That
   choice reads no state file and does not change later. It concerns only a folder outside git that was opened by two names
   before 1.0.40. The changelog and `docs/operations.md` now say that an empty list wins too, and what to do.
+- 2026-12-26, code review round 4: an older version could name the folder in other letter case than the real path. For a
+  name of more than 64 characters, that folder was missed and one with a link name was used. Now an exact name
+  comes first, then the whole real name in any letter case, then the first by name.
 
 ## Follow-ups
 

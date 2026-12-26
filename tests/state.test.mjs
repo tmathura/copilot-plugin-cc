@@ -227,6 +227,32 @@ test("of two older state folders, the one with the whole real name is used", () 
   assert.deepEqual(jobIds(workspace), ["job-whole"]);
 });
 
+test("of two older state folders, the one with the whole real name in other letter case is used", () => {
+  const name = "n".repeat(100);
+  const workspace = path.join(makeTempDir(), name);
+  fs.mkdirSync(path.toNamespacedPath(workspace));
+  writeStateDir(stateDirNamed(workspace, "0-link"), "job-link");
+  const wholeDir = stateDirNamed(workspace, name.toUpperCase());
+  writeStateDir(wholeDir, "job-whole");
+
+  assert.equal(resolveStateDir(workspace), wholeDir);
+  assert.deepEqual(jobIds(workspace), ["job-whole"]);
+});
+
+test(
+  "of two older state folders whose names differ only in letter case, the one with the exact real name is used",
+  { skip: process.platform !== "linux" && "only Linux keeps two folders whose names differ only in letter case" },
+  () => {
+    const name = "n".repeat(100);
+    const workspace = path.join(makeTempDir(), name);
+    fs.mkdirSync(workspace);
+    writeStateDir(stateDirNamed(workspace, name.toUpperCase()), "job-capitals");
+    writeStateDir(stateDirNamed(workspace, name), "job-exact");
+
+    assert.deepEqual(jobIds(workspace), ["job-exact"]);
+  }
+);
+
 test("of two older state folders with link names, the first by name is used", (t) => {
   const workspace = makeTempDir();
   writeStateDir(stateDirNamed(workspace, "a-link"), "job-a");

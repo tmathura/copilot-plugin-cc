@@ -102,7 +102,11 @@ function findStateDir(stateDir, fullName, hash) {
     .map((entry) => entry.name)
     .sort();
   // Another process can make the new folder after the check above.
-  const name = [path.basename(stateDir), fullName].find((candidate) => names.includes(candidate)) ?? names[0];
+  // The hash comes from the real path, so the whole name in other letter case is the same workspace.
+  const name =
+    [path.basename(stateDir), fullName].find((candidate) => names.includes(candidate)) ??
+    names.find((entry) => entry.toLowerCase() === fullName.toLowerCase()) ??
+    names[0];
   return name ? path.join(stateRoot, name) : stateDir;
 }
 
