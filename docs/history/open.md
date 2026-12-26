@@ -61,7 +61,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#222 Review against the default branch when a tag has the same name](github/2026/12/issue-222.md) (`bug`)
 - [#225 Use one job list for a workspace that is opened by another name](github/2026/12/issue-225.md) (`bug`)
 - [#226 Delete the files of a removed job that were locked](github/2026/12/issue-226.md) (`bug`)
-- [#248 Hold the run while a release waits for a fix ticket or a publish answer](github/2026/12/issue-248.md) (`enhancement`)
 - [#249 Resume a history export after a summary of the conversation](github/2026/12/issue-249.md) (`enhancement`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
 - [#253 Check every red CI run on main once, and make at most one fix ticket](github/2026/12/issue-253.md) (`enhancement`)

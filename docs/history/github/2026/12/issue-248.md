@@ -2,12 +2,12 @@
 kind: "issue"
 number: 248
 title: "Hold the run while a release waits for a fix ticket or a publish answer"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:10Z"
-closed_at: null
+closed_at: "2026-12-26T03:23:47Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/248"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
