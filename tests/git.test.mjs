@@ -27,6 +27,20 @@ function nodeCommand(scriptPath) {
   return `"${process.execPath.replace(/\\/g, "/")}" "${scriptPath.replace(/\\/g, "/")}"`;
 }
 
+function setEnv(t, env) {
+  for (const [name, value] of Object.entries(env)) {
+    const previous = process.env[name];
+    t.after(() => {
+      if (previous === undefined) {
+        delete process.env[name];
+      } else {
+        process.env[name] = previous;
+      }
+    });
+    process.env[name] = value;
+  }
+}
+
 test("resolveReviewTarget prefers working tree when repo is dirty", () => {
   const cwd = makeTempDir();
   initGitRepo(cwd);
@@ -53,6 +67,36 @@ test("resolveReviewTarget from a subfolder prefers the working tree when the onl
   const target = resolveReviewTarget(path.join(cwd, "pkg"), {});
 
   assert.equal(target.mode, "working-tree");
+});
+
+test("resolveReviewTarget from a subfolder with a relative GIT_WORK_TREE picks the branch when repo is clean", (t) => {
+  const cwd = makeTempDir();
+  initGitRepo(cwd);
+  fs.mkdirSync(path.join(cwd, "pkg"));
+  fs.writeFileSync(path.join(cwd, "pkg", "app.js"), "console.log('v1');\n");
+  git(cwd, "add", "pkg/app.js");
+  git(cwd, "commit", "-m", "init");
+  git(cwd, "checkout", "-b", "feature/test");
+  fs.writeFileSync(path.join(cwd, "pkg", "app.js"), "console.log('v2');\n");
+  git(cwd, "commit", "-am", "change");
+  setEnv(t, { GIT_DIR: path.join(cwd, ".git"), GIT_WORK_TREE: ".." });
+
+  const target = resolveReviewTarget(path.join(cwd, "pkg"), {});
+
+  assert.equal(target.mode, "branch");
+});
+
+test("a review sees a new file with GIT_LITERAL_PATHSPECS set", (t) => {
+  const cwd = makeTempDir();
+  initGitRepo(cwd);
+  git(cwd, "commit", "--allow-empty", "-m", "init");
+  fs.writeFileSync(path.join(cwd, "new.js"), "console.log('new');\n");
+  setEnv(t, { GIT_LITERAL_PATHSPECS: "1" });
+
+  const target = resolveReviewTarget(cwd, {});
+
+  assert.equal(target.mode, "working-tree");
+  assert.match(collectReviewContext(cwd, target).content, /### new\.js\n```\nconsole\.log\('new'\);/);
 });
 
 test("resolveReviewTarget falls back to branch diff when repo is clean", () => {
