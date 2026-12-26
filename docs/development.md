@@ -644,7 +644,7 @@ checkout of this repo, with `MAIN` set as "Shell and paths" in `REFERENCE.md` ne
 
 ```bash
 # Do Tag check and Make the tag (RELEASE.md, "Publishing") now. Go on only when they allow it.
-gh release create vX.Y.Z --verify-tag --title "vX.Y.Z" --notes-file <checked notes file>
+gh release create vX.Y.Z --verify-tag --target <merge commit> --title "vX.Y.Z" --notes-file <checked notes file>
 ```
 
 The full PR list of a release comes from git, because every squash merge puts the PR title in the

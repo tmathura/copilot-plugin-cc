@@ -179,17 +179,20 @@ the commit in the line that ends in `^{}`, or in the only line when there is no 
 commit, do not publish, never move the tag, name that commit in the report, and the release waits for the
 owner.
 
-**Make the tag.** When the tag check finds no tag, make it at once:
+**Make the tag.** Only right before the create, after any answer of the owner (the early tag check in
+"Result" makes no tag): when the tag check finds no tag, make it with
 `git -C "$MAIN" push origin <merge commit>:refs/tags/vX.Y.Z` (the full 40-character SHA). Never add a
 force option. Git refuses this push when the tag exists on another commit, so a tag that came in
 between cannot win. If the push fails, do not publish: the release waits for the owner. After the push,
 do the tag check once more. It must show the merge commit.
 
-`gh release create` then runs with `--verify-tag`, so it never makes a tag itself. That option checks only
-that the tag exists, not its commit: when someone moves the tag in the seconds before the create, only
-the check after the create ("Result") sees it. When the create fails, the tag stays, and the release
-waits for the owner. The owner first looks if the release exists, because a call that failed can still
-have made it, and then publishes by this section. Never move or delete a tag.
+`gh release create` then runs with `--verify-tag`, so it stops when there is no tag. That option checks only
+that the tag exists, not its commit. When someone moves the tag in the seconds before the create, only
+the check after the create ("Result") sees it. When someone deletes it in those seconds, GitHub makes
+it again on the commit of `--target`, so that option stays. When the create fails, the tag stays too. Do
+the check in "Result" first, because a call that failed can still have made the release. When that check
+does not count it as published, the release waits for the owner, who publishes by this section. Never
+move or delete a tag.
 
 A merged PR that raised the plugin version (`npm run check-version` on `main` prints a new `X.Y.Z`)
 is a release. Publish it like upstream (https://github.com/openai/codex-plugin-cc/releases), with
@@ -230,7 +233,7 @@ Check the file and show it. Get the owner's answer, when one is asked for. Then 
 
 ```bash
 # Do Tag check and Make the tag (above) now. Go on only when they allow it.
-gh release create vX.Y.Z --verify-tag --title "vX.Y.Z" --notes-file "<scratchpad>/release-notes-X.Y.Z.md"
+gh release create vX.Y.Z --verify-tag --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-notes-X.Y.Z.md"
 ```
 
 Known issues go in tickets and the README, not in the release notes.
