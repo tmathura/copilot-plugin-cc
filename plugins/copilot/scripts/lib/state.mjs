@@ -8,7 +8,8 @@
 // jobs folders and the job files are owner-only on macOS and Linux, also under CLAUDE_PLUGIN_DATA; a
 // lock owner counts as dead when its pid now belongs to another process; a caller that already knows the
 // workspace root can store it, so that no lookup starts git; a lock file that another program holds is
-// tried again, and the next update frees one that could not be released.
+// tried again, and the next update frees one that could not be released; the name of the state folder comes
+// from the real path and is cut, and a folder that an older version named after a link stays in use.
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -25,6 +26,7 @@ export const COMPANION_PLUGIN_DATA_ENV = "COPILOT_COMPANION_PLUGIN_DATA";
 const FALLBACK_DIR_NAME = ".copilot-companion";
 const STATE_FILE_NAME = "state.json";
 const JOBS_DIR_NAME = "jobs";
+const MAX_SLUG_LENGTH = 64;
 const MAX_JOBS = 50;
 const DEFAULT_LOCK_TIMEOUT_MS = 5000;
 const LOCK_RETRY_MS = 25;
@@ -59,10 +61,10 @@ function storeWorkspaceRoot(cwd, workspaceRoot) {
   } catch {
     canonicalWorkspaceRoot = workspaceRoot;
   }
-  workspaceRoots.set(cwd, { workspaceRoot, canonicalWorkspaceRoot });
+  workspaceRoots.set(cwd, canonicalWorkspaceRoot);
 }
 
-function resolveWorkspaceRoots(cwd) {
+function resolveCanonicalWorkspaceRoot(cwd) {
   if (!workspaceRoots.has(cwd)) {
     storeWorkspaceRoot(cwd, resolveWorkspaceRoot(cwd));
   }
@@ -74,12 +76,50 @@ export function rememberWorkspaceRoot(workspaceRoot) {
   storeWorkspaceRoot(workspaceRoot, workspaceRoot);
 }
 
+// Default state folder to the one in use. Another process can make the default folder at any time, and the
+// lock, the state and the job files of one update must stay in one folder.
+const stateDirs = new Map();
+
+// An older version named the folder after the path as given, so a link gave it another name, and it did
+// not cut the name.
+function findStateDir(stateDir, fullName, hash) {
+  if (fs.existsSync(stateDir)) {
+    return stateDir;
+  }
+  const stateRoot = path.dirname(stateDir);
+  let entries;
+  try {
+    entries = fs.readdirSync(stateRoot, { withFileTypes: true });
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      return stateDir;
+    }
+    // A guess would start a second job list.
+    throw error;
+  }
+  const names = entries
+    .filter((entry) => entry.isDirectory() && entry.name.endsWith(`-${hash}`))
+    .map((entry) => entry.name)
+    .sort();
+  // Another process can make the new folder after the check above.
+  // The hash comes from the real path, so the whole name in other letter case is the same workspace.
+  const name =
+    [path.basename(stateDir), fullName].find((candidate) => names.includes(candidate)) ??
+    names.find((entry) => entry.toLowerCase() === fullName.toLowerCase()) ??
+    names[0];
+  return name ? path.join(stateRoot, name) : stateDir;
+}
+
 export function resolveStateDir(cwd) {
-  const { workspaceRoot, canonicalWorkspaceRoot } = resolveWorkspaceRoots(cwd);
-  const slugSource = path.basename(workspaceRoot) || "workspace";
+  const canonicalWorkspaceRoot = resolveCanonicalWorkspaceRoot(cwd);
+  const slugSource = path.basename(canonicalWorkspaceRoot) || "workspace";
   const slug = slugSource.replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "workspace";
   const hash = createHash("sha256").update(canonicalWorkspaceRoot).digest("hex").slice(0, 16);
-  return path.join(resolvePluginDataDir(), "state", `${slug}-${hash}`);
+  const stateDir = path.join(resolvePluginDataDir(), "state", `${slug.slice(0, MAX_SLUG_LENGTH)}-${hash}`);
+  if (!stateDirs.has(stateDir)) {
+    stateDirs.set(stateDir, findStateDir(stateDir, `${slug}-${hash}`, hash));
+  }
+  return stateDirs.get(stateDir);
 }
 
 // Not the shared temp folder: another local user could create it first and plant job records.
