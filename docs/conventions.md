@@ -46,8 +46,6 @@ After:
 
 ## Tests
 
-These rules apply from the port onward. Until then, a docs change gets a review of its diff.
-
 - A behaviour change comes with its tests in the same PR.
 - Run tests with `node --test tests/*.test.mjs` and `node:assert/strict`. Node 22 expands the glob
   itself, so this works on Windows too.
@@ -57,6 +55,32 @@ These rules apply from the port onward. Until then, a docs change gets a review 
 - Tests do not use the network or a real login.
 - Tests do not wait with a fixed sleep. Poll for the condition, with a time limit.
 - Name a test file after the module or the behaviour it covers.
+
+### Run a part of the tests
+
+```bash
+node --test tests/git.test.mjs                                          # one file
+node --test --test-name-pattern="untracked" tests/git.test.mjs          # the tests with this in their name
+npm run test:short                                                      # all, with a short report
+```
+
+### The fake Copilot
+
+`tests/fake-copilot-fixture.mjs` writes a `copilot` program to a temp folder, and `buildEnv` puts that folder
+first on the `PATH`. The program answers as the real CLI does, without a network or a login.
+
+- The second argument of `installFakeCopilot(binDir, behavior)` chooses what it does: `ok`, `fail`,
+  `hang`, `not-logged-in` and others. `FAKE_COPILOT_BEHAVIOR` in the environment of one run wins over it. The
+  comment in that file lists every behaviour and every `FAKE_COPILOT_*` variable.
+- It records each run: the arguments, the environment, the prompt and the files that Copilot could read.
+  `readFakeCopilotRuns` gives them to the test.
+
+### The helpers
+
+- `tests/helpers.mjs`: a temp folder, a git repo, `run` for a program.
+- `tests/runtime-helpers.mjs`: whole runs of the companion against the fake Copilot. `setUpTasks` gives a
+  data folder and a `companion(args)` function, `runReview` runs one review, `setUpGate` gives a repo with the
+  review gate on, `readJobs` reads the job list, and `waitFor` polls for a condition with a time limit.
 
 ## Docs
 

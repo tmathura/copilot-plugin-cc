@@ -1,6 +1,7 @@
 # Operations
 
-How to look after the plugin's jobs: their states, their files, cancel, clean-up and resume. The
+How to look after the plugin's jobs: their states, their files, their limits, cancel, clean-up, resume, and what
+to do when something goes wrong. The
 folders are listed in [configuration.md](configuration.md#folders).
 
 ## Job states
@@ -131,6 +132,65 @@ and a later gate tries again.
   run goes on when its progress cannot be written to the log. A run that shows its progress on stderr shows
   the first such error there too.
 
+### The files
+
+```text
+<plugin data>/state/                      (~/.copilot-companion/state without it)
+  <folder name>-<16 hex characters>/      one for each workspace
+    state.json                            the job list and the settings
+    state.json.lock                       only while a process changes the state
+    state.json.lock.reclaim[.<id>]        only while a process frees the lock of an ended one
+    state.json.lock[.reclaim].<pid>.<id>.tmp   the owner file that becomes the lock
+    jobs/
+      <job id>.json                       the full record of a job
+      <job id>.log                        its log
+      <job id>.patches/                   the diff of a large review, while it runs
+      stop-gate-<pid>-<id>.patches/       the same for the review gate
+```
+
+The hex characters come from the SHA-256 of the real path of the workspace (`resolveStateDir` in
+`scripts/lib/state.mjs`). A `.tmp` file that stays after a killed process blocks nothing.
+
+### Fields of `state.json`
+
+`defaultState` and `updateState` in `scripts/lib/state.mjs` make them.
+
+| Field | Content |
+| --- | --- |
+| `version` | the version of this form, `1` |
+| `config.stopReviewGate` | whether the review gate is on |
+| `jobs` | one entry for each job, with the fields below |
+| `closedSessions` | the id of each closed Claude session, with its `closedAt`. An entry goes after 30 days |
+| `leftFiles` | the ids of removed jobs that may still have a file |
+
+A lock file holds the `pid` of its owner, a `token` and a `mark` (`makeOwner`).
+
+### Fields of a job
+
+`createJobRecord` and `runTrackedJob` in `scripts/lib/tracked-jobs.mjs` and `enqueueBackgroundTask` in
+`scripts/copilot-companion.mjs` write them. A field that does not apply is `null` or absent.
+
+| Field | Content |
+| --- | --- |
+| `id` | `review-…` or `task-…` |
+| `kind`, `kindLabel`, `jobClass` | the sort of job. `jobClass` is `review` or `task` |
+| `title`, `summary` | the texts that the status shows |
+| `workspaceRoot` | the workspace of the job |
+| `write` | whether the task may change files |
+| `status`, `phase` | the [state](#job-states), and the step that Copilot is at |
+| `createdAt`, `startedAt`, `updatedAt`, `completedAt`, `cancelledAt` | times, in UTC |
+| `sessionId` | the Claude session that started the job |
+| `threadId`, `turnId` | the Copilot session and its turn |
+| `pid`, `copilotPid` | the companion and the Copilot process, while they can still run |
+| `pidMark`, `copilotPidMark` | how the plugin recognises these processes ([Cancel](#cancel)) |
+| `logFile` | the path of the log |
+| `errorMessage` | why the job failed or was cancelled |
+| `request` | of a background task: what the worker runs, with the whole prompt |
+| `stopGateRunId` | set for a job of the review gate, so a resume does not take it |
+
+The job file `jobs/<job id>.json` also has `result` (the JSON output of the run) and `rendered` (the text that
+`/copilot:result` prints).
+
 ## Cancel
 
 Run `/copilot:cancel <job id>`. Without a job id, the command cancels the only active job of the
@@ -232,6 +292,72 @@ is not stopped.
   the credential store, the GitHub CLI or a token variable.
 - Tasks with `--write` keep their sessions in your own Copilot folder (`~/.copilot`), with your
   other Copilot sessions.
+
+## Limits
+
+The code is under `plugins/copilot/scripts/`. A limit that has its own text elsewhere has a link.
+
+| Limit | Value | Constant |
+| --- | --- | --- |
+| Diff and new files in the prompt | see [Large changes](architecture.md#large-changes) | `DEFAULT_INLINE_DIFF_MAX_BYTES` in `lib/git.mjs`. There is no limit on the number of files |
+| One new file in a review | 24 KB. A larger file is named, without its text | `MAX_UNTRACKED_BYTES` in `lib/git.mjs` |
+| One part of the text of new files | see [Large changes](architecture.md#large-changes) | `MAX_UNTRACKED_PART_BYTES` in `lib/git.mjs` |
+| Wait for the state lock | 5 seconds, with a try every 25 ms | `DEFAULT_LOCK_TIMEOUT_MS`, `LOCK_RETRY_MS` in `lib/state.mjs` |
+| Tries on a busy file on Windows | see [Logs and state](#logs-and-state) | `WINDOWS_RETRY_MS` in `lib/state.mjs` |
+| Finished jobs that stay | see [Logs and state](#logs-and-state) | `MAX_JOBS` in `lib/state.mjs` |
+| `status --wait` | 4 minutes, with a look every 2 seconds | `DEFAULT_STATUS_WAIT_TIMEOUT_MS`, `DEFAULT_STATUS_POLL_INTERVAL_MS` in `copilot-companion.mjs` |
+| Jobs and log lines in the status | 8 jobs without `--all`, 4 log lines for each | `DEFAULT_MAX_STATUS_JOBS`, `DEFAULT_MAX_PROGRESS_LINES` in `lib/job-control.mjs` |
+| Clean-up at the end of a Claude session | 3.5 seconds in all: at most 1 for git and 2 for the stops, with 0.5 kept for the last save | `SESSION_END_BUDGET_MS`, `GIT_TIMEOUT_MS`, `STOP_WAIT_MS`, `FINAL_UPDATE_RESERVE_MS` in `session-lifecycle-hook.mjs` |
+| Wait before a process is killed, and one `taskkill` | see [Cancel](#cancel) | `DEFAULT_FORCE_KILL_AFTER_MS`, `TASKKILL_TIMEOUT_MS` in `lib/process.mjs` |
+| Wait for Copilot to exit after its result | see [Job states](#job-states) | `DEFAULT_RESULT_GRACE_MS` in `lib/prompt-mode.mjs` |
+| Review gate | see [Review gate](#review-gate) | `STOP_REVIEW_TIMEOUT_MS` in `stop-review-gate-hook.mjs` |
+| Version check and login check | see [Supported Copilot versions](configuration.md#supported-copilot-versions) and [Log in](configuration.md#log-in) | `VERSION_CHECK_TIMEOUT_MS`, `LOGIN_CHECK_TIMEOUT_MS` in `lib/copilot.mjs` |
+
+## Troubleshooting
+
+### A command does not see the jobs, or uses another folder
+
+Start a new Claude Code session after you install or update the plugin, before the first `/copilot:*` command.
+The plugin's session start hook tells the commands where the plugin keeps its state, and it runs only when a
+session starts.
+
+### A message about the state lock
+
+A message that starts "Timed out after 5000 ms waiting for the state lock" names the lock file, and ends with
+the reason. The state was not changed.
+
+| The message ends with | What to do |
+| --- | --- |
+| "Process <n> holds the lock; retry when it finishes." | Run the command again. |
+| "Process <n> has ended; retry." | Run the command again. |
+| "Process <n> is freeing the lock of ended process <m>; retry when it finishes." | Run the command again. |
+| "The lock has no readable owner; if no Copilot companion is running, delete it and retry." | Check that no `node` process with `copilot-companion.mjs` runs. Then delete the lock file that the message names. |
+| "Process <n> has ended, but <file> blocks freeing its lock; if no Copilot companion is running, delete <file> and retry." | The same check. Then delete the `.reclaim` file that the message names, not the lock. |
+
+"No hard link could be made in the state folder" means that the volume has no hard links: see
+[Logs and state](#logs-and-state).
+
+"Cannot read the job state <file>" means that `state.json` is damaged. Repair the file, or delete it. Without
+it, the plugin starts with an empty job list, and the review gate is off.
+
+### A job stays `queued`
+
+The status shows `queued` and never `running`. The worker was stopped before it took the job, or the Claude
+session of the job has ended. `/copilot:status <job id>` shows the log, which can say why. A queued job never
+starts later by itself. Run `/copilot:cancel <job id>`, then start the task again.
+
+### Processes stay after a cancel
+
+When cancel names a process id and says "a process could not be stopped", do what the message says. It asks
+you to run cancel again, or to look for the process in Task Manager and end it there when it is still a
+Copilot or `gh` process. System programs can use the same id again, so check the name of the process before
+you end it. [Cancel](#cancel) says which processes the plugin can reach.
+
+### "Windows sandboxing requires BaseContainer"
+
+This message comes from Copilot, not from the plugin (seen with Copilot 1.0.94 on Windows 11 23H2). This
+Windows cannot run Copilot's sandbox, so a `--write` task cannot run shell commands. It can still change files.
+[Permission profiles](configuration.md#permission-profiles) says more about the sandbox.
 
 ## Resume a task
 

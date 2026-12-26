@@ -140,6 +140,29 @@ it is. When the workspace's state folder is a link or cannot be checked, its `jo
 it is too. The job files hold your prompts and Copilot's answers. Codex makes them with the default mode, so
 other users on a shared computer may read them, depending on the data folder.
 
+## Environment variables
+
+This is every variable that the plugin reads, sets or removes. The code is under `plugins/copilot/scripts/`.
+
+| Variable | What the plugin does with it | Code |
+| --- | --- | --- |
+| `CLAUDE_PLUGIN_ROOT` | Claude Code sets it. The commands and hooks find the plugin's scripts with it | the files in `commands/`, `agents/` and `hooks/` |
+| `CLAUDE_PLUGIN_DATA` | reads it as the plugin's data folder ([Folders](#folders)) | `resolvePluginDataDir` in `lib/state.mjs` |
+| `COPILOT_COMPANION_PLUGIN_DATA` | the session start hook sets it, and the commands read it first ([Folders](#folders)) | `handleSessionStart` in `session-lifecycle-hook.mjs`, `resolvePluginDataDir` in `lib/state.mjs` |
+| `CLAUDE_ENV_FILE` | the session start hook writes the two `COPILOT_COMPANION_*` exports for the commands in this file | `appendEnvVar` in `session-lifecycle-hook.mjs` |
+| `COPILOT_COMPANION_SESSION_ID` | the session start hook sets it to the Claude session id, so each job belongs to a session | `handleSessionStart` in `session-lifecycle-hook.mjs`, `createJobRecord` in `lib/tracked-jobs.mjs` |
+| `COPILOT_COMPANION_LAUNCHED_AT` | the review gate hook sets it for its companion: the time that counts as the companion's start | `runStopReview` in `stop-review-gate-hook.mjs`, `processStartedAtMs` in `lib/state.mjs` |
+| `COPILOT_COMPANION_STOP_GATE_RUN_ID` | the review gate hook sets it, to find the job of its own run | `runStopReview` in `stop-review-gate-hook.mjs`, `createJobRecord` in `lib/tracked-jobs.mjs` |
+| `CLAUDE_PROJECT_DIR` | the folder of the review gate when the hook input names none | `main` in `stop-review-gate-hook.mjs` |
+| `GIT_DIR`, `GIT_WORK_TREE` | git reads them. The plugin looks whether they are set, because the nearest `.git` folder can then be the wrong one | `resolveWorkspaceRootWithin` in `lib/workspace.mjs`; `isOutsideGit` in `stop-review-gate-hook.mjs` (`GIT_DIR` only) |
+| `PATH` | finds `copilot` | `resolveLauncher` in `lib/process.mjs` |
+| `COPILOT_HOME` | reads your own Copilot folder from it, and sets it to the plugin's folder for a read-only run ([Permission profiles](#permission-profiles)) | `buildCopilotEnv`, `copyLoggedInAccounts` in `lib/copilot.mjs` |
+| `COPILOT_GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_TOKEN` | Copilot reads them. Setup names the one that is set ([Log in](#log-in)) | `getCopilotAuthStatus` in `lib/copilot.mjs` |
+| `COPILOT_PROVIDER_BASE_URL`, `COPILOT_PROVIDER_TYPE` | your own model provider ([BYOK](#your-own-model-provider-byok)) | `getCopilotAuthStatus` in `lib/copilot.mjs` |
+| `COPILOT_PROVIDER_API_KEY`, `COPILOT_PROVIDER_BEARER_TOKEN` | names them, and `GH_TOKEN`, to Copilot as secrets ([Permission profiles](#permission-profiles)) | `SECRET_ENV_VARS` in `lib/copilot.mjs` |
+| `COPILOT_ALLOW_ALL`, `GITHUB_COPILOT_PROMPT_MODE_EXTENSIONS`, `GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS`, `GITHUB_COPILOT_PROMPT_MODE_WORKSPACE_MCP` | removes them for each run ([Permission profiles](#permission-profiles)) | `SCRUBBED_ENV_VARS` in `lib/copilot.mjs` |
+| `RIPGREP_CONFIG_PATH` | removes it for a read-only run ([Permission profiles](#permission-profiles)) | `buildCopilotEnv` in `lib/copilot.mjs` |
+
 ## Model and effort
 
 `/copilot:rescue` accepts `--model <model>` and `--effort <level>`. `/copilot:review` and

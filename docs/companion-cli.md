@@ -1,0 +1,105 @@
+# Companion CLI
+
+`plugins/copilot/scripts/copilot-companion.mjs` does the work of the `/copilot:*` commands. This page gives
+its subcommands, its flags and its `--json` output, for a person who calls it from a script or changes it.
+The [README](../README.md#usage) says how to use the commands in Claude Code.
+
+```bash
+node plugins/copilot/scripts/copilot-companion.mjs <subcommand> [flags]
+```
+
+The exit code is 0 for a success and 1 for an error. An error text goes to stderr, and then there is no JSON,
+except where this page says so. A `review`, `adversarial-review` or `task` that ran but failed still prints
+its JSON, with exit code 1.
+
+## Subcommands and flags
+
+Every subcommand here takes `--json` and `--cwd <folder>` (`-C <folder>`). `COMMAND_FLAGS` in the script holds
+the flags of each one.
+
+| Subcommand | Other flags | Text after the flags |
+| --- | --- | --- |
+| `setup` | `--enable-review-gate`, `--disable-review-gate` | none |
+| `review` | `--base <ref>`, `--scope <auto\|working-tree\|branch>`, `--model <model>` (`-m`), `--wait`, `--background` | none |
+| `adversarial-review` | the flags of `review` | focus text |
+| `task` | `--write`, `--background`, `--resume-last` or `--resume`, `--fresh`, `--model <model>` (`-m`), `--effort <level>`, `--prompt-file <file>` | the prompt |
+| `status` | `--all`; with a job id also `--wait`, `--timeout-ms <ms>`, `--poll-interval-ms <ms>` | a job id |
+| `result` | none | a job id |
+| `cancel` | none | a job id |
+
+- For a review, the companion accepts `--wait` and `--background` and does nothing with them. Claude Code
+  reads them, and runs the command in the background itself.
+- `--args-stdin`, as the last argument, reads more arguments from stdin. The slash commands use it
+  ([Command text](architecture.md#command-text)). `task` does not have it.
+- `help`, `--help` or no subcommand prints the usage text.
+
+These parts are for the plugin itself. They can change without notice:
+
+- `task --context-dir <folder>`: the review gate names its patch folder with it.
+- `task-worker`: runs a queued background task.
+- `task-resume-candidate --json`: gives the task that `/copilot:rescue` can continue: `available`,
+  `sessionId` and `candidate` (`id`, `status`, `title`, `summary`, `threadId`, `write`, `completedAt`,
+  `updatedAt`, or `null`).
+
+## JSON output
+
+### `setup`
+
+| Field | Content |
+| --- | --- |
+| `ready` | `true` when `node` and `copilot` can be used and Copilot has a login or a provider of your own |
+| `node`, `npm` | `available` and `detail` (the version, or why it cannot be used). Setup looks for `npm` only to offer the install of Copilot, so a missing `npm` does not change `ready` |
+| `copilot` | `available`, `detail`, `version`, `missing` |
+| `auth` | `available`, `loggedIn`, `detail`, `source`, `authMethod`, `verified`, `requiresGithubAuth`, `provider` |
+| `sessionRuntime` | `mode`, `label`, `detail`, `endpoint` |
+| `reviewGateEnabled` | whether the review gate is on for this workspace |
+| `actionsTaken`, `nextSteps` | lists of texts |
+
+### `review`
+
+| Field | Content |
+| --- | --- |
+| `review` | the name of the review, `Review` |
+| `target` | `mode` (`working-tree` or `branch`), `label`, `explicit`; for a branch also `baseRef` |
+| `threadId`, `sourceThreadId` | the Copilot session, the same id in both |
+| `copilot` | `status` (0 for a success), `stdout` (the review), `stderr`, `reasoning` (a list) |
+
+### `adversarial-review`
+
+`review`, `target`, `threadId` and `copilot` as above, and:
+
+| Field | Content |
+| --- | --- |
+| `context` | `repoRoot`, `branch`, `summary` |
+| `result` | the answer as [review-output.schema.json](../plugins/copilot/schemas/review-output.schema.json) gives it, or `null` when Copilot's answer does not fit the schema |
+| `rawOutput` | Copilot's answer as text |
+| `parseError` | why there is no `result`, or `null` |
+| `reasoningSummary` | a list of texts |
+
+### `task`
+
+In the foreground: `status` (0 for a success), `threadId`, `rawOutput` (the answer), `failureMessage` (or
+`null`), `touchedFiles` and `reasoningSummary`.
+
+With `--background`, it returns at once: `jobId`, `status` (`queued`), `title`, `summary` and `logFile`.
+
+### `status`
+
+With no job id: `workspaceRoot`, `config` (`stopReviewGate`), `sessionRuntime`, `running` (a list of jobs),
+`latestFinished` (a job or `null`), `recent` (a list of jobs) and `needsReview`.
+
+With a job id: `workspaceRoot` and `job`. With `--wait` also `waitTimedOut` and `timeoutMs`.
+
+Each job has the [fields of a job](operations.md#fields-of-a-job), and `progressPreview` (the last lines of its
+log), `elapsed` and `duration`.
+
+### `result`
+
+`job` is the entry of the job in `state.json`. `storedJob` is its job file, or `null` when there is none.
+`storedJob.result` holds the JSON output of the run: the one of `review`, `adversarial-review` or `task`,
+above. `storedJob.rendered` is the text that the command prints. The exit code is 0 also for a job that failed.
+
+### `cancel`
+
+`jobId`, `status`, `title`, `turnInterruptAttempted` and `turnInterrupted`. The last two are always `false`
+([Cancel](operations.md#cancel)).
