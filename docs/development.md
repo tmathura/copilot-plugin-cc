@@ -158,8 +158,10 @@ port, or one filed by hand) is made to match before its branch is made.
   a comment that starts "Reported upstream: openai/codex-plugin-cc#n". A port of an upstream fix
   needs no such comment.
 - **Closing:** for an issue with its own change, the PR body has `Closes #n`, so the merge closes the
-  issue. Do not tick the acceptance boxes; the PR body ("Change" and "Testing") says what was done
-  and how it was checked. Close an issue with no change of its own (`duplicate`, `invalid`,
+  issue. After the merge, tick each acceptance criterion that the change met. A criterion that it did not
+  meet stays open, and one comment on the issue, with the first line `Acceptance criteria that are not
+  met`, says why. The PR body ("Change" and "Testing") says what was done and how it was checked. An
+  issue with no change of its own keeps its boxes open. Close an issue with no change of its own (`duplicate`, `invalid`,
   `wontfix`) by hand, after its comment: as a duplicate, or as not planned.
 
 ### Dependabot

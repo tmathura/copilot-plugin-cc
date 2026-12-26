@@ -90,7 +90,8 @@ part of the work after the merge can be missing. Work from the main checkout. Ma
 ticket worktree. Read `pr-and-merge.md` first. Then do this for each merged PR, the oldest first. Skip a part
 that is done already:
 
-1. The check of the issue: Step 9, point 4. An issue with open work ("Input") stays open.
+1. The check of the issue and its ticks: Step 9, point 4. With no `criteria-<n>.json`, judge each open criterion
+   from the merged PR (its body, its diff and its tests). An issue with open work ("Input") stays open.
 2. Cleanup. Touch nothing when an open PR, into any base, has the branch as its head: this prints another number
    than `0` then, or fails:
    `gh pr list -R tmathura/copilot-plugin-cc --state open --head <branch> --json isCrossRepository --jq '[.[] | select(.isCrossRepository | not)] | length'`.

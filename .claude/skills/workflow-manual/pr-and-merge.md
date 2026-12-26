@@ -56,6 +56,11 @@ The PR is ready when all of these are true:
   ("The PR head" in `PR-REVIEW-LOOP.md`), and the base `main`. Read it after the checks have ended: while a required
   check runs, the state is `BLOCKED`.
 - The working tree is clean.
+- Not for an export PR: each acceptance criterion of the issue is met, or the PR body names it under **State**
+  as not met, with its reason. Read the live issue for this, with the checks of "Sensitive text" in `EXPORT.md`. Write the
+  criteria to `<scratchpad>/criteria-<n>.json`, a list of
+  `{"text": "<the text after - [ ]>", "met": true}` or `{"text": "...", "met": false, "reason": "<why>"}`.
+  When another tick is made already (`- [x]`), leave it as it is. Judge by what the diff and the runs show, not by the plan.
 
 **Wait for CI.** First run `git fetch origin`. When `git merge-base --is-ancestor origin/main HEAD` exits with 1, do
 not wait: the PR is not ready, and "Fix first" is "Bring the branch up to date" (below). GitHub starts no CI on a
@@ -174,7 +179,17 @@ To merge:
    (`gh issue view <issue number> -R tmathura/copilot-plugin-cc --json state --jq .state`). When it is `OPEN`,
    wait with a background `exec sleep 10` and read it once more. Still `OPEN`: run
    `gh issue close <issue number> -R tmathura/copilot-plugin-cc --comment 'Closed by hand: PR #<PR number> is merged.'`.
-   When that fails, say in the report that the issue is still open.
+   When that fails, say in the report that the issue is still open. Then **tick the criteria**:
+   - Write the live body to `<scratchpad>/issue-body-live.md`, and check it ("Sensitive text" in `EXPORT.md`). Run
+     `node .claude/skills/workflow-common/tick-criteria.mjs "<scratchpad>/issue-body-live.md" "<scratchpad>/criteria-<n>.json" > "<scratchpad>/issue-body.md"`.
+     It ticks only the open boxes under `## Acceptance criteria` that the file calls met.
+   - Exit 3: the issue has a criterion that is not in the file. Judge it now, add it, and run the script again. Any
+     other exit code, or a read that fails: edit nothing, and say it in the report.
+   - When the two bodies differ, run `gh issue edit <issue number> -R tmathura/copilot-plugin-cc --body-file "<scratchpad>/issue-body.md"`.
+     Read the live body again. It must be the text that was sent; if not, say it in the report.
+   - When a criterion is not met, post one comment with the first line `Acceptance criteria that are not met`, and
+     one line for each such criterion with its reason. Post none when the owner's login wrote such a comment on the
+     issue already.
 5. `ExitWorktree` with `action: "keep"`.
 6. Run the "Cleanup" commands in `workflow-branch`. `git branch -D` is safe only after the check
    in point 3. A squash merge makes the branch look unmerged to `git branch -d`.
