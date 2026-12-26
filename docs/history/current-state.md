@@ -2,21 +2,21 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-26T13:01:04Z
-- Last release: [v1.0.47](github/2026/12/release-v1.0.47.md), published 2026-12-26
+- Newest event in the raw copies: 2026-12-26T13:57:17Z
+- Last release: [v1.0.48](github/2026/12/release-v1.0.48.md), published 2026-12-26
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
 - All entries by month: [index](README.md)
 
 ## Last merged changes
 
+- 2026-12-26: [#118 Leave a queued job unclaimed when its session is closed](2026/12/ticket-118.md), released as v1.0.48 (release, release run)
 - 2026-12-26: [#98 Stop the Copilot that a gate job kept when its companion ends by itself](2026/12/ticket-098.md), released as v1.0.47 (release, release run)
 - 2026-12-26: [#120 Keep the answer of a finished run whose Copilot could not be stopped](2026/12/ticket-120.md), released as v1.0.46 (release, release run)
 - 2026-12-26: [#61 Show the review context as git and the disk have it](2026/12/ticket-061.md), released as v1.0.45 (release, release run)
 - 2026-12-26: [#268 Keep the review result when its patch folder cannot be removed](2026/12/ticket-268.md), released as v1.0.44 (release, release run)
-- 2026-12-26: [#221 Pick the right review target when the working tree has nothing to review](2026/12/ticket-221.md), released as v1.0.43 (release, release run)
 
-## Open (62 issues, 4 PRs)
+## Open (61 issues, 4 PRs)
 
 - [#327 Stop with a clear error when the --cwd folder does not exist](github/2026/12/issue-327.md) (`bug`)
 - [#317 Collect the right changes with a relative GIT_WORK_TREE](github/2026/12/issue-317.md) (`bug`)
@@ -29,4 +29,4 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#254 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-254.md) (`enhancement`)
 - [#253 Check every red CI run on main once, and make at most one fix ticket](github/2026/12/issue-253.md) (`enhancement`)
 
-The newest 10 of 66. All of them: [open issues and PRs](open.md).
+The newest 10 of 65. All of them: [open issues and PRs](open.md).
