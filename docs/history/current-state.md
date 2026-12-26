@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-26T02:11:02Z
+- Newest event in the raw copies: 2026-12-26T03:23:47Z
 - Last release: [v1.0.39](github/2026/12/release-v1.0.39.md), published 2026-12-26
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-26: [#248 Hold the run while a release waits for a fix ticket or a publish answer](2026/12/ticket-248.md), merged, not a release
 - 2026-12-26: [#251 Create the release so that a tag on another commit cannot win](2026/12/ticket-251.md), merged, not a release
 - 2026-12-26: [#247 Check the release tag again just before each publish](2026/12/ticket-247.md), merged, not a release
 - 2026-12-26: [#224 Free a state lock that another program holds for a moment on Windows](2026/12/ticket-224.md), released as v1.0.39 (release, release run)
 - 2026-12-25: [#116 Give the git calls in the SessionEnd hook a time limit](2026/12/ticket-116.md), released as v1.0.38 (release, release run)
-- 2026-12-25: [#223 Limit how much text of new files a review reads into memory](2026/12/ticket-223.md), released as v1.0.37 (release, release run)
 
-## Open (68 issues, 4 PRs)
+## Open (67 issues, 4 PRs)
 
 - [#305 End a run when a child of Copilot keeps its output open](github/2026/12/issue-305.md) (`bug`)
 - [#298 Split the text of new files into parts that Copilot can read whole](github/2026/12/issue-298.md) (`bug`)
@@ -29,4 +29,4 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
 - [#249 Resume a history export after a summary of the conversation](github/2026/12/issue-249.md) (`enhancement`)
 
-The newest 10 of 72. All of them: [open issues and PRs](open.md).
+The newest 10 of 71. All of them: [open issues and PRs](open.md).

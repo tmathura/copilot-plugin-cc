@@ -49,7 +49,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #227: Fix the problem in the open draft security advisory](issue-227.md), closed
 - [Issue #244: Pause the macOS job in CI](issue-244.md), closed
 - [Issue #247: Check the release tag again just before each publish](issue-247.md), closed
-- [Issue #248: Hold the run while a release waits for a fix ticket or a publish answer](issue-248.md), open
+- [Issue #248: Hold the run while a release waits for a fix ticket or a publish answer](issue-248.md), closed
 - [Issue #249: Resume a history export after a summary of the conversation](issue-249.md), open
 - [Issue #250: Use the singular for a count of one in the history pages and the export message](issue-250.md), open
 - [Issue #251: Create the release so that a tag on another commit cannot win](issue-251.md), closed
@@ -103,6 +103,7 @@ Built by `npm run history`. Do not edit.
 - [PR #303: \[#224\] Free a state lock that another program holds for a moment](pull-303.md), merged
 - [PR #306: \[#247\] Check the release tag again just before each publish](pull-306.md), merged
 - [PR #308: \[#251\] Push the release tag before the release is made](pull-308.md), merged
+- [PR #310: \[#248\] Hold the run while a release waits](pull-310.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
