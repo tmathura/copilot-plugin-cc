@@ -9,6 +9,8 @@
 - The options themselves work as before.
 - When you review another folder with `--cwd`, Claude no longer estimates the size from the current folder. It could
   say that there is nothing to review.
+- After a background review with `--cwd`, Claude now names that folder in the `/copilot:status` command to use. With
+  `--json`, Claude shows the output of `/copilot:status` and `/copilot:setup` as it is.
 
 ### 1.0.56
 

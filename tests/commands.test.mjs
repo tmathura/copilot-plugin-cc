@@ -236,6 +236,23 @@ test("a review of another folder skips the size check, which looks only at the c
   }
 });
 
+test("the command texts fit --cwd and --json", () => {
+  for (const file of ["commands/review.md", "commands/adversarial-review.md"]) {
+    assert.match(
+      read(file),
+      /Check `\/copilot:status` for progress\."\n- With `--cwd` or `-C`, name the same folder in that message, for example `\/copilot:status --cwd <folder>`/,
+      file
+    );
+  }
+  const status = read("commands/status.md");
+  const rule = status.search(/With `--json`, show the command output as it is, with no table and no other text/);
+  assert.ok(rule > 0 && rule < status.indexOf("If the user did not pass a job ID:"));
+  assert.match(
+    read("commands/setup.md"),
+    /Output rules:\n(?:- .+\n)*- With `--json` in the raw arguments, show the final setup output as it is\./
+  );
+});
+
 test("typed option values go on a command line only in single quotes", () => {
   for (const file of ["commands/review.md", "commands/adversarial-review.md"]) {
     const source = read(file);

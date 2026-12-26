@@ -71,3 +71,4 @@ Bash({
 ```
 - Do not call `BashOutput` or wait for completion in this turn.
 - After launching the command, tell the user: "Copilot adversarial review started in the background. Check `/copilot:status` for progress."
+- With `--cwd` or `-C`, name the same folder in that message, for example `/copilot:status --cwd <folder>`, because the job belongs to that folder.

@@ -73,6 +73,8 @@ A simple first run:
 
 Each command except `/copilot:rescue` also takes `--json`, which gives the result as JSON, and
 `--cwd <folder>` (or `-C <folder>`), which works on that folder and not on the current one.
+A job belongs to the folder that its command worked on, so `/copilot:status`, `/copilot:result` and
+`/copilot:cancel` need the same `--cwd` for it.
 
 ### `/copilot:review`
 

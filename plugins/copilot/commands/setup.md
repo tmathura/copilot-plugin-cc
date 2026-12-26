@@ -41,6 +41,7 @@ If Copilot is already installed, even in an unsupported version, or npm is unava
 - Do not ask about installation. The setup output gives the next step.
 
 Output rules:
+- With `--json` in the raw arguments, show the final setup output as it is.
 - Present the final setup output to the user.
 - If installation was skipped, present the original setup output.
 - If Copilot is installed but not authenticated, preserve the guidance to run `!copilot login` and to set `COPILOT_GITHUB_TOKEN` when `copilot login` stored the token in a plaintext config file.
