@@ -1054,7 +1054,7 @@ test("a review fetches no missing object of a submodule", () => {
 });
 
 const MISSING_OBJECT_TEXT =
-  "The repository lacks an object that this review needs, as a partial clone can. A review does not fetch it, because that can start a program from the repository's git config. Run the review in a full clone. If you trust the repository, you can also run a plain git diff of the same changes yourself once, which fetches the object.";
+  "The repository lacks an object that this review needs, as a partial clone can. A review does not fetch it, because that can start a program from the repository's git config. Claude must not fetch it either: only the user can decide to trust the repository. Run the review in a full clone, or see the README of the plugin.";
 
 // The base has another text of app.js, so a review needs the blob of that text, and the tree and the commit of the base.
 function makePartialClone() {
@@ -1131,6 +1131,24 @@ for (const [kind, revision] of [["tree", "main^{tree}"], ["commit", "main"]]) {
   });
 }
 
+for (const [kind, revision] of [["tree", "HEAD^{tree}"], ["commit", "HEAD"]]) {
+  test(`a review of a staged change fetches no missing ${kind} of HEAD, and its error says what to do`, () => {
+    const { cwd, marker } = makePartialClone();
+    fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v3');\n");
+    git(cwd, "add", "app.js");
+    removeObject(cwd, git(cwd, "rev-parse", revision).trim());
+
+    assert.throws(
+      () => collectReviewContext(cwd, resolveReviewTarget(cwd, { scope: "working-tree" })),
+      (error) => error.message.endsWith(MISSING_OBJECT_TEXT)
+    );
+    assert.equal(fs.existsSync(marker), false, "ssh program ran");
+
+    run("git", ["status"], { cwd });
+    assert.equal(fs.existsSync(marker), true, `plain git status fetches the missing ${kind}`);
+  });
+}
+
 test("formatGitFailure explains only a missing object", () => {
   const failure = (stderr) => ({ command: "git", args: ["diff"], status: 128, signal: null, stdout: "", stderr, error: null });
   const sha1 = "a1".repeat(20);
@@ -1139,6 +1157,8 @@ test("formatGitFailure explains only a missing object", () => {
   for (const stderr of [
     "warning: lazy fetching disabled; some objects may not be available\n",
     "fatal: transport 'ssh' not allowed\n",
+    "error: bad tree object HEAD\n",
+    "fatal: bad object HEAD\n",
     ...[sha1, sha256].flatMap((id) => [
       `fatal: unable to read ${id}\n`,
       `fatal: unable to read tree (${id})\n`,
@@ -1148,7 +1168,12 @@ test("formatGitFailure explains only a missing object", () => {
   ]) {
     assert.equal(formatGitFailure(failure(stderr)), `git diff: exit=128: ${stderr.trim()}\n${MISSING_OBJECT_TEXT}`);
   }
-  for (const stderr of ["fatal: bad revision 'x'\n", "fatal: could not read Username for 'https://example.invalid'\n"]) {
+  for (const stderr of [
+    "fatal: bad revision 'x'\n",
+    "fatal: could not read Username for 'https://example.invalid'\n",
+    `fatal: bad object ${sha1}\n`,
+    "fatal: bad object HEADER\n"
+  ]) {
     assert.equal(formatGitFailure(failure(stderr)), `git diff: exit=128: ${stderr.trim()}`);
   }
 });

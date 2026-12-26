@@ -127,6 +127,25 @@ test("the gate blocks when git fails in a repository, also when git is missing",
   }
 });
 
+test("the gate blocks on a missing object, and its reason leaves the fetch to the user", () => {
+  const { gate, repo, runs } = setUpGate("ok");
+  const before = runs().length;
+  const blob = git(repo, "rev-parse", "HEAD:src/app.js").trim();
+  const file = path.join(repo, ".git", "objects", blob.slice(0, 2), blob.slice(2));
+  // Git makes a loose object read-only, and Windows does not delete such a file.
+  fs.chmodSync(file, 0o666);
+  fs.rmSync(file);
+
+  const result = gate({ last_assistant_message: "Edited src/app.js." });
+
+  assert.equal(result.status, 0, result.stderr);
+  const { decision, reason } = JSON.parse(result.stdout);
+  assert.equal(decision, "block");
+  assert.match(reason, /only the user can decide/);
+  assert.doesNotMatch(reason, /git fetch|yourself once/);
+  assert.equal(runs().length, before);
+});
+
 test("with git broken, the gate in a subfolder still finds its setting and blocks, and SessionEnd still closes the session", () => {
   const { gate, repo, runs, env, dataDir } = setUpGate("ok");
   const before = runs().length;

@@ -297,9 +297,11 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
 - A review does not fetch an object that the repo lacks, as a partial clone can
   (`git clone --filter=blob:none`). The fetch can start a program from the repo's git config, such as
   `core.sshCommand`. A review that needs such an object stops with an error, and the review gate blocks
-  with it. Use a full clone then. If you trust the repo, you can also run a plain `git diff` of the same
-  changes yourself once, which fetches the object. When only a submodule lacks its commits, the review
-  says `commits not present` and goes on. With Codex, git fetches the object. The reason is security.
+  with it. Use a full clone then. If you trust the repo and its git config, you can also run
+  `git fetch --refetch --no-filter` in it yourself, which gets all objects. It can start a program that
+  the config names, so the error does not offer it to Claude. When only a submodule lacks its commits,
+  the review says `commits not present` and goes on. With Codex, git fetches the object. The reason is
+  security.
 - A review shows the commits of a changed submodule, with their subjects, and not the file changes in
   it. For the file changes, git starts a second diff in the submodule, and that one can start a program
   from the submodule's own git config. To review them, start the review in the submodule's folder.

@@ -20,6 +20,7 @@ object. Patch release 1.0.51.
 | `plugins/copilot/commands/review.md`, `plugins/copilot/commands/adversarial-review.md` | modified | `--no-lazy-fetch` in the four git commands; what to do when git refuses it or a command fails |
 | `tests/git.test.mjs` | added and changed tests | file notice updated |
 | `tests/commands.test.mjs` | added test | `SAFE_GIT` has the new option; file notice updated |
+| `tests/runtime-hooks.test.mjs` | added test | the review gate's reason for a missing object |
 | `tests/helpers.mjs` | modified | `DIFF_ARGS` has `--submodule=log` |
 | `README.md` | modified | "Differences from the Codex plugin" |
 | `.specify/specs/005-copilot-plugin-port/`, `.specify/specs/108-copilot-reviews-whole-diff/` | modified | dated lines in `research.md` and `spec.md` |
@@ -39,8 +40,10 @@ the partial clone that lacks nothing.
 - "a review fetches no missing object, and its error says what to do": the size measurement, the inline diff and
   the patch files, also when the caller's environment allows the fetch. Another failure gets no added sentence.
 - "a review fetches no missing tree of the base, and its error says what to do", and the same test for a missing commit.
-- "formatGitFailure explains only a missing object": each message of git, with ids of 40 and 64 digits. Two other
-  messages get no added sentence. One of them says "could not read", but has no id.
+- "a review of a staged change fetches no missing tree of HEAD, and its error says what to do", and the same test for a missing commit.
+- "formatGitFailure explains only a missing object": each message of git, with ids of 40 and 64 digits, and the two
+  messages that name `HEAD`. Four other messages get no added sentence. One of them says "could not read", but has no id.
+  Two others say "bad object", with an id and with the name `HEADER`.
 - "each git process of the plugin gets the environment that stops a fetch": git's own trace shows the variables,
   also for the two root lookups.
 - Changed: "writeReviewPatches splits a branch diff into exact patches at each file and submodule header" expects
@@ -50,6 +53,11 @@ In `tests/commands.test.mjs`:
 
 - "a size estimate that git refuses or that fails leaves the size unclear".
 - Changed: "the review size estimates write no index and start no repository programs" expects `--no-lazy-fetch`.
+
+In `tests/runtime-hooks.test.mjs`:
+
+- "the gate blocks on a missing object, and its reason leaves the fetch to the user": the reason says that only the user can
+  decide, and it offers no command that fetches the object.
 
 ## Local Verification
 
@@ -61,11 +69,15 @@ In `tests/commands.test.mjs`:
 - Before the change of code review round 1, the tests on a missing tree, on a missing commit and on `formatGitFailure`
   failed, because the added sentence was missing. The test on a missing blob failed too, because the sentence had the old text.
   The "(commits not present)" check passed before the change.
-- Commands run after code review round 1, on Windows with git 2.56.1: `node --test tests/git.test.mjs` → 92 tests, 91 passed,
-  0 failed, 1 skipped; `node --test tests/commands.test.mjs` → 14 tests, 14 passed, 0 failed, 0 skipped;
+- Before the change of code review round 2, the test on the review gate failed, because the error had the old text. The tests on
+  a missing object, tree and commit and on `formatGitFailure` failed for the same reason. With the new text and the old
+  pattern, the two tests on `HEAD` and the one on `formatGitFailure` still failed, because the added sentence was missing.
+- Commands run after code review round 2, on Windows with git 2.56.1: `node --test tests/git.test.mjs` → 94 tests, 93 passed,
+  0 failed, 1 skipped; `node --test tests/runtime-hooks.test.mjs` → 42 tests, 42 passed, 0 failed, 0 skipped;
+  `node --test tests/commands.test.mjs` → 14 tests, 14 passed, 0 failed, 0 skipped;
   `npm run build` → passed; `npm run check-version` → all versions are 1.0.51; `git diff --check` → no problems.
-- Run before that round only: `node --test tests/shared-settings.test.mjs` → 8 tests, 8 passed, 0 failed, 0 skipped.
-- Manual check, before that round: the script that showed both cases in the assessment reports that no program started.
+- Run before code review round 1 only: `node --test tests/shared-settings.test.mjs` → 8 tests, 8 passed, 0 failed, 0 skipped.
+- Manual check, before code review round 1: the script that showed both cases in the assessment reports that no program started.
 - Not run yet: the full test suite, the new tests on Linux, a git before 2.56, and a real review.
 
 ## Deviations from Assessment
@@ -75,9 +87,13 @@ In `tests/commands.test.mjs`:
 - `runCommandChecked` in `process.mjs` now has no caller in the plugin. It stays, as in upstream.
 - 2026-12-26, code review round 1: the added sentence of the error was missing when a tree or a commit is missing, because git
   then prints other words. It now comes for these too, in English.
-- 2026-12-26, code review round 1: the sentence also says that a user who trusts the repo can run a plain `git diff` of
-  the same changes once by hand. The review gate always runs in the current repo, so "use a full clone" alone did not help
-  there. The sentence does not name the command of the error, because `git merge-base` fetches no missing commit.
+- 2026-12-26, code review round 1: the review gate always runs in the current repo, so "use a full clone" alone did not
+  help there. The error then offered a plain `git diff` that fetches the object.
+- 2026-12-26, code review round 2: that offer is gone. The review gate gives the error to Claude, so Claude could run the
+  command and start the program that this fix blocks. The error now says that only the user can decide this. The README gives
+  the user one command, `git fetch --refetch --no-filter`. It repaired a missing blob, tree and commit, for a branch and for
+  staged changes. A plain `git diff` does not help with a staged change.
+- 2026-12-26, code review round 2: the added sentence also comes when the tree or the commit of `HEAD` is missing.
 
 ## Follow-ups
 
