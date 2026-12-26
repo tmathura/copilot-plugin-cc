@@ -53,6 +53,7 @@ after the fix: they show that a normal new file, or a link, still counts as a ch
   the review took the branch. One rule in each now says to size the branch too and to use the larger size, with one test in
   `tests/commands.test.mjs`. It is not "the branch only", because on Windows the status shows a link to a nested repo with a
   `/` too, and that link counts as a change.
+- 2026-12-26, review round 2: the rule also names a folder whose name git puts in quotes.
 
 ## Follow-ups
 
