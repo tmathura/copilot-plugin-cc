@@ -296,9 +296,6 @@ data model, the contracts, the plan and the tasks link here.
   own config for that submodule still runs. As with filters, a cloned repository cannot define the
   command. Kept as upstream, because the inline submodule diff is review input. Rejected
   alternative: `--submodule=short`, which drops that input.
-  **Changed 2026-12-26** (#337): this limit is gone. Reviews use `--submodule=log`, which shows the commits
-  of a submodule and starts no second diff. Git also fetches no missing object
-  (`.specify/bugs/337-fix-third-security-advisory/assessment.md`).
 
 ## 5. Supported Copilot CLI versions
 

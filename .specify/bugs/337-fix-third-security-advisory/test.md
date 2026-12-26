@@ -9,7 +9,7 @@
 ## Summary
 
 The bug does not reproduce. The fix held, and the full checks showed no failed test. The tested code is the branch with
-the uncommitted changes of code review round 3.
+the uncommitted changes of PR review round 1.
 
 ## Checks Performed
 
@@ -19,6 +19,8 @@ the uncommitted changes of code review round 3.
 | Reproduction (without the fix) | the same script on main | pass | The program started in all three cases, so the setup works. With `GIT_NO_LAZY_FETCH=1` it did not start. |
 | Size check of the command files | the branch command of `commands/review.md`, in a repo with a missing object | pass | As written: no program started, exit 128. Without `--no-lazy-fetch`: the program started. |
 | Command of the README | `git fetch --refetch --no-filter origin` in six partial clones | pass | A missing blob, tree and commit, for a branch review and for a staged change. Before the command, each review stopped with the added sentence. After it, each review worked. |
+| Command of the README, another branch | a single-branch partial clone with a second branch fetched by name | pass | After the command with `origin`, the diff of the default branch worked and the diff of the other branch did not. After a second run with the name of that branch, both diffs worked. |
+| Review of an old commit | a review with `--base <old commit>` on a detached HEAD | pass | The review context holds the change of the new commit. |
 | New / updated tests | `tests/git.test.mjs`, `tests/commands.test.mjs` and `tests/runtime-hooks.test.mjs`, as part of the full run | pass | `git`: 95 tests, 94 pass, 0 fail, 1 skipped. `commands`: 14 tests, 14 pass. `runtime-hooks`: 42 tests, 42 pass. |
 | Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 847 tests: 803 pass, 0 fail, 44 skipped. The SessionEnd test file ran first, in parts, at most 3 at once. Then the other files with a time limit ran, at most 5. Then the rest ran, at most 10. No test failed on its time limit. |
 | Type check | `npm run build` | pass | Exit 0. |
@@ -37,6 +39,11 @@ Reproduction with the fix (exit 0):
 Command of the README (exit 0), each of the six cases:
 
     fetch 0  | after: works: true
+
+Single-branch clone, after the second run (exit 0):
+
+    and once more with dev | main^{commit}..origin/dev: 0
+    and once more with dev | main..origin/main: 0
 
 Full run (42 test runs):
 

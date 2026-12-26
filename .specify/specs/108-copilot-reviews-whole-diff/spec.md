@@ -14,8 +14,7 @@
 
 - Q: How does the split treat `--submodule=diff` output? → A: a `Submodule` line also starts a
   patch, and the next `diff --git` line starts the next one; bytes before the first header go into
-  the first patch (research §2). Changed 2026-12-26 (#337): the option is now `--submodule=log`, and the
-  split is the same.
+  the first patch (research §2).
 - Q: Does the untracked text need a new limit now that the file limit is gone? → A: no; it is in
   the prompt in both modes on `main` already (research §2).
 
@@ -107,8 +106,7 @@ only the repo.
 - A binary file: its patch holds git's binary patch text, as today.
 - A changed submodule: each `Submodule` line is its own patch, and each inner file diff gets its
   own patch, labelled with the submodule path. A file diff after a submodule line is never joined
-  to it. The joined bytes stay exact. Changed 2026-12-26 (#337): there are no inner file diffs any more
-  (research §2).
+  to it. The joined bytes stay exact.
 - An unresolved merge: each `diff --cc` header and `* Unmerged path` note starts its own patch
   (research §2).
 - Bytes before the first file, submodule or conflict line, or a non-empty diff with none: they go

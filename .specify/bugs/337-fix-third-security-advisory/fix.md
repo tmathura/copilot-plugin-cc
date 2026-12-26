@@ -23,7 +23,6 @@ object. Patch release 1.0.51.
 | `tests/runtime-hooks.test.mjs` | added test | the review gate's reason for a missing object |
 | `tests/helpers.mjs` | modified | `DIFF_ARGS` has `--submodule=log` |
 | `README.md` | modified | "Differences from the Codex plugin" |
-| `.specify/specs/005-copilot-plugin-port/`, `.specify/specs/108-copilot-reviews-whole-diff/` | modified | dated lines in `research.md` and `spec.md` |
 | `plugins/copilot/CHANGELOG.md` and the version files | modified | 1.0.51 |
 
 ## Tests Added or Updated
@@ -82,7 +81,8 @@ In `tests/runtime-hooks.test.mjs`:
   `npm run check-version` → all versions are 1.0.51.
 - Run before code review round 1 only: `node --test tests/shared-settings.test.mjs` → 8 tests, 8 passed, 0 failed, 0 skipped.
 - Manual check, before code review round 1: the script that showed both cases in the assessment reports that no program started.
-- Not run yet: the full test suite, the new tests on Linux, a git before 2.56, and a real review.
+- Not run for these notes: the full test suite (`test.md` has that run), a git before 2.56, and a real review. The new tests also
+  passed on Linux, in the CI run of the PR.
 
 ## Deviations from Assessment
 
@@ -102,6 +102,11 @@ In `tests/runtime-hooks.test.mjs`:
   branch, which can be another remote or the local repo. The README also names the command that turns the review gate off.
 - 2026-12-26, code review round 3: a new test shows that the empty `GIT_ALLOW_PROTOCOL` stops the fetch by itself. That is
   what protects a review on git before 2.45.
+- 2026-12-26, PR review: the two old spec folders that the assessment names are not changed. The constitution says that the
+  spec folder of a merged feature is history.
+- 2026-12-26, PR review: the README says how to get the objects of a branch that a plain `git fetch` does not get, and
+  names `--base <old commit>` for the review of a submodule's new commits.
+- 2026-12-26, PR review: the stand-in programs of the tests also start when the path of the temp folder has a space.
 
 ## Follow-ups
 

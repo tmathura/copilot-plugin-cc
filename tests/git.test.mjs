@@ -965,7 +965,7 @@ function makeMarkerProgram(name) {
   const marker = path.join(dir, "ran");
   const program = path.join(dir, name);
   writeExecutable(program, `#!/bin/sh\necho ran > '${marker.replace(/\\/g, "/")}'\nexit 1\n`);
-  return { marker, command: program.replace(/\\/g, "/") };
+  return { marker, command: `'${program.replace(/\\/g, "/")}'` };
 }
 
 // Marks a repo as a partial clone. A fetch of a missing object then starts the program.

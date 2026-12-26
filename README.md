@@ -299,14 +299,16 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   `core.sshCommand`. A review that needs such an object stops with an error, and the review gate blocks
   with it. Use a full clone then, or turn the gate off with `/copilot:setup --disable-review-gate`. If
   you trust the repo and its git config, you can also run `git fetch --refetch --no-filter origin` in it
-  yourself, with the name of the remote that you cloned from. It gets all objects of the branches there.
-  It can start a program that the config names, so the error does not offer it to Claude. When only a
-  submodule lacks its commits, the review says `commits not present` and goes on. With Codex, git
-  fetches the object. The reason is security.
+  yourself, with the name of the remote that you cloned from. It gets all objects of the branches that a
+  plain `git fetch` gets there. For another branch, such as in a single-branch clone, run it once more with
+  the name of that branch at the end. The command can start a program that the config names, so the error
+  does not offer it to Claude. When only a submodule lacks its commits, the review says
+  `commits not present` and goes on. With Codex, git fetches the object. The reason is security.
 - A review shows the commits of a changed submodule, with their subjects, and not the file changes in
   it. For the file changes, git starts a second diff in the submodule, and that one can start a program
-  from the submodule's own git config. To review them, start the review in the submodule's folder.
-  Codex shows the file changes. The reason is security.
+  from the submodule's own git config. To review them, start the review in the submodule's folder: with
+  `--base <old commit>` for its new commits (check out the new commit there first), without it for
+  changes that are not committed. Codex shows the file changes. The reason is security.
 - The review commands tell Claude to estimate the size of a review with git options that start no such
   program and fetch no object. Git before 2.45 refuses the option `--no-lazy-fetch`, so the size then
   counts as unclear. Git 2.45.0 can still fetch a missing object in that estimate. The review itself is
