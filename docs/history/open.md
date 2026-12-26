@@ -9,7 +9,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#109 Tick the acceptance criteria when a ticket is done](github/2026/10/issue-109.md) (`enhancement`)
 - [#118 Leave a queued job unclaimed when its session is closed](github/2026/10/issue-118.md) (`bug`)
 - [#119 Remove the job and log files of a background launch that fails](github/2026/10/issue-119.md) (`bug`)
-- [#120 Keep the answer of a finished run whose Copilot could not be stopped](github/2026/10/issue-120.md) (`bug`)
 - [#121 Skip the symlink tests when the OS refuses to create a symlink](github/2026/10/issue-121.md) (`enhancement`)
 - [#123 List every accepted flag in the command hints and the companion usage text](github/2026/10/issue-123.md) (`bug`)
 - [#124 Decide what to do with code that has no caller or runs twice](github/2026/10/issue-124.md) (`enhancement`, `question`): waits for the owner
@@ -67,6 +66,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#305 End a run when a child of Copilot keeps its output open](github/2026/12/issue-305.md) (`bug`)
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
 - [#317 Collect the right changes with a relative GIT_WORK_TREE](github/2026/12/issue-317.md) (`bug`)
+- [#327 Stop with a clear error when the --cwd folder does not exist](github/2026/12/issue-327.md) (`bug`)
 
 ## PRs
 

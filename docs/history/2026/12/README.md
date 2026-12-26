@@ -61,5 +61,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [Release run v1.0.44](release-run-v1.0.44.md), PR #322.
 - 2026-12-26: [#61 Show the review context as git and the disk have it](ticket-061.md). Commit `1ac2688`, PR #324, released as v1.0.45 (release, release run).
 - 2026-12-26: [Release run v1.0.45](release-run-v1.0.45.md), PR #324.
+- 2026-12-26: [#120 Keep the answer of a finished run whose Copilot could not be stopped](ticket-120.md). Commit `d69fe1f`, PR #326, released as v1.0.46 (release, release run).
+- 2026-12-26: [Release run v1.0.46](release-run-v1.0.46.md), PR #326.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
