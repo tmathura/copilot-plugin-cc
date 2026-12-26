@@ -211,6 +211,41 @@ test("an --out preview compares with the spec folder's page, not with the previe
   assert.equal(fs.readFileSync(ctx.page, "utf8"), page, "a preview leaves the spec folder's page alone");
 });
 
+const COUNT_READS = `import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv.pop(1))
+import build
+reads = []
+read = build.previous_snapshot
+build.previous_snapshot = lambda path: reads.append(path) or read(path)
+status = build.main()
+print(f"reads: {len(reads)}")
+sys.exit(status)
+`;
+
+for (const [name, out, reads] of [
+  ["a build with no --out", null, 1],
+  ["a build with --out as a relative path to the spec folder's page", path.join("spec", "review.html"), 1],
+  ["an --out preview", "preview.html", 2]
+]) {
+  test(`${name} does ${reads} read(s) of a previous page and prints the hint once`, { skip }, () => {
+    const ctx = makeSpec({ "spec.md": SPEC_MD });
+    buildOk(ctx, GOOD, { snapshot: "page123" });
+    const counter = path.join(ctx.dir, "count_reads.py");
+    fs.writeFileSync(counter, COUNT_READS);
+    fs.writeFileSync(path.join(ctx.dir, "content.html"), WITH_DELTA);
+    const result = run(PYTHON, [
+      counter, path.dirname(BUILD), ctx.spec, "content.html",
+      "--ticket", "#105", "--title", TITLE, "--snapshot", "new456", "--date", "2026-10-20",
+      ...(out ? ["--out", out] : [])
+    ], { cwd: ctx.dir, timeout: BUILD_TIMEOUT });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.match(/previous page snapshot: page123/g)?.length, 1, result.stdout);
+    assert.match(fs.readFileSync(out ? path.join(ctx.dir, out) : ctx.page, "utf8"), /content="new456"/);
+    assert.match(result.stdout, new RegExp(`^reads: ${reads}\\r?$`, "m"));
+  });
+}
+
 test("a refresh over a read-only page leaves no temp file", { skip }, () => {
   const ctx = makeSpec({ "spec.md": SPEC_MD });
   buildOk(ctx, GOOD);
