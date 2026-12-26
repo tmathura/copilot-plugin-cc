@@ -530,8 +530,8 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   not the current folder. So the hooks still find the plugin's state for that repository when
   Claude works in a subfolder. Codex uses the current folder.
 - `/copilot:rescue --resume` never continues the review gate's session. In Codex it can.
-- If a review gate hook is killed outright, or cannot delete its patch folder, a later gate deletes the
-  folder. A folder that cannot be deleted does not stop the gate.
+- If a review gate hook is killed outright, or cannot delete its patch folder, a later gate tries to
+  delete the folder. A folder that cannot be deleted does not stop the gate.
 - When a Claude session ends, the plugin first marks the session closed and its active jobs
   cancelled, in one step. A companion that started before the session ended cannot start a job for
   it, and neither can a companion that a review gate hook from before that time starts later. Then the plugin stops the jobs' processes by one shared deadline, up to 2 seconds away, which also bounds each `taskkill` on Windows, and
