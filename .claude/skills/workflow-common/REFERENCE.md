@@ -240,13 +240,36 @@ after a summary), do what "A lost or late report" in `RECOVERY.md` says.
   `/speckit-clarify` go to the owner too. Start `/speckit-plan` only when each
   question has its answer in `spec.md` and in the issue. With no issue yet, the answers go in the ticket draft later.
 - The order is `/speckit-specify`, then `/speckit-clarify` if the spec has open questions, then
-  `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze` (in a subagent: "Subagents").
+  `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze` (in a subagent: "Subagents"), until it is clean
+  ("Analyze until clean", below).
 - Specs go in `.specify/specs/NNN-<name>/` (see "Naming"). `.specify/feature.json` points to the
   current spec. It is per checkout and gitignored.
 - Spec Kit does not create branches. `workflow-branch` does.
 - `/speckit-specify`, `/speckit-plan` and `/speckit-tasks` rewrite their files and lose earlier
   decisions. Make corrections by hand, then run `/speckit-analyze` again.
 - Setup and upgrade steps are in `docs/development.md`.
+
+### Analyze until clean
+
+In the spec flow, `/speckit-analyze` runs until a pass is clean, before the plan review starts.
+
+1. Check each finding ("Checking review findings"). Fix it by hand, or write the reason to leave it. A finding that
+   the report calls a break of the constitution is never left: fix it, or stop as for a principle that is "not met".
+2. Write the record of the pass ("The record file" in `REVIEW-LOOP.md`), then run `/speckit-analyze` again.
+3. A pass is **clean** when its report came and has no finding, or only findings that an earlier pass left with a
+   reason. A run that failed or gave no report is no pass.
+4. After 3 passes that are not clean, or after a pass that changed no file and gave no new reason, stop and ask,
+   with the findings that are left: **One more pass (Recommended)** / **Leave them, each with a reason** / **Stop**.
+   With **Leave them**, that pass counts as clean when no finding is a break of the constitution.
+
+The record of the clean pass has the first line `Analyze run <k> (<date>): speckit-analyze clean, <k> passes`. Below
+its `rejected:` lines it has one line for each of `spec.md`, `plan.md`, `tasks.md` and the constitution:
+`checked: <path> <hash>`. `<hash>` comes from `git hash-object`. For `tasks.md`, take it with every box empty, because
+a tick changes nothing that was checked:
+`sed 's/^\([[:space:]]*- \)\[[xX]\]/\1[ ]/' <folder>/tasks.md | git hash-object --stdin`.
+
+The record counts while the four files on the disk still have these hashes. When one differs, run the passes again.
+In a code review round, `/speckit-analyze` is a part of the round, and its findings are review findings.
 
 ### Planning mode
 
