@@ -9,7 +9,7 @@
 ## Summary
 
 The bug does not reproduce, and the fix held. The last full run passed. These checks ran on the committed branch on its
-newer base, with a review fix that was not committed yet.
+newer base, with a fix from the PR review that was not committed yet.
 
 Two earlier full runs failed. In the first, a new test had a time limit that was too short (repaired since). In the
 second, a SessionEnd test that this ticket does not touch waited 10 seconds for a program that Windows had not stopped,
@@ -19,7 +19,7 @@ and that file passed on its own.
 
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|
-| Reproduction (post-fix) | the script of the assessment, outside the repo | pass | Copilot exited at 0.1 s. The run ended at 2.2 s with exit code 0 and no error. The child holds the output for 20 s. |
+| Reproduction (post-fix) | the script of the assessment, outside the repo | pass | Copilot exited at 0.0 s. The run ended at 2.2 s with exit code 0 and no error. The child holds the output for 20 s. |
 | Reproduction (old code) | the same script on an export of commit `d4a2a55`, in a temporary folder | bug seen | The run ended at 20.1 s, when the child ended, with the error `Copilot did not finish within 6 seconds.` |
 | New / updated tests | `node --test tests/prompt-mode.test.mjs`, in the full run | pass | 31 tests: 30 pass, 0 fail, 1 skipped. The ten new tests passed. |
 | New / updated tests | `node --test tests/runtime-task.test.mjs`, in four parts in the full run | pass | 25 tests: 25 pass, 0 fail. The new test passed. |
@@ -34,7 +34,7 @@ and that file passed on its own.
 
 Reproduction, new code (exit 0):
 
-    copilot exited at 0.1 s
+    copilot exited at 0.0 s
     run ended at 2.2 s | exit 0 | error undefined | protocolError undefined
 
 Reproduction, old code (exit 0):
@@ -42,7 +42,7 @@ Reproduction, old code (exit 0):
     copilot exited at 0.0 s
     run ended at 20.1 s | exit 0 | error undefined | protocolError Copilot did not finish within 6 seconds.
 
-Full run (42 test runs, 241 s):
+Full run (42 test runs, 237 s):
 
     tests: 858
     pass: 814

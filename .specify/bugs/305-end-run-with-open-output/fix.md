@@ -89,6 +89,9 @@ All checks ran on Windows. The results of the full checks are in `test.md`.
   seconds, but the time limit was 3 seconds and counts from the start of the run. So the limit ended before the exit. The
   fix itself was right. The three tests with such a time limit now use a limit and a grace time of 8 seconds. The test
   with a hanging Copilot now has a limit of 8 seconds, not 2, because its child must start before the limit.
+- 2026-12-26, PR review round 1: `docs/operations.md` now says that a cancel cannot stop the other process. The changelog no
+  longer says that the answer stays the same, because output that comes after the wait is not read. The test helper clears
+  `FAKE_COPILOT_CHILD_REPEAT` from the shell, like the other variables of `open-output`.
 
 ## Follow-ups
 

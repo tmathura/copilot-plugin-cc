@@ -30,7 +30,7 @@ stateDiagram-v2
   processes could not be stopped stays, so you can cancel it again.
 - When Copilot is gone but another process still holds its output open, the plugin waits about 6 seconds
   for that output, and as long as a stop that is already at work needs. Then it ends the job. The other
-  process can still run.
+  process can still run, and `/copilot:cancel` cannot stop it, because the job has ended.
 - The review gate runs as a task job titled "Copilot Stop Gate Review". If it is still running 14
   minutes after the hook started, or the hook is stopped, the gate stops it and marks it
   `cancelled`, also when the job failed while the gate was stopping it. `/copilot:rescue --resume`

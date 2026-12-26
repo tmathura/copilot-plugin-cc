@@ -6,7 +6,7 @@
 
 - A review or task now ends also when Copilot has exited but a process that it started still runs and holds
   its output open. Before, the job stayed `running` until that process ended.
-- The plugin waits about 6 seconds for more output first. The answer and the errors stay the same.
+- The plugin waits about 6 seconds for more output first. Output that comes later is not read.
 
 ### 1.0.51
 
