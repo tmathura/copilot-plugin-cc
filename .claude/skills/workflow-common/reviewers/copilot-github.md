@@ -12,16 +12,27 @@ reviews an earlier push; the poll reports that as exit 4.
 
 The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it. Its own exit code and flag:
 
-- Exit 4: Copilot dropped its request (2 minutes after the poll started, the PR timeline has no
-  `copilot_work_started` event since the request). Trigger Copilot again (`gh pr edit <n> --add-reviewer
-  "@copilot"`) and poll again. A second exit 4 for the same head: Copilot is not available for this head.
-  Write its not-run record (below) right away, as that step 2 says, then poll again with `--no-copilot` (no
+- Exit 4: Copilot dropped its request (2 minutes after the poll started, or after the time of
+  `--requested-at`, the PR timeline has no `copilot_work_started` event since the request). Trigger
+  Copilot again (below) and poll again. A second exit 4 for the same head: Copilot is not available for
+  this head. Write its not-run record (below) right away, as that step 2 says, then poll again with `--no-copilot` (no
   longer with `--no-coderabbit`) until the other online reviewers are done. Before that poll, do the check
   for a limited CodeRabbit in "Wait and retry" in `coderabbit.md`. A new head starts with Copilot again.
   Exit 4 is not a timeout, never asks, and is counted apart from the timeout re-trigger.
 - `--no-copilot` waits for the other online reviewers only.
-- Exit 1 with `copilot` pending: the shared timeout rule at the end of the steps. The same `gh pr edit`
-  triggers it again.
+- Exit 1 with `copilot` pending: the shared timeout rule at the end of the steps. Trigger it again
+  (below).
+- **Trigger again.** Read GitHub's time just before the request, not the time of this computer:
+
+  ```bash
+  github_date=$(gh api -i rate_limit | sed -n 's/^Date: //Ip' | tr -d '\r')
+  [ -n "$github_date" ] && date -u -d "$github_date" +%FT%TZ && gh pr edit <n> --add-reviewer "@copilot"
+  ```
+
+  Pass the time that it prints to each later poll of this head, as `--requested-at <time>`, also together
+  with `--no-coderabbit`. Without it, the start of the first request hides that the second one was
+  dropped. Leave it out of a poll with `--no-copilot`, which refuses it. The next trigger for this head
+  gives a new time. Drop the time at a new push.
 
 ## Not-run and skip records
 
@@ -62,7 +73,7 @@ issues", and each rejected finding with its reason.
 ## Outside this file
 
 - `.claude/skills/workflow-common/poll-reviews.mjs`: its login, its done rule, the dropped request
-  (exit 4) and `--no-copilot`.
+  (exit 4), `--no-copilot` and `--requested-at`.
 - `tests/poll-reviews.test.mjs`: the tests of these.
 - The ruleset on `main`, "Protect main + Copilot review", on GitHub ("Repo" in `REFERENCE.md`).
 - `docs/development.md` step 10 and `REFERENCE.md` "Repo" give the name of that ruleset.
