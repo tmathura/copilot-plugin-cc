@@ -114,6 +114,7 @@ Built by `npm run history`. Do not edit.
 - [PR #322: \[#268\] Keep the review when its patch folder cannot be removed](pull-322.md), merged
 - [PR #324: \[#61\] Show the review context as git and the disk have it](pull-324.md), merged
 - [PR #326: \[#120\] Keep the answer when Copilot cannot be stopped](pull-326.md), merged
+- [PR #329: \[#98\] Stop the Copilot that a gate job kept](pull-329.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -134,3 +135,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.44](release-v1.0.44.md), published
 - [Release v1.0.45](release-v1.0.45.md), published
 - [Release v1.0.46](release-v1.0.46.md), published
+- [Release v1.0.47](release-v1.0.47.md), published
