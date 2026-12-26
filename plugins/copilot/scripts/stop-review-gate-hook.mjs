@@ -249,6 +249,7 @@ async function runCompanionTask(cwd, prompt, options) {
       await cancelCompanionJob(options.workspaceRoot, options.runId, reason, { overrideFailed: true }).catch(keepError);
       return errors.length > 0 ? { ...outcome, stopError: errors.join(" ") } : outcome;
     }
+    let stopError = "";
     try {
       await cancelCompanionJob(
         options.workspaceRoot,
@@ -256,9 +257,10 @@ async function runCompanionTask(cwd, prompt, options) {
         "The stop-time review's companion ended before its job did."
       );
     } catch (error) {
-      stderr += `\n${error instanceof Error ? error.message : String(error)}`;
+      // Not in stderr: the failure message in the task's JSON is shown in place of stderr.
+      stopError = error instanceof Error ? error.message : String(error);
     }
-    return { status: outcome.status, stdout, stderr };
+    return { status: outcome.status, stdout, stderr, stopError };
   } finally {
     process.off("SIGTERM", onSignal);
     process.off("SIGINT", onSignal);
@@ -300,12 +302,10 @@ export async function runStopReview(cwd, input = {}, options = {}) {
 
   if (result.status !== 0) {
     const detail = String(readTaskFailure(result.stdout) || result.stderr || result.stdout || "").trim();
-    return {
-      ok: false,
-      reason: detail
-        ? `The stop-time Copilot review task failed: ${detail}`
-        : "The stop-time Copilot review task failed. Run /copilot:review --wait manually or bypass the gate."
-    };
+    const reason = detail
+      ? `The stop-time Copilot review task failed: ${detail}`
+      : "The stop-time Copilot review task failed. Run /copilot:review --wait manually or bypass the gate.";
+    return { ok: false, reason: result.stopError ? `${reason}\n${result.stopError}` : reason };
   }
 
   try {

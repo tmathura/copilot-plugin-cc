@@ -198,8 +198,9 @@ test("a gate whose companion is killed outright cancels its job, stops Copilot a
 });
 
 // The gate's companion ends when its job is already over and names a Copilot that still runs. On Windows,
-// Copilot ends together with its companion, so another process stands in for it.
-async function endGateJob(tasks, status) {
+// Copilot ends together with its companion, so another process stands in for it. The companion is killed
+// (`pid`), or its first Copilot is (`copilotPid`), and then the companion reports that and ends with 1.
+async function endGateJob(tasks, status, killed = "pid") {
   const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
   let job = null;
   await waitFor(() => {
@@ -213,7 +214,7 @@ async function endGateJob(tasks, status) {
       { status, phase: status, pid: null, copilotPid: copilot.pid, copilotPidMark: null, errorMessage: "The first error." }
     );
   });
-  process.kill(job.pid, "SIGKILL");
+  process.kill(job[killed], "SIGKILL");
   return { jobId: job.id, logFile: job.logFile, copilot };
 }
 
@@ -240,31 +241,46 @@ for (const status of ["failed", "cancelled"]) {
   });
 }
 
-test("a gate that cannot stop the Copilot of its failed job blocks, and a cancel can still stop it", async () => {
-  const tasks = setUpTasks("hang", { cwd: makeRepo() });
-  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
-    const { runStopReview } = await import(pathToFileURL(GATE_HOOK).href);
-    const pending = runStopReview(tasks.cwd, { last_assistant_message: "Edited." }, { timeoutMs: 60000 });
-    const { jobId, copilot } = await endGateJob(tasks, "failed");
-    const mendStops = breakStops();
-    try {
-      const review = await pending.finally(mendStops);
+for (const [name, killed, firstText] of [
+  [
+    "a gate that cannot stop the Copilot of its failed job blocks, and a cancel can still stop it",
+    "pid",
+    /^The stop-time Copilot review task failed/
+  ],
+  [
+    "a gate that cannot stop the Copilot of its failed job also gives the failure message of the companion",
+    "copilotPid",
+    /^The stop-time Copilot review task failed: Copilot stopped before it sent a result/
+  ]
+]) {
+  test(name, async () => {
+    const tasks = setUpTasks("hang", { cwd: makeRepo() });
+    await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+      const { runStopReview } = await import(pathToFileURL(GATE_HOOK).href);
+      const pending = runStopReview(tasks.cwd, { last_assistant_message: "Edited." }, { timeoutMs: 60000 });
+      const { jobId, copilot } = await endGateJob(tasks, "failed", killed);
+      const mendStops = breakStops();
+      try {
+        const review = await pending.finally(mendStops);
 
-      assert.equal(review.ok, false);
-      assert.match(review.reason, /could not be stopped \(the stop failed\)\. Run \/copilot:cancel \S+ again\./);
-      const kept = findJob(tasks.dataDir, jobId);
-      assert.deepEqual([kept.status, kept.errorMessage, kept.copilotPid], ["failed", "The first error.", copilot.pid]);
-      assert.ok(isAlive(copilot.pid));
+        assert.equal(review.ok, false);
+        assert.match(review.reason, firstText);
+        assert.match(review.reason, /could not be stopped \(the stop failed\)\. Run \/copilot:cancel \S+ again\.$/);
+        assert.ok(review.reason.includes(`/copilot:cancel ${jobId} `), review.reason);
+        const kept = findJob(tasks.dataDir, jobId);
+        assert.deepEqual([kept.status, kept.errorMessage, kept.copilotPid], ["failed", "The first error.", copilot.pid]);
+        assert.ok(isAlive(copilot.pid));
 
-      await cancelJob(tasks.cwd, jobId);
+        await cancelJob(tasks.cwd, jobId);
 
-      await waitFor(() => !isAlive(copilot.pid));
-    } finally {
-      copilot.kill("SIGKILL");
-      killLeftCopilots(tasks.binDir);
-    }
+        await waitFor(() => !isAlive(copilot.pid));
+      } finally {
+        copilot.kill("SIGKILL");
+        killLeftCopilots(tasks.binDir);
+      }
+    });
   });
-});
+}
 
 test("a gate whose job failed and names no process does not try to cancel it", async () => {
   const tasks = setUpTasks("old-version", { cwd: makeRepo() });
