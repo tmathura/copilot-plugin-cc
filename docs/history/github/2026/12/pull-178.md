@@ -1,7 +1,7 @@
 ---
 kind: "pull"
 number: 178
-title: "build(deps-dev): bump @types/node from 25.9.9 to 26.6.12"
+title: "Bump @types/node from 25.9.9 to 26.6.12"
 state: "open"
 draft: false
 labels: ["dependencies","javascript"]
@@ -20,7 +20,7 @@ version_set: null
 release_runs: []
 ---
 
-# PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12
+# PR #178: Bump @types/node from 25.9.9 to 26.6.12
 
 Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this file.
 
@@ -67,7 +67,7 @@ Bumps [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD
 > - **Layers**: Organization UI
 > - **Review profile**: CHILL
 > - **Plan**: Advanced
-> - **Run ID**: `07ab6491-b85f-473c-85e6-1e321208adee`
+> - **Run ID**: `b8b76ae5-9073-43e9-9bf9-4ad51f4ae63c`
 > 
 > </dd>
 > </dl>

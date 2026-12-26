@@ -39,7 +39,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #217: Keep a run going when its job log cannot be written](issue-217.md), closed
 - [Issue #218: Show the job status when one job log cannot be read](issue-218.md), closed
 - [Issue #219: Save the final job status when the job file cannot be written](issue-219.md), closed
-- [Issue #220: Accept a taskkill failure for an ended process on Windows in any language](issue-220.md), open
+- [Issue #220: Accept a taskkill failure for an ended process on Windows in any language](issue-220.md), closed
 - [Issue #221: Pick the right review target when the working tree has nothing to review](issue-221.md), closed
 - [Issue #222: Review against the default branch when a tag has the same name](issue-222.md), closed
 - [Issue #223: Limit how much text of new files a review reads into memory](issue-223.md), closed
@@ -75,8 +75,8 @@ Built by `npm run history`. Do not edit.
 - [Issue #340: Accept a kept job in the SessionEnd tests on a slow computer](issue-340.md), closed
 - [Issue #345: Do not wait in the SessionEnd tests for a program that the hook kept](issue-345.md), closed
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
-- [PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
-- [PR #211: build(deps-dev): bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
+- [PR #178: Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
+- [PR #211: Bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
 - [PR #212: \[#162\] Keep the history of each change in the repo, and backfill it](pull-212.md), merged
 - [PR #214: \[#183\] End a review loop when no finding changes a contract](pull-214.md), merged
 - [PR #228: \[#200\] Print short test output in the ticket workflow](pull-228.md), merged
@@ -126,6 +126,7 @@ Built by `npm run history`. Do not edit.
 - [PR #342: \[#340\] Accept a kept job in the SessionEnd tests](pull-342.md), merged
 - [PR #344: \[#305\] End a run when Copilot is gone but its output is open](pull-344.md), merged
 - [PR #347: \[#345\] Accept a program that the hook kept in SessionEnd tests](pull-347.md), merged
+- [PR #349: \[#220\] Accept an ended process in any Windows language](pull-349.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -152,3 +153,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.50](release-v1.0.50.md), published
 - [Release v1.0.51](release-v1.0.51.md), published
 - [Release v1.0.52](release-v1.0.52.md), published
+- [Release v1.0.53](release-v1.0.53.md), published

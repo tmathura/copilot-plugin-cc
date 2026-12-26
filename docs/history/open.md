@@ -50,7 +50,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#208 Add the reproducing test, the move to the spec flow and the test.md order to bug triage](github/2026/12/issue-208.md) (`enhancement`)
 - [#209 Read the ticket's spec or bug notes at session start and after a summary](github/2026/12/issue-209.md) (`enhancement`)
 - [#210 Run speckit-analyze until it is clean, and stop to ask after three passes](github/2026/12/issue-210.md) (`enhancement`)
-- [#220 Accept a taskkill failure for an ended process on Windows in any language](github/2026/12/issue-220.md) (`bug`)
 - [#226 Delete the files of a removed job that were locked](github/2026/12/issue-226.md) (`bug`)
 - [#249 Resume a history export after a summary of the conversation](github/2026/12/issue-249.md) (`enhancement`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
@@ -68,5 +67,5 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 
 - [#89 Bump actions/checkout from 6.0.2 to 7.0.1](github/2026/10/pull-089.md) (`dependencies`, `github_actions`)
 - [#176 build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](github/2026/12/pull-176.md) (`dependencies`, `github_actions`)
-- [#178 build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](github/2026/12/pull-178.md) (`dependencies`, `javascript`)
-- [#211 build(deps-dev): bump typescript from 6.0.3 to 7.1.2](github/2026/12/pull-211.md) (`dependencies`, `javascript`)
+- [#178 Bump @types/node from 25.9.9 to 26.6.12](github/2026/12/pull-178.md) (`dependencies`, `javascript`)
+- [#211 Bump typescript from 6.0.3 to 7.1.2](github/2026/12/pull-211.md) (`dependencies`, `javascript`)

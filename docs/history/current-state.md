@@ -2,21 +2,21 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-26T22:32:39Z
-- Last release: [v1.0.52](github/2026/12/release-v1.0.52.md), published 2026-12-26
+- Newest event in the raw copies: 2026-12-26T23:13:09Z
+- Last release: [v1.0.53](github/2026/12/release-v1.0.53.md), published 2026-12-26
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
 - All entries by month: [index](README.md)
 
 ## Last merged changes
 
+- 2026-12-26: [#220 Accept a taskkill failure for an ended process on Windows in any language](2026/12/ticket-220.md), released as v1.0.53 (release, release run)
 - 2026-12-26: [#345 Do not wait in the SessionEnd tests for a program that the hook kept](2026/12/ticket-345.md), merged, not a release
 - 2026-12-26: [#305 End a run when a child of Copilot keeps its output open](2026/12/ticket-305.md), released as v1.0.52 (release, release run)
 - 2026-12-26: [#340 Accept a kept job in the SessionEnd tests on a slow computer](2026/12/ticket-340.md), merged, not a release
 - 2026-12-26: [#337 Fix the problems in the third draft security advisory](2026/12/ticket-337.md), released as v1.0.51 (release, release run)
-- 2026-12-26: [#335 Fix the problem in the second draft security advisory](2026/12/ticket-335.md), released as v1.0.50 (release, release run)
 
-## Open (59 issues, 4 PRs)
+## Open (58 issues, 4 PRs)
 
 - [#327 Stop with a clear error when the --cwd folder does not exist](github/2026/12/issue-327.md) (`bug`)
 - [#317 Collect the right changes with a relative GIT_WORK_TREE](github/2026/12/issue-317.md) (`bug`)
@@ -29,4 +29,4 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#253 Check every red CI run on main once, and make at most one fix ticket](github/2026/12/issue-253.md) (`enhancement`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
 
-The newest 10 of 63. All of them: [open issues and PRs](open.md).
+The newest 10 of 62. All of them: [open issues and PRs](open.md).
