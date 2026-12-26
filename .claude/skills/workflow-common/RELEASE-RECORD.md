@@ -55,7 +55,8 @@ Before a run, read every record. Skip a finished one, also this session's own. F
   `gh api --paginate repos/tmathura/copilot-plugin-cc/releases --jq '.[] | select(.tag_name == "vX.Y.Z") | .draft'`
   - It prints nothing: with the line `publish answer: publish`, go on with "Publishing" in `RELEASE.md`.
     Without that line, ask the publish question again (`workflow-auto` without `--ask-merge`: write
-    the line and publish).
+    the line and publish). The answer holds only for the notes file that was shown. If that file is gone,
+    make and check it again, show it, and ask again (`workflow-auto` without `--ask-merge`: no question).
   - A line `false`: do the check after the create ("Result" in `RELEASE.md`).
   - Only `true`, or the command failed twice: set the result to `waits`. The release waits for the owner.
 

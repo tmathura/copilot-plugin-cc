@@ -643,7 +643,8 @@ Right before the command below, do **Latest**, **Tag check** and **Make the tag*
 checkout of this repo, with `MAIN` set as "Shell and paths" in `REFERENCE.md` next to it says.
 
 ```bash
-# Do Tag check and Make the tag (RELEASE.md, "Publishing") now. Go on only when they allow it.
+# Do Latest, Tag check and Make the tag (RELEASE.md, "Publishing") now. Go on only when they allow it.
+# Add --latest=false when Latest says so.
 gh release create vX.Y.Z --verify-tag --target <merge commit> --title "vX.Y.Z" --notes-file <checked notes file>
 ```
 

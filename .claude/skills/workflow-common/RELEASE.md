@@ -240,7 +240,8 @@ Check the file and show it. Get the owner's answer, when one is asked for. Then 
 its own, with `--latest=false` when **Latest** says so:
 
 ```bash
-# Do Tag check and Make the tag (above) now. Go on only when they allow it.
+# Do Latest, Tag check and Make the tag (above) now. Go on only when they allow it.
+# Add --latest=false when Latest says so.
 gh release create vX.Y.Z --verify-tag --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-notes-X.Y.Z.md"
 ```
 
