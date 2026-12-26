@@ -58,7 +58,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #254: Start the CodeQL scan of a PR when GitHub does not start it](issue-254.md), open
 - [Issue #255: Count a CodeRabbit review that is carried forward in the review poll](issue-255.md), open
 - [Issue #258: Build the spec review page once, just before each push](issue-258.md), closed
-- [Issue #268: Keep the review result when its patch folder cannot be removed](issue-268.md), open
+- [Issue #268: Keep the review result when its patch folder cannot be removed](issue-268.md), closed
 - [Issue #271: Make the fix in release run step 7 visible to the Stop hook](issue-271.md), closed
 - [Issue #277: Stop a state lock test from failing on a slow computer](issue-277.md), closed
 - [Issue #280: Do not count a CodeRabbit thread reply as a review in the poll](issue-280.md), open
@@ -110,6 +110,7 @@ Built by `npm run history`. Do not edit.
 - [PR #315: \[#222\] Review against the default branch, not a tag of its name](pull-315.md), merged
 - [PR #318: \[#113\] See new files in the whole repo in a review from a subfolder](pull-318.md), merged
 - [PR #320: \[#221\] Pick a review target that has something to review](pull-320.md), merged
+- [PR #322: \[#268\] Keep the review when its patch folder cannot be removed](pull-322.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -127,3 +128,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.41](release-v1.0.41.md), published
 - [Release v1.0.42](release-v1.0.42.md), published
 - [Release v1.0.43](release-v1.0.43.md), published
+- [Release v1.0.44](release-v1.0.44.md), published

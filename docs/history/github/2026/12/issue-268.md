@@ -2,12 +2,12 @@
 kind: "issue"
 number: 268
 title: "Keep the review result when its patch folder cannot be removed"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-24T21:38:22Z"
-closed_at: null
+closed_at: "2026-12-26T08:55:41Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/268"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
