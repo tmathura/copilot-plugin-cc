@@ -73,7 +73,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #335: Fix the problem in the second draft security advisory](issue-335.md), closed
 - [Issue #337: Fix the problems in the third draft security advisory](issue-337.md), closed
 - [Issue #340: Accept a kept job in the SessionEnd tests on a slow computer](issue-340.md), closed
-- [Issue #345: Do not wait in the SessionEnd tests for a program that the hook kept](issue-345.md), open
+- [Issue #345: Do not wait in the SessionEnd tests for a program that the hook kept](issue-345.md), closed
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: build(deps-dev): bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -125,6 +125,7 @@ Built by `npm run history`. Do not edit.
 - [PR #339: \[#337\] Start no program from git config in a review](pull-339.md), merged
 - [PR #342: \[#340\] Accept a kept job in the SessionEnd tests](pull-342.md), merged
 - [PR #344: \[#305\] End a run when Copilot is gone but its output is open](pull-344.md), merged
+- [PR #347: \[#345\] Accept a program that the hook kept in SessionEnd tests](pull-347.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

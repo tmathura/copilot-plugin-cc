@@ -2,16 +2,16 @@
 kind: "issue"
 number: 345
 title: "Do not wait in the SessionEnd tests for a program that the hook kept"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-26T21:52:37Z"
-closed_at: null
+closed_at: "2026-12-26T22:32:39Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/345"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,41]
+body_lines: [10,52]
 ---
 
 # Issue #345: Do not wait in the SessionEnd tests for a program that the hook kept
@@ -54,3 +54,14 @@ These tests pass when a stop needs longer than the hook waits. They still fail w
 - [ ] A hook that removes the job but leaves its program running fails them.
 - [ ] No program that a test started still runs after the test.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: the hook keeps a cancelled job when a stop takes longer than it waits, and then nobody ends the program that the test waits for. Only the tests change. One helper checks the job and its worker together, in the same four places.
+- Different: Codex and Claude also change "SessionEnd keeps a job whose stop fails ...", where the worker gets a real stop with the same time limit. Copilot leaves it. Codex checks once if the worker is alive, Copilot and Claude keep the wait for its end when the job does not name it any more.
+- Not taken: a wait in `finally` for the end of each killed worker (Codex): `kill("SIGKILL")` ends it, and no later check needs its end.
+- Taken from the plan review: the test with a job file that cannot be written checks the end of its worker also when the stop worked (Copilot); an import that is no longer used goes away (Copilot); the checks by hand run on the changed tests only, and one of them clears the process number (Codex, Copilot).
+- Plan review: 1 round, Codex `needs-attention`, Copilot `approve`. Rejected: do not use the existing `waitFor`, because it looks again every 20 ms (Codex; `main` uses it in the same places, and no new wait is added); wait in `finally` for each killed worker, and a clean-up in the test with three jobs (Codex; as on `main`, and the second matters only when that test fails).
+
+loop ended: no finding changed a requirement or a contract
