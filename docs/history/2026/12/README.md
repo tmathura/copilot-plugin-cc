@@ -42,5 +42,9 @@ Built by `npm run history`. Do not edit.
 - 2026-12-25: [Release run v1.0.36](release-run-v1.0.36.md), PR #295.
 - 2026-12-25: [#223 Limit how much text of new files a review reads into memory](ticket-223.md). Commit `445607e`, PR #299, released as v1.0.37 (release, release run).
 - 2026-12-25: [Release run v1.0.37](release-run-v1.0.37.md), PR #299.
+- 2026-12-25: [#116 Give the git calls in the SessionEnd hook a time limit](ticket-116.md). Commit `3aafca3`, PR #301, released as v1.0.38 (release, release run).
+- 2026-12-25: [Release run v1.0.38](release-run-v1.0.38.md), PR #301.
+- 2026-12-26: [#224 Free a state lock that another program holds for a moment on Windows](ticket-224.md). Commit `ea06002`, PR #303, released as v1.0.39 (release, release run).
+- 2026-12-26: [Release run v1.0.39](release-run-v1.0.39.md), PR #303.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
