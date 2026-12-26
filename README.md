@@ -377,6 +377,8 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   then escapes the `|`, so a value that holds `\|` stays in its own cell. Codex escapes only the
   `|`, so `\|` ends the cell or loses its backslash, depending on the Markdown viewer. The reason is
   correctness.
+- When the log of a job cannot be read, `/copilot:status` shows that job with no progress lines. In
+  Codex, the read error ends the command, so it shows no job at all. The reason is correctness.
 - Copilot has no setting for an output schema. So `/copilot:adversarial-review` puts the schema in
   the prompt, also accepts the JSON inside exactly one code fence, also with text before or after
   it, and checks the answer against the schema.
