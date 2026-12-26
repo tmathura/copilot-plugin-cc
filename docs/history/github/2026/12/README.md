@@ -48,7 +48,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #226: Delete the files of a removed job that were locked](issue-226.md), open
 - [Issue #227: Fix the problem in the open draft security advisory](issue-227.md), closed
 - [Issue #244: Pause the macOS job in CI](issue-244.md), closed
-- [Issue #247: Check the release tag again just before each publish](issue-247.md), open
+- [Issue #247: Check the release tag again just before each publish](issue-247.md), closed
 - [Issue #248: Hold the run while a release waits for a fix ticket or a publish answer](issue-248.md), open
 - [Issue #249: Resume a history export after a summary of the conversation](issue-249.md), open
 - [Issue #250: Use the singular for a count of one in the history pages and the export message](issue-250.md), open
@@ -66,6 +66,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #286: Skip a rate-limited CodeRabbit in the review poll](issue-286.md), closed
 - [Issue #297: Keep a new file with a code block inside its own block in a review](issue-297.md), open
 - [Issue #298: Split the text of new files into parts that Copilot can read whole](issue-298.md), open
+- [Issue #305: End a run when a child of Copilot keeps its output open](issue-305.md), open
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: build(deps-dev): bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -100,6 +101,7 @@ Built by `npm run history`. Do not edit.
 - [PR #299: \[#223\] Count the text of new files toward the review limit](pull-299.md), merged
 - [PR #301: \[#116\] Give git a time limit when a session ends](pull-301.md), merged
 - [PR #303: \[#224\] Free a state lock that another program holds for a moment](pull-303.md), merged
+- [PR #306: \[#247\] Check the release tag again just before each publish](pull-306.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

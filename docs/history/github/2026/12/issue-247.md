@@ -2,12 +2,12 @@
 kind: "issue"
 number: 247
 title: "Check the release tag again just before each publish"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:07Z"
-closed_at: null
+closed_at: "2026-12-26T01:22:37Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/247"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
