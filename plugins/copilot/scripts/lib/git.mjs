@@ -13,6 +13,7 @@
 // exported, for a caller that runs git with a time limit.
 import fs from "node:fs";
 import path from "node:path";
+import process from "node:process";
 
 import { isProbablyText } from "./fs.mjs";
 import { formatCommandFailure, runCommand, runCommandChecked } from "./process.mjs";
@@ -172,12 +173,15 @@ export function getWorkingTreeState(cwd, repoRoot = null) {
   // -z gives the real names: without it git quotes a name with a tab, a newline, a quote or a
   // backslash, and the file cannot be read.
   let listArgs = ["ls-files", "-z", "--others", "--exclude-standard"];
+  let listOptions = {};
   if (repoRoot) {
     // git ls-files lists only its own folder without ":/", while git diff covers the whole repository.
-    // With GIT_LITERAL_PATHSPECS set, git would read ":/" as a file name.
-    listArgs = ["--no-literal-pathspecs", ...listArgs, "--full-name", "--", ":/"];
+    listArgs = [...listArgs, "--full-name", "--", ":/"];
+    // Inherited, these can make git read ":/" as a file name, or refuse every pathspec.
+    const pathspecsOff = { GIT_LITERAL_PATHSPECS: "0", GIT_GLOB_PATHSPECS: "0", GIT_NOGLOB_PATHSPECS: "0" };
+    listOptions = { env: { ...process.env, ...pathspecsOff } };
   }
-  const listed = gitChecked(cwd, listArgs).stdout.split("\0").filter(Boolean);
+  const listed = gitChecked(cwd, listArgs, listOptions).stdout.split("\0").filter(Boolean);
   const { untracked, linkFolders } = collapseLinkFolders(repoRoot ?? cwd, listed);
 
   return {

@@ -17,7 +17,7 @@ Patch release 1.0.42.
 | File | Change | Notes |
 |------|--------|-------|
 | `plugins/copilot/scripts/lib/git.mjs` | modified | `getWorkingTreeState`, `resolveReviewTarget`, and the notice of changes from upstream |
-| `tests/git.test.mjs` | tests added | five tests, and the notice at the top |
+| `tests/git.test.mjs` | tests added | six tests, and the notice at the top |
 | `tests/runtime-review.test.mjs` | test added | one test, see below |
 | `tests/runtime-hooks.test.mjs` | test added | one test, see below |
 | `README.md` | modified | the difference from the Codex plugin |
@@ -36,6 +36,8 @@ No existing test changed.
 - `tests/git.test.mjs`: "a review from a subfolder with a relative GIT_WORK_TREE has the text of a new file elsewhere" and
   "a review from a subfolder with an explicit base does not list the new files". Added in review round 1. Both failed
   before the change of that round.
+- `tests/git.test.mjs`: "resolveReviewTarget from a subfolder works with pathspec settings that git refuses together".
+  Added in review round 2. It failed before the change of that round.
 - `tests/runtime-review.test.mjs`: "review from a subfolder gives Copilot a new file elsewhere in the repo, in the prompt
   or in untracked.md".
 - `tests/runtime-hooks.test.mjs`: "the gate in a subfolder reviews a new file elsewhere in the repo".
@@ -74,6 +76,10 @@ gate test passes before and after the fix, as the assessment says. The test with
   them names of the parent folder, and the text of new files was lost. `resolveReviewTarget` now reads the state only
   for the scope `auto` with no base, because the other targets do not use it. Before, a branch review from a subfolder
   could fail on a very long list of new files elsewhere.
+- 2026-12-26, review round 2: the call that lists the new files of the whole repo now sets `GIT_LITERAL_PATHSPECS`,
+  `GIT_GLOB_PATHSPECS` and `GIT_NOGLOB_PATHSPECS` to `0` for itself. This replaces the switch
+  `--no-literal-pathspecs`. With the last two both set, git refuses every call with a path, so `auto` failed. Before
+  this fix it worked, because the call had no path.
 - Known limits, as before this fix: with a relative `GIT_WORK_TREE`, the diff of tracked files is taken in the root and
   shows false deletions.
 

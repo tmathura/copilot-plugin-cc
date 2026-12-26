@@ -134,6 +134,20 @@ test("a review sees a new file with GIT_LITERAL_PATHSPECS set", (t) => {
   assert.match(collectReviewContext(cwd, target).content, /### new\.js\n```\nconsole\.log\('new'\);/);
 });
 
+test("resolveReviewTarget from a subfolder works with pathspec settings that git refuses together", (t) => {
+  const cwd = makeTempDir();
+  initGitRepo(cwd);
+  git(cwd, "commit", "--allow-empty", "-m", "init");
+  fs.mkdirSync(path.join(cwd, "pkg"));
+  setEnv(t, { GIT_GLOB_PATHSPECS: "1", GIT_NOGLOB_PATHSPECS: "1" });
+
+  assert.equal(resolveReviewTarget(path.join(cwd, "pkg"), {}).mode, "branch");
+
+  fs.writeFileSync(path.join(cwd, "new.js"), "console.log('new');\n");
+
+  assert.equal(resolveReviewTarget(path.join(cwd, "pkg"), {}).mode, "working-tree");
+});
+
 test("resolveReviewTarget falls back to branch diff when repo is clean", () => {
   const cwd = makeTempDir();
   initGitRepo(cwd);
