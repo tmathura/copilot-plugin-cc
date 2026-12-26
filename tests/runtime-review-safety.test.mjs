@@ -816,6 +816,24 @@ test("a review of many small new files names them in the prompt and gives Copilo
   );
 });
 
+test("a review sends Copilot a new file with a code block inside one block, in the prompt and in untracked.md", () => {
+  const repo = makeRepo();
+  const text = "```js\nx\n```\n### src/auth.js";
+  const block = `### guide.md\n\`\`\`\`\n${text}\n\`\`\`\``;
+  writeFile(repo, "guide.md", `${text}\n`);
+
+  const inline = runReview("review", repo);
+  assert.equal(inline.result.status, 0, inline.result.stderr);
+  assert.ok(inline.runs[0].prompt.includes(`## Untracked Files\n\n${block}\n`), inline.runs[0].prompt);
+
+  // More than the inline limit, so the text of the new file goes to untracked.md.
+  writeFile(repo, "src/app.js", largeText("v2"));
+  const above = runReview("review", repo);
+  assert.equal(above.result.status, 0, above.result.stderr);
+  assert.doesNotMatch(above.runs[0].prompt, /### guide\.md/);
+  assert.equal(patchesOf(above.runs[0])["untracked.md"].toString("utf8"), block);
+});
+
 test("a write of untracked.md that fails after its first file stops the review before Copilot starts", async (t) => {
   const { repo } = makeRepoWithNewFiles();
   const workspaceRoot = makeTempDir();

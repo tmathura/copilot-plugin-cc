@@ -366,6 +366,9 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   lines at its end. When the file has no final new line, the line `\ No newline at end of file` follows
   its text. The first line of the diff stat keeps its leading space. Codex removes all of these, so a
   review cannot see such defects. The reason is correctness.
+- The lines of backticks around the text of a new (untracked) file are longer than any run of
+  backticks in that text. Codex always uses three, so a code block in the file ends the block early,
+  and the rest looks like text of the review or like another file. The reason is correctness.
 - A review runs `git` with no colour, also when your git config has `color.ui=always` or
   `color.diff=always`. With Codex, the colour codes are then in the review text. Here they would also
   stop the split of a large diff into one file per changed file. The reason is correctness.
