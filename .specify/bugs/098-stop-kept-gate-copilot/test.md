@@ -8,9 +8,9 @@
 
 ## Summary
 
-The bug does not reproduce and the fix held. The full checks ran twice. The second run showed no failed
-test. This run is on the code after review round 3: commit `364148a` with the changes of that round, not
-yet committed. The main commit under the fix is `99f693f`.
+The bug does not reproduce and the fix held. No test failed. This run is on the code after PR review
+round 1: commit `84f7ee2` with the changes of that round, not yet committed. That round changed one text of
+the job log. The main commit under the fix is `99f693f`.
 
 ## Checks Performed
 
@@ -18,8 +18,8 @@ yet committed. The main commit under the fix is `99f693f`.
 |-------|------------------|--------|-------|
 | Reproduction (post-fix) | a script with the case of the assessment | pass | With a `failed` and a `cancelled` job, the named process is gone after the gate. The job keeps its status and first error, and no pid. |
 | Reproduction (before the fix) | the same script on a copy of `99f693f` | pass | The bug shows: in both cases the process still runs and the job keeps the pid. |
-| New / updated tests | `tests/runtime-gate-stop.test.mjs`, in the full run | pass | 13 tests: 12 pass, 0 fail, 1 skipped (not for Windows). The seven tests of this fix pass. |
-| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | Second run: 828 tests: 784 pass, 0 fail, 44 skipped. In the first run, one SessionEnd test went over its time limit. It passed when its file ran alone, and in the second run. The test files ran in parallel, not one by one. |
+| New / updated tests | `tests/runtime-gate-stop.test.mjs`, in the full run | pass | 13 tests: 12 pass, 0 fail, 1 skipped (not for Windows). The seven tests of this fix pass, also with the new text of the job log. |
+| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 828 tests: 784 pass, 0 fail, 44 skipped. The test files ran in parallel, not one by one. |
 | Type check | `npm run build` | pass | Exit 0. |
 | Version check | `npm run check-version` | pass | All version metadata matches 1.0.47. |
 | Plugin check | `claude plugin validate .` | pass | Validation passed. |
@@ -37,7 +37,7 @@ Reproduction, before the fix (exit 0):
     failed: alive=true status=failed error=first pidKept=true
     cancelled: alive=true status=cancelled error=first pidKept=true
 
-Second full run (42 test runs):
+Full run (42 test runs):
 
     tests: 828
     pass: 784
@@ -45,10 +45,6 @@ Second full run (42 test runs):
     cancelled: 0
     skipped: 44
     result: PASS
-
-First full run: 783 pass, 1 fail. The failed test is in `tests/runtime-hooks.test.mjs`: "SessionEnd stops three running
-jobs within 5 s, also a Copilot whose companion is dead, and removes only those jobs". The time it measured was 7310 ms.
-That file does not test the code that this fix changes. That file on its own (exit 0): 41 tests, 41 pass, 0 fail.
 
 ## Residual Risks
 

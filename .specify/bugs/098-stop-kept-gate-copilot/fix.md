@@ -59,7 +59,7 @@ saved mark is older than the live process, so the gate sees that the number now 
 - The case of the assessment, as a script, with a `failed` and a `cancelled` job: on the old code the process still runs
   after the gate. On the new code it is gone, and the job keeps its status and its first error.
 - All these checks, also the version check and the script, ran again after review rounds 1, 2 and 3 and
-  passed.
+  after PR review round 1, and passed.
 - All checks ran on Windows. The full `npm test` and `claude plugin validate .` were not run in this step.
 
 ## Deviations from Assessment
@@ -78,6 +78,9 @@ saved mark is older than the live process, so the gate sees that the number now 
 - 2026-12-26, review round 3: the sentence of round 2, "process N no longer runs", can be false. The number N can now belong
   to another program. The gate then leaves that program alone and clears the number, but a process N still runs. Now the
   sentence says that the review's process N no longer runs.
+- 2026-12-26, PR review round 1: the assessment gave the job log the text "The stop-time review's job ended, but its Copilot
+  still ran." That is false when the process was already gone, or when its number now belongs to another program. Now the
+  text is "The stop-time review's job ended, but it still named a process." That is true in each case.
 
 ## Follow-ups
 

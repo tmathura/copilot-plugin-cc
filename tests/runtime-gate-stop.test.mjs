@@ -234,7 +234,7 @@ for (const status of ["failed", "cancelled"]) {
         await waitFor(() => !isAlive(copilot.pid));
         const stopped = findJob(tasks.dataDir, jobId);
         assert.deepEqual([stopped.status, stopped.errorMessage, stopped.copilotPid], [status, "The first error.", null]);
-        assert.match(fs.readFileSync(logFile, "utf8"), /The stop-time review's job ended, but its Copilot still ran\./);
+        assert.match(fs.readFileSync(logFile, "utf8"), /The stop-time review's job ended, but it still named a process\./);
       } finally {
         copilot.kill("SIGKILL");
         killLeftCopilots(tasks.binDir);
@@ -348,7 +348,7 @@ test("a gate whose job failed and names no process does not try to cancel it", a
     assert.doesNotMatch(review.reason, /nothing to cancel/);
     assert.doesNotMatch(review.reason, /The gate checked again/);
     assert.deepEqual([job.status, job.pid, job.copilotPid], ["failed", null, null]);
-    assert.doesNotMatch(fs.readFileSync(job.logFile, "utf8"), /its Copilot still ran/);
+    assert.doesNotMatch(fs.readFileSync(job.logFile, "utf8"), /it still named a process/);
   });
 });
 

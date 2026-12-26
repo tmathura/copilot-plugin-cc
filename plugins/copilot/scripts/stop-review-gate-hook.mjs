@@ -191,7 +191,7 @@ async function cancelCompanionJob(workspaceRoot, runId, reason, { overrideFailed
     return "";
   }
   await cancelJob(workspaceRoot, job.id, {
-    reason: cancels(job) ? reason : "The stop-time review's job ended, but its Copilot still ran.",
+    reason: cancels(job) ? reason : "The stop-time review's job ended, but it still named a process.",
     overrideFailed
   });
   return cancels(job) ? "" : `The gate checked again: the review's process ${job.copilotPid ?? job.pid} no longer runs.`;
