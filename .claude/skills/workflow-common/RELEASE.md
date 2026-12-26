@@ -179,6 +179,18 @@ the commit in the line that ends in `^{}`, or in the only line when there is no 
 commit, do not publish, never move the tag, name that commit in the report, and the release waits for the
 owner.
 
+**Make the tag.** When the tag check finds no tag, make it at once:
+`git -C "$MAIN" push origin <merge commit>:refs/tags/vX.Y.Z` (the full 40-character SHA). Never add a
+force option. Git refuses this push when the tag exists on another commit, so a tag that came in
+between cannot win. If the push fails, do not publish: the release waits for the owner. After the push,
+do the tag check once more. It must show the merge commit.
+
+`gh release create` then runs with `--verify-tag`, so it never makes a tag itself. That option checks only
+that the tag exists, not its commit: when someone moves the tag in the seconds before the create, only
+the check after the create ("Result") sees it. When the create fails, the tag stays, and the release
+waits for the owner. The owner first looks if the release exists, because a call that failed can still
+have made it, and then publishes by this section. Never move or delete a tag.
+
 A merged PR that raised the plugin version (`npm run check-version` on `main` prints a new `X.Y.Z`)
 is a release. Publish it like upstream (https://github.com/openai/codex-plugin-cc/releases), with
 the version's summary from `CHANGELOG.md` on top:
@@ -213,12 +225,12 @@ echo >> "<scratchpad>/release-notes-X.Y.Z.md"
 cat "<scratchpad>/release-generated-X.Y.Z.md" >> "<scratchpad>/release-notes-X.Y.Z.md"
 ```
 
-Check the file and show it. Get the owner's answer, when one is asked for. Then do **Tag check** (above).
-Only when it allows it, publish the file as it is, in a call of its own:
+Check the file and show it. Get the owner's answer, when one is asked for. Then do **Tag check** and
+**Make the tag** (above). Only when they allow it, publish the file as it is, in a call of its own:
 
 ```bash
-# Do Tag check (above) now. Go on only when it allows it.
-gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-notes-X.Y.Z.md"
+# Do Tag check and Make the tag (above) now. Go on only when they allow it.
+gh release create vX.Y.Z --verify-tag --title "vX.Y.Z" --notes-file "<scratchpad>/release-notes-X.Y.Z.md"
 ```
 
 Known issues go in tickets and the README, not in the release notes.

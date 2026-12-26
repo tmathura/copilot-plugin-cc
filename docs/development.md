@@ -638,13 +638,13 @@ When the run passes, publish a GitHub release on that same merge commit, like
 - notes that are the `CHANGELOG.md` entry, followed by GitHub's generated notes, made once into
   one file that is checked for sensitive text before it is shown and published.
 
-Right before the command below, do **Tag check** in "Publishing" in
-`.claude/skills/workflow-common/RELEASE.md`, also when you publish by hand. Its command runs from the main
+Right before the command below, do **Tag check** and **Make the tag** in "Publishing" in
+`.claude/skills/workflow-common/RELEASE.md`, also when you publish by hand. Their commands run from the main
 checkout of this repo, with `MAIN` set as "Shell and paths" in `REFERENCE.md` next to it says.
 
 ```bash
-# Do Tag check (RELEASE.md, "Publishing") now. Go on only when it allows it.
-gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file <checked notes file>
+# Do Tag check and Make the tag (RELEASE.md, "Publishing") now. Go on only when they allow it.
+gh release create vX.Y.Z --verify-tag --title "vX.Y.Z" --notes-file <checked notes file>
 ```
 
 The full PR list of a release comes from git, because every squash merge puts the PR title in the
