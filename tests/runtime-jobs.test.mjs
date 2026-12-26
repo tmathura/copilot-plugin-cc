@@ -243,6 +243,14 @@ function failFs(t, method, matches, message = "disk full") {
   });
 }
 
+async function makePatchDir(cwd, jobId) {
+  const { resolveJobPatchDir } = await import("../plugins/copilot/scripts/lib/state.mjs");
+  const patchDir = resolveJobPatchDir(cwd, jobId);
+  fs.mkdirSync(patchDir);
+  fs.writeFileSync(path.join(patchDir, "0001.patch"), "the diff\n");
+  return patchDir;
+}
+
 test("a background launch that fails before its job is in the list leaves no files", async (t) => {
   const standIn = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
   t.after(() => standIn.kill("SIGKILL"));
@@ -404,6 +412,7 @@ test("a cancel whose one record update fails after both stops keeps both pids, n
       updateState(tasks.cwd, (state) => {
         state.jobs.unshift({ id: jobId, status: "running", jobClass: "task", write: false, pid: 111111, copilotPid: 222222 });
       });
+      const patchDir = await makePatchDir(tasks.cwd, jobId);
       const terminateImpl = async (pid) => {
         if (pid === 222222) {
           // From here on the state cannot be saved, so no pid can be cleared.
@@ -430,7 +439,55 @@ test("a cancel whose one record update fails after both stops keeps both pids, n
       t.mock.restoreAll();
       const job = findJob(tasks.dataDir, jobId);
       assert.deepEqual([job.status, job.pid, job.copilotPid], ["cancelled", 111111, 222222], jobId);
+      // A child that is still alive can still read the folder.
+      assert.equal(fs.existsSync(patchDir), Boolean(copilotError), jobId);
     }
+  });
+});
+
+test("a cancel removes the patch folder when Copilot outlives its companion's stop but not its own", async () => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+    const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    const jobId = "review-orphan-is-stopped-copilot";
+    updateState(tasks.cwd, (state) => {
+      state.jobs.unshift({ id: jobId, status: "running", jobClass: "review", pid: 111111, copilotPid: 222222 });
+    });
+    const patchDir = await makePatchDir(tasks.cwd, jobId);
+
+    await cancelJob(tasks.cwd, jobId, {
+      terminateImpl: async (pid) => {
+        if (pid === 111111) {
+          throw Object.assign(new Error("Still running: PID 222222."), { orphans: true, stillRunning: [222222] });
+        }
+        return { attempted: true, delivered: true, method: "taskkill" };
+      }
+    });
+
+    assert.equal(fs.existsSync(patchDir), false);
+  });
+});
+
+test("a cancel succeeds when the patch folder cannot be removed", async (t) => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+    const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    const jobId = "review-busy-patches";
+    updateState(tasks.cwd, (state) => {
+      state.jobs.unshift({ id: jobId, status: "running", jobClass: "review", pid: 111111, copilotPid: 222222 });
+    });
+    const patchDir = await makePatchDir(tasks.cwd, jobId);
+    let tries = 0;
+    failFs(t, "rmSync", (file) => file === patchDir && ++tries > 0, "file is busy");
+
+    await cancelJob(tasks.cwd, jobId, {
+      terminateImpl: async () => ({ attempted: true, delivered: true, method: "taskkill" })
+    });
+
+    assert.equal(tries, 1);
+    assert.equal(fs.existsSync(patchDir), true);
+    const job = findJob(tasks.dataDir, jobId);
+    assert.deepEqual([job.status, job.pid, job.copilotPid], ["cancelled", null, null]);
   });
 });
 
@@ -454,6 +511,7 @@ test("a cancel whose signal fails keeps that pid and blocks a resume, and a seco
         copilotPid: copilot.pid
       });
     });
+    const patchDir = await makePatchDir(tasks.cwd, jobId);
     try {
       const { terminateProcessTree } = await import("../plugins/copilot/scripts/lib/process.mjs");
       // The companion stops; Copilot does not.
@@ -467,6 +525,7 @@ test("a cancel whose signal fails keeps that pid and blocks a resume, and a seco
       await waitFor(() => !isAlive(worker.pid));
       const pending = findJob(tasks.dataDir, jobId);
       assert.deepEqual([pending.status, pending.pid, pending.copilotPid], ["cancelled", null, copilot.pid]);
+      assert.equal(fs.existsSync(patchDir), true);
       assert.equal(resolveCancelableJob(tasks.cwd, jobId).job.id, jobId);
       const blocked = tasks.companion(["task", "--resume-last", "next step"]);
       assert.equal(blocked.status, 1);
@@ -478,6 +537,7 @@ test("a cancel whose signal fails keeps that pid and blocks a resume, and a seco
       await waitFor(() => !isAlive(worker.pid) && !isAlive(copilot.pid));
       const done = findJob(tasks.dataDir, jobId);
       assert.deepEqual([done.status, done.pid, done.copilotPid], ["cancelled", null, null]);
+      assert.equal(fs.existsSync(patchDir), false);
       assert.throws(() => resolveCancelableJob(tasks.cwd, jobId), /already cancelled/);
       assert.equal(JSON.parse(tasks.companion(["task-resume-candidate", "--json"]).stdout).candidate.id, jobId);
       assert.deepEqual(tasks.runs(), []);

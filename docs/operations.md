@@ -69,11 +69,14 @@ deletes the files of older jobs. It also keeps a cancelled or failed job whose p
 all be stopped, until a cancel stops them.
 
 A review of a large change writes its diff to `jobs/<job id>.patches` and removes that folder after the
-run. On Windows, the removal can fail when another program has a file there open. The review still
-gives its result, and the job log names the folder that stays. It holds the whole diff. The plugin
-deletes it when it removes the job. When that fails too, a later change of the state tries again. It does
-not try again when a version before 1.0.59 removed the job, or when such a version changed the state after
-the failed delete. You can then delete the folder by hand.
+run. A cancel also removes it, when all the job's processes have stopped. If the review is killed in
+another way, the folder stays until you cancel the job or the plugin removes the job. The folder holds
+the whole diff. On Windows, the removal can fail when another program has a file there open. The review
+still gives its result, and the job log names the folder that stays. A cancel still succeeds, but does
+not name the folder. The plugin deletes the folder when it removes the job. When that fails too, a
+later change of the state tries again. It does not try again when a version before 1.0.59 removed the
+job, or when such a version changed the state after the failed delete. You can then delete the folder by
+hand.
 The folder of a review gate is `jobs/stop-gate-<process id>-<id>.patches`. The gate names it on stderr,
 and a later gate tries again.
 

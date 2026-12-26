@@ -12,6 +12,7 @@
 // and cancel stops no other process on that pid. --args-stdin reads a command's typed text from stdin.
 // The reviews and the task command read options only at the start of a one-string text, and keep the rest as it is.
 // A patch folder that cannot be removed is reported and does not replace the result of the run.
+// Cancel removes the job's patch folder when each of its stops succeeded.
 // A finished run whose Copilot cannot be stopped shows its answer, and its job keeps the Copilot pid.
 // A worker does not claim a queued job whose Claude session closed after the job was made.
 // One table holds the options of each command, and a test compares it with the hints and the usage text.
@@ -1334,6 +1335,19 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
   const { keys, outcomes } = await stopJobProcesses(cancelled, async (key) =>
     terminate(cancelled[key], { mark: cancelled[`${key}Mark`] })
   );
+  // A new cancel signals the job's own pids. A stored pid that is still alive fails its own stop
+  // without `orphans`, which asks for the retry below; one that is gone needs nothing. So a stop that
+  // left only the job's other pid is covered by that pid's own stop. Any other child whose parent has
+  // exited is out of a new cancel's reach.
+  const stored = [cancelled.pid, cancelled.copilotPid];
+  const untracked = (reason) => (reason?.orphans ? reason.stillRunning.filter((pid) => !stored.includes(pid)) : []);
+  if (outcomes.every(({ status, reason }) => status === "fulfilled" || (reason?.orphans && untracked(reason).length === 0))) {
+    try {
+      fs.rmSync(resolveJobPatchDir(workspaceRoot, jobId), { recursive: true, force: true });
+    } catch {
+      // The processes are stopped. The folder is tried again when the job leaves the list.
+    }
+  }
   // The pids are cleared only after all stops: the wait for the state lock blocks, and on Windows it
   // would hold back Copilot's stop. A pid that has exited and left only children is cleared too, because
   // keeping it would only block a resume.
@@ -1367,12 +1381,6 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
   } catch {
     // The log is only a record; the processes are what matter.
   }
-  // A new cancel signals the job's own pids. A stored pid that is still alive fails its own stop
-  // without `orphans`, which asks for the retry below; one that is gone needs nothing. So a stop that
-  // left only the job's other pid is covered by that pid's own stop. Any other child whose parent has
-  // exited is out of a new cancel's reach.
-  const stored = [cancelled.pid, cancelled.copilotPid];
-  const untracked = (reason) => (reason?.orphans ? reason.stillRunning.filter((pid) => !stored.includes(pid)) : []);
   const failures = outcomes
     .flatMap(({ status, reason }) => {
       if (status === "fulfilled") {
