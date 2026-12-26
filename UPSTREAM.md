@@ -7,8 +7,7 @@ status of each upstream change after it. The steps are in [docs/development.md](
 
 ## Checked commit
 
-`db52e28f4d9ded852ab3942cea316258ae4ef346` (v1.0.6). Upstream `main` was still at this commit on
-2026-10-11.
+`db52e28f4d9ded852ab3942cea316258ae4ef346` (v1.0.6)
 
 ## Files at the checked commit
 

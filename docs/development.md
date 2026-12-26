@@ -639,7 +639,8 @@ In the PR that raises the version:
    lives in the repo, so it survives a move away from GitHub.
 3. Run the tests and `claude plugin validate .`.
 
-After the merge, do the release run that the constitution asks for (Principle VI): on the owner's
+After the merge, do the release run that the constitution asks for (Principle VI; the `quickstart.md` of the
+port spec is history and not the rule): on the owner's
 system, on a detached checkout of the merge commit, with `claude --plugin-dir` in a throwaway git
 repo. The owner or Claude does it. The steps are in "Release run" in
 `.claude/skills/workflow-common/RELEASE.md`, and the rules for its record and its CI step are in

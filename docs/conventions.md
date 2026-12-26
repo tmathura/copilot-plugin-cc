@@ -51,8 +51,8 @@ After:
 - A behaviour change comes with its tests in the same PR.
 - Run tests with `node --test tests/*.test.mjs` and `node:assert/strict`. Node 22 expands the glob
   itself, so this works on Windows too.
-- Use a fake `copilot` CLI, like upstream `tests/fake-codex-fixture.mjs`, and helpers like upstream
-  `tests/helpers.mjs` for temp folders and git repos.
+- Use the fake `copilot` CLI of `tests/fake-copilot-fixture.mjs`, and the helpers of `tests/helpers.mjs` for
+  temp folders and git repos.
 - Cover the failure paths in the constitution, Principle VI.
 - Tests do not use the network or a real login.
 - Tests do not wait with a fixed sleep. Poll for the condition, with a time limit.
