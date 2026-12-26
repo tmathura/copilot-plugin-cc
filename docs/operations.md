@@ -32,6 +32,10 @@ stateDiagram-v2
   minutes after the hook started, or the hook is stopped, the gate stops it and marks it
   `cancelled`, also when the job failed while the gate was stopping it. `/copilot:rescue --resume`
   never continues it.
+- When the companion of the review gate ends and its job is `failed` or `cancelled` but still names a
+  Copilot, the gate stops that Copilot. The job keeps its state and its error. When the review run
+  failed, the block reason says that the process of the review no longer runs. When this stop fails
+  too, the job keeps the process, so you can cancel it again.
 
 ## Logs and state
 

@@ -5,9 +5,9 @@
 // the limit, or when the hook itself is stopped, the hook stops the companion's process tree and
 // cancels its job, which stops the job's Copilot process, also when the companion saved the job as
 // failed while it was being stopped; it also cancels the job of a companion that ended before its job
-// did. The hook uses Claude Code's own CLAUDE_PLUGIN_DATA, not an inherited companion export. A failed
-// run's message gives the reason from the task's JSON payload. A patch folder that cannot be removed does
-// not stop the gate.
+// did, and stops the Copilot that a failed or cancelled job still names. The hook uses Claude Code's own
+// CLAUDE_PLUGIN_DATA, not an inherited companion export. A failed run's message gives the reason from the
+// task's JSON payload. A patch folder that cannot be removed does not stop the gate.
 
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -23,6 +23,7 @@ import { collectReviewContext, resolveReviewTarget } from "./lib/git.mjs";
 import { terminateProcessTree } from "./lib/process.mjs";
 import { loadPromptTemplate, interpolateTemplate } from "./lib/prompts.mjs";
 import {
+  hasPendingStop,
   LAUNCHED_AT_ENV,
   listJobs,
   loadState,
@@ -178,15 +179,22 @@ function parseStopReviewOutput(rawOutput) {
 // when no new Copilot can start. It is found by the gate's run id, which a pid or a prompt cannot
 // fake, and read strictly, so a state that cannot be read is an error, not "no job". When the gate
 // stopped the companion itself (`overrideFailed`), a job that the companion saved as failed while it
-// was being stopped is cancelled too, because the gate's stop is what ended it.
+// was being stopped is cancelled too, because the gate's stop is what ended it. Any other job that is
+// over but still names a process keeps its status, and only its processes are stopped. The returned
+// sentence says that the process is gone, because the companion's own message can still name it as running.
 async function cancelCompanionJob(workspaceRoot, runId, reason, { overrideFailed = false } = {}) {
+  const cancels = (entry) => entry.status === "running" || (overrideFailed && entry.status === "failed");
   const job = loadState(workspaceRoot, { strict: true }).jobs.find(
-    (entry) =>
-      entry.stopGateRunId === runId && (entry.status === "running" || (overrideFailed && entry.status === "failed"))
+    (entry) => entry.stopGateRunId === runId && (cancels(entry) || hasPendingStop(entry))
   );
-  if (job) {
-    await cancelJob(workspaceRoot, job.id, { reason, overrideFailed });
+  if (!job) {
+    return "";
   }
+  await cancelJob(workspaceRoot, job.id, {
+    reason: cancels(job) ? reason : "The stop-time review's job ended, but it still named a process.",
+    overrideFailed
+  });
+  return cancels(job) ? "" : `The gate checked again: the review's process ${job.copilotPid ?? job.pid} no longer runs.`;
 }
 
 // The prompt goes on stdin, because Claude's last message can pass the Windows command-line limit. On
@@ -244,16 +252,18 @@ async function runCompanionTask(cwd, prompt, options) {
       await cancelCompanionJob(options.workspaceRoot, options.runId, reason, { overrideFailed: true }).catch(keepError);
       return errors.length > 0 ? { ...outcome, stopError: errors.join(" ") } : outcome;
     }
+    let stopNote;
     try {
-      await cancelCompanionJob(
+      stopNote = await cancelCompanionJob(
         options.workspaceRoot,
         options.runId,
         "The stop-time review's companion ended before its job did."
       );
     } catch (error) {
-      stderr += `\n${error instanceof Error ? error.message : String(error)}`;
+      // Not in stderr: the failure message in the task's JSON is shown in place of stderr.
+      stopNote = error instanceof Error ? error.message : String(error);
     }
-    return { status: outcome.status, stdout, stderr };
+    return { status: outcome.status, stdout, stderr, stopNote };
   } finally {
     process.off("SIGTERM", onSignal);
     process.off("SIGINT", onSignal);
@@ -295,12 +305,10 @@ export async function runStopReview(cwd, input = {}, options = {}) {
 
   if (result.status !== 0) {
     const detail = String(readTaskFailure(result.stdout) || result.stderr || result.stdout || "").trim();
-    return {
-      ok: false,
-      reason: detail
-        ? `The stop-time Copilot review task failed: ${detail}`
-        : "The stop-time Copilot review task failed. Run /copilot:review --wait manually or bypass the gate."
-    };
+    const reason = detail
+      ? `The stop-time Copilot review task failed: ${detail}`
+      : "The stop-time Copilot review task failed. Run /copilot:review --wait manually or bypass the gate.";
+    return { ok: false, reason: result.stopNote ? `${reason}\n${result.stopNote}` : reason };
   }
 
   try {
