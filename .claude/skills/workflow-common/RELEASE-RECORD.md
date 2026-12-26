@@ -42,21 +42,25 @@ table.
 Claude never writes `checked by owner`, never sets a `manual` record to `closed`, and never sets
 `published` on a record whose run it did not do: those are the owner's.
 
-Before a run, read every record:
+Before a run, read every record. Skip a finished one, also this session's own. For the others:
 
 - This session's own record (after a summary, the summary or the `workflow-auto` report names the
   version) whose result is not set and whose cleanup state is not `manual`: wait until its
   background calls have ended, then go on with the run (`RELEASE.md`) from the record, without running Setup
   again.
-- This session's own record that is not finished, with the result `ready`, no `hold:` line, the cleanup
-  state `closed` and its table posted: go on with the publish, not with Setup or the steps. **Read the
-  release** first, drafts too, because a draft can have the same tag as a published release:
+- This session's own record with the result `ready`, no `hold:` line, the cleanup state `closed` and its
+  table posted: go on with the publish, not with Setup or the steps. **Read the release** first, drafts
+  too, because a draft can have the same tag as a published release. Use the output only when the command
+  worked. If it fails, run it once more:
   `gh api --paginate repos/tmathura/copilot-plugin-cc/releases --jq '.[] | select(.tag_name == "vX.Y.Z") | .draft'`
   - It prints nothing: with the line `publish answer: publish`, go on with "Publishing" in `RELEASE.md`.
     Without that line, ask the publish question again (`workflow-auto` without `--ask-merge`: write
     the line and publish).
   - A line `false`: do the check after the create ("Result" in `RELEASE.md`).
-  - Only `true`, or the command fails twice: set the result to `waits`. The release waits for the owner.
+  - Only `true`, or the command failed twice: set the result to `waits`. The release waits for the owner.
+
+  When this ends in `waits`, go on as after any release that waits: the history export, the report, and
+  `workflow-auto` stops the run early.
 - Any record with paths whose table is not posted, whose PR is known, and whose run has ended (cleanup
   state `closed` or `manual`, or a last update more than 2 hours old): post its table as "Table" in
   `RELEASE.md` says, with unfinished steps as `unsure`.

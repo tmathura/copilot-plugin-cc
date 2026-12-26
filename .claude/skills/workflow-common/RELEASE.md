@@ -162,8 +162,9 @@ once. So does each stop of "Publishing" that makes the release wait for the owne
   hand on the merge commit, updates the table on the PR, and publishes, as "Publishing" says, only when
   every step passed.
 - After `gh release create`, whether it worked or failed, read the release with the call of "Read the
-  release" ("Record" in `RELEASE-RECORD.md`), and do **Tag check**. The release counts as published only
-  when the call prints a line `false` and the tag points to the merge commit.
+  release" ("Record" in `RELEASE-RECORD.md`), and do **Tag check**. Run a command that fails once more,
+  here also the one of **Tag check**. The release counts as published only when both commands worked, the
+  call prints a line `false`, and the tag points to the merge commit.
   If not, it waits for the owner, with what you found. Once it counts as published, set the result
   to `published` (the owner does the same after publishing by hand).
 
