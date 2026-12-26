@@ -39,7 +39,9 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    main checkout, move `.specify/specs/NNN-<name>/` and `.specify/feature.json`, or
    `.specify/bugs/NNN-<slug>/`, into the worktree before its first commit. The main checkout must then
    be clean.
-4. Make the change, with its tests and docs. If the work departs from the spec, update the spec in
+4. Make the change, with its tests and docs. It holds one concern. A refactor that it needs is part of it when
+   the plan names it, with its callers and the reason. Look for code to reuse before you write new code
+   (constitution, "Development workflow"). If the work departs from the spec, update the spec in
    the same commit ("Keeping the spec current", below). If the change is a release, raise the
    version and add the `CHANGELOG.md` entry ("Release", below).
 5. Run `npm ci --include=dev` (it installs the dev dependencies that the build needs), then
