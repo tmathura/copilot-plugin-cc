@@ -175,7 +175,7 @@ once. So does each stop of "Publishing" that makes the release wait for the owne
   prints something or 6 reads that worked printed nothing. A read that fails twice ends this too. Do
   **Tag check** after the last read. After a create that failed, or whose end this run did not see, one empty
   read is the answer.
-  If not, it waits for the owner, with what you found. Once it counts as published, set the result
+  A release that does not count as published waits for the owner, with what you found. Once it counts as published, set the result
   to `published` (the owner does the same after publishing by hand).
 
 ### Publishing
