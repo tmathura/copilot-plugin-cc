@@ -7,14 +7,14 @@
 
 ## Summary
 
-An untracked nested repo no longer counts as a change when scope `auto` chooses the target. The working tree is read
-only where `auto` needs it, after `--base` and the other scopes. Patch release 1.0.43.
+An untracked nested repo no longer counts as a change when scope `auto` chooses the target. Patch release 1.0.43. The
+other half of the plan, the late read of the working tree, came with #113 in 1.0.42 (see "Deviations from Assessment").
 
 ## Changes
 
 | File | Change | Notes |
 |------|--------|-------|
-| `plugins/copilot/scripts/lib/git.mjs` | modified | `isDirty` in `getWorkingTreeState`, the place of the read in `resolveReviewTarget`, and the notice at the top |
+| `plugins/copilot/scripts/lib/git.mjs` | modified | `isDirty` in `getWorkingTreeState`, and the notice at the top |
 | `tests/git.test.mjs` | tests added | five tests, see below; the notice at the top names them |
 | `README.md` | modified | the `--scope` row and the differences from the Codex plugin |
 | `plugins/copilot/CHANGELOG.md` | modified | 1.0.43 |
@@ -30,8 +30,8 @@ All are in `tests/git.test.mjs`. No existing test changed.
 - "scope auto picks the working tree when a link to a nested repo is new next to a nested repo".
 - "a damaged index stops only the choice of scope auto and the read of the working tree".
 
-The tests were written first. On the old code the first and the last one failed. The other three pass before and after
-the fix: they show that a normal new file, or a link, still counts as a change.
+The tests were written first. On the code of that day the first and the last one failed. The other three pass before and
+after the fix: they show that a normal new file, or a link, still counts as a change. On 1.0.42 the last one passes too.
 
 ## Local Verification
 
@@ -45,7 +45,9 @@ the fix: they show that a normal new file, or a link, still counts as a change.
 
 ## Deviations from Assessment
 
-None.
+- 2026-12-26: a review round of #113 moved the read of the working tree in `resolveReviewTarget`, so 1.0.42 has that half
+  of the plan already. The test with the damaged index, the README entry and the notice in `git.mjs` stay here. The notes
+  of 1.0.42 do not name that fix, so the notes of 1.0.43 do.
 
 ## Follow-ups
 
