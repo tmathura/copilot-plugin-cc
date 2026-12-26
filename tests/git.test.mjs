@@ -3,8 +3,8 @@
 // a default branch that only the remote has, for a tag with the name of the default branch, for a
 // review from a subfolder, for an untracked nested repo, for a damaged index, for the exact text of new
 // files and of the diff stat, for a user's git colour settings, for git calls that start no program
-// to check signatures, none from the config of a submodule and none to fetch a missing object, and for
-// the parts that hold the text of new files.
+// to check signatures, none from the config of a submodule and none to fetch a missing object, for
+// the parts that hold the text of new files, and for a relative GIT_WORK_TREE.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -112,6 +112,91 @@ test("a review from a subfolder with a relative GIT_WORK_TREE has the text of a 
     collectReviewContext(path.join(cwd, "pkg"), target).content,
     /### lib\/new\.js\n```\nconsole\.log\('new'\);/
   );
+});
+
+// A folder of its own, because git reads the parent of the repo when it takes ".." from the root.
+function makeRepoInFolder() {
+  const repo = path.join(makeTempDir(), "repo");
+  for (const folder of ["pkg", "lib"]) {
+    fs.mkdirSync(path.join(repo, folder), { recursive: true });
+  }
+  initGitRepo(repo);
+  fs.writeFileSync(path.join(repo, "pkg", "app.js"), "console.log('v1');\n");
+  fs.writeFileSync(path.join(repo, "lib", "old.js"), "console.log('old');\n");
+  git(repo, "add", ".");
+  git(repo, "commit", "-m", "init");
+  return repo;
+}
+
+function setWorkTree(t, repo, workTree) {
+  setEnv(t, { GIT_DIR: git(repo, "rev-parse", "--absolute-git-dir").trim(), GIT_WORK_TREE: workTree });
+}
+
+function reviewContent(cwd, options) {
+  return collectReviewContext(cwd, resolveReviewTarget(cwd, options)).content;
+}
+
+for (const linked of [false, true]) {
+  test(`a review from a subfolder with a relative GIT_WORK_TREE holds the real changes${linked ? " of a linked worktree" : ""}`, (t) => {
+    let repo = makeRepoInFolder();
+    if (linked) {
+      const worktree = path.join(path.dirname(repo), "linked");
+      git(repo, "worktree", "add", "-b", "feature/test", worktree);
+      repo = worktree;
+    }
+    const pkg = path.join(repo, "pkg");
+    fs.writeFileSync(path.join(repo, "lib", "old.js"), "console.log('changed');\n");
+    fs.writeFileSync(path.join(repo, "lib", "new.js"), "console.log('new');\n");
+    const expected = reviewContent(pkg, {});
+    setWorkTree(t, repo, "..");
+
+    const content = reviewContent(pkg, {});
+
+    assert.doesNotMatch(content, /deleted file/);
+    assert.match(content, /\+console\.log\('changed'\);/);
+    assert.match(content, /### lib\/new\.js\n```\nconsole\.log\('new'\);/);
+    assert.equal(content, expected);
+  });
+}
+
+test("resolveReviewTarget from a subfolder with a relative GIT_WORK_TREE sees an edit of a tracked file elsewhere", (t) => {
+  const repo = makeRepoInFolder();
+  fs.writeFileSync(path.join(repo, "lib", "old.js"), "console.log('changed');\n");
+  setWorkTree(t, repo, "..");
+
+  assert.equal(resolveReviewTarget(path.join(repo, "pkg"), {}).mode, "working-tree");
+});
+
+test("a branch review from a subfolder is the same with a relative GIT_WORK_TREE", (t) => {
+  const repo = makeRepoInFolder();
+  const pkg = path.join(repo, "pkg");
+  git(repo, "checkout", "-b", "feature/test");
+  fs.writeFileSync(path.join(repo, "lib", "old.js"), "console.log('changed');\n");
+  git(repo, "commit", "-am", "change");
+  const expected = reviewContent(pkg, { scope: "branch" });
+  setWorkTree(t, repo, "..");
+
+  const content = reviewContent(pkg, { scope: "branch" });
+
+  assert.match(content, /\+console\.log\('changed'\);/);
+  assert.equal(content, expected);
+});
+
+test("a review with GIT_WORK_TREE as . from the root, or as an absolute path, is the same as without it", (t) => {
+  const repo = makeRepoInFolder();
+  const pkg = path.join(repo, "pkg");
+  fs.writeFileSync(path.join(repo, "lib", "old.js"), "console.log('changed');\n");
+  fs.writeFileSync(path.join(repo, "lib", "new.js"), "console.log('new');\n");
+  const expected = reviewContent(repo, {});
+  assert.match(expected, /\+console\.log\('changed'\);/);
+
+  setWorkTree(t, repo, ".");
+  assert.equal(reviewContent(repo, {}), expected);
+
+  // Not setEnv, which would put "." back after the test.
+  process.env.GIT_WORK_TREE = repo;
+  assert.equal(reviewContent(repo, {}), expected);
+  assert.equal(reviewContent(pkg, {}), expected);
 });
 
 test("a review from a subfolder with an explicit base does not list the new files", (t) => {

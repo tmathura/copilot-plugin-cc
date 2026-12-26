@@ -19,7 +19,8 @@
 // program to check commit signatures; a patch shows the commits of a changed submodule, not the file
 // changes in it, so that git starts no program from the submodule's config; git fetches no missing
 // object, and the error then says what to do; a caller that knows the repository root can give it to
-// the review target and to the context.
+// the review target and to the context; the git calls that collect the changes get a relative
+// GIT_WORK_TREE as the absolute path of the repository root.
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -81,9 +82,20 @@ export function formatGitFailure(result) {
   return MISSING_OBJECT_ERROR.test(result.stderr) ? `${text}\n${MISSING_OBJECT_HINT}` : text;
 }
 
+// Git reads a relative GIT_WORK_TREE from the folder that it runs in, so ".." from a subfolder would mean
+// the parent of the repository in the root. A call that reads the work tree must run in the root, or give
+// the root as `workTree`. With `workTree: null`, git reads the value as it is.
+function workTreeEnv(cwd, options) {
+  const env = options.env ?? process.env;
+  if (options.workTree === null || !env.GIT_WORK_TREE || path.isAbsolute(env.GIT_WORK_TREE)) {
+    return options.env;
+  }
+  return { ...env, GIT_WORK_TREE: path.resolve(options.workTree ?? cwd) };
+}
+
 // Git is directly executable on Windows. Repository-derived arguments must never pass through a shell.
 function git(cwd, args, options = {}) {
-  return runCommand("git", safeGitArgs(args), { cwd, ...options, env: gitEnv(options.env), shell: false });
+  return runCommand("git", safeGitArgs(args), { cwd, ...options, env: gitEnv(workTreeEnv(cwd, options)), shell: false });
 }
 
 function gitChecked(cwd, args, options = {}) {
@@ -172,7 +184,7 @@ export function ensureGitRepository(cwd) {
 }
 
 export function getRepoRoot(cwd) {
-  return gitChecked(cwd, ["rev-parse", "--show-toplevel"]).stdout.trim();
+  return gitChecked(cwd, ["rev-parse", "--show-toplevel"], { workTree: null }).stdout.trim();
 }
 
 export function detectDefaultBranch(cwd) {
@@ -210,30 +222,31 @@ export function getCurrentBranch(cwd) {
 
 // Without the index refresh, --name-only would also list files whose content matches the index but
 // whose cached stat data is stale. --numstat compares the content, and quotes paths as --name-only does.
-function listUnstagedFiles(cwd) {
-  return gitChecked(cwd, ["diff", "--numstat", "--no-renames"])
+function listUnstagedFiles(cwd, workTree) {
+  return gitChecked(cwd, ["diff", "--numstat", "--no-renames"], { workTree })
     .stdout.split("\n")
     .filter(Boolean)
     .map((line) => line.split("\t").slice(2).join("\t"));
 }
 
 export function getWorkingTreeState(cwd, repoRoot = null) {
+  const workTree = repoRoot ?? cwd;
   // No trim() in the name lists: an unquoted name can end with a no-break space (U+00A0).
-  const staged = gitChecked(cwd, ["diff", "--cached", "--name-only"]).stdout.split("\n").filter(Boolean);
-  const unstaged = listUnstagedFiles(cwd);
+  const staged = gitChecked(cwd, ["diff", "--cached", "--name-only"], { workTree }).stdout.split("\n").filter(Boolean);
+  const unstaged = listUnstagedFiles(cwd, workTree);
   // -z gives the real names: without it git quotes a name with a tab, a newline, a quote or a
   // backslash, and the file cannot be read.
   let listArgs = ["ls-files", "-z", "--others", "--exclude-standard"];
-  let listOptions = {};
+  let env;
   if (repoRoot) {
     // git ls-files lists only its own folder without ":/", while git diff covers the whole repository.
     listArgs = [...listArgs, "--full-name", "--", ":/"];
     // Inherited, these can make git read ":/" as a file name, or refuse every pathspec.
     const pathspecsOff = { GIT_LITERAL_PATHSPECS: "0", GIT_GLOB_PATHSPECS: "0", GIT_NOGLOB_PATHSPECS: "0" };
-    listOptions = { env: { ...process.env, ...pathspecsOff } };
+    env = { ...process.env, ...pathspecsOff };
   }
-  const listed = gitChecked(cwd, listArgs, listOptions).stdout.split("\0").filter(Boolean);
-  const { untracked, linkFolders } = collapseLinkFolders(repoRoot ?? cwd, listed);
+  const listed = gitChecked(cwd, listArgs, { env, workTree }).stdout.split("\0").filter(Boolean);
+  const { untracked, linkFolders } = collapseLinkFolders(workTree, listed);
 
   return {
     staged,
@@ -377,7 +390,7 @@ export function resolveReviewTarget(cwd, options = {}) {
     return defaultBranchTarget(cwd, true);
   }
 
-  // Git runs in the caller's folder, because a relative GIT_WORK_TREE means another folder from the root.
+  // Git runs in the caller's folder, because a relative GIT_DIR means another folder from the root.
   if (getWorkingTreeState(cwd, repoRoot).isDirty) {
     return {
       mode: "working-tree",

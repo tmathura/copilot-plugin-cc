@@ -1,11 +1,12 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): split out of tests/runtime.test.mjs;
-// the review tests run the Copilot companion against the fake copilot CLI.
+// the review tests run the Copilot companion against the fake copilot CLI; adds tests for a relative
+// GIT_WORK_TREE.
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { git } from "./helpers.mjs";
+import { git, makeTempDir } from "./helpers.mjs";
 import {
   FINDING,
   REVIEW_JSON,
@@ -93,6 +94,51 @@ test("review from a subfolder gives Copilot a new file elsewhere in the repo, in
   );
   assert.ok(part, "no untracked part has the whole text of lib/new.js");
   assert.ok(prompt.includes(patchListEntry(patchDir, patches, part, "untracked files")), prompt);
+});
+
+// A folder of its own, because git reads the parent of the repo when it takes ".." from the root.
+function makeRelativeWorkTreeRepo() {
+  const repo = path.join(makeTempDir(), "repo");
+  fs.mkdirSync(repo);
+  makeRepo(repo);
+  writeFile(repo, "lib/new.js", "export const added = 1;\n");
+  return { repo, src: path.join(repo, "src"), env: { GIT_DIR: path.join(repo, ".git"), GIT_WORK_TREE: ".." } };
+}
+
+test("review from a subfolder with a relative GIT_WORK_TREE gives Copilot the real changes", () => {
+  const { src, env } = makeRelativeWorkTreeRepo();
+
+  const { result, runs } = runReview("review", src, { env });
+
+  assert.equal(result.status, 0, result.stderr);
+  const { prompt } = runs[0];
+  assert.doesNotMatch(prompt, /deleted file/);
+  assert.match(prompt, /\+export const value = items\[0\]\.id;/);
+  assert.ok(prompt.includes("### lib/new.js\n```\nexport const added = 1;\n```"), prompt);
+});
+
+test("a large review from a subfolder with a relative GIT_WORK_TREE writes the real changes to the patch folder", () => {
+  const { repo, src, env } = makeRelativeWorkTreeRepo();
+  // More than the inline limit together.
+  for (let index = 0; index < 30; index += 1) {
+    writeFile(repo, `lib/more-${index}.txt`, "x".repeat(10 * 1024));
+  }
+
+  const { result, runs } = runReview("review", src, { env });
+
+  assert.equal(result.status, 0, result.stderr);
+  const [patchDir] = addDirsOf(runs[0]);
+  assert.ok(patchDir, "the review has no patch folder");
+  assert.ok(runs[0].prompt.includes(patchDir), runs[0].prompt);
+  const files = Object.entries(patchesOf(runs[0])).map(([name, data]) => ({ name, text: data.toString("utf8") }));
+  const patches = files.filter(({ name }) => name.endsWith(".patch"));
+  assert.equal(patches.length, 1);
+  assert.match(patches[0].text, /\+export const value = items\[0\]\.id;/);
+  assert.doesNotMatch(patches[0].text, /deleted file/);
+  assert.ok(
+    files.some(({ name, text }) => name.startsWith("untracked") && text.includes("### lib/new.js\n```\nexport const added = 1;\n```")),
+    "no untracked part has the text of lib/new.js"
+  );
 });
 
 test("a review looks up the repository root and the target once, also from a subfolder", () => {
