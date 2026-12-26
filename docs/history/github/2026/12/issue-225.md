@@ -2,12 +2,12 @@
 kind: "issue"
 number: 225
 title: "Use one job list for a workspace that is opened by another name"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:53Z"
-closed_at: null
+closed_at: "2026-12-26T05:38:53Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/225"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true

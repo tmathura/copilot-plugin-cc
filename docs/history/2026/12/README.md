@@ -49,5 +49,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [#247 Check the release tag again just before each publish](ticket-247.md). Commit `9c9697f`, PR #306, merged, not a release.
 - 2026-12-26: [#251 Create the release so that a tag on another commit cannot win](ticket-251.md). Commit `82eb80e`, PR #308, merged, not a release.
 - 2026-12-26: [#248 Hold the run while a release waits for a fix ticket or a publish answer](ticket-248.md). Commit `229f697`, PR #310, merged, not a release.
+- 2026-12-26: [#225 Use one job list for a workspace that is opened by another name](ticket-225.md). Commit `0376305`, PR #312, released as v1.0.40 (release, release run).
+- 2026-12-26: [Release run v1.0.40](release-run-v1.0.40.md), PR #312.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
