@@ -34,18 +34,9 @@ stateDiagram-v2
 
 Each workspace has one folder in the state folder, whatever name you open the workspace by. A version
 before 1.0.40 could make a second one for a folder outside git that was opened by a link or a short
-Windows name. The plugin then uses the one with the real name when it is in use. If not, it uses another
-one that is. A folder is in use when it holds a job, when its review gate is on, or when `state.json` has
-the mark `inUse`. Each change of the state writes that mark, so the plugin stays with the folder that it
-used last. The folder that is not used stays on disk, but its jobs are not listed.
-
-A damaged `state.json` in the folder with the real name gives an error. An older folder with a damaged
-file is passed over when another folder can be used. When a `state.json` cannot be read, for example
-because another program holds it, and the workspace has more than one folder, the command stops with an
-error that names the file. Nothing is changed. Try again when the file is free. The review gate does not
-run then, and says so.
-
-In the folder of a workspace:
+Windows name. The plugin then uses the one with the real name, also when it is empty. The other one stays
+on disk, but its jobs are not listed and its review gate setting does not count. In the folder of a
+workspace:
 
 - `state.json` lists the jobs.
 - `jobs/<job id>.json` is the full record of a job, with its result.

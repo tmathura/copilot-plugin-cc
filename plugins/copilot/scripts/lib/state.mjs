@@ -9,8 +9,7 @@
 // lock owner counts as dead when its pid now belongs to another process; a caller that already knows the
 // workspace root can store it, so that no lookup starts git; a lock file that another program holds is
 // tried again, and the next update frees one that could not be released; the name of the state folder comes
-// from the real path and is cut, and a folder that an older version named after a link stays in use; each
-// update marks its folder as the one in use.
+// from the real path and is cut, and a folder that an older version named after a link stays in use.
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -33,7 +32,6 @@ const DEFAULT_LOCK_TIMEOUT_MS = 5000;
 const LOCK_RETRY_MS = 25;
 const WINDOWS_RETRY_MS = 2000;
 const WINDOWS_RETRY_STEP_MS = 5;
-const STATE_DIR_CHECK_MS = 500;
 const LOCK_RELEASE_MS = 250;
 const CLOSED_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -82,37 +80,11 @@ export function rememberWorkspaceRoot(workspaceRoot) {
 // lock, the state and the job files of one update must stay in one folder.
 const stateDirs = new Map();
 
-// In use: an update saved it, or an older version left a job in it or its review gate on. Throws when the
-// file cannot be read now, which decides nothing.
-function isStateDirInUse(stateDir, deadline, damagedIsInUse) {
-  try {
-    const state = readStateFile(path.join(stateDir, STATE_FILE_NAME), deadline);
-    return (
-      state.inUse === true ||
-      (Array.isArray(state.jobs) && state.jobs.length > 0) ||
-      state.config?.stopReviewGate === true
-    );
-  } catch (error) {
-    // Only an error of the file system has a code.
-    if (error?.code && error.code !== "ENOENT") {
-      throw error;
-    }
-    return !error?.code && damagedIsInUse;
-  }
-}
-
 // An older version named the folder after the path as given, so a link gave it another name, and it did
-// not cut the name. The end of a session makes a state file also when it ran no job, so a folder that is
-// not in use must not hide one that is.
+// not cut the name.
 function findStateDir(stateDir, fullName, hash) {
-  // One limit for the retries of all the reads: the SessionEnd hook sets its lock wait before this runs.
-  const deadline = Date.now() + STATE_DIR_CHECK_MS;
-  try {
-    if (isStateDirInUse(stateDir, deadline, true)) {
-      return stateDir;
-    }
-  } catch {
-    // Read again below: whether this is an error depends on the other folders.
+  if (fs.existsSync(stateDir)) {
+    return stateDir;
   }
   const stateRoot = path.dirname(stateDir);
   let entries;
@@ -122,33 +94,16 @@ function findStateDir(stateDir, fullName, hash) {
     if (error?.code === "ENOENT") {
       return stateDir;
     }
-    // A guess would start a second job list, or hide the jobs of another one.
+    // A guess would start a second job list.
     throw error;
   }
   const names = entries
     .filter((entry) => entry.isDirectory() && entry.name.endsWith(`-${hash}`))
     .map((entry) => entry.name)
     .sort();
-  // The new folder is checked again: another process can make it after the check above.
-  const ordered = new Set([path.basename(stateDir), ...names.filter((name) => name === fullName), ...names]);
-  const dirs = [...ordered].map((name) => path.join(stateRoot, name));
-  for (const dir of dirs) {
-    try {
-      // An update reports a damaged file of the real name. An older one must not hide a folder that works.
-      if (isStateDirInUse(dir, deadline, dir === stateDir)) {
-        return dir;
-      }
-    } catch (error) {
-      if (!names.some((name) => name !== path.basename(dir))) {
-        return dir;
-      }
-      throw new Error(
-        `Cannot read the job state ${path.join(dir, STATE_FILE_NAME)} (${error.message}). This workspace has more than one ` +
-          "state folder, so the plugin cannot tell which one is in use. Nothing was changed. Retry when the file can be read."
-      );
-    }
-  }
-  return dirs.find((dir) => fs.existsSync(dir)) ?? stateDir;
+  // Another process can make the new folder after the check above.
+  const name = [path.basename(stateDir), fullName].find((candidate) => names.includes(candidate)) ?? names[0];
+  return name ? path.join(stateRoot, name) : stateDir;
 }
 
 export function resolveStateDir(cwd) {
@@ -240,18 +195,13 @@ export function ensureStateDir(cwd) {
   }
 }
 
-function readStateFile(stateFile, deadline) {
-  const parsed = JSON.parse(readTextFile(stateFile, `${stateFile}.lock`, deadline));
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("not a JSON object");
-  }
-  return parsed;
-}
-
 export function loadState(cwd, options = {}) {
   const stateFile = resolveStateFile(cwd);
   try {
-    const parsed = readStateFile(stateFile, options.deadline);
+    const parsed = JSON.parse(readTextFile(stateFile, `${stateFile}.lock`, options.deadline));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("not a JSON object");
+    }
     return {
       ...defaultState(),
       ...parsed,
@@ -630,8 +580,6 @@ export function updateState(cwd, mutate, options = {}) {
     const nextJobs = pruneJobs(state.jobs ?? []);
     const nextState = {
       version: STATE_VERSION,
-      // The next process must take this folder again, also when its last job is gone and its gate is off.
-      inUse: true,
       config: {
         ...defaultState().config,
         ...(state.config ?? {})

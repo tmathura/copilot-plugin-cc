@@ -9,13 +9,10 @@
 - A folder with a very long name can now run jobs. Before, the plugin could not make the folder for its job
   state. The readable part of that folder's name now has at most 64 characters.
 - Jobs of an older version are kept. When there is only a list from a link or a short name, the plugin goes on
-  with that list. When there is also a list from the real name, the plugin uses that one if it holds a job or its
-  review gate is on. The list that is not used stays on disk, but its jobs are not shown, its review gate setting
-  does not count, and the end of a session does not stop its jobs.
-- The plugin marks the list that it uses, and stays with it, also when its last job is gone or its review gate is
-  turned off.
-- When a folder has more than one list and the plugin cannot read one that it needs for the choice, the command
-  stops with an error that names the file.
+  with that list. When there is also a list from the real name, the plugin uses that one, also when it is empty. The
+  other list stays on disk, but its jobs are not shown, its review gate setting does not count, and the end of a
+  session does not stop its jobs. If you opened such a folder by both names: stop its running jobs before the
+  update, and after it, look with `/copilot:setup` if the review gate is still on.
 
 ### 1.0.39
 
