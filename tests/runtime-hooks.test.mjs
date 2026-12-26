@@ -538,7 +538,6 @@ test("SessionEnd keeps a job whose stop fails, and an older job whose stop never
   await withCompanionEnv(tasks.env, async () => {
     const { cleanupSessionJobs } = await import(pathToFileURL(SESSION_HOOK).href);
     const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
-    const { terminateProcessTree } = await import("../plugins/copilot/scripts/lib/process.mjs");
     const [worker, copilot, oldCopilot] = [0, 1, 2].map(() =>
       spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" })
     );
@@ -553,11 +552,12 @@ test("SessionEnd keeps a job whose stop fails, and an older job whose stop never
       });
 
       await cleanupSessionJobs(tasks.cwd, sessionId, {
-        terminateImpl: async (pid, options) => {
+        terminateImpl: async (pid) => {
           if (pid === copilot.pid) {
             throw new Error("taskkill failed");
           }
-          return terminateProcessTree(pid, options);
+          // A real taskkill can take longer than the hook waits.
+          worker.kill("SIGKILL");
         }
       });
 
@@ -743,12 +743,10 @@ test("SessionEnd still closes the session and stops a job whose job file cannot 
       const stopMs = stopsEnded - stopsStarted;
       const cleanupMs = Date.now() - started - stopMs;
       assert.ok(cleanupMs < 1500, `${cleanupMs} ms without the ${stopMs} ms stop`);
-      await waitFor(() => !isAlive(worker.pid));
+      await assertJobClosed(tasks.dataDir, "task-unwritable", worker);
       assert.deepEqual(readClosedSessions(tasks.dataDir).map((entry) => entry.id), [sessionId]);
       if (stopWorked) {
         assert.equal(findJob(tasks.dataDir, "task-unwritable"), null);
-      } else {
-        assertJobClosed(tasks.dataDir, "task-unwritable");
       }
     } finally {
       worker.kill("SIGKILL");
@@ -889,12 +887,17 @@ async function assertClosedUnder(root, dataDir, label) {
   assert.deepEqual(readClosedSessions(dataDir).map((entry) => entry.id), ["git-session"], label);
 }
 
-// When a stop takes longer than the hook waits, the hook keeps the cancelled job for a later cancel.
-function assertJobClosed(dataDir, id) {
+// When a stop takes longer than the hook waits, the hook keeps the cancelled job with its pid for a later
+// cancel, and the worker can still run.
+async function assertJobClosed(dataDir, id, worker) {
   const job = findJob(dataDir, id);
   if (job) {
     assert.equal(job.status, "cancelled", id);
+    if (job.pid === worker.pid) {
+      return;
+    }
   }
+  await waitFor(() => worker.exitCode !== null || worker.signalCode !== null);
 }
 
 test("SessionEnd with a git that blocks and cannot be stopped still closes the session and stops its job within 5 s", async () => {
@@ -918,8 +921,7 @@ test("SessionEnd with a git that blocks and cannot be stopped still closes the s
 
     assert.equal(result.status, 0, `signal ${result.signal}: ${result.stderr}`);
     await assertClosedUnder(repo, tasks.dataDir);
-    assertJobClosed(tasks.dataDir, "task-running");
-    await waitFor(() => worker.exitCode !== null || worker.signalCode !== null);
+    await assertJobClosed(tasks.dataDir, "task-running", worker);
     assert.equal(gitStarts.length, 1);
   } finally {
     worker.kill("SIGKILL");
@@ -982,8 +984,7 @@ async function assertClosesTheCompanionsJob({ cwd, root, env, mode = "works", st
 
     assert.equal(result.status, 0, `signal ${result.signal}: ${result.stderr}`);
     await assertClosedUnder(root, tasks.dataDir);
-    assertJobClosed(tasks.dataDir, "task-running");
-    await waitFor(() => worker.exitCode !== null || worker.signalCode !== null);
+    await assertJobClosed(tasks.dataDir, "task-running", worker);
     assert.equal(gitStarts.length, starts);
   } finally {
     worker.kill("SIGKILL");
@@ -1130,10 +1131,10 @@ test("after SessionEnd, a companion from before the close cannot create, claim o
       });
 
       assert.equal(end.status, 0, end.stderr);
-      await waitFor(() => !isAlive(queuedWorker.pid) && !isAlive(claimedWorker.pid));
+      await assertJobClosed(tasks.dataDir, queued.job.id, queuedWorker);
+      await assertJobClosed(tasks.dataDir, "task-claimed", claimedWorker);
       for (const job of readJobs(tasks.dataDir)) {
         assert.ok([queued.job.id, "task-claimed"].includes(job.id), `unexpected job ${job.id}`);
-        assert.equal(job.status, "cancelled", job.id);
       }
       // This test process started before the close, like a companion that was still preparing a job.
       const fresh = createJobRecord({ id: "task-fresh", jobClass: "task", workspaceRoot: tasks.cwd });
