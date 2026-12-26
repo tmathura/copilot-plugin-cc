@@ -149,6 +149,7 @@ record. The work in this table runs in a subagent. Each Agent call names its `mo
 | `/speckit-analyze` | `opus` |
 | The Install, Build, Test and Validate rows of "Commands", in one call, and `/speckit-bug-test` | `sonnet` |
 | The first check of a round's findings, in one call | `sonnet` |
+| The reads of `workflow-audit` | `opus` |
 | The spec review page ("Checking review findings") | `sonnet` |
 
 These stay in the main session: a round's fix to spec, doc or rule text; `code-review` and the docs
@@ -185,7 +186,7 @@ issue text, the findings), and each answer that the workflow already gives, such
   the text found there, and no verdict. For `/speckit-analyze`, give its whole report.
 
 **One at a time.** While a subagent runs, the main session changes nothing in the checkout and starts
-no other subagent.
+no other subagent. One exception: the reads of `workflow-audit`, which change nothing, run at the same time.
 
 **Before each call,** write `<scratchpad>/agent-<task>.txt`: the task, and the output of the commands
 below. `<task>` is a short name, another one for each call. Start the `description` of the Agent call

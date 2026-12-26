@@ -666,6 +666,18 @@ SHA-256 hash of each file's exact bytes. With CRLF, files nobody changed look ch
   Code, which runs `claude plugin validate .` without a login. The checkout does not keep the GitHub token,
   so code under test cannot read it.
 
+## Audit
+
+A review of one diff does not see a defect that lies between two modules, or that was there before. So the
+whole repo gets an audit after about ten releases. The owner starts it with `/workflow-audit`;
+`/workflow-auto` only says when one is due.
+
+- **Scope:** every file of the plugin (three code reads, by area), the docs against the code, and the
+  process: open issues, upstream, CI. All on one commit of `main`. An audit changes no code.
+- **Findings:** each one is checked and searched for in the issues first. The owner approves the list.
+  Then each new finding gets its own issue, and a new fact on an open issue becomes a comment there.
+- **Record:** a closed issue `Audit the whole repo at vX.Y.Z`. The next ten releases count from there.
+
 ## Upstream sync
 
 The port tracks [codex-plugin-cc](https://github.com/openai/codex-plugin-cc). `UPSTREAM.md` (added
