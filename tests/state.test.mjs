@@ -1524,3 +1524,112 @@ test("closed sessions are kept for 30 days", () => {
 
   assert.deepEqual(loadState(workspace).closedSessions.map((entry) => entry.id), ["recent"]);
 });
+
+// The link attempts that fail(target, attempt) gives a code for end with that error. Returns the targets.
+function failLinks(t, fail) {
+  const targets = [];
+  const linkSync = fs.linkSync;
+  t.mock.method(fs, "linkSync", (source, target) => {
+    targets.push(target);
+    const code = fail(target, targets.length);
+    if (code) {
+      throw Object.assign(new Error(`${code}: link failed`), { code });
+    }
+    return linkSync(source, target);
+  });
+  return targets;
+}
+
+for (const [name, testLinkCode] of [["refuses every hard link", "EPERM"], ["fails the test link with another error", "EIO"]]) {
+  test(`a volume that ${name} ends the update after one pause, and the error names the cause`, WINDOWS_ONLY, (t) => {
+    const workspace = makeTempDir();
+    const stateFile = resolveStateFile(workspace);
+    const lockFile = `${stateFile}.lock`;
+    setGate(workspace, false);
+    const before = fs.readFileSync(stateFile, "utf8");
+    const targets = failLinks(t, (target) => (target === lockFile ? "EPERM" : testLinkCode));
+    const clock = useWaitClock(t);
+
+    assert.throws(
+      () => setGate(workspace, true),
+      new RegExp(
+        `^Error: No hard link could be made in the state folder ${escapeRegExp(path.dirname(stateFile))}: ` +
+          `${testLinkCode}: link failed\\. The state was not changed\\. ` +
+          "Move the state to a folder on a volume that allows hard links \\(docs/configuration\\.md\\)\\.$"
+      )
+    );
+
+    assert.equal(clock.waited, 25);
+    assert.equal(targets.length, 3);
+    assert.deepEqual(targets.slice(0, 2), [lockFile, lockFile]);
+    assert.notEqual(targets[2], lockFile);
+    assert.equal(fs.readFileSync(stateFile, "utf8"), before);
+    assert.deepEqual(lockFiles(lockFile), []);
+  });
+}
+
+for (const removal of ["works", "fails"]) {
+  test(`a lock name that Windows still deletes is waited for after one test link whose removal ${removal}`, WINDOWS_ONLY, (t) => {
+    const workspace = makeTempDir();
+    const lockFile = `${resolveStateFile(workspace)}.lock`;
+    const targets = failLinks(t, (target, attempt) => target === lockFile && attempt <= 4 && "EPERM");
+    const rmSync = fs.rmSync;
+    t.mock.method(fs, "rmSync", (file, options) => {
+      if (removal === "fails" && file === targets[2]) {
+        throw Object.assign(new Error("rmSync failed"), { code: "EIO" });
+      }
+      return rmSync(file, options);
+    });
+
+    setGate(workspace, true, { lockTimeoutMs: 20000 });
+
+    const testLink = targets[2];
+    assert.notEqual(testLink, lockFile);
+    assert.deepEqual(targets, [lockFile, lockFile, testLink, lockFile, lockFile]);
+    assert.equal(loadState(workspace).config.stopReviewGate, true);
+    assert.deepEqual(lockFiles(lockFile), removal === "fails" ? [path.basename(testLink)] : []);
+
+    setGate(workspace, false);
+    assert.equal(loadState(workspace).config.stopReviewGate, false);
+  });
+}
+
+test("a held lock that is gone a moment later starts no test link", WINDOWS_ONLY, (t) => {
+  const workspace = makeTempDir();
+  const lockFile = `${resolveStateFile(workspace)}.lock`;
+  const targets = failLinks(t, (_target, attempt) => attempt <= 3 && "EEXIST");
+
+  setGate(workspace, true, { lockTimeoutMs: 20000 });
+
+  assert.deepEqual(targets, [lockFile, lockFile, lockFile, lockFile]);
+  assert.equal(loadState(workspace).config.stopReviewGate, true);
+});
+
+test("a dead lock whose name first gives EPERM is taken over with no test link", WINDOWS_ONLY, (t) => {
+  const workspace = makeTempDir();
+  const lockFile = `${resolveStateFile(workspace)}.lock`;
+  writeLock(lockFile, { pid: deadPid(), token: "dead-owner" });
+  const targets = failLinks(t, (_target, attempt) => attempt === 1 && "EPERM");
+
+  setGate(workspace, true, { lockTimeoutMs: 20000 });
+
+  assert.deepEqual(targets, [lockFile, `${lockFile}.reclaim`, lockFile]);
+  assert.equal(loadState(workspace).config.stopReviewGate, true);
+  assert.deepEqual(lockFiles(lockFile), []);
+});
+
+test("EPERM while a live process holds the lock keeps the wait and its error", WINDOWS_ONLY, (t) => {
+  const workspace = makeTempDir();
+  const lockFile = `${resolveStateFile(workspace)}.lock`;
+  writeLock(lockFile, { pid: process.pid, token: "live-holder" });
+  const targets = failLinks(t, () => "EPERM");
+  const clock = useWaitClock(t);
+
+  assert.throws(
+    () => setGate(workspace, true, { lockTimeoutMs: 200 }),
+    new RegExp(`Timed out after 200 ms waiting for the state lock .*Process ${process.pid} holds the lock; retry when it finishes\\.`)
+  );
+
+  assert.equal(clock.waited, 200);
+  assert.deepEqual(targets.filter((target) => target !== lockFile), []);
+});

@@ -429,7 +429,8 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   holds a lock file, and pruning never removes a queued or running job. Codex can lose a job in that
   case, and cancel then cannot find the process to stop. When another program holds the lock file for
   a moment, which happens on Windows, the plugin tries again to delete it, also in the next save of
-  the same process.
+  the same process. The lock needs a volume with hard links. On Windows, a save on a volume without
+  them ends at once with an error that says so.
 - Cancel waits up to 5 seconds and then force-stops a process that ignores the stop signal. It also
   stops a process that Claude's Bash tool started, which leads no process group. On macOS it
   accepts the error that macOS gives for a process group whose members have exited.
