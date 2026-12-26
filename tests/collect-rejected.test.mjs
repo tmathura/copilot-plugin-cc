@@ -83,23 +83,34 @@ test("collect-rejected prints nothing when the round commits hold no entry", () 
   assert.equal(result.stdout, "");
 });
 
-test("collect-rejected fails on a list-marked entry and names its commit", () => {
+test("collect-rejected prints a list-marked entry in the right form, names its commit and exits 3", () => {
   const repo = makeRepo();
   const sha = commit(repo, "[#7] Address review round 1\n\n- rejected: x; y\n");
   const result = collect(repo);
-  assert.equal(result.status, 1);
-  assert.equal(result.stdout, "");
+  assert.equal(result.status, 3, result.stderr);
+  assert.equal(result.stdout, "rejected: x; y\n\n");
   assert.ok(result.stderr.includes(`${sha} "[#7] Address review round 1": "- rejected: x; y"`), result.stderr);
   assert.ok(result.stderr.includes(FORM), result.stderr);
 });
 
-test("collect-rejected prints nothing when a later commit holds a wrong-form entry", () => {
+test("collect-rejected prints the whole list when a later commit holds a wrong-form entry", () => {
   const repo = makeRepo();
   const good = commit(repo, ROUND_1);
-  const bad = commit(repo, "[#7] Address review round 2\n\n  rejected: Copilot: x: y\n");
+  const bad = commit(repo, "[#7] Address review round 2\n\n  rejected: Copilot: x: y\n  on two lines.\n\nFixed the lock.\n");
   const result = collect(repo);
-  assert.equal(result.status, 1);
-  assert.equal(result.stdout, "");
+  assert.equal(result.status, 3, result.stderr);
+  assert.equal(
+    result.stdout,
+    [
+      "rejected: Copilot: x: y",
+      "  on two lines.",
+      "",
+      "rejected: Codex: the lock leaks: the lock is freed in finally",
+      "on every path.",
+      "",
+      ""
+    ].join("\n")
+  );
   assert.ok(result.stderr.includes(bad), result.stderr);
   assert.ok(!result.stderr.includes(good), result.stderr);
 });
@@ -115,22 +126,28 @@ for (const line of [
   "- Rejected: a: b: c",
   "-rejected: a: b: c"
 ]) {
-  test(`collect-rejected fails on the entry form ${JSON.stringify(line)}`, () => {
+  test(`collect-rejected sets right the entry form ${JSON.stringify(line)}`, () => {
     const repo = makeRepo();
     commit(repo, `[#7] Address review round 1\n\n${line}\n`);
     const result = collect(repo);
-    assert.equal(result.status, 1, result.stdout);
+    assert.equal(result.status, 3, result.stderr);
+    assert.equal(result.stdout, "rejected: a: b: c\n\n");
     assert.ok(result.stderr.includes(JSON.stringify(line)), result.stderr);
   });
 }
 
-test("collect-rejected fails on a wrong-form line inside a correct entry", () => {
-  const repo = makeRepo();
-  commit(repo, "[#7] Address review round 1\n\nrejected: a: b: c\n  - rejected: d: e: f\n");
-  const result = collect(repo);
-  assert.equal(result.status, 1);
-  assert.equal(result.stdout, "");
-});
+for (const [name, body] of [
+  ["after", "rejected: a: b: c\n  - rejected: d: e: f\n"],
+  ["before", "- rejected: a: b: c\nrejected: d: e: f\n"]
+]) {
+  test(`collect-rejected keeps a wrong-form entry right ${name} a correct one as its own entry`, () => {
+    const repo = makeRepo();
+    commit(repo, `[#7] Address review round 1\n\n${body}`);
+    const result = collect(repo);
+    assert.equal(result.status, 3, result.stderr);
+    assert.equal(result.stdout, "rejected: a: b: c\nrejected: d: e: f\n\n");
+  });
+}
 
 test("collect-rejected leaves out the other lines of the round record", () => {
   const repo = makeRepo();

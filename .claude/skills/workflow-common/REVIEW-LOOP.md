@@ -209,8 +209,9 @@ skip only their part of the round. The PR names each of them as not available.
   node .claude/skills/workflow-common/collect-rejected.mjs <n>
   ```
 
-  The collector exits 1 and names the commit and the line when an entry is in another form; handle it
-  as a step skill that fails ("Questions to the user" in `REFERENCE.md`).
+  Exit 3 is not a failure: an entry was in another form, and the list on stdout has it in the right
+  form. Use the list, and name the commits and lines from stderr once in the report of the round.
+  Handle exit 2 as a step skill that fails ("Questions to the user" in `REFERENCE.md`).
 
   Give `code-review` the range, then this text and the whole list:
   `Earlier review rounds rejected these findings, with these reasons. Do not raise them again in
