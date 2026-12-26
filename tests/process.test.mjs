@@ -319,6 +319,37 @@ test("terminateProcessTree reports a failed taskkill whose output names no proce
   );
 });
 
+test("terminateProcessTree on Windows accepts an answer in another language only for a process that has ended", async () => {
+  const missing = 'FEHLER: Der Prozess "1234" wurde nicht gefunden.';
+  const stop = (stderr, { status = 128, alive = false } = {}) =>
+    terminateProcessTree(1234, {
+      platform: "win32",
+      runCommandImpl: (command, args) => ({ command, args, status, signal: null, stdout: "", stderr, error: null }),
+      killImpl(pid, signal) {
+        assert.deepEqual([pid, signal], [1234, 0]);
+        if (alive) {
+          return true;
+        }
+        throw Object.assign(new Error("no such process"), { code: "ESRCH" });
+      }
+    });
+
+  const outcome = await stop(missing);
+  assert.deepEqual([outcome.attempted, outcome.delivered, outcome.method], [true, false, "taskkill"]);
+
+  const failures = [
+    ["the process is alive", missing, { alive: true }],
+    ["another process is named", `${missing}\r\nFEHLER: Der Prozess "5678" konnte nicht beendet werden.`],
+    ["the exit code is 1", missing, { status: 1 }],
+    ["there is no text", ""],
+    ["a longer number holds the pid", 'FEHLER: Der Prozess "12345" wurde nicht gefunden.']
+  ];
+  for (const [name, text, options] of failures) {
+    const message = `taskkill /PID 1234 /T /F: exit=${options?.status ?? 128}${text && `: ${text}`}`;
+    await assert.rejects(stop(text, options), { message }, name);
+  }
+});
+
 test("terminateProcessTree on Windows gives taskkill the time to its deadline, or 5 s without one", async () => {
   const limits = [];
   const runCommandImpl = (command, args, options) => {

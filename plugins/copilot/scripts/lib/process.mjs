@@ -6,7 +6,7 @@
 // started together run at the same time; taskkill has a time limit, and a deadline option bounds the
 // whole stop; on Windows, a bare program name is never looked up in the working folder; a mark names
 // the process that a stored pid stands for, and terminateProcessTree stops nothing when the pid now
-// belongs to another process.
+// belongs to another process; a taskkill answer in any language can show that the process had ended.
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
@@ -597,7 +597,15 @@ export async function terminateProcessTree(pid, options = {}) {
     const named = namedByTaskkill(result);
     // Output that names no process cannot show that the tree stopped, unless the root was already gone.
     if (named.length === 0) {
-      if (looksLikeMissingProcessMessage(combinedOutput)) {
+      // taskkill answers in the language of the system. It gives 128 also when it could not stop a
+      // child, so the answer must hold no number but the pid.
+      const numbers = combinedOutput.match(/\d+/g) ?? [];
+      const hasEnded =
+        result.status === 128 &&
+        numbers.length > 0 &&
+        numbers.every((number) => number === String(pid)) &&
+        !isAlive(pid, killImpl);
+      if (looksLikeMissingProcessMessage(combinedOutput) || hasEnded) {
         return { attempted: true, delivered: false, method: "taskkill", result };
       }
       throw new Error(formatCommandFailure(result));
