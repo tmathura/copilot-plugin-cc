@@ -2,26 +2,26 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-26T20:12:32Z
-- Last release: [v1.0.51](github/2026/12/release-v1.0.51.md), published 2026-12-26
+- Newest event in the raw copies: 2026-12-26T21:52:37Z
+- Last release: [v1.0.52](github/2026/12/release-v1.0.52.md), published 2026-12-26
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
 - All entries by month: [index](README.md)
 
 ## Last merged changes
 
+- 2026-12-26: [#305 End a run when a child of Copilot keeps its output open](2026/12/ticket-305.md), released as v1.0.52 (release, release run)
 - 2026-12-26: [#340 Accept a kept job in the SessionEnd tests on a slow computer](2026/12/ticket-340.md), merged, not a release
 - 2026-12-26: [#337 Fix the problems in the third draft security advisory](2026/12/ticket-337.md), released as v1.0.51 (release, release run)
 - 2026-12-26: [#335 Fix the problem in the second draft security advisory](2026/12/ticket-335.md), released as v1.0.50 (release, release run)
 - 2026-12-26: [#218 Show the job status when one job log cannot be read](2026/12/ticket-218.md), released as v1.0.49 (release, release run)
-- 2026-12-26: [#118 Leave a queued job unclaimed when its session is closed](2026/12/ticket-118.md), released as v1.0.48 (release, release run)
 
 ## Open (60 issues, 4 PRs)
 
+- [#345 Do not wait in the SessionEnd tests for a program that the hook kept](github/2026/12/issue-345.md) (`bug`)
 - [#327 Stop with a clear error when the --cwd folder does not exist](github/2026/12/issue-327.md) (`bug`)
 - [#317 Collect the right changes with a relative GIT_WORK_TREE](github/2026/12/issue-317.md) (`bug`)
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
-- [#305 End a run when a child of Copilot keeps its output open](github/2026/12/issue-305.md) (`bug`)
 - [#298 Split the text of new files into parts that Copilot can read whole](github/2026/12/issue-298.md) (`bug`)
 - [#297 Keep a new file with a code block inside its own block in a review](github/2026/12/issue-297.md) (`bug`)
 - [#280 Do not count a CodeRabbit thread reply as a review in the poll](github/2026/12/issue-280.md) (`bug`)
