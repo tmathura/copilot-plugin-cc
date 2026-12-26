@@ -11,7 +11,10 @@
 // with its name does not replace it; the review target counts new files in the whole repository, not
 // only in the current folder; an untracked nested repository does not make the working tree the review
 // target, and only the auto scope reads the working tree to choose the target; the arguments of the
-// call that finds the repository root are exported, for a caller that runs git with a time limit.
+// call that finds the repository root are exported, for a caller that runs git with a time limit; the
+// text of an untracked file keeps its white space at the end, and a note says when it has no final new
+// line; the diff stat keeps the leading space of its first line; git uses no colour, whatever the
+// user's settings.
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -26,7 +29,18 @@ const DEFAULT_INLINE_DIFF_MAX_FILES = Infinity;
 const DEFAULT_INLINE_DIFF_MAX_BYTES = 256 * 1024;
 // Reviews run these calls before Copilot starts, so no Copilot control covers what git itself starts.
 // git diff refreshes .git/index even with --no-optional-locks unless diff.autoRefreshIndex is off.
-const SAFE_GIT_OPTIONS = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false"];
+// A colour code would hide the start of a patch from splitPatch. A user's color.diff=always wins over color.ui=false.
+const SAFE_GIT_OPTIONS = [
+  "--no-optional-locks",
+  "-c",
+  "core.fsmonitor=false",
+  "-c",
+  "diff.autoRefreshIndex=false",
+  "-c",
+  "color.ui=false",
+  "-c",
+  "color.diff=false"
+];
 // Git then prints a non-ASCII name as it is, so the status, the file lists and the patches agree.
 // Git still quotes a name with a tab, a newline, a quote or a backslash.
 const PATH_OPTIONS = ["-c", "core.quotePath=false"];
@@ -395,7 +409,13 @@ function formatUntrackedFile(cwd, relativePath) {
     return `### ${relativePath}\n(skipped: binary file)`;
   }
 
-  return [`### ${relativePath}`, "```", buffer.toString("utf8").trimEnd(), "```"].join("\n");
+  const text = buffer.toString("utf8");
+  // An empty file gets no line, so that it does not look like a file with one empty line.
+  const lines = [`### ${relativePath}`, "```", ...(text ? [text.replace(/\n$/, "")] : []), "```"];
+  if (text && !text.endsWith("\n")) {
+    lines.push("\\ No newline at end of file");
+  }
+  return lines.join("\n");
 }
 
 // Null when the text does not fit. Reading stops there, so many small files cannot fill the memory.
@@ -464,7 +484,7 @@ function collectBranchContext(cwd, baseRef, options = {}) {
   const currentBranch = getCurrentBranch(cwd);
   const changedFiles = gitChecked(cwd, ["diff", "--name-only", comparison.commitRange]).stdout.split("\n").filter(Boolean);
   const logOutput = gitChecked(cwd, ["log", "--oneline", "--decorate", comparison.commitRange]).stdout.trim();
-  const diffStat = gitChecked(cwd, ["diff", "--stat", comparison.commitRange]).stdout.trim();
+  const diffStat = gitChecked(cwd, ["diff", "--stat", comparison.commitRange]).stdout;
 
   return {
     mode: "branch",

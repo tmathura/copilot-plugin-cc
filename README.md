@@ -343,6 +343,13 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   section loses the white space at the end of its last line. Codex removes the leading space of the
   first status line, so an unstaged change there looks staged, and cuts white space from the end of
   a file name. The reason is correctness.
+- A review shows the text of a new (untracked) text file of at most 24 KB with the white space and empty
+  lines at its end. When the file has no final new line, the line `\ No newline at end of file` follows
+  its text. The first line of the diff stat keeps its leading space. Codex removes all of these, so a
+  review cannot see such defects. The reason is correctness.
+- A review runs `git` with no colour, also when your git config has `color.ui=always` or
+  `color.diff=always`. With Codex, the colour codes are then in the review text. Here they would also
+  stop the split of a large diff into one file per changed file. The reason is correctness.
 - A review puts the whole diff and the text of new (untracked) files in the prompt when both are
   at most 256 KB together, whatever the number of changed files. Codex counts only the diff, not the
   text of new files. It puts the diff in the prompt only up to 2 files and runs read-only `git`
