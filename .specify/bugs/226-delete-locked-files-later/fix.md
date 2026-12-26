@@ -15,8 +15,8 @@ release 1.0.59.
 
 | File | Change | Notes |
 |------|--------|-------|
-| `plugins/copilot/scripts/lib/state.mjs` | modified | `updateState` saves the list before the deletes and once more when it got shorter; with a deadline it leaves older files alone and saves once; `loadState` reads it; `removeFileIfExists` also removes a link whose target is gone |
-| `tests/state.test.mjs` | tests added | ten tests, see below |
+| `plugins/copilot/scripts/lib/state.mjs` | modified | `updateState` saves the list before the deletes and once more, with one try, when it got shorter; with a deadline it leaves older files alone and saves once; `loadState` reads it; `removeFileIfExists` also removes a link whose target is gone |
+| `tests/state.test.mjs` | tests added | eleven tests, see below |
 | `README.md` | modified | the difference from the Codex plugin |
 | `docs/operations.md` | modified | what `state.json` holds, and what happens to a patch folder that cannot be deleted |
 | `plugins/copilot/CHANGELOG.md` | modified | 1.0.59 |
@@ -32,16 +32,18 @@ All are in `tests/state.test.mjs`. No existing test changed.
 - "the files of a listed job and of a job in no list stay when left files are deleted".
 - "a link in the place of a left file is removed, and its target stays". It also covers a link whose target is gone.
 - "an entry of the left files that is not a plain id deletes nothing and is dropped".
-- "an update succeeds when the save after the deletes fails, and a later one empties the list".
+- "an update succeeds when the save after the deletes fails with ENOSPC, and a later one empties the list", and the same
+  for EPERM, on Windows only. Each also checks that this save is tried once.
 - "an update with a deadline saves once and leaves the files of an old id to the next update".
 - "the files of a removed job go with a later update when the process stops right after the save".
 
-The tests were written first. The first nine failed on the old code. The test with a deadline came with the early
-review and failed before that fix, with two saves in place of one.
+The tests were written first. Nine of them failed on the old code. The other two came with the early review, and each
+failed before its fix: the test with a deadline, with two saves in place of one, and the test with EPERM, with three
+renames in place of two.
 
 ## Local Verification
 
-- `node --test tests/state.test.mjs` → 86 pass, 0 fail, 4 skipped
+- `node --test tests/state.test.mjs` → 87 pass, 0 fail, 4 skipped
 - `node --test tests/runtime-hooks.test.mjs` → 41 pass, 0 fail
 - `node --test tests/job-control.test.mjs` → 10 pass, 0 fail
 - `node --test tests/tracked-jobs.test.mjs` → 32 pass, 0 fail
@@ -60,6 +62,9 @@ review and failed before that fix, with two saves in place of one.
 - 2026-12-26, an early review: an update with a deadline does not try the ids that were in `leftFiles` before it, and
   makes no second save. The SessionEnd hook has only a few seconds, and it needs them to stop Copilot. The update still
   tries the files of the jobs that it removes itself. Their ids stay in the list until an update with no deadline.
+- 2026-12-26, an early review: the second save gets one try. On Windows it tried a busy `state.json` again for up to 2
+  seconds while it held the state lock, so a SessionEnd hook or a cancel had to wait. When the one try fails, a later
+  update makes the list shorter.
 
 ## Follow-ups
 

@@ -639,29 +639,32 @@ test("an entry of the left files that is not a plain id deletes nothing and is d
   }
 });
 
-test("an update succeeds when the save after the deletes fails, and a later one empties the list", (t) => {
-  const workspace = makeTempDir();
-  addJobsWithAllFiles(workspace, ["job-old"]);
-  const original = fs.renameSync;
-  let saves = 0;
-  const rename = t.mock.method(fs, "renameSync", (...args) => {
-    saves += 1;
-    if (saves === 2) {
-      throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
-    }
-    return original(...args);
+for (const [code, skip] of [["ENOSPC", false], ["EPERM", process.platform !== "win32" && "only Windows tries a busy file again"]]) {
+  test(`an update succeeds when the save after the deletes fails with ${code}, and a later one empties the list`, { skip }, (t) => {
+    const workspace = makeTempDir();
+    addJobsWithAllFiles(workspace, ["job-old"]);
+    const original = fs.renameSync;
+    let saves = 0;
+    const rename = t.mock.method(fs, "renameSync", (...args) => {
+      saves += 1;
+      if (saves === 2) {
+        throw Object.assign(new Error("rename failed"), { code });
+      }
+      return original(...args);
+    });
+
+    removeAllJobs(workspace);
+    // One try: the state lock is held.
+    assert.equal(saves, 2);
+    assert.deepEqual(listJobs(workspace), []);
+    assert.deepEqual(existing(jobPaths(workspace, "job-old")), []);
+    assert.deepEqual(loadState(workspace).leftFiles, ["job-old"]);
+
+    rename.mock.restore();
+    setGate(workspace, true);
+    assert.deepEqual(loadState(workspace).leftFiles, []);
   });
-
-  removeAllJobs(workspace);
-  assert.equal(saves, 2);
-  assert.deepEqual(listJobs(workspace), []);
-  assert.deepEqual(existing(jobPaths(workspace, "job-old")), []);
-  assert.deepEqual(loadState(workspace).leftFiles, ["job-old"]);
-
-  rename.mock.restore();
-  setGate(workspace, true);
-  assert.deepEqual(loadState(workspace).leftFiles, []);
-});
+}
 
 test("an update with a deadline saves once and leaves the files of an old id to the next update", (t) => {
   const workspace = makeTempDir();

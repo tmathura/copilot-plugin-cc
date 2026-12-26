@@ -662,7 +662,8 @@ export function updateState(cwd, mutate, options = {}) {
     const leftFiles = nextState.leftFiles.filter((id) => stillLeft.has(id));
     if (!hasDeadline && leftFiles.length < nextState.leftFiles.length) {
       try {
-        writeStateFile(cwd, { ...nextState, leftFiles }, options.deadline);
+        // One try, because others wait for the lock and a later update finishes the work.
+        writeStateFile(cwd, { ...nextState, leftFiles }, 0);
       } catch {
         // The first save counts. A later update finds the files gone and shortens the list.
       }
