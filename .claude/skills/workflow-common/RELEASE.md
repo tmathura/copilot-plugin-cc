@@ -137,8 +137,8 @@ other outcome.
 - The table is not on the PR (the post failed): do not publish. The release waits for the owner,
   who finds the table in the record and posts it.
 - Every step passed, the cleanup state is `closed`, and the table is on the PR: the run allows
-  publishing, when **Tag check** in "Publishing" allows it too. (Cleanup that is not `closed` makes
-  the run `unsure`.)
+  publishing, when **Tag check** in "Publishing" allows it too. Do that check now, before the owner is
+  asked, and again right before the create. (Cleanup that is not `closed` makes the run `unsure`.)
 - A step failed: do not publish. The fix is a new ticket and a new patch release (Principle VI).
   Write `fix ticket: creating` to the record, then create that ticket with `workflow-ticket`. The
   draft is approved by this rule, so pass it as approved: the `bug` type label (plus `question` in
@@ -174,9 +174,10 @@ answer of the owner. It holds too when the owner publishes by hand. Run
 `git -C "$MAIN" ls-remote origin "refs/tags/vX.Y.Z" "refs/tags/vX.Y.Z^{}"` (full ref names, so a
 tag such as `release/vX.Y.Z` does not match; the main checkout, because the throwaway repo has
 no `origin`). If the command fails, do not publish: the release waits for the owner. Empty output from
-a command that worked means there is no tag. A tag that exists must point to the merge commit; if not,
-do not publish, never move the tag, and the release waits for the owner. Name the commit that the tag
-points to in the report. For a tag with its own object, that commit is in the line that ends in `^{}`.
+a command that worked means there is no tag. A tag that exists must point to the merge commit. Compare
+the commit in the line that ends in `^{}`, or in the only line when there is no such line. If it is another
+commit, do not publish, never move the tag, name that commit in the report, and the release waits for the
+owner.
 
 A merged PR that raised the plugin version (`npm run check-version` on `main` prints a new `X.Y.Z`)
 is a release. Publish it like upstream (https://github.com/openai/codex-plugin-cc/releases), with
@@ -210,7 +211,12 @@ grep -q '[^[:space:]]' "<scratchpad>/release-generated-X.Y.Z.md" || exit 1   # a
 # A blank line, then the generated part:
 echo >> "<scratchpad>/release-notes-X.Y.Z.md"
 cat "<scratchpad>/release-generated-X.Y.Z.md" >> "<scratchpad>/release-notes-X.Y.Z.md"
-# Check the file and show it. Then do **Tag check** (above) now, and go on only when it allows it. Publish the file as it is:
+```
+
+Check the file and show it. Get the owner's answer, when one is asked for. Then do **Tag check** (above).
+Only when it allows it, publish the file as it is, in a call of its own:
+
+```bash
 gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-notes-X.Y.Z.md"
 ```
 
