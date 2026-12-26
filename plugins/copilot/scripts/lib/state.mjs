@@ -459,6 +459,10 @@ function acquireStateLock(cwd, options) {
       }
       reclaimDeadLock(lockFile, isAlive, deadline, options.deadline);
       if (Date.now() >= deadline) {
+        // The dead lock may be gone, although the release of the reclaim lock used up the time.
+        if (tryLinkLock(ownerFile, lockFile)) {
+          return { lockFile, token: owner.token };
+        }
         throw new Error(
           `Timed out after ${timeoutMs} ms waiting for the state lock ${lockFile}. The state was not changed. ` +
             describeLockBlocker(lockFile, isAlive)
