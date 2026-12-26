@@ -2,6 +2,11 @@
 
 ## Copilot plugin
 
+### 1.0.42
+
+- A review that you start in a subfolder now also sees new (untracked) files in the rest of the repo when it
+  chooses what to review. Before, when such files were the only change, it reviewed the branch and missed them.
+
 ### 1.0.41
 
 - A review against the default branch is now correct when the repo also has a tag with the name of that branch,

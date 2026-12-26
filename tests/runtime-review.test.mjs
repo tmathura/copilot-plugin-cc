@@ -1,5 +1,6 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): split out of tests/runtime.test.mjs;
 // the review tests run the Copilot companion against the fake copilot CLI.
+import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -10,9 +11,12 @@ import {
   addDirsOf,
   assertReadOnlyRun,
   makeRepo,
+  patchListEntry,
+  patchesOf,
   readJobs,
   runReview,
-  setUpTasks
+  setUpTasks,
+  writeFile
 } from "./runtime-helpers.mjs";
 
 test("a review's job summary skips headings and bold labels, and keeps a bold sentence without its markers", () => {
@@ -54,6 +58,36 @@ test("review sends /review with the working-tree diff on the read-only profile",
   assertReadOnlyRun(runs[0], dataDir);
   assert.deepEqual(addDirsOf(runs[0]), []);
   assert.equal(readJobs(dataDir)[0].status, "completed");
+});
+
+test("review from a subfolder gives Copilot a new file elsewhere in the repo, in the prompt or in untracked.md", () => {
+  const repo = makeRepo();
+  writeFile(repo, "pkg/app.js", "export const app = 1;\n");
+  git(repo, "add", ".");
+  git(repo, "commit", "-q", "-m", "add pkg");
+  const pkg = path.join(repo, "pkg");
+  const newFile = "### lib/new.js\n```\nexport const added = 1;\n```";
+  writeFile(repo, "lib/new.js", "export const added = 1;\n");
+
+  const small = runReview("review", pkg);
+
+  assert.equal(small.result.status, 0, small.result.stderr);
+  assert.match(small.result.stdout, /Target: working tree diff/);
+  assert.ok(small.runs[0].prompt.includes(newFile), small.runs[0].prompt);
+
+  // More than the inline limit together.
+  for (let index = 0; index < 30; index += 1) {
+    writeFile(repo, `lib/more-${index}.txt`, "x".repeat(10 * 1024));
+  }
+  const large = runReview("review", pkg);
+
+  assert.equal(large.result.status, 0, large.result.stderr);
+  const [patchDir] = addDirsOf(large.runs[0]);
+  assert.ok(patchDir, "the review has no patch folder");
+  const patches = patchesOf(large.runs[0]);
+  const { prompt } = large.runs[0];
+  assert.ok(prompt.includes(patchListEntry(patchDir, patches, "untracked.md", "untracked files")), prompt);
+  assert.ok(patches["untracked.md"].toString("utf8").includes(newFile));
 });
 
 test("review --json gives upstream's payload, with the session as both thread ids", () => {

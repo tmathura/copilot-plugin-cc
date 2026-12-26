@@ -8,10 +8,12 @@
 // patch file per changed file, and untracked.md with the text of the untracked files; the review
 // sections remove only trailing new lines, so Git Status keeps the leading space of its first line; the default branch from origin/HEAD is origin/<name> when
 // there is no local branch of that name; git gets the full ref of a detected default branch, so a tag
-// with its name does not replace it; the arguments of the call that finds the repository root are
+// with its name does not replace it; the review target counts new files in the whole repository, not
+// only in the current folder; the arguments of the call that finds the repository root are
 // exported, for a caller that runs git with a time limit.
 import fs from "node:fs";
 import path from "node:path";
+import process from "node:process";
 
 import { isProbablyText } from "./fs.mjs";
 import { formatCommandFailure, runCommand, runCommandChecked } from "./process.mjs";
@@ -164,14 +166,23 @@ function listUnstagedFiles(cwd) {
     .map((line) => line.split("\t").slice(2).join("\t"));
 }
 
-export function getWorkingTreeState(cwd) {
+export function getWorkingTreeState(cwd, repoRoot = null) {
   // No trim() in the name lists: an unquoted name can end with a no-break space (U+00A0).
   const staged = gitChecked(cwd, ["diff", "--cached", "--name-only"]).stdout.split("\n").filter(Boolean);
   const unstaged = listUnstagedFiles(cwd);
   // -z gives the real names: without it git quotes a name with a tab, a newline, a quote or a
   // backslash, and the file cannot be read.
-  const listed = gitChecked(cwd, ["ls-files", "-z", "--others", "--exclude-standard"]).stdout.split("\0").filter(Boolean);
-  const { untracked, linkFolders } = collapseLinkFolders(cwd, listed);
+  let listArgs = ["ls-files", "-z", "--others", "--exclude-standard"];
+  let listOptions = {};
+  if (repoRoot) {
+    // git ls-files lists only its own folder without ":/", while git diff covers the whole repository.
+    listArgs = [...listArgs, "--full-name", "--", ":/"];
+    // Inherited, these can make git read ":/" as a file name, or refuse every pathspec.
+    const pathspecsOff = { GIT_LITERAL_PATHSPECS: "0", GIT_GLOB_PATHSPECS: "0", GIT_NOGLOB_PATHSPECS: "0" };
+    listOptions = { env: { ...process.env, ...pathspecsOff } };
+  }
+  const listed = gitChecked(cwd, listArgs, listOptions).stdout.split("\0").filter(Boolean);
+  const { untracked, linkFolders } = collapseLinkFolders(repoRoot ?? cwd, listed);
 
   return {
     staged,
@@ -281,11 +292,10 @@ function defaultBranchTarget(cwd, explicit) {
 }
 
 export function resolveReviewTarget(cwd, options = {}) {
-  ensureGitRepository(cwd);
+  const repoRoot = ensureGitRepository(cwd);
 
   const requestedScope = options.scope ?? "auto";
   const baseRef = options.base ?? null;
-  const state = getWorkingTreeState(cwd);
   const supportedScopes = new Set(["auto", "working-tree", "branch"]);
 
   if (baseRef) {
@@ -315,7 +325,8 @@ export function resolveReviewTarget(cwd, options = {}) {
     return defaultBranchTarget(cwd, true);
   }
 
-  if (state.isDirty) {
+  // Git runs in the caller's folder, because a relative GIT_WORK_TREE means another folder from the root.
+  if (getWorkingTreeState(cwd, repoRoot).isDirty) {
     return {
       mode: "working-tree",
       label: "working tree diff",
