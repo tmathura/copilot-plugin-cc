@@ -13,7 +13,7 @@ stateDiagram-v2
   [*] --> running: foreground review or task
   queued --> running: the worker starts the job
   running --> completed: Copilot reports success
-  running --> failed: Copilot fails, stops early or starts a tool that the run does not allow
+  running --> failed: Copilot fails, stops early, starts a tool that the run does not allow, or cannot be stopped after its answer
   queued --> failed: the worker cannot start
   queued --> cancelled: /copilot:cancel or the Claude session ends
   running --> cancelled: /copilot:cancel, the Claude session ends, or the review gate's time limit
@@ -23,6 +23,9 @@ stateDiagram-v2
 - A background task is written as `queued` before its worker starts. The worker then marks it
   `running`.
 - A job that is cancelled, or whose Claude session has ended, never starts again.
+- When Copilot has reported success but still runs and cannot be stopped, the job is `failed` and keeps
+  the answer. `/copilot:result` shows the answer and the error. `/copilot:status` names the process.
+  Run `/copilot:cancel <job id>` to stop it. The answer stays.
 - When a Claude session ends, the plugin stops that session's jobs and removes them. A job whose
   processes could not be stopped stays, so you can cancel it again.
 - The review gate runs as a task job titled "Copilot Stop Gate Review". If it is still running 14

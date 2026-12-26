@@ -24,10 +24,13 @@ import {
   SCRIPT,
   addDirsOf,
   assertReadOnlyRun,
+  breakStops,
+  brokenStopEnv,
   busyPatchFolderEnv,
   findJob,
   findPatchDirs,
   isAlive,
+  killLeftCopilots,
   largeText,
   makeLargeRepo,
   makeRepo,
@@ -215,51 +218,61 @@ test("a job that is cancelled after an empty last turn starts no second Copilot 
   assert.deepEqual(findPatchDirs(dataDir), []);
 });
 
-test("a second try whose Copilot cannot be stopped keeps the Copilot pid, so a cancel can still stop it", async () => {
-  const tasks = setUpTasks("empty-last-turn", { env: { FAKE_COPILOT_RESUME_BEHAVIOR: "hang-after-result" } });
-  await withCompanionEnv(tasks.env, async ({ cancelJob, runWithSecondTry }) => {
-    const { guardCopilotStart, runTrackedJob } = await import("../plugins/copilot/scripts/lib/tracked-jobs.mjs");
-    const { runPromptModeTurn } = await import("../plugins/copilot/scripts/lib/copilot.mjs");
-    const job = { id: "review-stuck-copilot", jobClass: "review", workspaceRoot: tasks.cwd };
-    // The first run ends by itself, so only the second one gets the short wait and the broken stop.
-    const brokenStop = {
-      resultGraceMs: 100,
-      terminateImpl: async () => {
-        throw new Error("taskkill failed");
-      }
-    };
-
+test("a second try whose Copilot cannot be stopped keeps its answer and the Copilot pid, so a cancel can still stop it", async () => {
+  const cwd = makeRepo();
+  const tasks = setUpTasks("empty-last-turn", {
+    cwd,
+    env: { FAKE_COPILOT_RESUME_BEHAVIOR: "hang-after-result", FAKE_COPILOT_ANSWER: REVIEW_JSON }
+  });
+  await withCompanionEnv(tasks.env, async ({ cancelJob, executeReviewRun }) => {
+    const { runTrackedJob } = await import("../plugins/copilot/scripts/lib/tracked-jobs.mjs");
+    const summary = "Adversarial Review working tree diff";
+    const job = { id: "review-stuck-copilot", jobClass: "review", workspaceRoot: cwd, summary };
+    const request = { cwd, workspaceRoot: cwd, jobId: job.id, reviewName: "Adversarial Review" };
+    // The first run ends by itself, so only the second one meets the broken stop.
+    const mendStops = breakStops();
     try {
-      await assert.rejects(
-        runTrackedJob(job, () =>
-          runWithSecondTry((overrides) =>
-            runPromptModeTurn(tasks.cwd, {
-              prompt: "x",
-              guardStart: guardCopilotStart(tasks.cwd, job.id),
-              ...(overrides.resumeSessionId ? brokenStop : {}),
-              ...overrides
-            })
-          )
-        ),
-        /Copilot's last turn had no answer, and the second try failed: Copilot \(process \d+\) could not be stopped: taskkill failed/
-      );
+      const { exitStatus, rendered } = await runTrackedJob(job, () => executeReviewRun(request)).finally(mendStops);
+
+      assert.equal(exitStatus, 1);
+      assert.match(rendered, SECOND_TRY_NOTE);
+      assert.ok(rendered.includes(REVIEW_JSON), rendered);
+      assert.match(rendered, /Copilot \(process \d+\) could not be stopped: the stop failed/);
       const [[copilotPid, childPid]] = readFakeChildPids(tasks.binDir);
       const failed = findJob(tasks.dataDir, job.id);
       assert.deepEqual([failed.status, failed.pid, failed.copilotPid], ["failed", null, copilotPid]);
-      assert.match(failed.errorMessage, /the second try failed/);
       assert.equal(tasks.runs().length, 2);
       assert.ok(isAlive(copilotPid));
 
-      await cancelJob(tasks.cwd, job.id);
+      await cancelJob(cwd, job.id);
 
       await waitFor(() => !isAlive(copilotPid) && !isAlive(childPid));
-      assert.equal(findJob(tasks.dataDir, job.id).copilotPid, null);
+      const stopped = findJob(tasks.dataDir, job.id);
+      assert.deepEqual([stopped.copilotPid, stopped.summary], [null, summary]);
     } finally {
-      for (const pid of readFakeChildPids(tasks.binDir).flat().filter(isAlive)) {
-        process.kill(pid, "SIGKILL");
-      }
+      killLeftCopilots(tasks.binDir);
     }
   });
+});
+
+test("a review whose Copilot cannot be stopped shows its answer and starts Copilot only once", () => {
+  for (const [subcommand, answer] of [["review", "Do not ship yet."], ["adversarial-review", REVIEW_JSON]]) {
+    const tasks = setUpTasks("hang-after-result", { cwd: makeRepo(), env: { FAKE_COPILOT_ANSWER: answer } });
+    try {
+      const { status, stdout } = tasks.companion([subcommand], brokenStopEnv());
+
+      assert.equal(status, 1, subcommand);
+      assert.ok(stdout.includes(answer), stdout);
+      assert.match(stdout, /Copilot \(process \d+\) could not be stopped: the stop failed/);
+      assert.equal(tasks.runs().length, 1, subcommand);
+      const [[copilotPid]] = readFakeChildPids(tasks.binDir);
+      const [job] = readJobs(tasks.dataDir);
+      assert.deepEqual([job.status, job.copilotPid], ["failed", copilotPid], subcommand);
+      assert.equal(job.summary, job.errorMessage, subcommand);
+    } finally {
+      killLeftCopilots(tasks.binDir);
+    }
+  }
 });
 
 test("an adversarial review takes the JSON from the last turn, after an earlier message", () => {

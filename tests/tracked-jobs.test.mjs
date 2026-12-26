@@ -9,7 +9,7 @@ import {
   createProgressReporter,
   runTrackedJob
 } from "../plugins/copilot/scripts/lib/tracked-jobs.mjs";
-import { renderStoredJobResult } from "../plugins/copilot/scripts/lib/render.mjs";
+import { renderJobStatusReport, renderStoredJobResult } from "../plugins/copilot/scripts/lib/render.mjs";
 import { listJobs, readJobFile, resolveJobFile, updateState, upsertJob } from "../plugins/copilot/scripts/lib/state.mjs";
 
 process.env.CLAUDE_PLUGIN_DATA = makeTempDir();
@@ -464,6 +464,28 @@ for (const damaged of [false, true]) {
     assert.deepEqual(job.copilotPidMark, { savedAt: 1 });
   });
 }
+
+test("the status names a Copilot that still runs when neither the job file nor the log can be written", async (t) => {
+  const workspace = makeTempDir();
+  const id = "task-still-running-answer";
+  const logFile = createJobLogFile(workspace, id, "Copilot Task");
+  const stopError = "Copilot (process 4242) could not be stopped: the stop failed";
+  const finished = { ...execution, exitStatus: 1, copilotStillRunning: true, errorMessage: stopError };
+
+  const result = await runTrackedJob({ id, workspaceRoot: workspace }, async () => {
+    saveCopilotPid(workspace, id);
+    failJobFileWrites(t, workspace, id);
+    failLogWrites(t);
+    return finished;
+  }, { logFile });
+  t.mock.restoreAll();
+
+  assert.equal(result, finished);
+  const job = findJob(workspace, id);
+  assert.deepEqual([job.status, job.pid, job.copilotPid, job.copilotPidMark], ["failed", null, 4242, { savedAt: 1 }]);
+  assert.ok(job.errorMessage.startsWith(`${stopError}\nThe result could not be saved in the job file (disk full).`), job.errorMessage);
+  assert.ok(renderJobStatusReport(job).includes(`Summary: ${stopError}`));
+});
 
 test("a run goes on and saves its progress when its log cannot be written", async (t) => {
   const workspace = makeTempDir();

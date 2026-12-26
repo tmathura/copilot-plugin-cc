@@ -12,6 +12,7 @@
 // and cancel stops no other process on that pid. --args-stdin reads a command's typed text from stdin.
 // The reviews and the task command read options only at the start of a one-string text, and keep the rest as it is.
 // A patch folder that cannot be removed is reported and does not replace the result of the run.
+// A finished run whose Copilot cannot be stopped shows its answer, and its job keeps the Copilot pid.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -408,7 +409,7 @@ export async function runWithSecondTry(runTurn, onProgress) {
   }
 }
 
-async function executeReviewRun(request) {
+export async function executeReviewRun(request) {
   ensureGitRepository(request.cwd);
 
   const target = resolveReviewTarget(request.cwd, {
@@ -453,6 +454,8 @@ async function executeReviewRun(request) {
 
     return {
       exitStatus: result.status,
+      copilotStillRunning: result.copilotStillRunning,
+      errorMessage: result.error?.message,
       threadId: result.threadId,
       turnId: result.turnId,
       payload,
@@ -525,6 +528,8 @@ async function executeReviewRun(request) {
 
   return {
     exitStatus: result.status !== 0 ? result.status : parsed.parseError ? 1 : 0,
+    copilotStillRunning: result.copilotStillRunning,
+    errorMessage: result.error?.message,
     threadId: result.threadId,
     turnId: result.turnId,
     payload,
@@ -624,7 +629,7 @@ async function resolveLatestTrackedTaskThread(cwd, options = {}) {
   return findLatestTaskThread(workspaceRoot, { write: options.write });
 }
 
-async function executeTaskRun(request) {
+export async function executeTaskRun(request) {
   const workspaceRoot = resolveWorkspaceRoot(request.cwd);
 
   const taskMetadata = buildTaskRunMetadata({
@@ -696,6 +701,8 @@ async function executeTaskRun(request) {
 
   return {
     exitStatus: result.status,
+    copilotStillRunning: result.copilotStillRunning,
+    errorMessage: result.error?.message,
     threadId: result.threadId,
     turnId: result.turnId,
     payload,
@@ -1041,14 +1048,19 @@ async function handleTaskWorker(argv) {
 
   const workspaceRoot = resolveCommandWorkspace(options);
   const jobId = options["job-id"];
+  let execution;
   try {
-    await runClaimedTask(workspaceRoot, jobId);
+    execution = await runClaimedTask(workspaceRoot, jobId);
   } catch (error) {
     failWorkerJob(workspaceRoot, jobId, error);
     throw error;
   }
   // The run's final status write can fail and be logged only; the job must not stay running.
-  failWorkerJob(workspaceRoot, jobId, new Error("its final status could not be saved; the job log has its output"));
+  const stopError = execution?.copilotStillRunning ? execution.errorMessage : null;
+  const saveError = new Error(
+    `${stopError ? `${stopError}\nAlso, ` : ""}its final status could not be saved; the job log has its output`
+  );
+  failWorkerJob(workspaceRoot, jobId, Object.assign(saveError, { copilotStillRunning: Boolean(stopError) }), stopError);
 }
 
 async function runClaimedTask(workspaceRoot, jobId) {
@@ -1092,7 +1104,7 @@ async function runClaimedTask(workspaceRoot, jobId) {
       logFile: storedJob.logFile ?? null
     }
   );
-  await runTrackedJob(
+  return runTrackedJob(
     {
       ...storedJob,
       workspaceRoot,
@@ -1109,7 +1121,7 @@ async function runClaimedTask(workspaceRoot, jobId) {
 
 // The worker's output goes nowhere, and nothing else watches it. A worker that stops early must not
 // leave its job queued or running, but a cancel or a finished run stays as it is.
-function failWorkerJob(workspaceRoot, jobId, error) {
+function failWorkerJob(workspaceRoot, jobId, error, summary = null) {
   const errorMessage = `The background worker stopped: ${error instanceof Error ? error.message : String(error)}`;
   try {
     updateJobRecord(workspaceRoot, jobId, (job) =>
@@ -1120,6 +1132,7 @@ function failWorkerJob(workspaceRoot, jobId, error) {
             phase: "failed",
             pid: null,
             copilotPid: error?.copilotStillRunning ? job.copilotPid : null,
+            ...(summary ? { summary, runSummary: job.summary } : {}),
             errorMessage,
             completedAt: nowIso()
           }
@@ -1285,13 +1298,21 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
   const notes = keys.filter((_, index) => outcomes[index].value?.reused).map((key) => reusedPidNote(cancelled[key]));
   const errorMessage =
     notes.length > 0 ? [cancelled.errorMessage, ...notes].filter(Boolean).join(" ") : cancelled.errorMessage;
+  // An undefined field is not saved; a missing one would stay in the job file, which is merged.
+  const restored =
+    cancelled.runSummary != null && done.includes("copilotPid") ? { summary: cancelled.runSummary, runSummary: undefined } : {};
   let clearError = null;
   try {
     if (done.length > 0) {
       updateJobRecord(workspaceRoot, jobId, (current) => {
         const cleared = done.filter((key) => current?.[key] === cancelled[key]);
         return cleared.length > 0
-          ? { ...current, ...Object.fromEntries(cleared.map((key) => [key, null])), ...(notes.length > 0 ? { errorMessage } : {}) }
+          ? {
+              ...current,
+              ...Object.fromEntries(cleared.map((key) => [key, null])),
+              ...restored,
+              ...(notes.length > 0 ? { errorMessage } : {})
+            }
           : null;
       });
     }
@@ -1348,7 +1369,7 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
     }
     throw new Error(parts.join(" "));
   }
-  return { job: { ...cancelled, errorMessage, pid: null, copilotPid: null }, interrupt };
+  return { job: { ...cancelled, ...restored, errorMessage, pid: null, copilotPid: null }, interrupt };
 }
 
 async function handleCancel(argv) {
