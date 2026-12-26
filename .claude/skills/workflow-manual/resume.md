@@ -25,3 +25,23 @@ the planning folder.
 5. Say in one line where you resume, for example "Resuming #12 at Step 7: 2 commits, no PR yet."
    Then go on from that step. If the work touches the plugin and has no planning notes, stop and ask
    (REFERENCE.md "Planning mode").
+
+## A merged ticket
+
+"Input" in `SKILL.md` sends you here with the merged PRs of the ticket. The change is on `main`, and only a
+part of the work after the merge can be missing. Work from the main checkout. Make no ticket branch and no
+ticket worktree. Read `pr-and-merge.md` first. Then do this for each merged PR, the oldest first. Skip a part
+that is done already:
+
+1. The check of the issue: Step 9, point 4.
+2. Cleanup, the worktree and the branch apart. Remove the worktree only when
+   `git -C "<worktree>" status --porcelain` is empty. Delete the local branch only when the merged head holds
+   it: `git -C "$MAIN" merge-base --is-ancestor <branch> <head sha>` exits with 0. Delete the remote branch only
+   when `git -C "$MAIN" ls-remote origin "refs/heads/<branch>"` shows the head sha. Leave the rest as it is, and
+   name it in the report.
+3. The pull: Step 9, point 7.
+4. The release run, when the PR raised the version: Step 9, point 8. "Record" and "Setup step 1" in
+   `RELEASE-RECORD.md` say if a run is due. No version is run or published twice.
+5. The history export: Step 9, point 9. Step 1 of `EXPORT.md` makes no second export, and an export with nothing
+   to write ends with "no export needed".
+6. The report: Step 9, point 10.

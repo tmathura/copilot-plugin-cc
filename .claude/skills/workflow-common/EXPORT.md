@@ -11,7 +11,7 @@ This section is the last step of a ticket: the export PR. "History" in `docs/dev
 the files in `docs/history/` and `docs/decisions/` are.
 
 **When.** After the ticket's PR is merged and its cleanup is done (`workflow-manual` Step 9,
-points 4 to 6), and after its release run and its release if it is a release, whatever the result
+points 4 to 7), and after its release run and its release if it is a release, whatever the result
 of that run. Run every command from the main checkout unless a step names the export worktree.
 
 **Rules.**

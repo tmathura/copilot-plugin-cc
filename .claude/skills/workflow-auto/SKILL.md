@@ -46,8 +46,9 @@ issues labelled `question`, `wontfix`, `duplicate` or `invalid`. (A `question` i
 owner; this skill also adds that label to the tickets it holds.) List each skipped issue under "For
 you", with the reason. A skipped `question` issue also goes under "Not done", with its hold reason and
 the decision it waits for. A one-ticket run on an issue that is skipped, closed or missing does
-nothing and reports why; the owner can run `/workflow-manual` on it. Check these rules again just
-before each ticket starts.
+nothing and reports why; the owner can run `/workflow-manual` on it. For a closed issue, the report also
+names a branch or a worktree of its merged PR that is still here, and a version of it with no release and no
+record: `/workflow-manual <n>` finishes these. Check these rules again just before each ticket starts.
 
 Before the queue, run the readiness check of each local reviewer ("Reviewers" in REFERENCE.md). If one
 that the table marks as needed is not installed or not ready, stop before any branch is made, and list
@@ -68,7 +69,7 @@ an old one) whose first lines give the argument and the mode from `$ARGUMENTS` (
    with what it asks the owner to do; releases that wait for the owner, with the merge commit, the PR
    and the link to the run table; PRs the owner holds (remove the `question` label when you have
    decided, also if you merge the PR yourself); upstream reports, with the command from
-   `workflow-manual` Step 9, point 9; the issues this run skipped, with the reason; review comments
+   `workflow-manual` Step 9, point 10; the issues this run skipped, with the reason; review comments
    and `decision:` comments from other people; each failed history export, and an export worktree or
    branch that another run owns; and each new sensitive find with its kind and exact place, never its
    value.
@@ -164,11 +165,11 @@ as before, and the same stop holds it again.
 | A needed local reviewer ("Reviewers" in REFERENCE.md) is not installed or not ready at the start ("Input"), or becomes not ready during the run ("Background calls" in `REVIEW-LOOP.md`) | Not done |
 | Resume stops (changes in the worktree, a merge conflict, `REFERENCE.md` or `EXPORT.md` still missing, plugin work with no planning notes), a plan-mode ticket that grows into plugin files, or a tool missing from the PATH | Not done |
 | The issue depends on another issue (`Depends on #n`) that is still open | Listed under "Not done", "waits for #n". No branch, no comment. |
-| Step 9 point 8, the history export | Do it without asking, after the release run whatever its result. Each path of the "Publish the release" row that stops the run early does the export first. The start-of-run release run also runs the export once it ends; with `--ask-merge`, ask before that export PR's merge. |
+| Step 9 point 9, the history export | Do it without asking, after the release run whatever its result. Each path of the "Publish the release" row that stops the run early does the export first. The start-of-run release run also runs the export once it ends; with `--ask-merge`, ask before that export PR's merge. |
 | The export PR fails ("A failed export" in `EXPORT.md`), or is not needed | The ticket stays under "Done". Never do the "Not done" steps for it: no comment, no label. List a failed export under "For you" with its reason and what was removed. It does not stop the run. A confirmed defect in the export command becomes a ticket by "After each merge". From its merge on, the "Ready for the next ticket" rules apply to an export PR. |
 | A public secret (exit 4 of an export, or one that a check or a read finds) | "A public secret" in `EXPORT.md`, with `PushNotification`: the ticket and the rest of the queue under "Not done", and stop the run. |
 | A step skill that `EXPORT.md` calls fails (its steps 6 and 8) | `EXPORT.md`'s failure handling and cleanup, not the "A step skill fails" row. |
-| The defect also exists upstream (Step 9, point 9) | List the issue and the command under "For you" |
+| The defect also exists upstream (Step 9, point 10) | List the issue and the command under "For you" |
 | Any other stop that has no (Recommended) option | Not done |
 | Any other choice | The (Recommended) option, logged under "To verify" |
 
