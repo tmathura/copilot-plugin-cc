@@ -9,7 +9,8 @@
 // lock owner counts as dead when its pid now belongs to another process; a caller that already knows the
 // workspace root can store it, so that no lookup starts git; a lock file that another program holds is
 // tried again, and the next update frees one that could not be released; the name of the state folder comes
-// from the real path and is cut, and a folder that an older version named after a link stays in use.
+// from the real path and is cut, and a folder that an older version named after a link stays in use; each
+// update marks its folder as the one in use.
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -81,13 +82,22 @@ export function rememberWorkspaceRoot(workspaceRoot) {
 // lock, the state and the job files of one update must stay in one folder.
 const stateDirs = new Map();
 
-// In use: it holds a job or the review gate is on. A file that cannot be read counts too: an update reports it.
-function isStateDirInUse(stateDir, deadline) {
+// In use: an update saved it, or an older version left a job in it or its review gate on. Throws when the
+// file cannot be read now, which decides nothing.
+function isStateDirInUse(stateDir, deadline, damagedIsInUse) {
   try {
     const state = readStateFile(path.join(stateDir, STATE_FILE_NAME), deadline);
-    return (Array.isArray(state.jobs) && state.jobs.length > 0) || state.config?.stopReviewGate === true;
+    return (
+      state.inUse === true ||
+      (Array.isArray(state.jobs) && state.jobs.length > 0) ||
+      state.config?.stopReviewGate === true
+    );
   } catch (error) {
-    return error?.code !== "ENOENT";
+    // Only an error of the file system has a code.
+    if (error?.code && error.code !== "ENOENT") {
+      throw error;
+    }
+    return !error?.code && damagedIsInUse;
   }
 }
 
@@ -97,8 +107,12 @@ function isStateDirInUse(stateDir, deadline) {
 function findStateDir(stateDir, fullName, hash) {
   // One limit for the retries of all the reads: the SessionEnd hook sets its lock wait before this runs.
   const deadline = Date.now() + STATE_DIR_CHECK_MS;
-  if (isStateDirInUse(stateDir, deadline)) {
-    return stateDir;
+  try {
+    if (isStateDirInUse(stateDir, deadline, true)) {
+      return stateDir;
+    }
+  } catch {
+    // Read again below: whether this is an error depends on the other folders.
   }
   const stateRoot = path.dirname(stateDir);
   let entries;
@@ -118,7 +132,23 @@ function findStateDir(stateDir, fullName, hash) {
   // The new folder is checked again: another process can make it after the check above.
   const ordered = new Set([path.basename(stateDir), ...names.filter((name) => name === fullName), ...names]);
   const dirs = [...ordered].map((name) => path.join(stateRoot, name));
-  return dirs.find((dir) => isStateDirInUse(dir, deadline)) ?? dirs.find((dir) => fs.existsSync(dir)) ?? stateDir;
+  for (const dir of dirs) {
+    try {
+      // An update reports a damaged file of the real name. An older one must not hide a folder that works.
+      if (isStateDirInUse(dir, deadline, dir === stateDir)) {
+        return dir;
+      }
+    } catch (error) {
+      if (!names.some((name) => name !== path.basename(dir))) {
+        return dir;
+      }
+      throw new Error(
+        `Cannot read the job state ${path.join(dir, STATE_FILE_NAME)} (${error.message}). This workspace has more than one ` +
+          "state folder, so the plugin cannot tell which one is in use. Nothing was changed. Retry when the file can be read."
+      );
+    }
+  }
+  return dirs.find((dir) => fs.existsSync(dir)) ?? stateDir;
 }
 
 export function resolveStateDir(cwd) {
@@ -600,6 +630,8 @@ export function updateState(cwd, mutate, options = {}) {
     const nextJobs = pruneJobs(state.jobs ?? []);
     const nextState = {
       version: STATE_VERSION,
+      // The next process must take this folder again, also when its last job is gone and its gate is off.
+      inUse: true,
       config: {
         ...defaultState().config,
         ...(state.config ?? {})

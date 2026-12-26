@@ -8,18 +8,20 @@
 ## Summary
 
 The readable part of the name of a state folder now comes from the real path, and is cut at 64 characters. A folder
-is in use when it holds a job, when its review gate is on, or when its state file cannot be read. When the new folder is
+is in use when an update has marked it, when it holds a job, or when its review gate is on. When the new folder is
 not in use, the plugin uses a folder of an older version with the same hash that is. When none is in use, the new folder
-is used if it exists, then an older one. The choice is kept while the process runs. Patch release 1.0.40.
+is used if it exists, then an older one. A damaged state file counts as in use only in the new folder. A state file that
+cannot be read now is an error when the workspace has another state folder. The choice is kept while the process runs.
+Patch release 1.0.40.
 
 ## Changes
 
 | File | Change | Notes |
 |------|--------|-------|
-| `plugins/copilot/scripts/lib/state.mjs` | modified | `resolveStateDir`, the new functions `findStateDir`, `isStateDirInUse` and `readStateFile` (taken out of `loadState`), and the new map `stateDirs`; the map of the roots now holds only the real path |
-| `tests/state.test.mjs` | tests added | seventeen tests, see below |
+| `plugins/copilot/scripts/lib/state.mjs` | modified | `resolveStateDir`, the new functions `findStateDir`, `isStateDirInUse` and `readStateFile` (taken out of `loadState`), and the new map `stateDirs`; the map of the roots now holds only the real path; `updateState` writes the mark `inUse` |
+| `tests/state.test.mjs` | tests added | twenty-four tests, see below |
 | `README.md` | modified | the difference from the Codex plugin |
-| `docs/configuration.md`, `docs/operations.md` | modified | how the state folder is named, and which one is used when there are two |
+| `docs/configuration.md`, `docs/operations.md` | modified | how the state folder is named, which one is used when there are two, and the error for a file that cannot be read |
 | `plugins/copilot/CHANGELOG.md` | modified | 1.0.40 |
 | `package.json`, `package-lock.json`, `plugins/copilot/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | modified | version 1.0.40 |
 
@@ -44,6 +46,13 @@ All are in `tests/state.test.mjs`. No existing test changed.
 - "an error of the list of state folders comes out, and no folder is made".
 - "an error of the list of state folders comes out when the one of the real name is empty, and nothing changes".
 - "the state folders are not listed when the one of the real name holds a job".
+- "an older state folder stays in use after the end of a session removed its last job".
+- "a review gate that is turned off stays off when an older state folder has it on".
+- "a busy state file is an error when the workspace has another state folder, and the next try works".
+- "a state folder with a busy state file is used when the workspace has no other one".
+- "a damaged older state folder does not win over an empty one of the real name".
+- "a damaged older state folder does not hide a later one with a job".
+- "a damaged older state folder is reported when there is no other one".
 
 The tests were written first. Nine of them came with the first fix. On the old code seven of these failed. The one on the
 whole real name and the one on another hash, a file or a link pass before and after the fix: the old code never looked for
@@ -52,22 +61,33 @@ failed on the code of the first fix.
 
 The five tests on empty and damaged folders came with code review round 1. Three of them failed on the code before that
 change. The one on the damaged file and the one on two empty folders pass before and after it: they guard what must stay.
-The last two in the list came after that change and passed at once: they guard rules that the code already had.
+The two after them, on an error of the list with an empty folder and on no listing, came after that change and passed at
+once: they guard rules that the code already had.
+
+The last seven in the list came with code review round 2. Five of them failed on the code before that change. The one on
+the busy file with no other folder and the one on the damaged folder with no other one pass before and after it: they
+guard what must stay.
 
 ## Local Verification
 
-These ran on 2026-12-26, after the change of code review round 1:
+These ran on 2026-12-26, after the change of code review round 2:
 
-- `node --test tests/state.test.mjs` → 74 pass, 0 fail, 3 skipped (not for Windows)
+- `node --test tests/state.test.mjs` → 81 pass, 0 fail, 3 skipped (not for Windows)
 - `node --test tests/state.test.mjs tests/state-modes.test.mjs tests/runtime-hooks.test.mjs tests/job-control.test.mjs
-  tests/tracked-jobs.test.mjs` → 153 pass, 0 fail, 21 skipped (not for Windows)
+  tests/tracked-jobs.test.mjs` → 160 pass, 0 fail, 21 skipped (not for Windows)
 - `npm run build` → exit 0
 - `npm run check-version` → exit 0, "All version metadata matches 1.0.40."
 - `git diff --check` → exit 0
-- A script for the finding: a session that ran no job ends in the real folder, and the folder of a link name holds a job
-  and has the review gate on. The job is listed and the gate is on.
+- A script for the new error: the state file of the real name cannot be read, and an older folder holds a job and has the
+  review gate on. Each companion command, the task worker and the SessionEnd hook end with exit 1 and the message, with
+  no stack. The Stop hook ends with exit 0 and says "The review gate did not run." and the message. The SessionStart hook
+  does not read the state. The data folder did not change.
 
-The script of the assessment ran on 2026-12-25, before that change, and not again: the folder and the junction to it have
+A script for the finding of code review round 1 ran before the change of round 2, and not again: a session that ran no job
+ends in the real folder, and the folder of a link name holds a job and has the review gate on. The job is listed and the
+gate is on.
+
+The script of the assessment ran on 2026-12-25, before both changes, and not again: the folder and the junction to it have
 the same state folder. The folder with a name of 250 characters has a state folder with a name of 81 characters, and its
 job is saved.
 
@@ -87,6 +107,14 @@ All checks ran on Windows. The full `npm test` and `claude plugin validate .` we
   no job. So a user who works through a link often has an empty folder of the real name. The jobs were then missing from
   the list, a cancel did not find them, and the review gate was off with no message. The order of the names stays, and the
   retries of all these reads together stop after 500 ms, because the hook at the end of a session has little time.
+- 2026-12-26, code review round 2: a job and the review gate alone did not keep the choice. When the last job of an older
+  folder went away at the end of a session, or the gate was turned off, the next process could take another folder. It
+  then missed the record of the closed session, or the gate was on again. Now each update writes the mark `inUse`, and a
+  marked folder is in use. An older version drops the mark when it saves; the jobs and the gate then decide.
+  A state file that was only busy, or damaged in an older folder, counted as in use. It could then hide the folder with
+  the jobs, or make each new job fail. Now a damaged file counts only in the folder of the real name. A file that cannot
+  be read decides nothing: the folder is used when it is the only one, and if not, the error names the file and nothing is
+  kept or changed. A clear error is better than a second job list.
 
 ## Follow-ups
 

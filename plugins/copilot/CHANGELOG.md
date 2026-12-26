@@ -12,6 +12,10 @@
   with that list. When there is also a list from the real name, the plugin uses that one if it holds a job or its
   review gate is on. The list that is not used stays on disk, but its jobs are not shown, its review gate setting
   does not count, and the end of a session does not stop its jobs.
+- The plugin marks the list that it uses, and stays with it, also when its last job is gone or its review gate is
+  turned off.
+- When a folder has more than one list and the plugin cannot read one that it needs for the choice, the command
+  stops with an error that names the file.
 
 ### 1.0.39
 

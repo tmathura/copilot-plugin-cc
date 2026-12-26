@@ -399,6 +399,125 @@ test("the state folders are not listed when the one of the real name holds a job
   assert.equal(list.mock.calls.filter((call) => call.arguments[0] === path.dirname(newDir)).length, 0);
 });
 
+// A later process: it has made no choice of a state folder yet.
+let laterProcesses = 0;
+function importStateAgain() {
+  laterProcesses += 1;
+  return import(`${STATE_MODULE_URL}?process=${laterProcesses}`);
+}
+
+test("an older state folder stays in use after the end of a session removed its last job", async () => {
+  const { real } = makeLinkedWorkspace();
+  const oldDir = stateDirNamed(real, "link");
+  writeStateDir(oldDir, "job-old");
+  writeEmptyStateDir(stateDirNamed(real, "real"));
+  updateState(real, (state) => {
+    state.jobs = [];
+    state.closedSessions.push({ id: "session-2", closedAt: new Date().toISOString() });
+  });
+
+  const later = await importStateAgain();
+
+  assert.equal(later.resolveStateDir(real), oldDir);
+  assert.throws(
+    () => later.upsertJob(real, { id: "job-late", status: "running", sessionId: "session-2" }),
+    /Claude session session-2 has ended/
+  );
+  assert.deepEqual(later.listJobs(real), []);
+});
+
+test("a review gate that is turned off stays off when an older state folder has it on", async () => {
+  const { real } = makeLinkedWorkspace();
+  writeEmptyStateDir(stateDirNamed(real, "link"), true);
+  writeEmptyStateDir(stateDirNamed(real, "real"), true);
+  setGate(real, false);
+
+  const later = await importStateAgain();
+
+  assert.equal(later.resolveStateDir(real), stateDirNamed(real, "real"));
+  assert.equal(later.getConfig(real).stopReviewGate, false);
+});
+
+test("a busy state file is an error when the workspace has another state folder, and the next try works", (t) => {
+  for (const busy of ["real", "link"]) {
+    const { real } = makeLinkedWorkspace();
+    const busyFile = path.join(stateDirNamed(real, busy), "state.json");
+    writeEmptyStateDir(stateDirNamed(real, "real"));
+    writeStateDir(stateDirNamed(real, "link"), "job-old");
+    const stateFiles = ["real", "link"].map((name) => path.join(stateDirNamed(real, name), "state.json"));
+    const before = stateFiles.map((file) => fs.readFileSync(file, "utf8"));
+    const hold = holdFiles(t, "readFileSync", [busyFile], Infinity);
+
+    assert.throws(
+      () => upsertJob(real, { id: "job-new", status: "completed" }),
+      new RegExp(`Cannot read the job state ${escapeRegExp(busyFile)} \\(readFileSync failed\\)`)
+    );
+    assert.throws(() => listJobs(real), /Cannot read the job state/);
+
+    hold.left = 0;
+    assert.deepEqual(stateFiles.map((file) => fs.readFileSync(file, "utf8")), before);
+    for (const file of stateFiles) {
+      assert.deepEqual(fs.readdirSync(path.dirname(file)).sort(), ["jobs", "state.json"]);
+    }
+    upsertJob(real, { id: "job-new", status: "completed" });
+    assert.deepEqual(jobIds(real), ["job-new", "job-old"]);
+    t.mock.restoreAll();
+  }
+});
+
+test("a state folder with a busy state file is used when the workspace has no other one", (t) => {
+  for (const name of ["real", "link"]) {
+    const { real } = makeLinkedWorkspace();
+    const onlyDir = stateDirNamed(real, name);
+    writeStateDir(onlyDir, "job-old");
+    const hold = holdFiles(t, "readFileSync", [path.join(onlyDir, "state.json")], Infinity);
+
+    assert.equal(resolveStateDir(real), onlyDir);
+    assert.throws(
+      () => upsertJob(real, { id: "job-new", status: "completed" }, { deadline: Date.now() }),
+      /Cannot read the job state .* It was not changed/
+    );
+
+    hold.left = 0;
+    upsertJob(real, { id: "job-new", status: "completed" });
+    assert.deepEqual(jobIds(real), ["job-new", "job-old"]);
+    t.mock.restoreAll();
+  }
+});
+
+test("a damaged older state folder does not win over an empty one of the real name", () => {
+  for (const damaged of ["{ damaged", "[]"]) {
+    const { real } = makeLinkedWorkspace();
+    writeStateText(stateDirNamed(real, "link"), damaged);
+    writeEmptyStateDir(stateDirNamed(real, "real"));
+
+    upsertJob(real, { id: "job-new", status: "completed" });
+
+    assert.equal(resolveStateDir(real), stateDirNamed(real, "real"));
+    assert.deepEqual(jobIds(real), ["job-new"]);
+  }
+});
+
+test("a damaged older state folder does not hide a later one with a job", () => {
+  const workspace = makeTempDir();
+  writeStateText(stateDirNamed(workspace, "a-link"), "{ damaged");
+  writeStateDir(stateDirNamed(workspace, "b-link"), "job-b");
+
+  assert.deepEqual(jobIds(workspace), ["job-b"]);
+});
+
+test("a damaged older state folder is reported when there is no other one", () => {
+  const { real } = makeLinkedWorkspace();
+  const oldDir = stateDirNamed(real, "link");
+  writeStateText(oldDir, "{ damaged");
+
+  assert.throws(() => upsertJob(real, { id: "job-new", status: "completed" }), /Cannot read the job state .* It was not changed/);
+
+  assert.equal(resolveStateDir(real), oldDir);
+  assert.deepEqual(stateDirsOf(real), [path.basename(oldDir)]);
+  assert.equal(fs.readFileSync(path.join(oldDir, "state.json"), "utf8"), "{ damaged");
+});
+
 test("updateState prunes dropped job artifacts when indexed jobs exceed the cap", () => {
   const workspace = makeTempDir();
   const stateFile = resolveStateFile(workspace);
