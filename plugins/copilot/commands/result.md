@@ -1,6 +1,6 @@
 ---
 description: Show the stored final output for a finished Copilot job in this repository
-argument-hint: '[job-id]'
+argument-hint: '[job-id] [--json] [--cwd|-C <folder>]'
 disable-model-invocation: true
 allowed-tools: Bash(node:*)
 shell: bash

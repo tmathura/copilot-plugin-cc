@@ -2,6 +2,12 @@
 
 ## Copilot plugin
 
+### 1.0.57
+
+- The hint that you see when you type a command now shows all the options that you can use. Before, some were
+  missing, such as `--model` for the two reviews and `--poll-interval-ms` for `/copilot:status`.
+- The options themselves work as before.
+
 ### 1.0.56
 
 - On Windows, when the state folder is on a volume without hard links, such as an exFAT disk, the error now
