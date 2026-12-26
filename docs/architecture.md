@@ -99,7 +99,7 @@ flowchart TD
   W --> D["--add-dir=&lt;patch folder&gt;; Copilot reads it with view"]
   I --> R["read-only run"]
   D --> R
-  R --> X["patch folder deleted"]
+  R --> X["patch folder deleted; if that fails, it is reported and the result stays"]
 ```
 
 - `review` sends Copilot's `/review` command with the context.

@@ -50,6 +50,13 @@ stored result. The plugin keeps all queued and running jobs and the 50 newest fi
 deletes the files of older jobs. It also keeps a cancelled or failed job whose processes could not
 all be stopped, until a cancel stops them.
 
+A review of a large change writes its diff to `jobs/<job id>.patches` and removes that folder after the
+run. On Windows, the removal can fail when another program has a file there open. The review still
+gives its result, and the job log names the folder that stays. It holds the whole diff. The plugin tries
+once more when it removes the job. When that fails too, the folder stays, and you can delete it by hand.
+The folder of a review gate is `jobs/stop-gate-<process id>-<id>.patches`. The gate names it on stderr,
+and a later gate tries again.
+
 ## Cancel
 
 Run `/copilot:cancel <job id>`. Without a job id, the command cancels the only active job of the

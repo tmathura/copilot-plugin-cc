@@ -17,6 +17,7 @@ import {
   PLUGIN_ROOT,
   addDirsOf,
   assertReadOnlyRun,
+  busyPatchFolderEnv,
   findJob,
   findPatchDirs,
   isAlive,
@@ -323,6 +324,39 @@ test("above the inline limit, the gate passes the patch folder to Copilot and re
     assert.deepEqual(findPatchDirs(dataDir), [], behavior);
     // A run that ended by itself keeps its outcome; only the gate's own stop turns a failure into a cancel.
     assert.equal(readJobs(dataDir).find((job) => job.title === GATE_TITLE).status, blocked ? "failed" : "completed", behavior);
+  }
+});
+
+test("a stale patch folder that cannot be removed does not stop the gate's review", () => {
+  const { gate, runs, dataDir } = setUpGate("ok", { env: { FAKE_COPILOT_ANSWER: "ALLOW: nothing to fix" } });
+  const jobsDir = path.join(dataDir, "state", fs.readdirSync(path.join(dataDir, "state"))[0], "jobs");
+  const ended = path.join(jobsDir, `stop-gate-${deadPid()}-old1.patches`);
+  fs.mkdirSync(ended);
+  const before = runs().length;
+
+  const result = gate({ last_assistant_message: "Edited src/app.js." }, busyPatchFolderEnv());
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "");
+  assert.equal(runs().length, before + 1);
+  assert.equal(fs.existsSync(ended), true);
+});
+
+test("the gate keeps its decision when its own patch folder cannot be removed, and names the folder on stderr", () => {
+  for (const [answer, expected] of [
+    ["ALLOW: nothing to fix", /^$/],
+    ["BLOCK: the guard is missing", /"decision":"block".*the guard is missing/]
+  ]) {
+    const { gate, dataDir } = setUpGate("ok", { repo: makeLargeRepo(), env: { FAKE_COPILOT_ANSWER: answer } });
+
+    const result = gate({ last_assistant_message: "Edited the text files." }, busyPatchFolderEnv());
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, expected);
+    const [patchDir, ...others] = findPatchDirs(dataDir);
+    assert.deepEqual(others, []);
+    const note = result.stderr.split("\n").find((line) => line.includes(patchDir));
+    assert.match(note ?? "", /EBUSY.*holds the whole diff.*A later review gate tries again\./, result.stderr);
   }
 });
 

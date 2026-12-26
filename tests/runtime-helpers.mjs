@@ -139,6 +139,29 @@ export function findPatchDirs(dataDir) {
   });
 }
 
+// The environment for a run that cannot remove any patch folder, as when another program has a file in it
+// open. A message from the test stands in for a signal, because Windows has no signals to send.
+export function busyPatchFolderEnv() {
+  const preload = path.join(makeTempDir(), "busy-patch-folder.cjs");
+  fs.writeFileSync(
+    preload,
+    `const fs = require("node:fs");
+const { rmSync } = fs;
+fs.rmSync = (target, ...rest) => {
+  if (String(target).endsWith(".patches")) {
+    throw Object.assign(new Error("EBUSY: resource busy or locked"), { code: "EBUSY" });
+  }
+  return rmSync(target, ...rest);
+};
+if (process.send) {
+  process.on("message", (signal) => process.emit(signal, signal));
+  process.channel.unref();
+}
+`
+  );
+  return { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --require ${JSON.stringify(preload)}` };
+}
+
 // One fake Copilot, one plugin data folder and one working folder, shared by the companion runs of a
 // test. No Claude session is set unless a test sets one.
 export function setUpTasks(behavior = "ok", options = {}) {

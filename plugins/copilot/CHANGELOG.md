@@ -2,6 +2,16 @@
 
 ## Copilot plugin
 
+### 1.0.44
+
+- A review of a large change now keeps its result when its patch folder cannot be deleted, for example
+  because another program on Windows has a file there open. Before, that error replaced the review.
+- The job log names the folder that stays, because it holds the whole diff. The plugin tries to delete it
+  again when it removes the job.
+- When a run failed and its Copilot still runs, `/copilot:cancel` can now stop that Copilot also when the
+  patch folder cannot be deleted.
+- The review gate no longer blocks because a patch folder cannot be deleted. A later gate tries again.
+
 ### 1.0.43
 
 - A new (untracked) folder that is a git repo of its own no longer counts as a change when a review chooses

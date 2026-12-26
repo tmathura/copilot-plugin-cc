@@ -11,6 +11,7 @@
 // A job summary skips heading and bold label lines. Each saved pid has a mark that names its process,
 // and cancel stops no other process on that pid. --args-stdin reads a command's typed text from stdin.
 // The reviews and the task command read options only at the start of a one-string text, and keep the rest as it is.
+// A patch folder that cannot be removed is reported and does not replace the result of the run.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -329,6 +330,7 @@ function validateNativeReviewRequest(target, focusText) {
 
 // Copilot has no shell in a review, so above the inline limit it reads the exact patches from a folder
 // in the job's own storage. The folder is removed after the run, whatever the outcome.
+// The review gate gives no onProgress and has no job record, so its folder waits for a later gate.
 export async function withReviewPatches(context, request, run) {
   if (context.inputMode !== "self-collect") {
     return run({ reviewInput: context.content, addDirs: [] });
@@ -336,7 +338,19 @@ export async function withReviewPatches(context, request, run) {
 
   const patchDir = resolveJobPatchDir(request.workspaceRoot, request.jobId);
   fs.mkdirSync(patchDir, { mode: 0o700 });
-  const removePatchDir = () => fs.rmSync(patchDir, { recursive: true, force: true });
+  const removePatchDir = () => {
+    try {
+      fs.rmSync(patchDir, { recursive: true, force: true });
+    } catch (error) {
+      const report = request.onProgress ?? ((note) => process.stderr.write(`${note}\n`));
+      const retry = request.onProgress ? "The plugin tries again when it removes the job." : "A later review gate tries again.";
+      try {
+        report(`Could not remove the patch folder ${patchDir}: ${error.message}. It holds the whole diff. ${retry}`);
+      } catch {
+        // The result of the run matters more than this report.
+      }
+    }
+  };
   // A stopped companion exits from a signal handler, where finally does not run. While Copilot or its
   // version check runs, prompt-mode's handler stops it and exits; before that, nothing else would.
   const onSignal = (signal) => {

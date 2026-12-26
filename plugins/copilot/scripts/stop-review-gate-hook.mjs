@@ -6,7 +6,8 @@
 // cancels its job, which stops the job's Copilot process, also when the companion saved the job as
 // failed while it was being stopped; it also cancels the job of a companion that ended before its job
 // did. The hook uses Claude Code's own CLAUDE_PLUGIN_DATA, not an inherited companion export. A failed
-// run's message gives the reason from the task's JSON payload.
+// run's message gives the reason from the task's JSON payload. A patch folder that cannot be removed does
+// not stop the gate.
 
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -96,7 +97,11 @@ function removeStaleGateFolders(workspaceRoot) {
   for (const name of fs.existsSync(jobsDir) ? fs.readdirSync(jobsDir) : []) {
     const match = GATE_FOLDER_PATTERN.exec(name);
     if (match && !isPidAlive(Number(match[1]))) {
-      fs.rmSync(path.join(jobsDir, name), { recursive: true, force: true });
+      try {
+        fs.rmSync(path.join(jobsDir, name), { recursive: true, force: true });
+      } catch {
+        // Another program can have a file there open. The next gate tries again.
+      }
     }
   }
 }

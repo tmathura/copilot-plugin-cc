@@ -5,6 +5,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
 
 import {
   buildEnv,
@@ -16,12 +17,14 @@ import {
 import { withReviewPatches } from "../plugins/copilot/scripts/copilot-companion.mjs";
 import { collectReviewContext, resolveReviewTarget } from "../plugins/copilot/scripts/lib/git.mjs";
 import { resolveJobPatchDir } from "../plugins/copilot/scripts/lib/state.mjs";
-import { DIFF_ARGS, git, gitBytes, initGitRepo, makeTempDir } from "./helpers.mjs";
+import { DIFF_ARGS, git, gitBytes, initGitRepo, makeTempDir, run } from "./helpers.mjs";
 import {
+  PLUGIN_ROOT,
   REVIEW_JSON,
   SCRIPT,
   addDirsOf,
   assertReadOnlyRun,
+  busyPatchFolderEnv,
   findJob,
   findPatchDirs,
   isAlive,
@@ -577,6 +580,150 @@ test("a patch file that cannot be written stops the review before Copilot starts
   assert.equal(patchWrites, 2);
   assert.equal(started, false);
   assert.equal(fs.existsSync(patchDir), false);
+});
+
+// What the job log says about a patch folder that stays.
+const BUSY_FOLDER_NOTE = /EBUSY.*holds the whole diff.*The plugin tries again when it removes the job\./;
+
+test("a finished review comes back when its patch folder cannot be removed, and the job log names the folder", () => {
+  const { result, dataDir } = runReview("review", makeLargeRepo(), { env: busyPatchFolderEnv() });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.notEqual(result.stdout.trim(), "");
+  const [job] = readJobs(dataDir);
+  assert.equal(job.status, "completed");
+  const [patchDir] = findPatchDirs(dataDir);
+  const note = fs.readFileSync(job.logFile, "utf8").split("\n").find((line) => line.includes(patchDir));
+  assert.match(note ?? "", BUSY_FOLDER_NOTE);
+});
+
+// Runs withReviewPatches in this process, where no patch folder can be removed.
+async function withBusyPatchFolder(t, jobId, fn) {
+  const repo = makeLargeRepo();
+  const context = collectReviewContext(repo, resolveReviewTarget(repo, {}));
+  const { rmSync } = fs;
+  t.mock.method(fs, "rmSync", (target, ...rest) => {
+    if (String(target).endsWith(".patches")) {
+      throw Object.assign(new Error("EBUSY: resource busy or locked"), { code: "EBUSY" });
+    }
+    return rmSync(target, ...rest);
+  });
+  await withCompanionEnv({ CLAUDE_PLUGIN_DATA: makeTempDir() }, () =>
+    fn({ repo, context, patchDir: resolveJobPatchDir(repo, jobId) })
+  );
+}
+
+test("a run that says Copilot still runs keeps its error and the Copilot pid when the patch folder cannot be removed", async (t) => {
+  const { createJobLogFile, createProgressReporter, guardCopilotStart, runTrackedJob } = await import(
+    "../plugins/copilot/scripts/lib/tracked-jobs.mjs"
+  );
+  const id = "review-busy-still-running";
+  await withBusyPatchFolder(t, id, async ({ repo, context, patchDir }) => {
+    const logFile = createJobLogFile(repo, id);
+    const onProgress = createProgressReporter({ logFile });
+    const stillRunning = Object.assign(new Error("Copilot could not be stopped"), { copilotStillRunning: true });
+
+    await assert.rejects(
+      runTrackedJob(
+        { id, jobClass: "review", workspaceRoot: repo },
+        () =>
+          withReviewPatches(context, { workspaceRoot: repo, jobId: id, onProgress }, async () => {
+            // Any live process can stand in for Copilot.
+            guardCopilotStart(repo, id)(() => process.pid);
+            throw stillRunning;
+          }),
+        { logFile }
+      ),
+      (error) => error === stillRunning
+    );
+
+    const job = findJob(process.env.CLAUDE_PLUGIN_DATA, id);
+    assert.deepEqual([job.status, job.errorMessage, job.copilotPid], ["failed", stillRunning.message, process.pid]);
+    const note = fs.readFileSync(logFile, "utf8").split("\n").find((line) => line.includes(patchDir));
+    assert.match(note ?? "", BUSY_FOLDER_NOTE);
+  });
+});
+
+test("an error of the patch files comes out when the patch folder cannot be removed", async (t) => {
+  const jobId = "review-busy-write-fail";
+  await withBusyPatchFolder(t, jobId, async ({ repo, context, patchDir }) => {
+    const { writeFileSync } = fs;
+    t.mock.method(fs, "writeFileSync", (file, ...rest) => {
+      if (String(file).endsWith(".patch")) {
+        throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
+      }
+      return writeFileSync(file, ...rest);
+    });
+    const notes = [];
+    const request = { workspaceRoot: repo, jobId, onProgress: (note) => notes.push(note) };
+
+    await assert.rejects(withReviewPatches(context, request, () => assert.fail("Copilot started")), /disk full/);
+
+    assert.equal(notes.length, 1);
+    assert.ok(notes[0].includes(patchDir), notes[0]);
+  });
+});
+
+test("a finished review comes back when the report of the busy patch folder fails too", async (t) => {
+  const jobId = "review-busy-no-report";
+  await withBusyPatchFolder(t, jobId, async ({ repo, context }) => {
+    let reports = 0;
+    const onProgress = () => {
+      reports += 1;
+      throw new Error("no report");
+    };
+
+    const review = await withReviewPatches(context, { workspaceRoot: repo, jobId, onProgress }, async () => "the review");
+
+    assert.equal(review, "the review");
+    assert.equal(reports, 1);
+  });
+});
+
+test("a signal while Copilot runs ends the review with its exit code when the patch folder cannot be removed", async () => {
+  for (const [signal, exitCode] of [["SIGTERM", 143], ["SIGINT", 130]]) {
+    const { binDir, dataDir, cwd, env } = setUpTasks("hang", { cwd: makeLargeRepo(), env: busyPatchFolderEnv() });
+    const companion = spawn(process.execPath, [SCRIPT, "review"], { cwd, env, stdio: ["ignore", "ignore", "ignore", "ipc"] });
+    const exited = new Promise((resolve) => companion.on("exit", (code) => resolve(code)));
+    // A stop that does not work must fail the test, not hang it.
+    const fallback = setTimeout(() => companion.kill("SIGKILL"), 30000);
+    try {
+      await waitFor(() => readFakeChildPids(binDir).length > 0, 20000);
+      companion.send(signal);
+
+      assert.equal(await exited, exitCode, signal);
+      const [patchDir] = findPatchDirs(dataDir);
+      assert.ok(fs.readFileSync(readJobs(dataDir)[0].logFile, "utf8").includes(patchDir), signal);
+      await waitFor(() => !readFakeChildPids(binDir).flat().some(isAlive));
+    } finally {
+      clearTimeout(fallback);
+      for (const pid of [companion.pid, ...readFakeChildPids(binDir).flat()].filter(isAlive)) {
+        process.kill(pid, "SIGKILL");
+      }
+    }
+  }
+});
+
+test("a signal before Copilot starts ends the review with its exit code when the patch folder cannot be removed", () => {
+  const moduleUrl = (file) => JSON.stringify(pathToFileURL(file).href);
+  // The run stands for the time when only the handler of the patch folder is there.
+  const source = `
+import { withReviewPatches } from ${moduleUrl(SCRIPT)};
+import { collectReviewContext, resolveReviewTarget } from ${moduleUrl(path.join(PLUGIN_ROOT, "scripts", "lib", "git.mjs"))};
+const cwd = process.cwd();
+const request = { workspaceRoot: cwd, jobId: "review-early-signal", onProgress: () => {} };
+await withReviewPatches(collectReviewContext(cwd, resolveReviewTarget(cwd, {})), request, () => {
+  process.emit(process.argv[1], process.argv[1]);
+});
+`;
+  for (const [signal, exitCode] of [["SIGTERM", 143], ["SIGINT", 130]]) {
+    const result = run(process.execPath, ["--input-type=module", "-e", source, signal], {
+      cwd: makeLargeRepo(),
+      env: { ...process.env, ...busyPatchFolderEnv(), CLAUDE_PLUGIN_DATA: makeTempDir() }
+    });
+
+    assert.equal(result.status, exitCode, result.stderr);
+  }
 });
 
 test("above the inline limit, a branch review keeps a trailing no-break space on the last changed file name", () => {
