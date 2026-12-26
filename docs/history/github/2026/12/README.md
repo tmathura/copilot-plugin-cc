@@ -98,6 +98,7 @@ Built by `npm run history`. Do not edit.
 - [PR #293: \[#189\] Stop a push when a change of the ticket is not committed](pull-293.md), merged
 - [PR #295: \[#283\] Stop a job when its job file cannot be written](pull-295.md), merged
 - [PR #299: \[#223\] Count the text of new files toward the review limit](pull-299.md), merged
+- [PR #301: \[#116\] Give git a time limit when a session ends](pull-301.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -109,3 +110,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.35](release-v1.0.35.md), published
 - [Release v1.0.36](release-v1.0.36.md), published
 - [Release v1.0.37](release-v1.0.37.md), published
+- [Release v1.0.38](release-v1.0.38.md), published
