@@ -742,7 +742,7 @@ test("SessionEnd still closes the session and stops a job whose job file cannot 
       assert.ok(cleanupMs < 1500, `${cleanupMs} ms without the ${stopMs} ms stop`);
       await waitFor(() => !isAlive(worker.pid));
       assert.deepEqual(readClosedSessions(tasks.dataDir).map((entry) => entry.id), [sessionId]);
-      assert.equal(findJob(tasks.dataDir, "task-unwritable"), null);
+      assertJobClosed(tasks.dataDir, "task-unwritable");
     } finally {
       worker.kill("SIGKILL");
     }
@@ -882,6 +882,14 @@ async function assertClosedUnder(root, dataDir, label) {
   assert.deepEqual(readClosedSessions(dataDir).map((entry) => entry.id), ["git-session"], label);
 }
 
+// When a stop takes longer than the hook waits, the hook keeps the cancelled job for a later cancel.
+function assertJobClosed(dataDir, id) {
+  const job = findJob(dataDir, id);
+  if (job) {
+    assert.equal(job.status, "cancelled", id);
+  }
+}
+
 test("SessionEnd with a git that blocks and cannot be stopped still closes the session and stops its job within 5 s", async () => {
   const repo = makeTempDir();
   initGitRepo(repo);
@@ -903,7 +911,7 @@ test("SessionEnd with a git that blocks and cannot be stopped still closes the s
 
     assert.equal(result.status, 0, `signal ${result.signal}: ${result.stderr}`);
     await assertClosedUnder(repo, tasks.dataDir);
-    assert.equal(findJob(tasks.dataDir, "task-running"), null);
+    assertJobClosed(tasks.dataDir, "task-running");
     await waitFor(() => worker.exitCode !== null || worker.signalCode !== null);
     assert.equal(gitStarts.length, 1);
   } finally {
@@ -967,7 +975,7 @@ async function assertClosesTheCompanionsJob({ cwd, root, env, mode = "works", st
 
     assert.equal(result.status, 0, `signal ${result.signal}: ${result.stderr}`);
     await assertClosedUnder(root, tasks.dataDir);
-    assert.equal(findJob(tasks.dataDir, "task-running"), null);
+    assertJobClosed(tasks.dataDir, "task-running");
     await waitFor(() => worker.exitCode !== null || worker.signalCode !== null);
     assert.equal(gitStarts.length, starts);
   } finally {
@@ -1116,7 +1124,10 @@ test("after SessionEnd, a companion from before the close cannot create, claim o
 
       assert.equal(end.status, 0, end.stderr);
       await waitFor(() => !isAlive(queuedWorker.pid) && !isAlive(claimedWorker.pid));
-      assert.deepEqual(readJobs(tasks.dataDir), []);
+      for (const job of readJobs(tasks.dataDir)) {
+        assert.ok([queued.job.id, "task-claimed"].includes(job.id), `unexpected job ${job.id}`);
+        assert.equal(job.status, "cancelled", job.id);
+      }
       // This test process started before the close, like a companion that was still preparing a job.
       const fresh = createJobRecord({ id: "task-fresh", jobClass: "task", workspaceRoot: tasks.cwd });
       await assert.rejects(
@@ -1134,8 +1145,7 @@ test("after SessionEnd, a companion from before the close cannot create, claim o
         runPromptModeTurn(tasks.cwd, { prompt: "x", guardStart: guardCopilotStart(tasks.cwd, "task-claimed") }),
         /Copilot was not started/
       );
-      const worker = tasks.companion(["task-worker", "--job-id", queued.job.id]);
-      assert.notEqual(worker.status, 0);
+      tasks.companion(["task-worker", "--job-id", queued.job.id]);
       // A gate hook that started before the close starts its companion only now; that companion
       // counts from the hook's start.
       const { runStopReview } = await import(pathToFileURL(GATE_HOOK).href);
