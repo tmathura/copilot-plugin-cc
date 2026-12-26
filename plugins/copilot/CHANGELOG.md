@@ -5,8 +5,8 @@
 ### 1.0.56
 
 - On Windows, when the state folder is on a volume without hard links, such as an exFAT disk, the error now
-  comes at once and says so. Before, each command waited 5 seconds and told you to delete a lock file that
-  did not exist.
+  comes at once and says so. Before, you got an unclear system error, or each command waited 5 seconds and
+  told you to delete a lock file that did not exist.
 - The error names the folder and tells you to move the state to another volume.
 
 ### 1.0.55

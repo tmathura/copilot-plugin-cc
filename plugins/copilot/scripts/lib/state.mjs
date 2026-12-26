@@ -346,9 +346,9 @@ function tryLinkLock(ownerFile, lockFile, onRefused) {
     if (error?.code === "EEXIST") {
       return false;
     }
-    // Windows reports EPERM while another process is still deleting the old lock file, and also on a
-    // volume that has no hard links.
-    if (error?.code === "EPERM" && process.platform === "win32") {
+    // Windows reports EPERM while another process is still deleting the old lock file. A volume that
+    // has no hard links gives EPERM, EISDIR (exFAT and FAT32) or ENOTSUP.
+    if (["EPERM", "EISDIR", "ENOTSUP"].includes(error?.code) && process.platform === "win32") {
       onRefused?.();
       return false;
     }

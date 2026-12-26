@@ -1540,14 +1540,19 @@ function failLinks(t, fail) {
   return targets;
 }
 
-for (const [name, testLinkCode] of [["refuses every hard link", "EPERM"], ["fails the test link with another error", "EIO"]]) {
+for (const [name, lockCode, testLinkCode] of [
+  ["refuses every hard link", "EPERM", "EPERM"],
+  ["refuses every hard link with EISDIR", "EISDIR", "EISDIR"],
+  ["refuses every hard link with ENOTSUP", "ENOTSUP", "ENOTSUP"],
+  ["fails the test link with another error", "EPERM", "EIO"]
+]) {
   test(`a volume that ${name} ends the update after one pause, and the error names the cause`, WINDOWS_ONLY, (t) => {
     const workspace = makeTempDir();
     const stateFile = resolveStateFile(workspace);
     const lockFile = `${stateFile}.lock`;
     setGate(workspace, false);
     const before = fs.readFileSync(stateFile, "utf8");
-    const targets = failLinks(t, (target) => (target === lockFile ? "EPERM" : testLinkCode));
+    const targets = failLinks(t, (target) => (target === lockFile ? lockCode : testLinkCode));
     const clock = useWaitClock(t);
 
     assert.throws(
