@@ -101,7 +101,8 @@ function findStateDir(stateDir, fullName, hash) {
     .filter((entry) => entry.isDirectory() && entry.name.endsWith(`-${hash}`))
     .map((entry) => entry.name)
     .sort();
-  const name = names.includes(fullName) ? fullName : names[0];
+  // Another process can make the new folder after the check above.
+  const name = [path.basename(stateDir), fullName].find((candidate) => names.includes(candidate)) ?? names[0];
   return name ? path.join(stateRoot, name) : stateDir;
 }
 

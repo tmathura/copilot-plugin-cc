@@ -255,6 +255,24 @@ test("an update stays in the older state folder when the new one appears while i
   assert.match(fs.readFileSync(path.join(newDir, "state.json"), "utf8"), /job-other/);
 });
 
+test("the new state folder wins when it appears just before the list is read", (t) => {
+  const name = "n".repeat(100);
+  const workspace = path.join(makeTempDir(), name);
+  fs.mkdirSync(path.toNamespacedPath(workspace));
+  const newDir = stateDirNamed(workspace, "n".repeat(64));
+  writeStateDir(stateDirNamed(workspace, name), "job-old");
+  const original = fs.readdirSync;
+  t.mock.method(fs, "readdirSync", (folder, ...rest) => {
+    if (folder === path.dirname(newDir)) {
+      writeStateDir(newDir, "job-new");
+    }
+    return original(folder, ...rest);
+  });
+
+  assert.equal(resolveStateDir(workspace), newDir);
+  assert.deepEqual(jobIds(workspace), ["job-new"]);
+});
+
 test("a folder with another hash, and a file or a link that ends in the hash, are not used as the state folder", () => {
   const { real } = makeLinkedWorkspace();
   writeStateDir(stateDirNamed(makeTempDir(), "real"), "job-other");

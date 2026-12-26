@@ -8,15 +8,16 @@
 ## Summary
 
 The readable part of the name of a state folder now comes from the real path, and is cut at 64 characters. When that
-folder does not exist, the plugin uses a folder of an older version with the same hash. The choice is kept while the
-process runs. Patch release 1.0.40.
+folder does not exist, the plugin uses a folder of an older version with the same hash. When the new folder appears
+before the list of folders is read, the new folder is used. The choice is kept while the process runs. Patch release
+1.0.40.
 
 ## Changes
 
 | File | Change | Notes |
 |------|--------|-------|
 | `plugins/copilot/scripts/lib/state.mjs` | modified | `resolveStateDir`, the new function `findStateDir` and the new map `stateDirs`; the map of the roots now holds only the real path |
-| `tests/state.test.mjs` | tests added | nine tests, see below |
+| `tests/state.test.mjs` | tests added | ten tests, see below |
 | `README.md` | modified | the difference from the Codex plugin |
 | `docs/configuration.md`, `docs/operations.md` | modified | how the state folder is named, and which one is used when there are two |
 | `plugins/copilot/CHANGELOG.md` | modified | 1.0.40 |
@@ -33,16 +34,22 @@ All are in `tests/state.test.mjs`. No existing test changed.
 - "of two older state folders, the one with the whole real name is used".
 - "of two older state folders with link names, the first by name is used".
 - "an update stays in the older state folder when the new one appears while it holds the lock".
+- "the new state folder wins when it appears just before the list is read".
 - "a folder with another hash, and a file or a link that ends in the hash, are not used as the state folder".
 - "an error of the list of state folders comes out, and no folder is made".
 
-The tests were written first. On the old code seven of them failed. The one on the whole real name and the one on
-another hash, a file or a link pass before and after the fix: the old code never looked for another folder.
+The tests were written first. Nine of them came with the first fix. On the old code seven of these failed. The one on the
+whole real name and the one on another hash, a file or a link pass before and after the fix: the old code never looked for
+another folder. The tenth, on the new folder that appears just before the list is read, came with the early review. It
+failed on the code of the first fix.
 
 ## Local Verification
 
-- `node --test tests/state.test.mjs` → 65 pass, 0 fail, 3 skipped (not for Windows)
-- `node --test tests/runtime-hooks.test.mjs` → 29 pass, 0 fail
+The test files, the build and the version check ran again on 2026-12-26, after the change of the early review. The script
+of the assessment ran on 2026-12-25, before that change.
+
+- `node --test tests/state.test.mjs` → 67 pass, 0 fail, 3 skipped (not for Windows)
+- `node --test tests/runtime-hooks.test.mjs` → 38 pass, 0 fail
 - `node --test tests/state-modes.test.mjs` → 18 skipped (not for Windows)
 - `node --test tests/job-control.test.mjs tests/tracked-jobs.test.mjs` → 41 pass, 0 fail
 - `npm run build` → exit 0
@@ -57,6 +64,9 @@ another hash, a file or a link pass before and after the fix: the old code never
   and that a workspace has one, so they changed too.
 - The map of the roots holds only the real path. The chosen folder is in a second map, because the choice also depends
   on the data folder.
+- 2026-12-26, early review: the new folder can appear after the check that it does not exist, and before the list is read.
+  For a workspace name of more than 64 characters, an older folder then won, and later processes used the new one. Now
+  the new name wins when it is in the list. The whole real name comes next, then the first by name.
 
 ## Follow-ups
 
