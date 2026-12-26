@@ -2,12 +2,12 @@
 kind: "issue"
 number: 220
 title: "Accept a taskkill failure for an ended process on Windows in any language"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:36Z"
-closed_at: null
+closed_at: "2026-12-26T23:07:31Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/220"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
