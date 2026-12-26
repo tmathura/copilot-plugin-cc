@@ -7,11 +7,20 @@ First check the issue against "Tickets" and fix it, as for a ticket id with no b
 the folder line is the last line and the scope lines are above it. A fix does not rename the branch or
 the planning folder.
 
-1. Find the branch: `git -C "$MAIN" branch --list "feature/<n>-*" "bugfix/<n>-*"` and
-   `git -C "$MAIN" worktree list --porcelain`. When "Input" left one branch for the open work, take that one, also
-   when it is only on `origin`.
-2. Enter its worktree (see "Worktrees" in REFERENCE.md). If it has no worktree, invoke
-   `workflow-branch` to add one.
+1. Find the branch by the number, whatever its slug. If a command fails, stop and report:
+
+   ```bash
+   git -C "$MAIN" fetch origin
+   git -C "$MAIN" branch --list "feature/<n>-*" "bugfix/<n>-*"
+   git -C "$MAIN" ls-remote --heads origin 'refs/heads/feature/<n>-*' 'refs/heads/bugfix/<n>-*'
+   git -C "$MAIN" worktree list --porcelain
+   ```
+
+   The same name here and on GitHub is one branch. More than one name: stop and ask (`workflow-auto`: Not
+   done).
+2. Enter its worktree (see "Worktrees" in REFERENCE.md), and do "Catch up with the remote" in
+   `workflow-branch` at once. If it has no worktree, invoke `workflow-branch` with the name that was found:
+   it adds one and catches up.
 3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and
    `gh pr view --json number,state,url,reviewDecision,isDraft`. Having no PR is fine. A review loop
    whose record has an end line that counts is not opened again ("Resume" under "No requirement or contract

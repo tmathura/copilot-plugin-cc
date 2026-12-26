@@ -95,7 +95,7 @@ If one of these commands fails twice, stop and report. Then take the first case 
   branch, and its new branch gets a slug that no old one has. More are left: stop and ask.
 - **No merged PR:** go on below.
 
-Then:
+Then look for its branch, here and on GitHub, as point 1 of `resume.md` says:
 
 - **A ticket id with a branch:** resume it (see "Resume").
 - **A ticket id with no branch:**
