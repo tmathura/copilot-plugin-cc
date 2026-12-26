@@ -2,6 +2,14 @@
 
 ## Copilot plugin
 
+### 1.0.39
+
+- On Windows, another program, such as a virus scanner, can hold the lock file of the job state for a moment.
+  The plugin now tries again to delete that file. Before, the lock could stay, and every later update of the
+  jobs failed with `Timed out after 5000 ms waiting for the state lock`.
+- When the lock file stays busy for longer, the next update of the same process deletes it.
+- An update that was saved no longer gives an error because its lock file could not be deleted.
+
 ### 1.0.38
 
 - When a Claude session ends while git does not answer, for example on a slow network drive, the plugin now

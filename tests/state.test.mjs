@@ -1046,6 +1046,213 @@ test("an unreadable reclaim lock beside a dead lock gives an error that names it
   }
 });
 
+// Another program, such as a virus scanner, holds these files: the next `left` calls of fs[name] on them fail.
+function holdFiles(t, name, files, left, code = "EBUSY") {
+  const hold = { left };
+  const original = fs[name];
+  t.mock.method(fs, name, (file, ...rest) => {
+    if (files.includes(file) && hold.left > 0) {
+      hold.left -= 1;
+      throw Object.assign(new Error(`${name} failed`), { code });
+    }
+    return original(file, ...rest);
+  });
+  return hold;
+}
+
+function lockFiles(lockFile) {
+  return fs.readdirSync(path.dirname(lockFile)).filter((name) => name.startsWith(path.basename(lockFile)));
+}
+
+function setGate(workspace, value, options) {
+  return updateState(
+    workspace,
+    (state) => {
+      state.config.stopReviewGate = value;
+    },
+    options
+  );
+}
+
+// Only the waits move this clock, so a slow computer does not change the times.
+function useWaitClock(t) {
+  const start = Date.now();
+  const clock = { waited: 0 };
+  t.mock.method(Date, "now", () => start + clock.waited);
+  t.mock.method(Atomics, "wait", (_array, _index, _value, ms) => {
+    clock.waited += ms;
+    return "timed-out";
+  });
+  return clock;
+}
+
+const WINDOWS_ONLY = { skip: process.platform !== "win32" && "only Windows tries a busy file again" };
+
+for (const [action, name] of [["read", "readFileSync"], ["delete", "rmSync"]]) {
+  test(`a lock whose ${action} is busy once at the release is freed`, WINDOWS_ONLY, (t) => {
+    const workspace = makeTempDir();
+    const lockFile = `${resolveStateFile(workspace)}.lock`;
+    setGate(workspace, false);
+    const hold = holdFiles(t, name, [lockFile], 1);
+
+    setGate(workspace, true);
+
+    assert.equal(hold.left, 0);
+    assert.equal(loadState(workspace).config.stopReviewGate, true);
+    assert.deepEqual(lockFiles(lockFile), []);
+  });
+
+  test(`a lock whose ${action} stays busy at the release is freed by the next update`, WINDOWS_ONLY, (t) => {
+    const workspace = makeTempDir();
+    const lockFile = `${resolveStateFile(workspace)}.lock`;
+    setGate(workspace, false);
+    const hold = holdFiles(t, name, [lockFile], Infinity);
+
+    assert.equal(setGate(workspace, true).config.stopReviewGate, true);
+    assert.equal(fs.existsSync(lockFile), true);
+
+    hold.left = 3;
+    setGate(workspace, false, { lockTimeoutMs: 20000 });
+    assert.equal(hold.left, 0);
+    assert.equal(loadState(workspace).config.stopReviewGate, false);
+    assert.deepEqual(lockFiles(lockFile), []);
+  });
+}
+
+test("a dead lock whose delete is busy once is still taken over", WINDOWS_ONLY, (t) => {
+  const workspace = makeTempDir();
+  const lockFile = `${resolveStateFile(workspace)}.lock`;
+  writeLock(lockFile, { pid: deadPid(), token: "dead-owner" });
+  const hold = holdFiles(t, "rmSync", [lockFile], 1);
+
+  setGate(workspace, true, { lockTimeoutMs: 20000 });
+
+  assert.equal(hold.left, 0);
+  assert.equal(loadState(workspace).config.stopReviewGate, true);
+  assert.deepEqual(lockFiles(lockFile), []);
+});
+
+test("a reclaim lock whose delete stays busy is freed by the next update", WINDOWS_ONLY, (t) => {
+  const workspace = makeTempDir();
+  const lockFile = `${resolveStateFile(workspace)}.lock`;
+  writeLock(lockFile, { pid: deadPid(), token: "dead-owner" });
+  const hold = holdFiles(t, "rmSync", [`${lockFile}.reclaim`], Infinity);
+
+  setGate(workspace, true, { lockTimeoutMs: 20000 });
+  assert.equal(loadState(workspace).config.stopReviewGate, true);
+  assert.deepEqual(lockFiles(lockFile), ["state.json.lock.reclaim"]);
+
+  hold.left = 0;
+  setGate(workspace, false);
+  assert.deepEqual(lockFiles(lockFile), []);
+});
+
+test("a dead lock whose delete stays busy gives the timeout error and changes nothing", WINDOWS_ONLY, (t) => {
+  const workspace = makeTempDir();
+  const stateFile = resolveStateFile(workspace);
+  const lockFile = `${stateFile}.lock`;
+  setGate(workspace, false);
+  const before = fs.readFileSync(stateFile, "utf8");
+  const pid = deadPid();
+  writeLock(lockFile, { pid, token: "dead-owner" });
+  holdFiles(t, "rmSync", [lockFile], Infinity);
+
+  assert.throws(
+    () => setGate(workspace, true, { lockTimeoutMs: 200 }),
+    new RegExp(`Timed out after 200 ms waiting for the state lock .*Process ${pid} has ended; retry\\.`)
+  );
+
+  assert.equal(fs.readFileSync(stateFile, "utf8"), before);
+  assert.equal(JSON.parse(fs.readFileSync(lockFile, "utf8")).token, "dead-owner");
+  assert.deepEqual(lockFiles(lockFile), ["state.json.lock"]);
+});
+
+test("locks that stay busy do not make an update pass its time limit", WINDOWS_ONLY, (t) => {
+  const workspaces = [makeTempDir(), makeTempDir(), makeTempDir()];
+  const files = workspaces.map((workspace) => `${resolveStateFile(workspace)}.lock`);
+  const hold = holdFiles(t, "rmSync", files, Infinity);
+  const clock = useWaitClock(t);
+
+  for (const workspace of workspaces) {
+    setGate(workspace, true, { deadline: Date.now() });
+  }
+  assert.equal(clock.waited, 0, "a release waited past the caller's deadline");
+
+  assert.throws(() => setGate(workspaces[0], false, { lockTimeoutMs: 200 }), /Timed out after 200 ms/);
+  assert.equal(clock.waited, 200);
+
+  hold.left = 0;
+  setGate(workspaces[0], false);
+  assert.deepEqual(files.filter((file) => fs.existsSync(file)), []);
+});
+
+test("a dead lock is taken over when the release of the reclaim lock uses up the lock time", WINDOWS_ONLY, (t) => {
+  const workspace = makeTempDir();
+  const lockFile = `${resolveStateFile(workspace)}.lock`;
+  writeLock(lockFile, { pid: deadPid(), token: "dead-owner" });
+  const hold = holdFiles(t, "rmSync", [`${lockFile}.reclaim`], Infinity);
+  const clock = useWaitClock(t);
+  let waitedForLock;
+
+  updateState(
+    workspace,
+    (state) => {
+      waitedForLock = clock.waited;
+      state.config.stopReviewGate = true;
+    },
+    { lockTimeoutMs: 100 }
+  );
+  assert.equal(waitedForLock, 100);
+  assert.equal(loadState(workspace).config.stopReviewGate, true);
+
+  hold.left = 0;
+  setGate(workspace, false);
+  assert.deepEqual(lockFiles(lockFile), []);
+});
+
+test("a dead lock that cannot be deleted for another reason gives that error, and no reclaim lock stays", (t) => {
+  const workspace = makeTempDir();
+  const lockFile = `${resolveStateFile(workspace)}.lock`;
+  writeLock(lockFile, { pid: deadPid(), token: "dead-owner" });
+  holdFiles(t, "rmSync", [lockFile], Infinity, "EIO");
+
+  assert.throws(() => setGate(workspace, true), /rmSync failed/);
+
+  assert.deepEqual(lockFiles(lockFile), ["state.json.lock"]);
+});
+
+test("a release that fails for another reason hides neither a saved update nor the error of a failed one", (t) => {
+  const workspace = makeTempDir();
+  const lockFile = `${resolveStateFile(workspace)}.lock`;
+  const hold = holdFiles(t, "rmSync", [lockFile], 1, "EIO");
+
+  assert.equal(setGate(workspace, true).config.stopReviewGate, true);
+  assert.equal(hold.left, 0);
+  assert.equal(loadState(workspace).config.stopReviewGate, true);
+
+  assert.throws(
+    () =>
+      updateState(workspace, () => {
+        hold.left = 1;
+        throw new Error("update failed");
+      }),
+    /update failed/
+  );
+  assert.equal(hold.left, 0);
+});
+
+test("a lock that could not be released is not deleted when it holds another token since", (t) => {
+  const workspace = makeTempDir();
+  const lockFile = `${resolveStateFile(workspace)}.lock`;
+  holdFiles(t, "rmSync", [lockFile], 1, "EIO");
+  setGate(workspace, true);
+  writeLock(lockFile, { pid: process.pid, token: "someone-else" });
+
+  assert.throws(() => setGate(workspace, false, { lockTimeoutMs: 100 }), /holds the lock; retry when it finishes/);
+
+  assert.equal(JSON.parse(fs.readFileSync(lockFile, "utf8")).token, "someone-else");
+});
+
 test("upsertJob refuses a new job for a Claude session that closed after this process started", () => {
   const workspace = makeTempDir();
   updateState(workspace, (state) => {
