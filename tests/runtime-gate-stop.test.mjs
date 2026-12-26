@@ -11,6 +11,7 @@ import {
   GATE_HOOK,
   GATE_TITLE,
   breakStops,
+  brokenStopEnv,
   findJob,
   findPatchDirs,
   isAlive,
@@ -229,6 +230,7 @@ for (const status of ["failed", "cancelled"]) {
         const review = await pending;
 
         assert.equal(review.ok, false);
+        assert.match(review.reason, /\nThe gate then stopped it: no Copilot of this review still runs\.$/);
         await waitFor(() => !isAlive(copilot.pid));
         const stopped = findJob(tasks.dataDir, jobId);
         assert.deepEqual([stopped.status, stopped.errorMessage, stopped.copilotPid], [status, "The first error.", null]);
@@ -240,6 +242,27 @@ for (const status of ["failed", "cancelled"]) {
     });
   });
 }
+
+test("a gate that stops the Copilot that its companion could not stop says so after the companion's message", async () => {
+  const tasks = setUpTasks("hang-after-result", { cwd: makeRepo() });
+  await withCompanionEnv({ ...tasks.env, ...brokenStopEnv() }, async () => {
+    const { runStopReview } = await import(pathToFileURL(GATE_HOOK).href);
+    try {
+      const review = await runStopReview(tasks.cwd, { last_assistant_message: "Edited." }, { timeoutMs: 60000 });
+
+      const [[copilotPid, childPid]] = readFakeChildPids(tasks.binDir);
+      assert.deepEqual(review, {
+        ok: false,
+        reason:
+          `The stop-time Copilot review task failed: Copilot (process ${copilotPid}) could not be stopped: the stop failed\n` +
+          "The gate then stopped it: no Copilot of this review still runs."
+      });
+      await waitFor(() => !isAlive(copilotPid) && !isAlive(childPid));
+    } finally {
+      killLeftCopilots(tasks.binDir);
+    }
+  });
+});
 
 for (const [name, killed, firstText] of [
   [
@@ -294,6 +317,7 @@ test("a gate whose job failed and names no process does not try to cancel it", a
     assert.equal(review.ok, false);
     assert.ok(review.reason.includes(job.errorMessage), review.reason);
     assert.doesNotMatch(review.reason, /nothing to cancel/);
+    assert.doesNotMatch(review.reason, /The gate then stopped it/);
     assert.deepEqual([job.status, job.pid, job.copilotPid], ["failed", null, null]);
     assert.doesNotMatch(fs.readFileSync(job.logFile, "utf8"), /its Copilot still ran/);
   });

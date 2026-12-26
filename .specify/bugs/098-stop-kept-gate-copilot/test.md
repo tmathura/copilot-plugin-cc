@@ -8,21 +8,21 @@
 
 ## Summary
 
-The bug does not reproduce. The fix held, and the full checks showed no failed test. This run is on the committed branch
-(commit `ca46e02`), after the move to a newer main (`99f693f`).
+The bug does not reproduce. The fix held, and the full checks showed no failed test. This run is on the code after review
+round 1: commit `2bcd59a` with the changes of that round, not yet committed. The main commit under the fix is `99f693f`.
 
 ## Checks Performed
 
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|
 | Reproduction (post-fix) | a script with the case of the assessment | pass | With a `failed` and a `cancelled` job, the named process is gone after the gate. The job keeps its status and first error, and no pid. |
-| Reproduction (before the fix) | the same script on a copy of `99f693f`, the main commit under the fix | pass | The bug shows: in both cases the process still runs and the job keeps the pid. |
-| New / updated tests | `tests/runtime-gate-stop.test.mjs`, in the full run | pass | 11 tests: 10 pass, 0 fail, 1 skipped (not for Windows). The five tests of this fix pass. |
-| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 826 tests: 782 pass, 0 fail, 44 skipped. The test files ran in parallel, not one by one. |
+| Reproduction (before the fix) | the same script on a copy of `99f693f` | pass | The bug shows: in both cases the process still runs and the job keeps the pid. |
+| New / updated tests | `tests/runtime-gate-stop.test.mjs`, in the full run | pass | 12 tests: 11 pass, 0 fail, 1 skipped (not for Windows). The six tests of this fix pass. |
+| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 827 tests: 783 pass, 0 fail, 44 skipped. The test files ran in parallel, not one by one. |
 | Type check | `npm run build` | pass | Exit 0. |
 | Version check | `npm run check-version` | pass | All version metadata matches 1.0.47. |
 | Plugin check | `claude plugin validate .` | pass | Validation passed. |
-| Whitespace check | `git diff --check 99f693f HEAD` | pass | Exit 0. |
+| Whitespace check | `git diff --check 99f693f` | pass | Exit 0. It includes the changes that are not committed. |
 
 ## Output Excerpts
 
@@ -38,8 +38,8 @@ Reproduction, before the fix (exit 0):
 
 Full run (42 test runs):
 
-    tests: 826
-    pass: 782
+    tests: 827
+    pass: 783
     fail: 0
     cancelled: 0
     skipped: 44
@@ -48,9 +48,9 @@ Full run (42 test runs):
 ## Residual Risks
 
 - The checks ran on Windows only. Not checked: macOS (its CI job is paused) and Linux (CI covers it).
-- On Windows, Copilot ends together with its companion. So the script and the tests write the ended job themselves, with another live process in the place of Copilot.
+- On Windows, Copilot ends together with its companion. So the script and most of the tests of this fix write the ended job themselves, with another live process in the place of Copilot.
 - The gate was not run in a live Claude Code session with the real Copilot CLI.
-- The reproduction covers the `failed` and `cancelled` jobs. The other cases, also the failure message with a failed stop, are covered by the tests only.
+- The reproduction covers the `failed` and `cancelled` jobs. The other cases, also the new sentence in the block reason and the failure message with a failed stop, are covered by the tests only.
 - 44 tests were skipped.
 
 ## Recommendation
