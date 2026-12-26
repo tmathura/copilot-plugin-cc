@@ -123,8 +123,8 @@ To merge:
 7. If the PR raised the plugin version, it is a release. Read `RELEASE.md` and `RELEASE-RECORD.md`
    before this step. Do the release run ("Release run" in `RELEASE.md`) on the merge commit, without
    asking. Only when its result allows publishing, show the checked notes file ("Publishing" in
-   `RELEASE.md`) as the preview, and ask: **Publish (Recommended)** / **Not now**. On **Publish**, run
-   the publish command from "Publishing". Otherwise follow "Result" in "Release run". A stop in
+   `RELEASE.md`) as the preview, and ask: **Publish (Recommended)** / **Not now**. On **Publish**,
+   publish as "Publishing" says, with its **Tag check** after this answer. Otherwise follow "Result" in "Release run". A stop in
    `RELEASE-RECORD.md` Setup step 1 or "Table as proof" returns here: do point 8, then stop. A public
    secret still stops at once.
 8. Do the history export (`EXPORT.md`): the export PR for this ticket. Do it after point 7

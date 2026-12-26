@@ -55,7 +55,7 @@ Before a run, read every record:
   pids), then finishes it by hand: stops the leftover processes (check the name in Task Manager first,
   because pids are reused), deletes only the paths this run created (a path that was
   there before the run is resolved by hand, not deleted), posts the table, creates the fix ticket or
-  publishes, and updates the record.
+  publishes (as "Publishing" in `RELEASE.md` says), and updates the record.
 
 ## Setup step 1
 
