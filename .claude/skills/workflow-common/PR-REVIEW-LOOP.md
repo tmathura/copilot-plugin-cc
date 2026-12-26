@@ -63,8 +63,9 @@ Each round:
    If nothing was changed (every finding was rejected, or there were none), skip steps 5 to 7: reply and
    resolve (step 8), update the PR body with `gh pr edit <n> --body-file "<file>"` (nothing to push), and
    check the loop's end rule below. The body keeps every rejected finding ("PR body" in
-   `REFERENCE.md`). Check it for sensitive text and skip words before the edit, and check the live title
-   and body first too ("Sensitive text" in `EXPORT.md`): a new find in them stops the edit.
+   `REFERENCE.md`, also its check that the PR is still open). Check it for sensitive text and skip words
+   before the edit, and check the live title and body first too ("Sensitive text" in `EXPORT.md`): a new
+   find in them stops the edit.
 5. **Run a local review round on the fixes** (`REVIEW-LOOP.md`). An untracked file that is not the
    ticket's must be gone first, because the reviewers would get its text: stop and ask. Then: each ready
    local reviewer, with the

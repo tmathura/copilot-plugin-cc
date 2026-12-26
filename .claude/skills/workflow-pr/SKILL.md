@@ -56,13 +56,24 @@ section for an export branch: each of its pushes is one of `EXPORT.md` step 7 or
 
 ## Create or update
 
-Look for a PR: `gh pr view --json number,state,url,isDraft`. For an export branch, look with
-`gh pr list --head export/<n>-history --base main --state open --json number,url,headRefOid,headRepository,headRepositoryOwner`,
-because `gh pr view` can return the closed PR of a failed attempt. Take only a PR with this repo as the
-head repo (`headRepositoryOwner.login` is `tmathura` and `headRepository.name` is
-`copilot-plugin-cc`). Only the first call, in `EXPORT.md` step 8 of the first pass, creates an export
-PR. Every later call edits that PR; when there is no open one, take "The PR state on a later pass" in
-`EXPORT.md`.
+Look for the PRs of the branch:
+
+```bash
+gh pr list --head "<branch>" --base main --state all --limit 1000 --json number,url,state,isDraft,headRefOid,headRepository,headRepositoryOwner
+```
+
+Count only a PR with this repo as the head repo (`headRepositoryOwner.login` is `tmathura` and
+`headRepository.name` is `copilot-plugin-cc`). A PR into another base is no part of the list, and is never
+edited. If the command fails twice, stop and report: never create a PR then. Take the first case that fits:
+
+1. **An open PR:** edit it ("PR already open", below). GitHub allows only one for this branch and `main`.
+2. **An export branch with no open PR:** only the first call, in `EXPORT.md` step 8 of the first pass, creates
+   the PR. At every later call, take "The PR state on a later pass" in `EXPORT.md`. Ask nothing.
+3. **No PR:** create it ("No PR yet", below).
+4. **Only closed or merged PRs:** do not edit them. Take the newest one (the highest number), name the
+   others in the report, and ask. Closed and not merged: **Create a new PR (Recommended)** / **Reopen it** /
+   **Stop**. Merged: **Create a new PR (Recommended)** / **Stop**, because GitHub cannot reopen it. After
+   `gh pr reopen <number>` worked, edit it as an open PR. When it failed, ask again without **Reopen it**.
 
 **No PR yet:**
 
@@ -77,8 +88,9 @@ For an export PR, the title is exactly `[#<n>] Export the history of #<n>` ("Nam
 Add `--draft` only when `$ARGUMENTS` says `draft` or the user asked for it. Online reviewers do not review
 drafts, so tell the user the review loop starts when the PR is marked ready.
 
-**PR already open:** `gh pr edit <number> --body-file "<scratchpad>/pr-body-<n>.md"`. Change the title
-only if the scope changed.
+**PR already open:** read its state ("PR body" in REFERENCE.md, the point on each edit), then run
+`gh pr edit <number> --body-file "<scratchpad>/pr-body-<n>.md"`. Change the title only if the scope
+changed.
 
 ## Output
 
