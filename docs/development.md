@@ -643,6 +643,7 @@ Right before the command below, do **Tag check** in "Publishing" in
 checkout of this repo, with `MAIN` set as "Shell and paths" in `REFERENCE.md` next to it says.
 
 ```bash
+# Do Tag check (RELEASE.md, "Publishing") now. Go on only when it allows it.
 gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file <checked notes file>
 ```
 

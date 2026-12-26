@@ -217,6 +217,7 @@ Check the file and show it. Get the owner's answer, when one is asked for. Then 
 Only when it allows it, publish the file as it is, in a call of its own:
 
 ```bash
+# Do Tag check (above) now. Go on only when it allows it.
 gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-notes-X.Y.Z.md"
 ```
 
