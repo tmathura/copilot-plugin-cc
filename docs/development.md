@@ -638,12 +638,13 @@ When the run passes, publish a GitHub release on that same merge commit, like
 - notes that are the `CHANGELOG.md` entry, followed by GitHub's generated notes, made once into
   one file that is checked for sensitive text before it is shown and published.
 
-Right before the command below, do **Tag check** and **Make the tag** in "Publishing" in
+Right before the command below, do **Latest**, **Tag check** and **Make the tag** in "Publishing" in
 `.claude/skills/workflow-common/RELEASE.md`, also when you publish by hand. Their commands run from the main
 checkout of this repo, with `MAIN` set as "Shell and paths" in `REFERENCE.md` next to it says.
 
 ```bash
-# Do Tag check and Make the tag (RELEASE.md, "Publishing") now. Go on only when they allow it.
+# Do Latest, Tag check and Make the tag (RELEASE.md, "Publishing") now. Go on only when they allow it.
+# Add --latest=false when Latest says so.
 gh release create vX.Y.Z --verify-tag --target <merge commit> --title "vX.Y.Z" --notes-file <checked notes file>
 ```
 
