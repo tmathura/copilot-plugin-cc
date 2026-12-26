@@ -396,7 +396,7 @@ test("a background task whose Copilot cannot be stopped shows its answer and the
   });
 });
 
-test("a worker whose final status cannot be saved keeps the pid of a Copilot that still runs", async () => {
+test("a worker whose final status cannot be saved keeps the pid and names a Copilot that still runs", async () => {
   const tasks = setUpTasks("hang-after-result");
   // Only the first save of the failed status fails, so the worker's own second save works.
   const preload = path.join(tasks.binDir, "fail-final-status.mjs");
@@ -426,17 +426,23 @@ fs.renameSync = (from, to) => {
 
     const [[copilotPid]] = readFakeChildPids(tasks.binDir);
     const job = findJob(tasks.dataDir, jobId);
-    assert.match(job.errorMessage, /its final status could not be saved/);
+    const stopError = `Copilot (process ${copilotPid}) could not be stopped: the stop failed`;
+    assert.ok(job.errorMessage.includes(`${stopError}\nAlso, its final status could not be saved`), job.errorMessage);
     assert.equal(job.copilotPid, copilotPid);
+    const status = tasks.companion(["status", jobId]).stdout;
+    assert.ok(status.includes(`Summary: ${stopError}`), status);
   } finally {
     killLeftCopilots(tasks.binDir);
   }
 });
 
-test("a run with no result, or with an error after its result, still throws when its Copilot cannot be stopped", async () => {
+test("a run with no result, a failed result, or an error after its result still throws when its Copilot cannot be stopped", async () => {
   const toolStart = JSON.stringify({ type: "tool.execution_start", data: { toolCallId: "call-2", toolName: "create" } });
+  // The last result event counts, so this one makes the run a failed one.
+  const failedResult = JSON.stringify({ type: "result", exitCode: 1 });
   for (const [behavior, afterResult] of [
     ["forbidden-tool", ""],
+    ["hang-after-result", failedResult],
     ["hang-after-result", toolStart],
     ["hang-after-result", "this is not json"]
   ]) {

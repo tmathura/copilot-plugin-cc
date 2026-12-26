@@ -23,7 +23,7 @@ stateDiagram-v2
 - A background task is written as `queued` before its worker starts. The worker then marks it
   `running`.
 - A job that is cancelled, or whose Claude session has ended, never starts again.
-- When Copilot has sent its result but still runs and cannot be stopped, the job is `failed` and keeps
+- When Copilot has reported success but still runs and cannot be stopped, the job is `failed` and keeps
   the answer. `/copilot:result` shows the answer and the error. `/copilot:status` names the process.
   Run `/copilot:cancel <job id>` to stop it. The answer stays.
 - When a Claude session ends, the plugin stops that session's jobs and removes them. A job whose

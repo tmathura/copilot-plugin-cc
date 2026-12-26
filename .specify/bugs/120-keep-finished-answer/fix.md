@@ -7,17 +7,20 @@
 
 ## Summary
 
-When Copilot has sent its result and only its stop fails, the run now comes back with its answer. The job is `failed`,
-keeps the answer and the Copilot pid, and names the process. Every other failed stop throws, as before. Patch release
-1.0.46.
+When Copilot has reported success and only its stop fails, the run now comes back with its answer. The job is `failed`,
+keeps the answer and the Copilot pid, and names the process. Every other failed stop throws, as before. This includes a
+run that Copilot itself reports as failed, because its text can be only a part of the answer.
+
+A background task can also fail to save its final status. The job then still names the process, in its error and in its
+summary. The answer is then in the job log. Patch release 1.0.46.
 
 ## Changes
 
 | File | Change | Notes |
 |------|--------|-------|
-| `plugins/copilot/scripts/lib/copilot.mjs` | modified | `withPromptMode` returns the turn with `status: 1`, the stop error and `copilotStillRunning` |
+| `plugins/copilot/scripts/lib/copilot.mjs` | modified | `withPromptMode` returns the turn with `status: 1`, the stop error and `copilotStillRunning`, only when the result has exit code 0 |
 | `plugins/copilot/scripts/lib/tracked-jobs.mjs` | modified | `runTrackedJob` keeps the pid, its mark and the stop error of such a run |
-| `plugins/copilot/scripts/copilot-companion.mjs` | modified | the three runs pass on the flag and the error; the worker keeps the pid when the final status cannot be saved; `executeTaskRun` and `executeReviewRun` are exported for the tests |
+| `plugins/copilot/scripts/copilot-companion.mjs` | modified | the three runs pass on the flag and the error; the worker keeps the pid, the stop error and a summary with it when the final status cannot be saved; `executeTaskRun` and `executeReviewRun` are exported for the tests |
 | `tests/runtime-jobs.test.mjs`, `tests/runtime-review-safety.test.mjs`, `tests/tracked-jobs.test.mjs` | tests changed and added | see below |
 | `tests/runtime-helpers.mjs`, `tests/fake-copilot-fixture.mjs` | modified | broken stops, and a line that the fake Copilot sends after its result |
 | `docs/operations.md` | modified | the new outcome of a job |
@@ -33,16 +36,18 @@ Changed, as the assessment says:
 - "a second try whose Copilot cannot be stopped keeps its answer and the Copilot pid, so a cancel can still stop it"
   (`tests/runtime-review-safety.test.mjs`).
 
-New:
+New, five tests:
 
 - "a background task whose Copilot cannot be stopped shows its answer and the process, also after a cancel".
-- "a worker whose final status cannot be saved keeps the pid of a Copilot that still runs".
-- "a run with no result, or with an error after its result, still throws when its Copilot cannot be stopped".
+- "a worker whose final status cannot be saved keeps the pid and names a Copilot that still runs". It also checks the
+  text of `/copilot:status`.
+- "a run with no result, a failed result, or an error after its result still throws when its Copilot cannot be stopped".
 - "a review whose Copilot cannot be stopped shows its answer and starts Copilot only once".
 - "the status names a Copilot that still runs when neither the job file nor the log can be written".
 
-The tests were written first. On the old code all of them failed, except "a run with no result, or with an error after
-its result, still throws...". That one passes before and after the fix, because it guards behaviour that stays.
+The tests were written first. On the old code all of them failed, except "a run with no result, a failed result, or an
+error after its result still throws...". That one guards behaviour that stays. Its case of a failed result, and the new
+checks of the worker test, came with the early review. Both tests failed on the first version of this fix.
 
 ## Local Verification
 
@@ -54,10 +59,16 @@ its result, still throws...". That one passes before and after the fix, because 
 - `npm run check-version` → exit 0, "All version metadata matches 1.0.46."
 - The reproduction of the assessment, as a script: on the old code the run rejects. On the new code it returns "Fake
   Copilot answer.", and the job is `failed` with its pid.
+- The test, build and version checks ran again after the early review, with these results. The script did not run again.
 - All checks ran on Windows. The full `npm test` and `claude plugin validate .` were not run in this step.
 
 ## Deviations from Assessment
 
+- 2026-12-26, early review: two cases were wrong in the first version of this fix.
+  - A run with a failed result (an exit code that is not 0) kept its text when its Copilot could not be stopped. The user
+    could take a part of an answer for a complete one. Such a run now throws the stop error, as before the fix.
+  - The final status of a background task could not be saved, and its Copilot could not be stopped. The job then held only
+    the save error. Now its error has the stop error first and then the save error, and its summary is the stop error.
 - The three runs pass on the error text too, not only `copilotStillRunning`. `runTrackedJob` needs it for the
   `errorMessage` and the `summary`.
 - The background worker passes `copilotStillRunning` on when the final status could not be saved. Before the fix, the

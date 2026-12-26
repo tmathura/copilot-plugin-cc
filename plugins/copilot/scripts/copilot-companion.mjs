@@ -1056,8 +1056,11 @@ async function handleTaskWorker(argv) {
     throw error;
   }
   // The run's final status write can fail and be logged only; the job must not stay running.
-  const saveError = new Error("its final status could not be saved; the job log has its output");
-  failWorkerJob(workspaceRoot, jobId, Object.assign(saveError, { copilotStillRunning: execution?.copilotStillRunning }));
+  const stopError = execution?.copilotStillRunning ? execution.errorMessage : null;
+  const saveError = new Error(
+    `${stopError ? `${stopError}\nAlso, ` : ""}its final status could not be saved; the job log has its output`
+  );
+  failWorkerJob(workspaceRoot, jobId, Object.assign(saveError, { copilotStillRunning: Boolean(stopError) }), stopError);
 }
 
 async function runClaimedTask(workspaceRoot, jobId) {
@@ -1118,7 +1121,7 @@ async function runClaimedTask(workspaceRoot, jobId) {
 
 // The worker's output goes nowhere, and nothing else watches it. A worker that stops early must not
 // leave its job queued or running, but a cancel or a finished run stays as it is.
-function failWorkerJob(workspaceRoot, jobId, error) {
+function failWorkerJob(workspaceRoot, jobId, error, summary = null) {
   const errorMessage = `The background worker stopped: ${error instanceof Error ? error.message : String(error)}`;
   try {
     updateJobRecord(workspaceRoot, jobId, (job) =>
@@ -1129,6 +1132,7 @@ function failWorkerJob(workspaceRoot, jobId, error) {
             phase: "failed",
             pid: null,
             copilotPid: error?.copilotStillRunning ? job.copilotPid : null,
+            ...(summary ? { summary } : {}),
             errorMessage,
             completedAt: nowIso()
           }

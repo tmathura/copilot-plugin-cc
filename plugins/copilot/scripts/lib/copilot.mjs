@@ -493,9 +493,10 @@ async function withPromptMode(cwd, options, fn) {
       const error = Object.assign(new Error(`Copilot (process ${client.proc.pid}) could not be stopped: ${closeError.message}`), {
         copilotStillRunning: true
       });
-      // The failed stop also ends the client with an error. Any other error means that the run did not finish well.
+      // The failed stop also ends the client with an error. Any other error, or a result that is not a
+      // success, means that the run did not finish well, so its text could be only a part of the answer.
       const exit = await client.exitPromise;
-      if (!turn?.result || client.protocolError || turn.error !== exit.error) {
+      if (turn?.result?.exitCode !== 0 || client.protocolError || turn.error !== exit.error) {
         throw error;
       }
       turn = { ...turn, status: 1, error, copilotStillRunning: true };
