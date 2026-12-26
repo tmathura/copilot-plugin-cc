@@ -40,7 +40,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #218: Show the job status when one job log cannot be read](issue-218.md), open
 - [Issue #219: Save the final job status when the job file cannot be written](issue-219.md), closed
 - [Issue #220: Accept a taskkill failure for an ended process on Windows in any language](issue-220.md), open
-- [Issue #221: Pick the right review target when the working tree has nothing to review](issue-221.md), open
+- [Issue #221: Pick the right review target when the working tree has nothing to review](issue-221.md), closed
 - [Issue #222: Review against the default branch when a tag has the same name](issue-222.md), closed
 - [Issue #223: Limit how much text of new files a review reads into memory](issue-223.md), closed
 - [Issue #224: Free a state lock that another program holds for a moment on Windows](issue-224.md), closed
@@ -109,6 +109,7 @@ Built by `npm run history`. Do not edit.
 - [PR #312: \[#225\] Use one job list for a workspace opened by another name](pull-312.md), merged
 - [PR #315: \[#222\] Review against the default branch, not a tag of its name](pull-315.md), merged
 - [PR #318: \[#113\] See new files in the whole repo in a review from a subfolder](pull-318.md), merged
+- [PR #320: \[#221\] Pick a review target that has something to review](pull-320.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -125,3 +126,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.40](release-v1.0.40.md), published
 - [Release v1.0.41](release-v1.0.41.md), published
 - [Release v1.0.42](release-v1.0.42.md), published
+- [Release v1.0.43](release-v1.0.43.md), published
