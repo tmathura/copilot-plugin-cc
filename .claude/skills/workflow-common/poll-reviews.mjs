@@ -20,8 +20,9 @@
 //   posted "Review finished" after this script started and is no longer "Currently processing", or when
 //   its commit status on the head SHA is "success", or its "CodeRabbit" check run on the head SHA is
 //   "success" with a summary that starts "Result: Success - Review completed" (a review with no
-//   findings posts no review). No path counts while a CodeRabbit comment says "Currently
-//   processing". A paused or limited status or run never counts. A "Review finished"
+//   findings posts no review). A review with no body counts only when it has a new comment: GitHub
+//   also makes one when CodeRabbit only answers in a thread. No path counts while a CodeRabbit
+//   comment says "Currently processing". A paused or limited status or run never counts. A "Review finished"
 //   from before this poll started does not count, also when an earlier poll for the same head saw
 //   none. reviewers/coderabbit.md gives triggers and where findings live.
 //   Limits: a success on the head counts also while a re-run of the same head is going, and a status
@@ -114,7 +115,7 @@ export async function pollReviews({
         return false;
       }
       const mine = comments.filter((c) => isCodeRabbit(c.user?.login));
-      const reviewedHead = reviews.some((r) => isCodeRabbit(r.user?.login) && r.commit_id === sha);
+      const headReviews = reviews.filter((r) => isCodeRabbit(r.user?.login) && r.commit_id === sha);
       const finishedSince = mine.some(
         (c) => time(c.updated_at) > startedAt && /Review finished|Review completed/.test(c.body)
       );
@@ -132,7 +133,14 @@ export async function pollReviews({
           /^Result: Success - Review completed\b/.test(run.output?.summary ?? "") &&
           !NOT_REVIEWED.test(`${run.output?.title ?? ""} ${run.output?.summary ?? ""}`)
       );
-      return reviewedHead || finishedSince || headStatusDone || headRunDone;
+      return (
+        headReviews.some((r) => r.body) ||
+        finishedSince ||
+        headStatusDone ||
+        headRunDone ||
+        // Last, because it reads from GitHub. A review with only thread replies is no review of the head.
+        headReviews.some((r) => read(`pulls/${pr}/reviews/${r.id}/comments`).some((c) => !c.in_reply_to_id))
+      );
     }
   };
   if (skipCopilot) {
@@ -156,12 +164,13 @@ export async function pollReviews({
         statuses = read(`commits/${sha}/statuses`);
         runs = read(`commits/${sha}/check-runs`);
       }
+      // In the try, because CodeRabbit's rule can read the comments of a review.
+      pending = Object.entries(reviewers)
+        .filter(([, done]) => !done(reviews, comments, statuses, runs))
+        .map(([name]) => name);
     } catch (error) {
       return { code: 2, message: `gh failed: ${error.message}` };
     }
-    pending = Object.entries(reviewers)
-      .filter(([, done]) => !done(reviews, comments, statuses, runs))
-      .map(([name]) => name);
     if (pending.length === 0) {
       return { code: 0, message: `all reviewers done after ${attempt} check(s)` };
     }

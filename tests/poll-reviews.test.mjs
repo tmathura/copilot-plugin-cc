@@ -54,6 +54,13 @@ const request = (ms, login = "Copilot") => ({
 });
 const started = (ms) => ({ event: "copilot_work_started", created_at: at(ms) });
 const copilotReview = (sha = SHA) => ({ user: { login: "copilot-pull-request-reviewer[bot]" }, commit_id: sha });
+const rabbitReview = (overrides = {}) => ({
+  id: 7,
+  user: { login: "coderabbitai[bot]" },
+  commit_id: SHA,
+  body: "**Actionable comments posted: 1**",
+  ...overrides
+});
 const rabbitStatus = (description) => ({ creator: { login: "coderabbitai[bot]" }, state: "success", description });
 const RABBIT_DONE = [rabbitStatus("Review completed")];
 // The fields of CodeRabbit's check run that the poll reads, with the text of a real clean review.
@@ -69,13 +76,17 @@ const rabbitRun = (overrides = {}) => ({
 
 // A fake `gh api --paginate --slurp`: each value is the items of one page, or a function of the
 // local clock, or an Error to throw. Check suites and check runs come wrapped, as GitHub sends them.
+// The comments of review 7 have the key "reviews/7/comments"; "comments" holds those of the PR.
 function fakeGh(data, clock) {
   const calls = [];
   const ghPages = (apiPath) => {
     calls.push(apiPath);
-    const key = ["reviews", "comments", "statuses", "timeline", "check-suites", "check-runs"].find((name) =>
-      apiPath.endsWith(`/${name}`)
-    );
+    const reviewComments = apiPath.match(/^repos\/tmathura\/copilot-plugin-cc\/pulls\/56\/(reviews\/\d+\/comments)$/);
+    const key =
+      reviewComments?.[1] ??
+      ["reviews", "comments", "statuses", "timeline", "check-suites", "check-runs"].find((name) =>
+        apiPath.endsWith(`/${name}`)
+      );
     let value = data[key] ?? [];
     if (typeof value === "function") {
       value = value(clock.now);
@@ -715,9 +726,83 @@ for (const [name, data] of [
 }
 
 test("a limited CodeRabbit run does not matter when CodeRabbit has reviewed the head", async () => {
-  const rabbitReview = { user: { login: "coderabbitai[bot]" }, commit_id: SHA };
-  const pending = await run({ reviews: [rabbitReview], "check-runs": [limitedRun()] }, { tries: 2 });
+  const pending = await run({ reviews: [rabbitReview()], "check-runs": [limitedRun()] }, { tries: 2 });
   assert.equal(pending.message, "timed out; still pending: copilot");
-  const done = await run({ reviews: [rabbitReview, copilotReview()], "check-runs": [limitedRun()] });
+  const done = await run({ reviews: [rabbitReview(), copilotReview()], "check-runs": [limitedRun()] });
   assert.equal(done.code, 0, done.message);
+});
+
+// GitHub also makes a review with no body when CodeRabbit only answers in a thread.
+const REPLY = { id: 71, in_reply_to_id: 70 };
+const NEW_COMMENT = { id: 72 };
+const readsReviewComments = (result) => result.calls.some((call) => /\/reviews\/\d+\/comments$/.test(call));
+
+for (const body of ["", null]) {
+  test(`a CodeRabbit review with only thread replies and the body ${JSON.stringify(body)} does not end the wait`, async () => {
+    const result = await run(
+      { reviews: [rabbitReview({ body })], "reviews/7/comments": [REPLY, REPLY] },
+      { skipCopilot: true, tries: 2 }
+    );
+    assert.equal(result.code, 1, result.message);
+    assert.equal(result.message, "timed out; still pending: coderabbit");
+  });
+}
+
+test("a CodeRabbit review with no body and one new comment ends the wait", async () => {
+  const result = await run(
+    { reviews: [rabbitReview({ body: "" })], "reviews/7/comments": [REPLY, NEW_COMMENT] },
+    { skipCopilot: true }
+  );
+  assert.equal(result.code, 0, result.message);
+  assert.equal(result.waited, 0);
+  assert.ok(readsReviewComments(result), result.calls.join(" "));
+});
+
+test("a CodeRabbit review with a body ends the wait, and its comments are not read", async () => {
+  const result = await run(
+    { reviews: [rabbitReview({ id: 6, body: "" }), rabbitReview()], "reviews/6/comments": [REPLY] },
+    { skipCopilot: true }
+  );
+  assert.equal(result.code, 0, result.message);
+  assert.ok(!readsReviewComments(result), result.calls.join(" "));
+});
+
+test("a CodeRabbit thread reply next to a clean check run ends the wait, and its comments are not read", async () => {
+  const result = await run(
+    { reviews: [rabbitReview({ body: "" })], "reviews/7/comments": [REPLY], "check-runs": [rabbitRun()] },
+    { skipCopilot: true }
+  );
+  assert.equal(result.code, 0, result.message);
+  assert.ok(!readsReviewComments(result), result.calls.join(" "));
+});
+
+test("a CodeRabbit thread reply next to a limited check run still reports the limit", async () => {
+  const result = await run({
+    reviews: [rabbitReview({ body: "" })],
+    "reviews/7/comments": [REPLY],
+    "check-runs": [limitedRun()]
+  });
+  assert.equal(result.code, 5, result.message);
+});
+
+test("of two CodeRabbit reviews with no body, the second one with a new comment ends the wait", async () => {
+  const result = await run(
+    {
+      reviews: [rabbitReview({ body: "" }), rabbitReview({ id: 8, body: "" })],
+      "reviews/7/comments": [REPLY],
+      "reviews/8/comments": [NEW_COMMENT]
+    },
+    { skipCopilot: true }
+  );
+  assert.equal(result.code, 0, result.message);
+  assert.ok(result.calls.some((call) => call.endsWith("/reviews/8/comments")), result.calls.join(" "));
+});
+
+test("a failed read of the comments of a CodeRabbit review exits 2", async () => {
+  const result = await run(
+    { reviews: [rabbitReview({ body: "" })], "reviews/7/comments": new Error("HTTP 502") },
+    { skipCopilot: true }
+  );
+  assert.equal(result.code, 2, result.message);
+  assert.equal(result.message, "gh failed: HTTP 502");
 });
