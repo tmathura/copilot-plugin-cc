@@ -194,7 +194,7 @@ async function cancelCompanionJob(workspaceRoot, runId, reason, { overrideFailed
     reason: cancels(job) ? reason : "The stop-time review's job ended, but its Copilot still ran.",
     overrideFailed
   });
-  return cancels(job) ? "" : `The gate checked again: process ${job.copilotPid ?? job.pid} no longer runs.`;
+  return cancels(job) ? "" : `The gate checked again: the review's process ${job.copilotPid ?? job.pid} no longer runs.`;
 }
 
 // The prompt goes on stdin, because Claude's last message can pass the Windows command-line limit. On

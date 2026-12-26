@@ -201,7 +201,7 @@ test("a gate whose companion is killed outright cancels its job, stops Copilot a
 // The gate's companion ends when its job is already over and names a Copilot that still runs. On Windows,
 // Copilot ends together with its companion, so another process stands in for it. The companion is killed
 // (`pid`), or its first Copilot is (`copilotPid`), and then the companion reports that and ends with 1.
-async function endGateJob(tasks, status, killed = "pid") {
+async function endGateJob(tasks, status, killed = "pid", copilotPidMark = null) {
   const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
   let job = null;
   await waitFor(() => {
@@ -212,7 +212,7 @@ async function endGateJob(tasks, status, killed = "pid") {
   updateState(tasks.cwd, (state) => {
     Object.assign(
       state.jobs.find((entry) => entry.id === job.id),
-      { status, phase: status, pid: null, copilotPid: copilot.pid, copilotPidMark: null, errorMessage: "The first error." }
+      { status, phase: status, pid: null, copilotPid: copilot.pid, copilotPidMark, errorMessage: "The first error." }
     );
   });
   process.kill(job[killed], "SIGKILL");
@@ -230,7 +230,7 @@ for (const status of ["failed", "cancelled"]) {
         const review = await pending;
 
         assert.equal(review.ok, false);
-        assert.ok(review.reason.endsWith(`\nThe gate checked again: process ${copilot.pid} no longer runs.`), review.reason);
+        assert.ok(review.reason.endsWith(`\nThe gate checked again: the review's process ${copilot.pid} no longer runs.`), review.reason);
         await waitFor(() => !isAlive(copilot.pid));
         const stopped = findJob(tasks.dataDir, jobId);
         assert.deepEqual([stopped.status, stopped.errorMessage, stopped.copilotPid], [status, "The first error.", null]);
@@ -255,7 +255,7 @@ test("a gate that stops the Copilot that its companion could not stop says so af
         ok: false,
         reason:
           `The stop-time Copilot review task failed: Copilot (process ${copilotPid}) could not be stopped: the stop failed\n` +
-          `The gate checked again: process ${copilotPid} no longer runs.`
+          `The gate checked again: the review's process ${copilotPid} no longer runs.`
       });
       await waitFor(() => !isAlive(copilotPid) && !isAlive(childPid));
     } finally {
@@ -304,6 +304,35 @@ for (const [name, killed, firstText] of [
     });
   });
 }
+
+test("a gate leaves a program alone that now has the pid of its failed job's Copilot", async () => {
+  const tasks = setUpTasks("hang", { cwd: makeRepo() });
+  await withCompanionEnv(tasks.env, async () => {
+    const { runStopReview } = await import(pathToFileURL(GATE_HOOK).href);
+    const pending = runStopReview(tasks.cwd, { last_assistant_message: "Edited." }, { timeoutMs: 60000 });
+    // The program started long after this mark was saved, so it is not the Copilot of the job.
+    const { jobId, copilot: other } = await endGateJob(tasks, "failed", "pid", { savedAt: Date.now() - 60000 });
+    try {
+      const review = await pending;
+
+      assert.equal(review.ok, false);
+      assert.ok(isAlive(other.pid));
+      const kept = findJob(tasks.dataDir, jobId);
+      assert.deepEqual([kept.status, kept.pid, kept.copilotPid], ["failed", null, null]);
+      assert.equal(
+        kept.errorMessage,
+        `The first error. PID ${other.pid} now belongs to another program, so it was not stopped.`
+      );
+      assert.ok(
+        review.reason.endsWith(`\nThe gate checked again: the review's process ${other.pid} no longer runs.`),
+        review.reason
+      );
+    } finally {
+      other.kill("SIGKILL");
+      killLeftCopilots(tasks.binDir);
+    }
+  });
+});
 
 test("a gate whose job failed and names no process does not try to cancel it", async () => {
   const tasks = setUpTasks("old-version", { cwd: makeRepo() });

@@ -6,7 +6,7 @@
 
 - The review gate now also stops a Copilot that still runs after its review job failed or was cancelled.
   Before, that Copilot ran on until you cancelled the job by hand. The block reason of a failed review then
-  says that this process no longer runs.
+  says that the process of the review no longer runs.
 - The job keeps its status and its first error. When the gate cannot stop that Copilot either,
   `/copilot:cancel` can still stop it.
 
