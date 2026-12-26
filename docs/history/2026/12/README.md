@@ -71,5 +71,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [Release run v1.0.49](release-run-v1.0.49.md), PR #333.
 - 2026-12-26: [#335 Fix the problem in the second draft security advisory](ticket-335.md). Commit `7ff5f66`, PR #336, released as v1.0.50 (release, release run).
 - 2026-12-26: [Release run v1.0.50](release-run-v1.0.50.md), PR #336.
+- 2026-12-26: [#337 Fix the problems in the third draft security advisory](ticket-337.md). Commit `f253ceb`, PR #339, released as v1.0.51 (release, release run).
+- 2026-12-26: [Release run v1.0.51](release-run-v1.0.51.md), PR #339.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
