@@ -133,3 +133,17 @@ for (const [name, makeFolder] of [
     assertFolderError(["status"], folder);
   });
 }
+
+test("status, result and cancel refuse a deleted folder that has saved settings but no jobs", () => {
+  const folder = fs.realpathSync.native(makeTempDir());
+  const tasks = setUpTasks();
+  const setup = tasks.companion(["setup", "--enable-review-gate", "--cwd", folder]);
+  assert.equal(setup.status, 0, setup.stderr);
+  fs.rmSync(folder, { recursive: true });
+
+  const results = ["status", "result", "cancel"].map((command) => tasks.companion([command, "--cwd", folder]));
+
+  const error = `The --cwd folder does not exist or is not a folder: ${folder}\n`;
+  assert.deepEqual(results.map(({ stderr }) => stderr), [error, error, error]);
+  assert.deepEqual(results.map(({ status }) => status), [1, 1, 1]);
+});

@@ -17,7 +17,7 @@ of its own and lies in no other repo. Patch release 1.0.63.
 | File | Change | Notes |
 |------|--------|-------|
 | `plugins/copilot/scripts/copilot-companion.mjs` | modified | the check in `resolveCommandCwd`, `hasOwnJobs` for a deleted folder, one line in `handleTaskWorker`, and the notice of changes from upstream |
-| `tests/runtime-cwd.test.mjs` | added | six tests, see below |
+| `tests/runtime-cwd.test.mjs` | added | seven tests, see below |
 | `README.md` | modified | the `--cwd` text in "Usage", and one row in "Differences from the Codex plugin" |
 | `docs/companion-cli.md` | modified | the rules of `--cwd` |
 | `plugins/copilot/CHANGELOG.md` | modified | 1.0.63 |
@@ -34,6 +34,7 @@ No existing test changed. All new tests are in `tests/runtime-cwd.test.mjs`:
 - "status, result and cancel still reach the jobs of a deleted folder outside git, and a task refuses it", and the
   same test for a linked worktree next to its repo. They also check that a missing folder with no jobs, and a file at
   the path of the deleted folder, still give the error.
+- "status, result and cancel refuse a deleted folder that has saved settings but no jobs".
 
 The first four tests were written first. On the old code, all 20 cases of the table and the test with the prompt file failed. Each
 one stopped at its first check, the error text, so the later checks of a case did not run on the old code. The old code
@@ -53,9 +54,12 @@ worker made the check too. This was tried by hand and then undone.
 The two tests for a deleted folder were written before the change of the early review. They failed on the check as it
 was then: `status`, `result` and `cancel` all gave the error of the folder.
 
+The test with the saved settings was written before `hasOwnJobs` looked at the jobs. It failed on the error text:
+`status` gave no error, and `result` and `cancel` said that there are no jobs.
+
 ## Local Verification
 
-- `node --test tests/runtime-cwd.test.mjs` → 26 pass, 0 fail (the 20 cases count as tests)
+- `node --test tests/runtime-cwd.test.mjs` → 27 pass, 0 fail (the 20 cases count as tests)
 - `node --test tests/runtime-setup.test.mjs` → 12 pass, 0 fail, 2 skipped (not for Windows)
 - `node --test tests/runtime-task.test.mjs` → 31 pass, 0 fail
 - `node --test tests/runtime-jobs.test.mjs` → 43 pass, 0 fail
@@ -71,9 +75,11 @@ was then: `status`, `result` and `cancel` all gave the error of the folder.
 - The tests are in the new file `tests/runtime-cwd.test.mjs`, not in `tests/runtime-setup.test.mjs`. They cover all
   commands, not only `setup`.
 - 2026-12-26, an early review: `status`, `result` and `cancel` accept a folder that does not exist when no repo lies
-  around it and its state file exists. The reason: the jobs of such a folder are saved under its own path, so no other
+  around it and it has saved jobs. The reason: the jobs of such a folder are saved under its own path, so no other
   `--cwd` reaches them. With the first check, a finished answer could not be read and a running Copilot could not be
-  cancelled. The assessment looked only at a deleted subfolder of a repo.
+  cancelled. The assessment looked only at a deleted subfolder of a repo. A second early review found that a state
+  file without jobs was enough, so the check now looks at the saved jobs. A limit stays, as on `main`: the jobs of a
+  deleted folder are found only by its real path, with no link in it and, on Windows, with the letter case of the disk.
 
 ## Follow-ups
 

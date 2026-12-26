@@ -33,6 +33,8 @@ a folder, the command stops with an error that names the full path. It starts no
 does not check the folder, so a task can run in the repo around a missing one. For the jobs of a deleted
 subfolder, give `status`, `result` and `cancel` the root of the repo. These three still accept a deleted folder
 that has jobs of its own and lies in no other repo, such as a worktree next to the repo or a folder outside git.
+They find the jobs of a deleted folder only by its real path: with no link in it and, on Windows, with the letter
+case of the disk.
 
 | Subcommand | Other flags | Text after the flags |
 | --- | --- | --- |

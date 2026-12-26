@@ -59,7 +59,6 @@ import {
   resolveJobFile,
   resolveJobLogFile,
   resolveJobPatchDir,
-  resolveStateFile,
   setConfig,
   updateState,
   upsertJob,
@@ -267,7 +266,7 @@ function parseCommandInput(argv, config = {}) {
 
 // No other --cwd reaches the jobs that are saved under the path of a deleted folder.
 function hasOwnJobs(folder) {
-  return resolveWorkspaceRoot(folder) === folder && fs.existsSync(resolveStateFile(folder));
+  return resolveWorkspaceRoot(folder) === folder && listJobs(folder).length > 0;
 }
 
 function resolveCommandCwd(options = {}, acceptDeletedFolder = false) {
