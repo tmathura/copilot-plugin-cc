@@ -56,7 +56,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#210 Run speckit-analyze until it is clean, and stop to ask after three passes](github/2026/12/issue-210.md) (`enhancement`)
 - [#218 Show the job status when one job log cannot be read](github/2026/12/issue-218.md) (`bug`)
 - [#220 Accept a taskkill failure for an ended process on Windows in any language](github/2026/12/issue-220.md) (`bug`)
-- [#221 Pick the right review target when the working tree has nothing to review](github/2026/12/issue-221.md) (`bug`)
 - [#226 Delete the files of a removed job that were locked](github/2026/12/issue-226.md) (`bug`)
 - [#249 Resume a history export after a summary of the conversation](github/2026/12/issue-249.md) (`enhancement`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
