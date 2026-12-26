@@ -96,6 +96,12 @@ test("the page goes to GitHub as gfm, and each link has its own number there onl
   assert.equal(text.replaceAll(/&m[0-9a-f]+=\d+/g, ""), fs.readFileSync(ctx.page, "utf8"));
 });
 
+test("a citation in an alert box is a link", { skip }, () => {
+  const ctx = makeSpec({ "spec.md": SPEC_MD });
+  buildOk(ctx, "## The change\n\n> [!NOTE]\n> Nothing changes [[cite spec.md:3]].\n");
+  assert.ok(fs.readFileSync(ctx.page, "utf8").includes(`> [!NOTE]\n> Nothing changes ${LINK}.\n`));
+});
+
 test("a refresh reads the previous page's snapshot", { skip }, () => {
   const ctx = makeSpec({ "spec.md": SPEC_MD });
   assert.doesNotMatch(buildOk(ctx, GOOD).stdout, /previous page snapshot:/);
