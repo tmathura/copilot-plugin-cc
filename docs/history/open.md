@@ -58,7 +58,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#218 Show the job status when one job log cannot be read](github/2026/12/issue-218.md) (`bug`)
 - [#220 Accept a taskkill failure for an ended process on Windows in any language](github/2026/12/issue-220.md) (`bug`)
 - [#221 Pick the right review target when the working tree has nothing to review](github/2026/12/issue-221.md) (`bug`)
-- [#222 Review against the default branch when a tag has the same name](github/2026/12/issue-222.md) (`bug`)
 - [#226 Delete the files of a removed job that were locked](github/2026/12/issue-226.md) (`bug`)
 - [#249 Resume a history export after a summary of the conversation](github/2026/12/issue-249.md) (`enhancement`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
@@ -70,6 +69,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#297 Keep a new file with a code block inside its own block in a review](github/2026/12/issue-297.md) (`bug`)
 - [#298 Split the text of new files into parts that Copilot can read whole](github/2026/12/issue-298.md) (`bug`)
 - [#305 End a run when a child of Copilot keeps its output open](github/2026/12/issue-305.md) (`bug`)
+- [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
 
 ## PRs
 
