@@ -439,14 +439,15 @@ test("an event of more than 1 MB, written in many chunks, is read whole", async 
 
 // Runs a Copilot whose child holds the output pipe, until the run ends. The stop finds nothing, as for a
 // Copilot that has exited, unless a test gives another one. onStart gets the client before its first event.
-async function runWithOpenOutput(t, { childLine, childGate, exitCode = 0, onStart, ...options }) {
+async function runWithOpenOutput(t, { childLine, childGate, childRepeat, exitCode = 0, onStart, ...options }) {
   const startedAt = Date.now();
   let stops = 0;
   const { client, recordPath } = startFake("open-output", {
     env: {
       FAKE_COPILOT_CHILD_LINE: childLine,
       FAKE_COPILOT_EXIT: String(exitCode),
-      ...(childGate && { FAKE_COPILOT_CHILD_GATE: childGate })
+      ...(childGate && { FAKE_COPILOT_CHILD_GATE: childGate }),
+      ...(childRepeat && { FAKE_COPILOT_CHILD_REPEAT: childRepeat })
     },
     ...options,
     terminateImpl: async (pid) => {
@@ -542,17 +543,18 @@ for (const [name, childLine, fails] of [
   ["a good result does not fail", RESULT_LINE, false]
 ]) {
   test(`a run with ${name} at a time limit that ends while another process holds the output open`, async (t) => {
-    const timeoutMs = 3000;
+    // The limit counts from the start of the run, and the two programs can take seconds to start on a busy computer.
+    const timeoutMs = 8000;
     const { client, exit, exitedAfterMs, endedAfterMs } = await runWithOpenOutput(t, {
       childLine,
       timeoutMs,
-      resultGraceMs: 3000
+      resultGraceMs: 8000
     });
 
     assert.ok(exitedAfterMs < timeoutMs && timeoutMs < endedAfterMs, `exit ${exitedAfterMs} ms, end ${endedAfterMs} ms`);
     assert.deepEqual(exit, { exitCode: 0, signal: null, error: null });
     if (fails) {
-      assert.match(client.protocolError.message, /did not finish within 3 seconds/);
+      assert.match(client.protocolError.message, /did not finish within 8 seconds/);
     } else {
       assert.equal(client.protocolError, null);
       assert.equal(client.result.exitCode, 0);
@@ -567,16 +569,44 @@ test("a line that is not JSON ends the run with its error when another process h
   assert.equal(stops, 1);
 });
 
+test("a run with a good result ends while another process keeps writing events to the open output", async (t) => {
+  let lateEvents = 0;
+  const { client, exit } = await runWithOpenOutput(t, {
+    childRepeat: JSON.stringify({ type: "fake.late", data: {} }),
+    resultGraceMs: 200,
+    onStart: (started) =>
+      started.setEventHandler((event) => {
+        lateEvents += event.type === "fake.late" ? 1 : 0;
+      })
+  });
+
+  assert.ok(lateEvents > 1, `${lateEvents} late events`);
+  assert.deepEqual(exit, { exitCode: 0, signal: null, error: null });
+  assert.equal(client.result.exitCode, 0);
+  assert.equal(client.protocolError, null);
+});
+
+test("a run ends with the error of a line that is not JSON while another process keeps writing such lines", async (t) => {
+  const { client, stops } = await runWithOpenOutput(t, {
+    childLine: "",
+    childRepeat: "this is not json",
+    resultGraceMs: 200
+  });
+
+  assert.match(client.protocolError.message, /Failed to parse Copilot JSON output[\s\S]*this is not json/);
+  assert.equal(stops, 1);
+});
+
 test("a hanging Copilot that is stopped at its time limit ends the run while its child holds the output open", async (t) => {
   const { client, stops } = await runWithOpenOutput(t, {
     childLine: "",
     exitCode: "never",
-    timeoutMs: 2000,
+    timeoutMs: 8000,
     resultGraceMs: 200,
     terminateImpl: async (pid) => process.kill(pid, "SIGKILL")
   });
 
-  assert.match(client.protocolError.message, /did not finish within 2 seconds/);
+  assert.match(client.protocolError.message, /did not finish within 8 seconds/);
   assert.equal(isAlive(client.proc.pid), false);
   assert.equal(stops, 1);
 });

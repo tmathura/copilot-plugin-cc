@@ -18,6 +18,7 @@ const DEFAULT_RESULT_GRACE_MS = 5000;
 // Lets the grace timer of a result that is read just after the exit go first: it stops the group.
 const EXIT_EXTRA_MS = 1000;
 const EXIT_QUIET_MS = 100;
+const MAX_EXIT_QUIET_WAITS = 10;
 const SIGNAL_EXIT_CODES = { SIGINT: 130, SIGTERM: 143 };
 
 const STOPPING_ERROR = "The companion is stopping, so Copilot was not started.";
@@ -201,16 +202,19 @@ export class CopilotPromptModeClient {
     });
     // A process that Copilot started can hold the pipes after Copilot has exited, and then close does
     // not come. Node runs a due timer before it reads more output, so after an event handler that blocked,
-    // the last output can still be unread: the run ends only after a quiet time with no output.
+    // the last output can still be unread: the run ends after a quiet time with no output. The number of
+    // quiet waits has a limit, because the other process can write for as long as it runs.
     let mayHaveOutput = true;
+    let quietWaits = 0;
     this.proc.on("exit", (code, signal) => {
       if (this.exited) {
         return;
       }
       const endWhenQuiet = (waitMs) => {
         this.exitTimer = setTimeout(() => {
-          if (mayHaveOutput) {
+          if (mayHaveOutput && quietWaits < MAX_EXIT_QUIET_WAITS) {
             mayHaveOutput = false;
+            quietWaits += 1;
             endWhenQuiet(EXIT_QUIET_MS);
             return;
           }

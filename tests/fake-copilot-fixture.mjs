@@ -59,6 +59,8 @@ export const NOT_LOGGED_IN_STDERR = [
 // FAKE_COPILOT_CHILD_LINE makes open-output send no turn and no result; its child writes this line, if it
 // is not empty, a moment after Copilot has exited. With FAKE_COPILOT_CHILD_GATE, a path, the text can hold
 // more lines: the child writes line n (from 0) when the file <path>n exists, and then makes <path>n.written.
+// FAKE_COPILOT_CHILD_REPEAT gives a line that the child of open-output writes every 20 ms after Copilot has
+// exited, until the child ends.
 // FAKE_COPILOT_EXIT gives the exit code of open-output, or "never" to run until killed.
 // FAKE_COPILOT_DENIED makes Copilot refuse the tool call of a normal turn, with this error message.
 export function installFakeCopilot(binDir, behavior = "ok") {
@@ -323,6 +325,12 @@ process.stdin.on("end", () => {
           writeAtGate(line.split("\\\\n"), 0);
         } else {
           process.on("disconnect", () => line && setTimeout(() => process.stdout.write(line + "\\\\n"), 100));
+        }
+        const repeat = process.env.FAKE_COPILOT_CHILD_REPEAT;
+        if (repeat) {
+          // The run closes its end of the pipe, and the child must stay alive after that.
+          process.stdout.on("error", () => {});
+          process.on("disconnect", () => setInterval(() => process.stdout.write(repeat + "\\\\n"), 20));
         }
         setTimeout(() => process.exit(0), 30000);
         process.send("ready");
