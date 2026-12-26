@@ -158,14 +158,30 @@ test("a delta section with no previous page fails", { skip }, () => {
   assert.ok(!fs.existsSync(ctx.page));
 });
 
-test("a delta section is allowed when the previous page has an empty snapshot", { skip }, () => {
-  const ctx = makeSpec({ "spec.md": SPEC_MD });
-  buildOk(ctx, GOOD);
-  const page = fs.readFileSync(ctx.page, "utf8");
-  fs.writeFileSync(ctx.page, page.replace('content="abc1234"', 'content=""'));
-  buildOk(ctx, WITH_DELTA);
-  assert.ok(fs.readFileSync(ctx.page, "utf8").includes('href="#delta"'));
-});
+// The build refuses an empty --snapshot, so a page like an old one is made by an edit of a good page.
+for (const [name, snapshot] of [["an empty snapshot", ""], ["a snapshot of only spaces", "  "]]) {
+  const makeOldPage = () => {
+    const ctx = makeSpec({ "spec.md": SPEC_MD });
+    buildOk(ctx, GOOD);
+    const old = fs.readFileSync(ctx.page, "utf8").replace('content="abc1234"', `content="${snapshot}"`);
+    fs.writeFileSync(ctx.page, old);
+    return { ctx, old };
+  };
+
+  test(`a delta section fails when the previous page has ${name}`, { skip }, () => {
+    const { ctx, old } = makeOldPage();
+    const result = build(ctx, WITH_DELTA);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /review\.html carries no snapshot to compare with/);
+    assert.equal(fs.readFileSync(ctx.page, "utf8"), old);
+  });
+
+  test(`a page with ${name} is written over when there is no delta section`, { skip }, () => {
+    const { ctx } = makeOldPage();
+    assert.doesNotMatch(buildOk(ctx, GOOD).stdout, /previous page snapshot:/);
+    assert.match(fs.readFileSync(ctx.page, "utf8"), /<meta name="spec-review-snapshot" content="abc1234">/);
+  });
+}
 
 for (const [name, options, option] of [
   ["a --snapshot of only spaces", { snapshot: " " }, "--snapshot"],

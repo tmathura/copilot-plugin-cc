@@ -50,21 +50,21 @@ until needed. Do not relax these rules:
    `find .specify .specify/bugs "<spec dir>" -maxdepth 0 -type l`; for a folder elsewhere, list every
    folder on its path in it. Write the paths without a trailing `/`. If a command prints anything,
    stop and ask.
-2. Snapshot: `git log -1 --format='%h %ad' --date=short -- <spec dir>`. If the folder's Markdown has
-   uncommitted changes
+2. Snapshot: `git log -1 --format='%h %ad' --date=short -- <spec dir> ':(exclude)<spec dir>/review.html'`.
+   A commit of the page alone does not move the snapshot. If the folder's Markdown has uncommitted changes
    (`git status --porcelain -- ':(icase)<spec dir>/*.md' ':(exclude)<spec dir>/review-rounds.md'` prints something),
    use the working tree, pass `--snapshot <hash>-wip`, and say it again in the change section. If the
-   folder has no commit yet (the first command prints nothing), use the repository `HEAD` hash with
-   `-wip` and today's date for `--date`.
+   first command prints nothing (no commit yet, or only of the page), use the repository `HEAD` hash
+   with `-wip` and today's date for `--date`.
 3. Previous page: if `<spec dir>/review.html` exists and carries this skill's marker comment in
    its head (the build checks the first 4000 characters; the template puts the marker right after
    the viewport meta), read the snapshot hash from its `spec-review-snapshot` meta tag. Drop a `-wip`
    suffix before any git command and keep it only when you quote the previous page. If the file exists
    without the marker, someone else wrote it: stop and ask before touching it.
 4. The delta rule, for steps 2, 3 and 4: the page gets a delta section only when a previous page
-   exists **and** the spec Markdown has at least one commit. Otherwise skip the diff and omit the
-   section. When the folder has a `review.html`, a caller can name another version of it as the previous
-   page. A caller can also say that there is none.
+   has a snapshot that is not empty **and** the spec Markdown has at least one commit. Otherwise
+   skip the diff and omit the section. When the folder has a `review.html`, a caller can name another
+   version of it as the previous page. A caller can also say that there is none.
 
 ## Step 2: Read everything, then the code where the spec makes a claim about it
 
@@ -144,8 +144,9 @@ that does not exist, and refuses a spec folder or an `--out` that is or holds a 
 cited line, so read each one against the claim it supports, and the word count and the diagram count of
 the fragment outside `<details>`, so check the budget.
 
-A `delta` section with no previous page in the spec folder fails the build. To write somewhere else,
-pass `--out <file>`; the previous page is still the spec folder's `review.html`.
+A `delta` section fails the build when the spec folder has no previous page, or one with an empty
+snapshot. To write somewhere else, pass `--out <file>`; the previous page is still the
+spec folder's `review.html`.
 
 ## Step 5: Hand over
 
