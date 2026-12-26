@@ -14,6 +14,7 @@ import {
   baseTools,
   build,
   check,
+  countOf,
   defaultWrite,
   exportHistory,
   filled,
@@ -1293,7 +1294,7 @@ test("the generated pages list the entries, the open items and the state", () =>
   assert.ok(!current.includes("#27 Issue 27"));
   assert.equal(read(root, "docs/history/open.md").match(/^- \[#\d+ Issue/gm).length, 17);
   assert.match(read(root, "docs/history/2026/11/README.md"), /- 2026-11-03: \[#1 Issue 1\]\(ticket-001\.md\)\. Commit `aaaaaaa`, PR #2, released as v0\.2\.0/);
-  assert.match(read(root, "docs/history/README.md"), /\[2026-11\]\(2026\/11\/README\.md\): 1 merged changes, 0 release runs; \[21 raw copies\]/);
+  assert.match(read(root, "docs/history/README.md"), /\[2026-11\]\(2026\/11\/README\.md\): 1 merged change, 0 release runs; \[21 raw copies\]/);
   assert.match(read(root, "docs/decisions/README.md"), /- \[0001\. Keep history\]\(0001-keep-history\.md\): accepted, 2026-11-15/);
   assert.deepEqual(check(root), []);
 });
@@ -1391,7 +1392,7 @@ test("a find on GitHub and a find in a kept copy in one run: the second message 
   fs.writeFileSync(terms, "acme\n");
   const result = runExport(root, { ...state, issues: [issue(1, { body: "Acme again." })] }, { finds, terms });
   assert.equal(result.code, 0, result.log);
-  assert.match(result.log, /^1 new sensitive finds \(0 secret, 1 private\)/m);
+  assert.match(result.log, /^1 new sensitive find \(0 secret, 1 private\)/m);
   assert.match(result.log, /^2 new sensitive finds in all, with the kept copies \(0 secret, 2 private\)/m);
   assert.equal(JSON.parse(fs.readFileSync(finds, "utf8")).length, 2);
 });
@@ -1922,6 +1923,26 @@ test("a merge or a release run in a month with no new item gives an index with n
   assert.ok(exists(root, "docs/history/github/2026/11/README.md") && !exists(root, "docs/history/2026/11/README.md"));
   assert.match(read(root, "docs/history/README.md"), /- 2026-11: no merged change; \[2 raw copies\]/);
   assert.deepEqual(check(root), []);
+});
+
+test("a count of one has the singular, and every other count the plural", () => {
+  assert.deepEqual([0, 1, 2].map((n) => countOf(n, "release run")), ["0 release runs", "1 release run", "2 release runs"]);
+  assert.deepEqual([0, 1, 2].map((n) => countOf(n, "raw copy", "raw copies")), ["0 raw copies", "1 raw copy", "2 raw copies"]);
+});
+
+test("the index line of a month with one of each has the singular", () => {
+  const root = makeRoot();
+  const state = {
+    issues: [issue(1, { created_at: "2026-10-31T10:00:00Z" })],
+    pulls: [pull(2)],
+    versions: { [SHA("a")]: "0.2.0" },
+    comments: [comment(2, { body: "Release run v0.2.0\n\n| 1 | pass |" })]
+  };
+  assert.equal(runExport(root, state).code, 0);
+  assert.match(
+    read(root, "docs/history/README.md"),
+    /\[2026-11\]\(2026\/11\/README\.md\): 1 merged change, 1 release run; \[1 raw copy\]/
+  );
 });
 
 test("--export-base compares with the start of the branch, and a hand-written field of the base must stay", () => {
