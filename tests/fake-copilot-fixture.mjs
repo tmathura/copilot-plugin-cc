@@ -43,6 +43,8 @@ export const NOT_LOGGED_IN_STDERR = [
 //   hang                starts a child, then runs until killed
 //   hang-ignore-sigterm like hang, but ignores SIGTERM
 //   hang-after-result   a full successful turn, starts a child, then runs until killed
+//   open-output         starts a child that holds the output pipe for 30 seconds, in a process group of
+//                       its own, then a full successful turn, and exits
 //   write-attempt       writes a file in its working folder if the create tool is available
 //   reject-flags        rejects its arguments and exits 1 before it reads the prompt
 // Every run records its arguments, environment, prompt, pid and the files of each --add-dir folder
@@ -54,6 +56,9 @@ export const NOT_LOGGED_IN_STDERR = [
 // that is started with --resume=. FAKE_COPILOT_CRLF ends each event line with CRLF.
 // FAKE_COPILOT_EMPTY_TEXT gives the text of the empty last message of empty-last-turn, such as white space.
 // FAKE_COPILOT_AFTER_RESULT gives a line that hang-after-result writes after its result.
+// FAKE_COPILOT_CHILD_LINE makes open-output send no turn and no result; its child writes this line, if it
+// is not empty, a moment after Copilot has exited. FAKE_COPILOT_EXIT gives the exit code of open-output,
+// or "never" to run until killed.
 // FAKE_COPILOT_DENIED makes Copilot refuse the tool call of a normal turn, with this error message.
 export function installFakeCopilot(binDir, behavior = "ok") {
   const scriptPath = path.join(binDir, "copilot");
@@ -294,6 +299,33 @@ process.stdin.on("end", () => {
       }
       runForever();
       break;
+    case "open-output": {
+      // The channel closes when this process ends, so the child knows when to write its line.
+      const source = \`
+        const line = process.env.FAKE_COPILOT_CHILD_LINE;
+        process.on("disconnect", () => line && setTimeout(() => process.stdout.write(line + "\\\\n"), 100));
+        setTimeout(() => process.exit(0), 30000);
+        process.send("ready");
+      \`;
+      const child = spawn(process.execPath, ["-e", source], {
+        stdio: ["ignore", "inherit", "ignore", "ipc"],
+        detached: true,
+        windowsHide: true
+      });
+      fs.appendFileSync(CHILDREN_PATH, JSON.stringify([process.pid, child.pid]) + "\\n");
+      child.once("message", () => {
+        if (process.env.FAKE_COPILOT_CHILD_LINE === undefined) {
+          emitTurn();
+          emitResult(0);
+        }
+        if (process.env.FAKE_COPILOT_EXIT === "never") {
+          runForever();
+        } else {
+          process.exit(Number(process.env.FAKE_COPILOT_EXIT ?? 0));
+        }
+      });
+      break;
+    }
     default:
       emitTurn();
       emitResult(0);
@@ -361,7 +393,9 @@ const MACHINE_AUTH_VARS = [
   "FAKE_COPILOT_DENIED",
   "FAKE_COPILOT_CRLF",
   "FAKE_COPILOT_EMPTY_TEXT",
-  "FAKE_COPILOT_AFTER_RESULT"
+  "FAKE_COPILOT_AFTER_RESULT",
+  "FAKE_COPILOT_CHILD_LINE",
+  "FAKE_COPILOT_EXIT"
 ];
 
 // Windows keeps the search path as "Path"; a second "PATH" key would leave the child with either one.

@@ -2,6 +2,12 @@
 
 ## Copilot plugin
 
+### 1.0.52
+
+- A review or task now ends also when Copilot has exited but a process that it started still runs and holds
+  its output open. Before, the job stayed `running` until that process ended.
+- The plugin waits about 6 seconds for more output first. The answer and the errors stay the same.
+
 ### 1.0.51
 
 - Security: a review no longer starts a diff program that the git config of a changed submodule names, and it no

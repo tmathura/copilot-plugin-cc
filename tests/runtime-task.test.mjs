@@ -340,6 +340,19 @@ test("a forbidden tool fails the task and a grace kill after the result keeps it
   }
 });
 
+test("a task gives its answer while a child of the exited Copilot still holds the output open", (t) => {
+  const { companion, dataDir, binDir } = setUpTasks("open-output");
+  const childPids = () => readFakeChildPids(binDir).map(([, childPid]) => childPid);
+  t.after(() => childPids().filter(isAlive).forEach((pid) => process.kill(pid, "SIGKILL")));
+
+  const result = companion(["task", "look at it"]);
+
+  assert.deepEqual(childPids().map(isAlive), [true]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "Fake Copilot answer.\n");
+  assert.equal(readJobs(dataDir)[0].status, "completed");
+});
+
 test("a task that fails after Copilot answered says so, in its output and in its stored result", () => {
   const { companion, dataDir } = setUpTasks("forbidden-tool", { env: { FAKE_COPILOT_ANSWER: "Partial answer." } });
 
