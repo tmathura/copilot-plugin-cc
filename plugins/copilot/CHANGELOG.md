@@ -2,6 +2,14 @@
 
 ## Copilot plugin
 
+### 1.0.63
+
+- A command with a `--cwd` folder that does not exist, or that is a file, now stops with an error that names the
+  path. Before, a review said that git is not installed, a status showed no jobs, and a task could run in the repo
+  around the missing folder and change files there.
+- `/copilot:status`, `/copilot:result` and `/copilot:cancel` with `--cwd` for a deleted subfolder of a repo now stop
+  with this error too. Give the root of the repo to reach its jobs.
+
 ### 1.0.62
 
 - A review from a subfolder now shows the right changes when `GIT_WORK_TREE` is a relative path, such as `..`.

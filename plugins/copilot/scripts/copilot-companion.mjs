@@ -20,6 +20,7 @@
 // A review looks up its root and its target once. The launcher of a background task checks the Copilot version,
 // and the worker repeats that check only when it starts in another folder. A status wait keeps its root,
 // and a time limit of 0 is one look.
+// A --cwd that does not exist or is not a folder is an error, except for the worker of a background task.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -263,7 +264,22 @@ function parseCommandInput(argv, config = {}) {
 }
 
 function resolveCommandCwd(options = {}) {
-  return options.cwd ? path.resolve(process.cwd(), options.cwd) : process.cwd();
+  if (!options.cwd) {
+    return process.cwd();
+  }
+  const cwd = path.resolve(process.cwd(), options.cwd);
+  let isFolder = false;
+  try {
+    isFolder = fs.statSync(cwd).isDirectory();
+  } catch (error) {
+    if (error.code !== "ENOENT" && error.code !== "ENOTDIR") {
+      throw error;
+    }
+  }
+  if (!isFolder) {
+    throw new Error(`The --cwd folder does not exist or is not a folder: ${cwd}`);
+  }
+  return cwd;
 }
 
 function resolveCommandWorkspace(options = {}) {
@@ -1074,7 +1090,8 @@ async function handleTaskWorker(argv) {
     throw new Error("Missing required --job-id for task-worker.");
   }
 
-  const workspaceRoot = resolveCommandWorkspace(options);
+  // No check of the folder: when it is gone since the launch, an error here would leave the job queued for good.
+  const workspaceRoot = resolveWorkspaceRoot(options.cwd ?? process.cwd());
   const jobId = options["job-id"];
   try {
     await runClaimedTask(workspaceRoot, jobId);

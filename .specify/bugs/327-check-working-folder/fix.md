@@ -1,0 +1,68 @@
+# Bug Fix: A --cwd folder that does not exist gives a wrong answer
+
+- **Slug**: 327-check-working-folder
+- **Fixed**: 2026-12-26
+- **Assessment**: ./assessment.md
+- **Status**: applied
+
+## Summary
+
+`resolveCommandCwd` now looks at the folder of `--cwd`. When the path does not exist or is not a folder, the command
+stops with an error that names the full path, and exit code 1. It starts no Copilot and saves nothing. The worker of a
+background task does not make this check. Patch release 1.0.63.
+
+## Changes
+
+| File | Change | Notes |
+|------|--------|-------|
+| `plugins/copilot/scripts/copilot-companion.mjs` | modified | the check in `resolveCommandCwd`, one line in `handleTaskWorker`, and the notice of changes from upstream |
+| `tests/runtime-cwd.test.mjs` | added | four tests, see below |
+| `README.md` | modified | the `--cwd` text in "Usage", and one row in "Differences from the Codex plugin" |
+| `docs/companion-cli.md` | modified | the rules of `--cwd` |
+| `plugins/copilot/CHANGELOG.md` | modified | 1.0.63 |
+| `package.json`, `package-lock.json`, `plugins/copilot/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | modified | version 1.0.63 |
+
+## Tests Added or Updated
+
+No existing test changed. All new tests are in `tests/runtime-cwd.test.mjs`:
+
+- "each command refuses a --cwd that is missing or is a file, and starts and saves nothing": one table with 20 cases.
+- "a missing --cwd folder is named before a missing prompt file".
+- "a relative --cwd is resolved from the current folder, and an empty one means the current folder".
+- "a worker whose --cwd subfolder is gone still runs its job, in the root of the repo".
+
+The tests were written first. On the old code, all 20 cases of the table and the test with the prompt file failed. Each
+one stopped at its first check, the error text, so the later checks of a case did not run on the old code. The old code
+gave these answers:
+
+- the two reviews: "git is not installed. Install Git and retry.";
+- `setup`, `status` and `task-resume-candidate`: no error;
+- `result` and `cancel`: no jobs found;
+- `task --write`: Copilot ran;
+- `task --background`: the worker could not start, with `ENOENT` for `node`;
+- the missing prompt file: `ENOENT` for the prompt file.
+
+The last two tests pass before and after the fix, because they keep today's behaviour. The worker test failed when the
+worker made the check too. This was tried by hand and then undone.
+
+## Local Verification
+
+- `node --test tests/runtime-cwd.test.mjs` → 24 pass, 0 fail (the 20 cases count as tests)
+- `node --test tests/runtime-setup.test.mjs` → 12 pass, 0 fail, 2 skipped (not for Windows)
+- `node --test tests/runtime-task.test.mjs` → 31 pass, 0 fail
+- `node --test tests/runtime-jobs.test.mjs` → 43 pass, 0 fail
+- `node --test tests/commands.test.mjs` → 19 pass, 0 fail
+- `node --test tests/shared-settings.test.mjs` → 8 pass, 0 fail
+- `npm run build` → exit 0
+- `npm run check-version` → exit 0, "All version metadata matches 1.0.63."
+- `git diff --check` → exit 0
+- All checks ran on Windows. The full `npm test` and `claude plugin validate .` were not run in this step.
+
+## Deviations from Assessment
+
+- The tests are in the new file `tests/runtime-cwd.test.mjs`, not in `tests/runtime-setup.test.mjs`. They cover all
+  commands, not only `setup`.
+
+## Follow-ups
+
+None.

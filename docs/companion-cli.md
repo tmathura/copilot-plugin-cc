@@ -28,6 +28,11 @@ review. Then there is no JSON, so look at stdout before you parse it.
 Every subcommand here takes `--json` and `--cwd <folder>` (`-C <folder>`). `COMMAND_FLAGS` in the script holds
 the flags of each one.
 
+A relative `--cwd` starts at the current folder, and `~` is not expanded. When the path does not exist or is not
+a folder, the command stops with an error that names the full path. It starts no Copilot and saves nothing. Codex
+does not check the folder, so a task can run in the repo around a missing one. For the jobs of a deleted
+subfolder, give `status`, `result` and `cancel` the root of the repo.
+
 | Subcommand | Other flags | Text after the flags |
 | --- | --- | --- |
 | `setup` | `--enable-review-gate`, `--disable-review-gate` | none |
