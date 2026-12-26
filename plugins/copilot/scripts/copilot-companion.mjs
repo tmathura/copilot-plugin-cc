@@ -1132,7 +1132,7 @@ function failWorkerJob(workspaceRoot, jobId, error, summary = null) {
             phase: "failed",
             pid: null,
             copilotPid: error?.copilotStillRunning ? job.copilotPid : null,
-            ...(summary ? { summary } : {}),
+            ...(summary ? { summary, runSummary: job.summary } : {}),
             errorMessage,
             completedAt: nowIso()
           }
@@ -1298,13 +1298,21 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
   const notes = keys.filter((_, index) => outcomes[index].value?.reused).map((key) => reusedPidNote(cancelled[key]));
   const errorMessage =
     notes.length > 0 ? [cancelled.errorMessage, ...notes].filter(Boolean).join(" ") : cancelled.errorMessage;
+  // An undefined field is not saved; a missing one would stay in the job file, which is merged.
+  const restored =
+    cancelled.runSummary && done.includes("copilotPid") ? { summary: cancelled.runSummary, runSummary: undefined } : {};
   let clearError = null;
   try {
     if (done.length > 0) {
       updateJobRecord(workspaceRoot, jobId, (current) => {
         const cleared = done.filter((key) => current?.[key] === cancelled[key]);
         return cleared.length > 0
-          ? { ...current, ...Object.fromEntries(cleared.map((key) => [key, null])), ...(notes.length > 0 ? { errorMessage } : {}) }
+          ? {
+              ...current,
+              ...Object.fromEntries(cleared.map((key) => [key, null])),
+              ...restored,
+              ...(notes.length > 0 ? { errorMessage } : {})
+            }
           : null;
       });
     }
@@ -1361,7 +1369,7 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
     }
     throw new Error(parts.join(" "));
   }
-  return { job: { ...cancelled, errorMessage, pid: null, copilotPid: null }, interrupt };
+  return { job: { ...cancelled, ...restored, errorMessage, pid: null, copilotPid: null }, interrupt };
 }
 
 async function handleCancel(argv) {

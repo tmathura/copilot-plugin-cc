@@ -350,11 +350,21 @@ test("a run whose Copilot cannot be stopped keeps its answer and the Copilot pid
       assert.ok(isAlive(copilotPid));
       assert.equal(resolveCancelableJob(tasks.cwd, job.id).job.id, job.id);
 
-      await cancelJob(tasks.cwd, job.id);
+      const failStop = async () => {
+        throw new Error("the stop failed");
+      };
+      await assert.rejects(cancelJob(tasks.cwd, job.id, { terminateImpl: failStop }), /could not be stopped/);
+      const pending = findJob(tasks.dataDir, job.id);
+      assert.deepEqual([pending.summary, pending.runSummary], [failed.errorMessage, "Fake Copilot answer."]);
+
+      const cancel = await cancelJob(tasks.cwd, job.id);
 
       await waitFor(() => !isAlive(copilotPid) && !isAlive(childPid));
+      assert.equal(cancel.job.summary, "Fake Copilot answer.");
       for (const record of [findJob(tasks.dataDir, job.id), readRecord()]) {
         assert.deepEqual([record.status, record.copilotPid], ["failed", null]);
+        assert.deepEqual([record.summary, "runSummary" in record], ["Fake Copilot answer.", false]);
+        assert.match(record.errorMessage, STOP_ERROR);
       }
       assert.deepEqual([readRecord().result, readRecord().rendered], [result, rendered]);
     } finally {
@@ -390,6 +400,9 @@ test("a background task whose Copilot cannot be stopped shows its answer and the
 
       await waitFor(() => !isAlive(copilotPid) && !isAlive(childPid));
       assertResultShown();
+      const statusAfter = tasks.companion(["status", jobId]).stdout;
+      assert.match(statusAfter, /Summary: Fake Copilot answer\.\n/);
+      assert.doesNotMatch(statusAfter, /Summary: .*could not be stopped/);
     } finally {
       killLeftCopilots(tasks.binDir);
     }
@@ -431,6 +444,15 @@ fs.renameSync = (from, to) => {
     assert.equal(job.copilotPid, copilotPid);
     const status = tasks.companion(["status", jobId]).stdout;
     assert.ok(status.includes(`Summary: ${stopError}`), status);
+
+    const record = await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+      const { readJobFile, resolveJobFile } = await import("../plugins/copilot/scripts/lib/state.mjs");
+      await cancelJob(tasks.cwd, jobId, { terminateImpl: async () => {} });
+      return readJobFile(resolveJobFile(tasks.cwd, jobId));
+    });
+    for (const stopped of [findJob(tasks.dataDir, jobId), record]) {
+      assert.deepEqual([stopped.copilotPid, stopped.summary, "runSummary" in stopped], [null, "x", false]);
+    }
   } finally {
     killLeftCopilots(tasks.binDir);
   }

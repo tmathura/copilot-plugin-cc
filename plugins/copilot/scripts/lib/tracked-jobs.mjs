@@ -404,7 +404,9 @@ export async function runTrackedJob(job, runner, options = {}) {
         phase: completionStatus === "completed" ? "done" : "failed",
         pid: null,
         // Status shows the summary, so it names the process that a cancel must still stop.
-        ...(stopError ? { summary: stopError, errorMessage: stopError } : { copilotPid: null }),
+        ...(stopError
+          ? { summary: stopError, runSummary: execution.summary, errorMessage: stopError }
+          : { copilotPid: null }),
         completedAt
       },
       (error) => ({
