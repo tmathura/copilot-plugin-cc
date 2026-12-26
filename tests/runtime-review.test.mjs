@@ -60,7 +60,7 @@ test("review sends /review with the working-tree diff on the read-only profile",
   assert.equal(readJobs(dataDir)[0].status, "completed");
 });
 
-test("review from a subfolder gives Copilot a new file elsewhere in the repo, in the prompt or in untracked.md", () => {
+test("review from a subfolder gives Copilot a new file elsewhere in the repo, in the prompt or whole in one of the untracked parts", () => {
   const repo = makeRepo();
   writeFile(repo, "pkg/app.js", "export const app = 1;\n");
   git(repo, "add", ".");
@@ -86,8 +86,11 @@ test("review from a subfolder gives Copilot a new file elsewhere in the repo, in
   assert.ok(patchDir, "the review has no patch folder");
   const patches = patchesOf(large.runs[0]);
   const { prompt } = large.runs[0];
-  assert.ok(prompt.includes(patchListEntry(patchDir, patches, "untracked.md", "untracked files")), prompt);
-  assert.ok(patches["untracked.md"].toString("utf8").includes(newFile));
+  const part = Object.keys(patches).find(
+    (name) => /^untracked(-\d{3})?\.md$/.test(name) && patches[name].toString("utf8").includes(newFile)
+  );
+  assert.ok(part, "no untracked part has the whole text of lib/new.js");
+  assert.ok(prompt.includes(patchListEntry(patchDir, patches, part, "untracked files")), prompt);
 });
 
 test("review --json gives upstream's payload, with the session as both thread ids", () => {

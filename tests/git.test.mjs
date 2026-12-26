@@ -2,8 +2,9 @@
 // a path with spaces, for git calls that start no hook or textconv program and write no index, for
 // a default branch that only the remote has, for a tag with the name of the default branch, for a
 // review from a subfolder, for an untracked nested repo, for a damaged index, for the exact text of new
-// files and of the diff stat, for a user's git colour settings, and for git calls that start no program
-// to check signatures, none from the config of a submodule and none to fetch a missing object.
+// files and of the diff stat, for a user's git colour settings, for git calls that start no program
+// to check signatures, none from the config of a submodule and none to fetch a missing object, and for
+// the parts that hold the text of new files.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -1841,6 +1842,124 @@ test("writeReviewPatches throws when untracked.md exists already, and keeps its 
   fs.writeFileSync(file, "left over\n");
 
   assert.throws(() => writeReviewPatches(context, dir), { code: "EEXIST" });
+  assert.equal(fs.readFileSync(file, "utf8"), "left over\n");
+});
+
+const MAX_PART_BYTES = 20 * 1024;
+
+// The entries for the text of the new files, with the bytes of each part.
+function writeUntrackedParts(files, dir = makeTempDir()) {
+  const cwd = makeThreeFileRepo();
+  for (const [name, data] of files) {
+    fs.writeFileSync(path.join(cwd, name), data);
+  }
+  const context = collectReviewContext(cwd, resolveReviewTarget(cwd, {}), { maxInlineFiles: 0 });
+  const entries = writeReviewPatches(context, dir);
+  assert.deepEqual(
+    fs.readdirSync(dir).sort(),
+    entries.map(({ file }) => path.basename(file)).sort()
+  );
+  return entries.map((entry) => ({ ...entry, name: path.basename(entry.file), data: fs.readFileSync(entry.file) }));
+}
+
+// A new file whose text in the review has this many bytes.
+function newFileOfSize(name, bytes) {
+  const text = "x".repeat(bytes - newFileText(name, "").length);
+  return { file: [name, `${text}\n`], shown: newFileText(name, text) };
+}
+
+test("writeReviewPatches writes the text of many new files in parts of 20 KB at most and divides no new file", () => {
+  const files = Array.from({ length: 60 }, (_, index) => {
+    const name = `new-${String(index + 1).padStart(2, "0")}.txt`;
+    if (index % 10 === 3) {
+      return [name, Buffer.from([0, 1, 2]), `### ${name}\n(skipped: binary file)`];
+    }
+    // Letters of two bytes: a limit that counts letters would give parts that are too large.
+    const text = `${name}\n${(index % 2 ? "é" : "x").repeat(1500)}`;
+    return [name, `${text}\n`, newFileText(name, text)];
+  });
+
+  const parts = writeUntrackedParts(files);
+
+  assert.ok(parts.length > 2, String(parts.length));
+  assert.deepEqual(
+    parts.map(({ name }) => name),
+    parts.map((_, index) => (index === 0 ? "untracked.md" : `untracked-${String(index + 1).padStart(3, "0")}.md`))
+  );
+  for (const { file, label, lines, data } of parts) {
+    assert.ok(data.length <= MAX_PART_BYTES, `${file}: ${data.length}`);
+    assert.equal(label, "untracked files");
+    assert.equal(lines, countLines(data.toString("utf8")));
+    if (process.platform !== "win32") {
+      assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+    }
+  }
+  for (const [name, , shown] of files) {
+    assert.equal(parts.filter(({ data }) => data.includes(shown)).length, 1, name);
+  }
+  assert.equal(Buffer.concat(parts.map(({ data }) => data)).toString("utf8"), files.map(([, , shown]) => shown).join("\n\n"));
+});
+
+test("a part holds exactly 20 KB with the blank line after its last new file, and one byte more starts a new part", () => {
+  const first = newFileOfSize("new-1.txt", 10 * 1024);
+  const last = newFileOfSize("new-3.txt", 100);
+  // Two line feeds after each of the first two texts.
+  const rest = MAX_PART_BYTES - 10 * 1024 - 4;
+
+  const fits = newFileOfSize("new-2.txt", rest);
+  const atLimit = writeUntrackedParts([first.file, fits.file, last.file]);
+  assert.deepEqual(
+    atLimit.map(({ name, data }) => [name, data.toString("utf8")]),
+    [
+      ["untracked.md", `${first.shown}\n\n${fits.shown}\n\n`],
+      ["untracked-002.md", last.shown]
+    ]
+  );
+  assert.equal(atLimit[0].data.length, MAX_PART_BYTES);
+
+  const tooLarge = newFileOfSize("new-2.txt", rest + 1);
+  assert.deepEqual(
+    writeUntrackedParts([first.file, tooLarge.file, last.file]).map(({ name, data }) => [name, data.toString("utf8")]),
+    [
+      ["untracked.md", `${first.shown}\n\n`],
+      ["untracked-002.md", `${tooLarge.shown}\n\n${last.shown}`]
+    ]
+  );
+});
+
+test("a new file with more than 20 KB of text has a part of its own, and no part is empty", () => {
+  const large = newFileOfSize("new-1.txt", MAX_PART_BYTES + 1);
+  const small = newFileOfSize("new-2.txt", 100);
+
+  assert.deepEqual(
+    writeUntrackedParts([large.file, small.file]).map(({ name, data }) => [name, data.toString("utf8")]),
+    [
+      ["untracked.md", `${large.shown}\n\n`],
+      ["untracked-002.md", small.shown]
+    ]
+  );
+  assert.deepEqual(
+    writeUntrackedParts([large.file]).map(({ name, data }) => [name, data.toString("utf8")]),
+    [["untracked.md", large.shown]]
+  );
+});
+
+test("new files with less text than one part give only untracked.md", () => {
+  const files = [newFileOfSize("new-1.txt", 100), newFileOfSize("new-2.txt", 100)];
+
+  assert.deepEqual(
+    writeUntrackedParts(files.map(({ file }) => file)).map(({ name, data }) => [name, data.toString("utf8")]),
+    [["untracked.md", files.map(({ shown }) => shown).join("\n\n")]]
+  );
+});
+
+test("writeReviewPatches throws when the second part exists already, and keeps its content", () => {
+  const files = ["new-1.txt", "new-2.txt"].map((name) => newFileOfSize(name, 15 * 1024).file);
+  const dir = makeTempDir();
+  const file = path.join(dir, "untracked-002.md");
+  fs.writeFileSync(file, "left over\n");
+
+  assert.throws(() => writeUntrackedParts(files, dir), { code: "EEXIST" });
   assert.equal(fs.readFileSync(file, "utf8"), "left over\n");
 });
 

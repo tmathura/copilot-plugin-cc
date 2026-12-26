@@ -795,7 +795,7 @@ function makeRepoWithNewFiles() {
   return { repo, files };
 }
 
-test("a review of many small new files names them in the prompt and gives Copilot their text in untracked.md", () => {
+test("a review of many small new files names them in the prompt and gives Copilot their text in parts", () => {
   const { repo, files } = makeRepoWithNewFiles();
 
   const { result, runs } = runReview("review", repo);
@@ -808,10 +808,17 @@ test("a review of many small new files names them in the prompt and gives Copilo
   assert.equal(fs.existsSync(patchDir), false);
   assert.ok(prompt.includes(`## Changed Files\n\n${files.map(({ name }) => name).join("\n")}\n`), prompt);
   const patches = patchesOf(runs[0]);
-  assert.deepEqual(Object.keys(patches), ["untracked.md"]);
-  assert.ok(prompt.includes(patchListEntry(patchDir, patches, "untracked.md", "untracked files")), prompt);
+  // Two of these new files do not fit in one part.
+  const parts = files.map((_, index) => (index === 0 ? "untracked.md" : `untracked-${String(index + 1).padStart(3, "0")}.md`));
+  assert.deepEqual(Object.keys(patches).sort(), [...parts].sort());
+  assert.ok(
+    prompt.includes(`${parts.map((name) => patchListEntry(patchDir, patches, name, "untracked files")).join("\n")}\n`),
+    prompt
+  );
+  assert.match(prompt, /## Untracked Files\n\n[^\n]*untracked\.md[^\n]*untracked-NNN\.md[^\n]*or the reason why it was skipped/);
+  assert.match(prompt, /Do not open a new file by its own name, because it can be a link/);
   assert.equal(
-    patches["untracked.md"].toString("utf8"),
+    Buffer.concat(parts.map((name) => patches[name])).toString("utf8"),
     files.map(({ name, text }) => `### ${name}\n\`\`\`\n${text}\n\`\`\``).join("\n\n")
   );
 });
@@ -834,7 +841,7 @@ test("a review sends Copilot a new file with a code block inside one block, in t
   assert.equal(patchesOf(above.runs[0])["untracked.md"].toString("utf8"), block);
 });
 
-test("a write of untracked.md that fails after its first file stops the review before Copilot starts", async (t) => {
+test("a failed write of the second part of the new files' text stops the review before Copilot starts", async (t) => {
   const { repo } = makeRepoWithNewFiles();
   const workspaceRoot = makeTempDir();
   const previousDataDir = process.env.CLAUDE_PLUGIN_DATA;
@@ -848,23 +855,15 @@ test("a write of untracked.md that fails after its first file stops the review b
   });
   const patchDir = resolveJobPatchDir(workspaceRoot, "review-untracked-fail");
   const context = collectReviewContext(repo, resolveReviewTarget(repo, {}), { maxInlineFiles: 0 });
-  const { openSync, writeFileSync } = fs;
-  let untrackedFd = null;
-  t.mock.method(fs, "openSync", (file, ...rest) => {
-    const fd = openSync(file, ...rest);
-    if (path.basename(String(file)) === "untracked.md") {
-      untrackedFd = fd;
-    }
-    return fd;
-  });
-  let untrackedWrites = 0;
+  const { writeFileSync } = fs;
+  const untrackedWrites = [];
   t.mock.method(fs, "writeFileSync", (file, ...rest) => {
-    if (file === untrackedFd && ++untrackedWrites === 2) {
+    const name = path.basename(String(file));
+    if (name.startsWith("untracked") && untrackedWrites.push(name) === 2) {
       throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
     }
     return writeFileSync(file, ...rest);
   });
-  const closes = t.mock.method(fs, "closeSync");
   let started = false;
 
   await assert.rejects(
@@ -874,8 +873,7 @@ test("a write of untracked.md that fails after its first file stops the review b
     /disk full/
   );
 
-  assert.equal(untrackedWrites, 2);
-  assert.equal(closes.mock.calls.filter((call) => call.arguments[0] === untrackedFd).length, 1);
+  assert.deepEqual(untrackedWrites, ["untracked.md", "untracked-002.md"]);
   assert.equal(started, false);
   assert.equal(fs.existsSync(patchDir), false);
 });

@@ -2,6 +2,13 @@
 
 ## Copilot plugin
 
+### 1.0.55
+
+- In a review above 256 KB, the text of the new (untracked) files is now in parts of at most 20 KB, so
+  Copilot can read each part in one step. Before, it was in one long file, and Copilot could stop after
+  the first piece and miss the other new files.
+- One new file is never divided, so a new file with more text than that has a larger part of its own.
+
 ### 1.0.54
 
 - A review now shows Copilot a new (untracked) file as one block, also when the file has a code block in it.

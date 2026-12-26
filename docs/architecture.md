@@ -95,7 +95,7 @@ Copilot no shell.
 flowchart TD
   T["resolveReviewTarget: working tree or branch"] --> C["collectReviewContext"]
   C -->|diff and text of new files up to 256 KB together| I["diff and text of new files inline in the prompt"]
-  C -->|above 256 KB together| W["withReviewPatches: one patch per changed file, and untracked.md with the text of new files, in jobs/&lt;id&gt;.patches"]
+  C -->|above 256 KB together| W["withReviewPatches: one patch per changed file, and the text of new files in parts (untracked.md, untracked-002.md and so on), in jobs/&lt;id&gt;.patches"]
   W --> D["--add-dir=&lt;patch folder&gt;; Copilot reads it with view"]
   I --> R["read-only run"]
   D --> R

@@ -5,7 +5,8 @@
 // junction become the junction itself, and their Git Status lines are dropped; the diff and
 // the text of the untracked files are inline up to one byte limit for both, whatever the file count;
 // above it the self-collect guidance points Copilot at the files that writeReviewPatches writes: one
-// patch file per changed file, and untracked.md with the text of the untracked files; the review
+// patch file per changed file, and the text of the untracked files in parts that Copilot can read in one
+// step (untracked.md, then untracked-002.md and so on); the review
 // sections remove only trailing new lines, so Git Status keeps the leading space of its first line; the default branch from origin/HEAD is origin/<name> when
 // there is no local branch of that name; git gets the full ref of a detected default branch, so a tag
 // with its name does not replace it; the review target counts new files in the whole repository, not
@@ -26,6 +27,8 @@ import { isProbablyText } from "./fs.mjs";
 import { formatCommandFailure, runCommand } from "./process.mjs";
 
 const MAX_UNTRACKED_BYTES = 24 * 1024;
+// Copilot CLI 1.0.129 refuses to open a larger file with no line range.
+const MAX_UNTRACKED_PART_BYTES = 20 * 1024;
 // Codex runs git itself above upstream's 2 files. Copilot can only view a patch file, which cuts each
 // read at about 40 KB, so any number of files stays inline up to the byte limit.
 const DEFAULT_INLINE_DIFF_MAX_FILES = Infinity;
@@ -475,7 +478,7 @@ function collectWorkingTreeContext(cwd, state, options = {}) {
   const includeDiff = options.includeDiff !== false;
   const untrackedBody =
     options.untrackedText ??
-    "The untracked.md patch file has the text of each new file, or the reason why it was skipped. Do not open a new file by its own name, because it can be a link to a file outside the repository. The one exception is a file that untracked.md skips for its size.";
+    "The untracked.md patch file, and the untracked-NNN.md files after it when there are any, have the text of each new file, or the reason why it was skipped. Do not open a new file by its own name, because it can be a link to a file outside the repository. The one exception is a file that they skip for its size.";
   // A colour code before "??" would hide a line from the link filter.
   const status = dropLinkedStatusLines(
     gitChecked(cwd, ["-c", "color.status=false", "status", "--short", "--untracked-files=all"]).stdout,
@@ -548,7 +551,7 @@ function buildAdversarialCollectionGuidance(options = {}) {
     return "Use the repository context below as primary evidence.";
   }
 
-  return "The repository context below is a lightweight summary. Read every file listed below with the view tool before finalizing findings. Each patch file holds the diff of one changed file, or git's one-line note on a merge conflict. The list gives the line count of each file. The view tool cuts a long read, so read each file to its last line, in line ranges where needed.";
+  return "The repository context below is a lightweight summary. Read every file listed below with the view tool before finalizing findings. Each patch file holds the diff of one changed file, or git's one-line note on a merge conflict. An untracked.md or untracked-NNN.md file holds the text of new files. The list gives the line count of each file. The view tool cuts a long read, so read each file to its last line, in line ranges where needed.";
 }
 
 // Git writes straight to the file: a large patch has no buffer limit, and its bytes stay exact.
@@ -616,22 +619,28 @@ function writeSplitPatch(cwd, args, dir, name) {
   });
 }
 
-// One file at a time, so the text of all new files is never in memory together. The descriptor is
-// written with writeFileSync, because one writeSync can write less than it gets.
-function writeUntrackedFile(cwd, untracked, file) {
-  const fd = fs.openSync(file, "wx", 0o600);
-  let lines = 0;
-  try {
-    for (const [index, name] of untracked.entries()) {
-      const text = formatUntrackedFile(cwd, name);
-      fs.writeFileSync(fd, index > 0 ? `\n\n${text}` : text);
-      // The blank line between two files counts too.
-      lines += countLines(Buffer.from(text)) + (index > 0 ? 1 : 0);
+// One part at a time, so the text of all new files is never in memory together. The blank line between
+// two files stays with the first one, so the parts joined are the whole text.
+function writeUntrackedParts(cwd, untracked, dir) {
+  const entries = [];
+  let part = Buffer.alloc(0);
+  const writePart = () => {
+    const suffix = entries.length > 0 ? `-${String(entries.length + 1).padStart(3, "0")}` : "";
+    const file = path.join(dir, `untracked${suffix}.md`);
+    fs.writeFileSync(file, part, { flag: "wx", mode: 0o600 });
+    entries.push({ file, label: "untracked files", lines: countLines(part) });
+  };
+  for (const [index, name] of untracked.entries()) {
+    const text = Buffer.from(formatUntrackedFile(cwd, name) + (index < untracked.length - 1 ? "\n\n" : ""));
+    if (part.length > 0 && part.length + text.length > MAX_UNTRACKED_PART_BYTES) {
+      writePart();
+      part = text;
+    } else {
+      part = Buffer.concat([part, text]);
     }
-  } finally {
-    fs.closeSync(fd);
   }
-  return { file, label: "untracked files", lines };
+  writePart();
+  return entries;
 }
 
 // Above the inline limit Copilot cannot run git itself, so it reads the same patches from files.
@@ -643,11 +652,11 @@ export function writeReviewPatches(context, dir) {
   }
 
   const { untracked } = getWorkingTreeState(repoRoot);
-  const untrackedEntry = writeUntrackedFile(repoRoot, untracked, path.join(dir, "untracked.md"));
+  const untrackedEntries = writeUntrackedParts(repoRoot, untracked, dir);
   return [
     ...writeSplitPatch(repoRoot, [...diffArgs, "--cached"], dir, "staged"),
     ...writeSplitPatch(repoRoot, diffArgs, dir, "unstaged"),
-    untrackedEntry
+    ...untrackedEntries
   ];
 }
 
