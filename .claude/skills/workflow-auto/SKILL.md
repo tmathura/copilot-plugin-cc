@@ -301,6 +301,7 @@ secret is no such question: no answer lets the run go on ("A public secret" in `
 | A public secret (exit 4 of an export, or one that a check or a read finds) | "A public secret" in `EXPORT.md`, with `PushNotification`: the ticket and the rest of the queue under "Not done", and stop the run. |
 | A step skill that `EXPORT.md` calls fails (its steps 6 and 8) | `EXPORT.md`'s failure handling and cleanup, not the "A step skill fails" row. |
 | The defect also exists upstream (Step 9, point 10) | List the issue and the command under "For you" |
+| The ticket needs a change of `.claude/settings.json` | Not done. This skill never edits that file: it holds the permission rules of the run itself. The owner runs the ticket with `/workflow-manual` |
 | Any other stop that has no (Recommended) option | Not done |
 | The issue leaves a requirement open or is too thin to plan, also a question of `/speckit-clarify` | Not done. The comment gives every open question. Do not start `/speckit-clarify` to find them: it shows only one |
 | The work must depart from the agreed plan (Step 4) | Not done. The comment gives the departure and the options |

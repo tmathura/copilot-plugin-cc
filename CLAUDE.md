@@ -83,13 +83,17 @@ decisions and the round record ("Subagents" in `.claude/skills/workflow-common/R
 
 ## Shared settings
 
-`.claude/settings.json` is tracked, so every clone gets it. It holds two settings:
+`.claude/settings.json` is tracked, so every clone gets it. It holds three settings:
 
 - `CLAUDE_CODE_AUTO_COMPACT_WINDOW` is `400000`. Claude Code then summarizes the conversation at
   about 400k tokens. Claude Code caps the value at the model's own context window.
 - A `SessionStart` hook with the matcher `compact` runs after each summary. It sends a session on a ticket
   branch to "Session start" above. It also prints the rules that tell a workflow session which files to read
   again, and when a check counts as run.
+- `permissions` has two lists. `deny` refuses a push to `main`, a force push, and an edit or `rm -r` of the Spec Kit
+  files (`.specify/templates`, `.specify/scripts`, `.specify/extensions`, `.claude/skills/speckit-*`). `allow` lets
+  three `gh` calls run that only read. The rules look at the text of a command, so they are a help and not a
+  safe wall: a plain `git push` on `main` passes them, and the ruleset on GitHub stops it.
 
 The hook text is inline in the settings file, not in a script. A hook runs in the session's
 current folder, so after `EnterWorktree` a relative path can run a PR worktree's copy of a

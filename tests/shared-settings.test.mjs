@@ -17,6 +17,47 @@ test("the shared settings set the 400k compaction window", () => {
   assert.equal(settings.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW, "400000");
 });
 
+// Fixed lists: a new entry needs a change here too, so nobody widens them by accident.
+test("the shared settings allow and deny exactly these calls", () => {
+  assert.deepEqual(Object.keys(settings.permissions).sort(), ["allow", "deny"]);
+  assert.deepEqual(settings.permissions.allow, [
+    "Bash(gh issue view *)",
+    "Bash(gh pr list *)",
+    "Bash(gh pr view *)"
+  ]);
+  assert.deepEqual(settings.permissions.deny, [
+    "Bash(git *push * main)",
+    "Bash(git *push * main *)",
+    "Bash(git *push *:main)",
+    "Bash(git *push *:main *)",
+    "Bash(git *push *:refs/heads/main)",
+    "Bash(git *push *:refs/heads/main *)",
+    "Bash(git *push --force)",
+    "Bash(git *push --force *)",
+    "Bash(git *push * --force)",
+    "Bash(git *push * --force *)",
+    "Bash(git *push -f)",
+    "Bash(git *push -f *)",
+    "Bash(git *push * -f)",
+    "Bash(git *push * -f *)",
+    "Bash(git *push * +*)",
+    "Bash(rm -r* .specify/templates*)",
+    "Bash(rm -r* .specify/scripts*)",
+    "Bash(rm -r* .specify/extensions*)",
+    "Bash(rm -r* .claude/skills/speckit-*)",
+    "Bash(gh issue view *--web*)",
+    "Bash(gh issue view * -w*)",
+    "Bash(gh pr list *--web*)",
+    "Bash(gh pr list * -w*)",
+    "Bash(gh pr view *--web*)",
+    "Bash(gh pr view * -w*)",
+    "Edit(/.specify/templates/**)",
+    "Edit(/.specify/scripts/**)",
+    "Edit(/.specify/extensions/**)",
+    "Edit(/.claude/skills/speckit-*/**)"
+  ]);
+});
+
 test("the after-compaction hook is one quoted heredoc that nothing cuts short", () => {
   const hook = compactHook();
   assert.equal(hook.type, "command");

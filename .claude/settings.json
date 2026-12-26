@@ -2,6 +2,44 @@
   "env": {
     "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "400000"
   },
+  "permissions": {
+    "allow": [
+      "Bash(gh issue view *)",
+      "Bash(gh pr list *)",
+      "Bash(gh pr view *)"
+    ],
+    "deny": [
+      "Bash(git *push * main)",
+      "Bash(git *push * main *)",
+      "Bash(git *push *:main)",
+      "Bash(git *push *:main *)",
+      "Bash(git *push *:refs/heads/main)",
+      "Bash(git *push *:refs/heads/main *)",
+      "Bash(git *push --force)",
+      "Bash(git *push --force *)",
+      "Bash(git *push * --force)",
+      "Bash(git *push * --force *)",
+      "Bash(git *push -f)",
+      "Bash(git *push -f *)",
+      "Bash(git *push * -f)",
+      "Bash(git *push * -f *)",
+      "Bash(git *push * +*)",
+      "Bash(rm -r* .specify/templates*)",
+      "Bash(rm -r* .specify/scripts*)",
+      "Bash(rm -r* .specify/extensions*)",
+      "Bash(rm -r* .claude/skills/speckit-*)",
+      "Bash(gh issue view *--web*)",
+      "Bash(gh issue view * -w*)",
+      "Bash(gh pr list *--web*)",
+      "Bash(gh pr list * -w*)",
+      "Bash(gh pr view *--web*)",
+      "Bash(gh pr view * -w*)",
+      "Edit(/.specify/templates/**)",
+      "Edit(/.specify/scripts/**)",
+      "Edit(/.specify/extensions/**)",
+      "Edit(/.claude/skills/speckit-*/**)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {
