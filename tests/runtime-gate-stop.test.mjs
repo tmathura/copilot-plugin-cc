@@ -230,7 +230,7 @@ for (const status of ["failed", "cancelled"]) {
         const review = await pending;
 
         assert.equal(review.ok, false);
-        assert.match(review.reason, /\nThe gate then stopped it: no Copilot of this review still runs\.$/);
+        assert.ok(review.reason.endsWith(`\nThe gate checked again: process ${copilot.pid} no longer runs.`), review.reason);
         await waitFor(() => !isAlive(copilot.pid));
         const stopped = findJob(tasks.dataDir, jobId);
         assert.deepEqual([stopped.status, stopped.errorMessage, stopped.copilotPid], [status, "The first error.", null]);
@@ -255,7 +255,7 @@ test("a gate that stops the Copilot that its companion could not stop says so af
         ok: false,
         reason:
           `The stop-time Copilot review task failed: Copilot (process ${copilotPid}) could not be stopped: the stop failed\n` +
-          "The gate then stopped it: no Copilot of this review still runs."
+          `The gate checked again: process ${copilotPid} no longer runs.`
       });
       await waitFor(() => !isAlive(copilotPid) && !isAlive(childPid));
     } finally {
@@ -317,7 +317,7 @@ test("a gate whose job failed and names no process does not try to cancel it", a
     assert.equal(review.ok, false);
     assert.ok(review.reason.includes(job.errorMessage), review.reason);
     assert.doesNotMatch(review.reason, /nothing to cancel/);
-    assert.doesNotMatch(review.reason, /The gate then stopped it/);
+    assert.doesNotMatch(review.reason, /The gate checked again/);
     assert.deepEqual([job.status, job.pid, job.copilotPid], ["failed", null, null]);
     assert.doesNotMatch(fs.readFileSync(job.logFile, "utf8"), /its Copilot still ran/);
   });

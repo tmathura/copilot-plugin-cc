@@ -9,7 +9,7 @@
 ## Summary
 
 The bug does not reproduce. The fix held, and the full checks showed no failed test. This run is on the code after review
-round 1: commit `2bcd59a` with the changes of that round, not yet committed. The main commit under the fix is `99f693f`.
+round 2: commit `72ea6d6` with the changes of that round, not yet committed. The main commit under the fix is `99f693f`.
 
 ## Checks Performed
 

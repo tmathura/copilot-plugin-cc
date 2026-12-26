@@ -9,8 +9,8 @@
 
 When the companion of the review gate has ended, the gate now also takes its job when that job is `failed` or
 `cancelled` and still names a process. It stops the process and keeps the status and the error of the job.
-When the review run failed, the block reason then ends with "The gate then stopped it: no Copilot of this review still
-runs."
+When the review run failed, the block reason then says that this process no longer runs: "The gate checked again: process N
+no longer runs."
 
 This stop can fail too. When the review run failed, the block reason then has the error of the stop after the other text.
 It names the job and the `/copilot:cancel` command. This is also so when the companion gives a `failureMessage` in its JSON.
@@ -55,8 +55,7 @@ the stops of the companion itself fail, so its own message says that Copilot cou
 - `git diff --check` → exit 0
 - The case of the assessment, as a script, with a `failed` and a `cancelled` job: on the old code the process still runs
   after the gate. On the new code it is gone, and the job keeps its status and its first error.
-- The test, build and `git diff` checks ran again after review round 1, with these results. The version check last ran
-  after the early review. The script did not run again after the first version of the fix.
+- All these checks, also the version check and the script, ran again after review rounds 1 and 2 and passed.
 - All checks ran on Windows. The full `npm test` and `claude plugin validate .` were not run in this step.
 
 ## Deviations from Assessment
@@ -69,6 +68,9 @@ the stops of the companion itself fail, so its own message says that Copilot cou
   then stopped that process, but the block reason still had only the old message. So the user looked for a process that was
   gone, or got an error from `/copilot:cancel`. Now `cancelCompanionJob` returns a sentence for this case, and the block
   reason has it after the message.
+- 2026-12-26, review round 2: the sentence of round 1 said that no Copilot of this review still runs. That can be wrong. On
+  Windows, the companion can end Copilot but not a child of it. The job then names a process that is gone, so the cancel
+  succeeds while the child still runs. Now the sentence names only the process of the job and says that it no longer runs.
 
 ## Follow-ups
 

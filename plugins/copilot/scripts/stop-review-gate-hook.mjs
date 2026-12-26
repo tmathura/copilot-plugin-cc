@@ -181,7 +181,7 @@ function parseStopReviewOutput(rawOutput) {
 // stopped the companion itself (`overrideFailed`), a job that the companion saved as failed while it
 // was being stopped is cancelled too, because the gate's stop is what ended it. Any other job that is
 // over but still names a process keeps its status, and only its processes are stopped. The returned
-// sentence says so, because the companion's own message can still name that process as running.
+// sentence says that the process is gone, because the companion's own message can still name it as running.
 async function cancelCompanionJob(workspaceRoot, runId, reason, { overrideFailed = false } = {}) {
   const cancels = (entry) => entry.status === "running" || (overrideFailed && entry.status === "failed");
   const job = loadState(workspaceRoot, { strict: true }).jobs.find(
@@ -194,7 +194,7 @@ async function cancelCompanionJob(workspaceRoot, runId, reason, { overrideFailed
     reason: cancels(job) ? reason : "The stop-time review's job ended, but its Copilot still ran.",
     overrideFailed
   });
-  return cancels(job) ? "" : "The gate then stopped it: no Copilot of this review still runs.";
+  return cancels(job) ? "" : `The gate checked again: process ${job.copilotPid ?? job.pid} no longer runs.`;
 }
 
 // The prompt goes on stdin, because Claude's last message can pass the Windows command-line limit. On

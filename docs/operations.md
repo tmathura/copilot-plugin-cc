@@ -34,8 +34,8 @@ stateDiagram-v2
   never continues it.
 - When the companion of the review gate ends and its job is `failed` or `cancelled` but still names a
   Copilot, the gate stops that Copilot. The job keeps its state and its error. When the review run
-  failed, the block reason says that the gate has stopped it. When this stop fails too, the job keeps
-  the process, so you can cancel it again.
+  failed, the block reason says that this process no longer runs. When this stop fails too, the job
+  keeps the process, so you can cancel it again.
 
 ## Logs and state
 
