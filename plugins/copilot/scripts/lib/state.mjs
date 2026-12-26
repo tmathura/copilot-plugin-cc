@@ -10,7 +10,8 @@
 // workspace root can store it, so that no lookup starts git; a lock file that another program holds is
 // tried again, and the next update frees one that could not be released; the name of the state folder comes
 // from the real path and is cut, and a folder that an older version named after a link stays in use; on
-// Windows, a volume that allows no hard link ends an update with an error that names it.
+// Windows, a volume that allows no hard link ends an update with an error that names it; a file of a
+// removed job that cannot be deleted is tried again by each later update.
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -47,7 +48,8 @@ function defaultState() {
       stopReviewGate: false
     },
     jobs: [],
-    closedSessions: []
+    closedSessions: [],
+    leftFiles: []
   };
 }
 
@@ -215,7 +217,8 @@ export function loadState(cwd, options = {}) {
         ...(parsed.config ?? {})
       },
       jobs: Array.isArray(parsed.jobs) ? parsed.jobs : [],
-      closedSessions: Array.isArray(parsed.closedSessions) ? parsed.closedSessions : []
+      closedSessions: Array.isArray(parsed.closedSessions) ? parsed.closedSessions : [],
+      leftFiles: Array.isArray(parsed.leftFiles) ? parsed.leftFiles : []
     };
   } catch (error) {
     if (error?.code === "ENOENT") {
@@ -253,8 +256,9 @@ function pruneClosedSessions(closedSessions) {
   return closedSessions.filter((entry) => Date.parse(entry?.closedAt ?? "") >= cutoff);
 }
 
+// existsSync follows a link, so it would miss one whose target is gone.
 function removeFileIfExists(filePath) {
-  if (filePath && fs.existsSync(filePath)) {
+  if (filePath && fs.lstatSync(filePath, { throwIfNoEntry: false })) {
     fs.unlinkSync(filePath);
   }
 }
@@ -615,6 +619,8 @@ export function updateState(cwd, mutate, options = {}) {
     mutate(state);
 
     const nextJobs = pruneJobs(state.jobs ?? []);
+    const retainedIds = new Set(nextJobs.map((job) => job.id));
+    const removedJobs = [...previousJobs, ...(state.jobs ?? [])].filter((job) => !retainedIds.has(job.id));
     const nextState = {
       version: STATE_VERSION,
       config: {
@@ -622,29 +628,40 @@ export function updateState(cwd, mutate, options = {}) {
         ...(state.config ?? {})
       },
       jobs: nextJobs,
-      closedSessions: pruneClosedSessions(state.closedSessions ?? [])
+      closedSessions: pruneClosedSessions(state.closedSessions ?? []),
+      // Saved before the deletes, so that a stop between the two loses no file. An id becomes part of the
+      // paths that are deleted, so it must not lead to another folder.
+      leftFiles: [...new Set([...state.leftFiles, ...removedJobs.map((job) => job.id)])].filter(
+        (id) => typeof id === "string" && /^[\w.-]+$/.test(id) && !retainedIds.has(id)
+      )
     };
 
     writeStateFile(cwd, nextState, options.deadline);
 
     // Only after the save: a failed save must keep the files that the old state still names.
-    const retainedIds = new Set(nextJobs.map((job) => job.id));
-    for (const job of [...previousJobs, ...(state.jobs ?? [])]) {
-      if (retainedIds.has(job.id)) {
-        continue;
+    // The update is saved, so a file that cannot be removed now must not fail it, and must not keep the
+    // other files from going.
+    const stillLeft = new Set();
+    for (const [id, remove] of [
+      ...removedJobs.map((job) => [job.id, () => removeFileIfExists(job.logFile)]),
+      ...nextState.leftFiles.flatMap((id) => [
+        [id, () => removeFileIfExists(resolveJobFile(cwd, id))],
+        [id, () => removeFileIfExists(resolveJobLogFile(cwd, id))],
+        [id, () => fs.rmSync(resolveJobPatchDir(cwd, id), { recursive: true, force: true })]
+      ])
+    ]) {
+      try {
+        remove();
+      } catch {
+        stillLeft.add(id);
       }
-      // The update is saved; a file that cannot be removed now is only left behind, and must not keep
-      // the job's other files from going.
-      for (const remove of [
-        () => removeJobFile(resolveJobFile(cwd, job.id)),
-        () => removeFileIfExists(job.logFile),
-        () => fs.rmSync(resolveJobPatchDir(cwd, job.id), { recursive: true, force: true })
-      ]) {
-        try {
-          remove();
-        } catch {
-          // Left behind.
-        }
+    }
+    const leftFiles = nextState.leftFiles.filter((id) => stillLeft.has(id));
+    if (leftFiles.length < nextState.leftFiles.length) {
+      try {
+        writeStateFile(cwd, { ...nextState, leftFiles }, options.deadline);
+      } catch {
+        // The first save counts. A later update finds the files gone and shortens the list.
       }
     }
     return nextState;
@@ -733,12 +750,6 @@ export function writeJobFile(cwd, jobId, payload, options = {}) {
 export function readJobFile(jobFile, options = {}) {
   const lockFile = path.join(path.dirname(path.dirname(jobFile)), `${STATE_FILE_NAME}.lock`);
   return JSON.parse(readTextFile(jobFile, lockFile, options.deadline));
-}
-
-function removeJobFile(jobFile) {
-  if (fs.existsSync(jobFile)) {
-    fs.unlinkSync(jobFile);
-  }
 }
 
 export function resolveJobLogFile(cwd, jobId) {

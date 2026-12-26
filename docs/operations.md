@@ -48,7 +48,8 @@ Windows name. The plugin then uses the one with the real name, also when it is e
 on disk, but its jobs are not listed and its review gate setting does not count. In the folder of a
 workspace:
 
-- `state.json` lists the jobs.
+- `state.json` lists the jobs. Its `leftFiles` holds the ids of removed jobs that may still have a file
+  here. Each change of the state tries to delete these files again.
 - `jobs/<job id>.json` is the full record of a job, with its result.
 - `jobs/<job id>.log` is the progress log of a job.
 - `state.json.lock` is held for each change of the state. A process that is killed while it frees
@@ -69,8 +70,8 @@ all be stopped, until a cancel stops them.
 
 A review of a large change writes its diff to `jobs/<job id>.patches` and removes that folder after the
 run. On Windows, the removal can fail when another program has a file there open. The review still
-gives its result, and the job log names the folder that stays. It holds the whole diff. The plugin tries
-once more when it removes the job. When that fails too, the folder stays, and you can delete it by hand.
+gives its result, and the job log names the folder that stays. It holds the whole diff. The plugin
+deletes it when it removes the job. When that fails too, each later change of the state tries again.
 The folder of a review gate is `jobs/stop-gate-<process id>-<id>.patches`. The gate names it on stderr,
 and a later gate tries again.
 

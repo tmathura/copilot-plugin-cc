@@ -1,11 +1,11 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; the fallback
-// state root is in the home folder; adds tests for the state lock, pruning, closed sessions and
-// the name of the state folder.
+// state root is in the home folder; adds tests for the state lock, pruning, closed sessions,
+// the name of the state folder and the files that a removed job leaves.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -504,6 +504,189 @@ test("a job file that cannot be removed after the save does not fail the update"
   assert.equal(listJobs(workspace).some((job) => job.id === "task-old"), false);
   // The patch folder is removed even though the job's other files could not be.
   assert.equal(fs.existsSync(patchDir), false);
+});
+
+function jobPaths(workspace, id) {
+  return [resolveJobFile(workspace, id), resolveJobLogFile(workspace, id), resolveJobPatchDir(workspace, id)];
+}
+
+function addJobsWithAllFiles(workspace, ids) {
+  updateState(workspace, (state) => {
+    state.jobs = ids.map((id) => {
+      fs.mkdirSync(resolveJobPatchDir(workspace, id));
+      fs.writeFileSync(path.join(resolveJobPatchDir(workspace, id), "staged.patch"), "patch\n", "utf8");
+      return addJobWithFiles(workspace, { id, status: "completed" });
+    });
+  });
+}
+
+function removeAllJobs(workspace) {
+  return updateState(workspace, (state) => {
+    state.jobs = [];
+  });
+}
+
+// As a stop between the save and the deletes, or a file in use, leaves it.
+function writeLeftFiles(workspace, leftFiles, jobs = []) {
+  const stateFile = resolveStateFile(workspace);
+  fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+  fs.writeFileSync(stateFile, JSON.stringify({ version: 1, jobs, leftFiles }), "utf8");
+}
+
+function existing(paths) {
+  return paths.filter((file) => fs.lstatSync(file, { throwIfNoEntry: false }));
+}
+
+for (const [index, kind, method] of [[0, "job file", "unlinkSync"], [1, "log", "unlinkSync"], [2, "patch folder", "rmSync"]]) {
+  test(`a ${kind} that is in use when its job is removed goes with a later update`, (t) => {
+    const workspace = makeTempDir();
+    addJobsWithAllFiles(workspace, ["job-old"]);
+    const paths = jobPaths(workspace, "job-old");
+    const hold = holdFiles(t, method, [paths[index]], Infinity);
+
+    removeAllJobs(workspace);
+    assert.deepEqual(existing(paths), [paths[index]]);
+    assert.deepEqual(loadState(workspace).leftFiles, ["job-old"]);
+
+    // A file that stays in use does not stop an update.
+    setGate(workspace, true);
+    assert.equal(loadState(workspace).config.stopReviewGate, true);
+    assert.deepEqual(existing(paths), [paths[index]]);
+    assert.deepEqual(loadState(workspace).leftFiles, ["job-old"]);
+
+    hold.left = 0;
+    setGate(workspace, false);
+    assert.deepEqual(existing(paths), []);
+    assert.deepEqual(loadState(workspace).leftFiles, []);
+  });
+}
+
+test("the files of more than 50 removed jobs that were in use all go with a later update", (t) => {
+  const workspace = makeTempDir();
+  const ids = Array.from({ length: 55 }, (_, index) => `job-${index}`);
+  addJobsWithAllFiles(workspace, ids.slice(0, 50));
+  const paths = ids.flatMap((id) => jobPaths(workspace, id));
+  const holds = ["unlinkSync", "rmSync"].map((method) => holdFiles(t, method, paths, Infinity));
+
+  removeAllJobs(workspace);
+  addJobsWithAllFiles(workspace, ids.slice(50));
+  removeAllJobs(workspace);
+  assert.deepEqual(loadState(workspace).leftFiles, ids);
+  assert.deepEqual(existing(paths), paths);
+
+  for (const hold of holds) {
+    hold.left = 0;
+  }
+  setGate(workspace, true);
+  assert.deepEqual(existing(paths), []);
+  assert.deepEqual(loadState(workspace).leftFiles, []);
+});
+
+test("the files of a listed job and of a job in no list stay when left files are deleted", () => {
+  const workspace = makeTempDir();
+  for (const id of ["job-left", "job-listed", "job-new"]) {
+    addJobWithFiles(workspace, { id });
+  }
+  writeLeftFiles(workspace, ["job-left", "job-listed"], [{ id: "job-listed", status: "completed" }]);
+
+  setGate(workspace, true);
+
+  assert.deepEqual(
+    fs.readdirSync(path.dirname(resolveJobFile(workspace, "job-new"))).sort(),
+    ["job-listed.json", "job-listed.log", "job-new.json", "job-new.log"]
+  );
+  assert.deepEqual(loadState(workspace).leftFiles, []);
+});
+
+test("a link in the place of a left file is removed, and its target stays", () => {
+  const workspace = makeTempDir();
+  const target = makeTempDir();
+  fs.writeFileSync(path.join(target, "keep.txt"), "keep\n", "utf8");
+  const links = jobPaths(workspace, "job-link");
+  const brokenLinks = jobPaths(workspace, "job-broken-link");
+  for (const link of links) {
+    fs.symlinkSync(target, link, "junction");
+  }
+  for (const link of brokenLinks) {
+    fs.symlinkSync(path.join(target, "missing"), link, "junction");
+  }
+  writeLeftFiles(workspace, ["job-link", "job-broken-link"]);
+
+  setGate(workspace, true);
+
+  assert.deepEqual(existing([...links, ...brokenLinks]), []);
+  assert.deepEqual(fs.readdirSync(target), ["keep.txt"]);
+  assert.deepEqual(loadState(workspace).leftFiles, []);
+});
+
+test("an entry of the left files that is not a plain id deletes nothing and is dropped", () => {
+  const workspace = makeTempDir();
+  const paths = ["../outside", "", "7", "null", "undefined", "job-a"].flatMap((id) => jobPaths(workspace, id));
+  for (const file of paths) {
+    fs.writeFileSync(file, "keep\n", "utf8");
+  }
+
+  for (const leftFiles of [
+    ["../outside", "..\\outside", "jobs/../../outside", path.join(resolveStateDir(workspace), "outside"), "", 7, null, ["job-a"], { id: "job-a" }],
+    "job-a",
+    { id: "job-a" }
+  ]) {
+    writeLeftFiles(workspace, leftFiles);
+    setGate(workspace, true);
+
+    assert.deepEqual(existing(paths), paths);
+    assert.deepEqual(loadState(workspace).leftFiles, []);
+  }
+});
+
+test("an update succeeds when the save after the deletes fails, and a later one empties the list", (t) => {
+  const workspace = makeTempDir();
+  addJobsWithAllFiles(workspace, ["job-old"]);
+  const original = fs.renameSync;
+  let saves = 0;
+  const rename = t.mock.method(fs, "renameSync", (...args) => {
+    saves += 1;
+    if (saves === 2) {
+      throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
+    }
+    return original(...args);
+  });
+
+  removeAllJobs(workspace);
+  assert.equal(saves, 2);
+  assert.deepEqual(listJobs(workspace), []);
+  assert.deepEqual(existing(jobPaths(workspace, "job-old")), []);
+  assert.deepEqual(loadState(workspace).leftFiles, ["job-old"]);
+
+  rename.mock.restore();
+  setGate(workspace, true);
+  assert.deepEqual(loadState(workspace).leftFiles, []);
+});
+
+test("the files of a removed job go with a later update when the process stops right after the save", () => {
+  const workspace = makeTempDir();
+  addJobsWithAllFiles(workspace, ["job-old"]);
+  const script = `
+import fs from "node:fs";
+const { updateState } = await import(${JSON.stringify(STATE_MODULE_URL)});
+const rename = fs.renameSync;
+fs.renameSync = (...args) => {
+  rename(...args);
+  process.exit(7);
+};
+updateState(process.argv[1], (state) => {
+  state.jobs = [];
+});
+`;
+  const child = spawnSync(process.execPath, ["--input-type=module", "-e", script, workspace], { encoding: "utf8" });
+  assert.equal(child.status, 7, child.stderr);
+  assert.deepEqual(listJobs(workspace), []);
+  assert.deepEqual(existing(jobPaths(workspace, "job-old")), jobPaths(workspace, "job-old"));
+
+  setGate(workspace, true);
+
+  assert.deepEqual(existing(jobPaths(workspace, "job-old")), []);
+  assert.deepEqual(loadState(workspace).leftFiles, []);
 });
 
 test("an older running job, or a finished one whose stop did not finish, survives 55 newer finished jobs and can still be cancelled", () => {

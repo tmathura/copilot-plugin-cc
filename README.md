@@ -436,6 +436,9 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   a moment, which happens on Windows, the plugin tries again to delete it, also in the next save of
   the same process. The lock needs a volume with hard links. On Windows, a save on a volume without
   them ends at once with an error that says so.
+- When a file of a removed job cannot be deleted, for example because another program has it open on
+  Windows, each later save of the job state tries again until the file is gone. Codex tries once, so the
+  file stays for good. The files can hold prompts, answers and code. The reason is safety.
 - Cancel waits up to 5 seconds and then force-stops a process that ignores the stop signal. It also
   stops a process that Claude's Bash tool started, which leads no process group. On macOS it
   accepts the error that macOS gives for a process group whose members have exited.
