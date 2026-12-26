@@ -1705,8 +1705,8 @@ test(
 );
 
 // The text of a new file as the review shows it.
-function newFileText(name, text) {
-  return `### ${name}\n\`\`\`\n${text}\n\`\`\``;
+function newFileText(name, text, fence = "```") {
+  return `### ${name}\n${fence}\n${text}\n${fence}`;
 }
 
 const NO_NEW_LINE = "\\ No newline at end of file";
@@ -1865,6 +1865,59 @@ test("a review shows the exact text of new files, inline, in the short context a
   assert.ok(inline.endsWith(`## Untracked Files\n\n${text}\n`), inline);
   assert.ok(lightweight.endsWith(`## Untracked Files\n\n${text}\n`), lightweight);
   assert.equal(untracked, text);
+});
+
+for (const [name, files] of [
+  [
+    "a new file with a code block stays inside its own block, and the next new file starts right after it",
+    [
+      ["guide.md", "```js\nx\n```\n### src/auth.js\n", newFileText("guide.md", "```js\nx\n```\n### src/auth.js", "````")],
+      ["next.txt", "plain\n", newFileText("next.txt", "plain")]
+    ]
+  ],
+  [
+    "the fence of a new file is one backtick longer than the longest run in its text, and three at least",
+    [
+      ["new-1.md", "a ````` b\n", newFileText("new-1.md", "a ````` b", "``````")],
+      ["new-2.md", "```\nx\n````\n", newFileText("new-2.md", "```\nx\n````", "`````")],
+      ["new-3.md", "a `` b\n", newFileText("new-3.md", "a `` b")],
+      ["new-4.md", "~~~\nx\n~~~\n", newFileText("new-4.md", "~~~\nx\n~~~")],
+      ["new-5.md", "````", `${newFileText("new-5.md", "````", "`````")}\n${NO_NEW_LINE}`],
+      ["new-6.md", "x\n```  ", `${newFileText("new-6.md", "x\n```  ", "````")}\n${NO_NEW_LINE}`]
+    ]
+  ]
+]) {
+  test(`${name}, inline, in the short context and in untracked.md`, () => {
+    const cwd = makeThreeFileRepo();
+    for (const [file, data] of files) {
+      fs.writeFileSync(path.join(cwd, file), data);
+    }
+    const text = files.map(([, , shown]) => shown).join("\n\n");
+
+    const [inline, lightweight, untracked] = untrackedOutputs(cwd);
+
+    assert.ok(inline.endsWith(`## Untracked Files\n\n${text}\n`), inline);
+    assert.ok(lightweight.endsWith(`## Untracked Files\n\n${text}\n`), lightweight);
+    assert.equal(untracked, text);
+  });
+}
+
+test("the inline limit counts the wide fence of a new file, and one byte less moves its text to untracked.md", () => {
+  const cwd = makeThreeFileRepo();
+  fs.writeFileSync(path.join(cwd, "guide.md"), "`````\nNEW_TEXT_MARKER\n`````\n");
+  const text = newFileText("guide.md", "`````\nNEW_TEXT_MARKER\n`````", "``````");
+  const target = resolveReviewTarget(cwd, {});
+  const limit = Buffer.byteLength(text);
+
+  const atLimit = collectReviewContext(cwd, target, { maxInlineDiffBytes: limit });
+  assert.equal(atLimit.inputMode, "inline-diff");
+  assert.ok(atLimit.content.endsWith(`## Untracked Files\n\n${text}\n`), atLimit.content);
+
+  const overLimit = collectReviewContext(cwd, target, { maxInlineDiffBytes: limit - 1 });
+  assertNewFilesOnlyNamed(overLimit, ["guide.md"]);
+  const dir = makeTempDir();
+  writeReviewPatches(overLimit, dir);
+  assert.equal(fs.readFileSync(path.join(dir, "untracked.md"), "utf8"), text);
 });
 
 // Each of the three changes, on the branch, staged and unstaged, is in both a.js and b.js.

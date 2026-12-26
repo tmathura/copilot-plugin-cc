@@ -2,6 +2,11 @@
 
 ## Copilot plugin
 
+### 1.0.54
+
+- A review now shows Copilot a new (untracked) file as one block, also when the file has a code block in it.
+  Before, the rest of such a file could look like text of the review or like another file.
+
 ### 1.0.53
 
 - On a Windows that is not in English, `/copilot:cancel` no longer fails when the job's process has already
