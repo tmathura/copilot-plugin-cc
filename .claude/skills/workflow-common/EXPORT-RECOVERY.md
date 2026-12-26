@@ -4,6 +4,31 @@ Read the section that `EXPORT.md` names, only when its case comes up. A step num
 "History export" in `EXPORT.md`. "Sensitive text" and "A public secret" are in `EXPORT.md` too. "The
 pushed sha" is this run's last pushed commit.
 
+## An export with an open record
+
+After a summary, or at the start of a step that finds `<scratchpad>/export-<n>.md` with no `closed:` line. The
+export is this run's. Read the record. Then look at what is really there: the hold file, the worktree, the local
+branch, the remote branch (`git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"`) and the PRs with the
+lookup of "A failed PR create". Take the first case that fits:
+
+1. The record says `public secret`: go on in "A public secret" with what is not done. The hold file is then this
+   run's own. With no such line, a hold file stops the export, as in step 1.
+2. The record says `failed:`: go on in "A failed export" with what is not done.
+3. The PR is merged into `main`: step 12, only the parts that are not done. Look at the worktree and the branch
+   apart. Do not repeat a rerun that the record names.
+4. The PR is open into `main`, and its head is the last sha of the record: do steps 5 to 7 first when the
+   worktree has a newer commit or a change that is not committed. Then go on at step 9.
+5. No PR of any state, and the remote branch is at the last sha of the record: step 8.
+6. No remote branch, and the export commit is only local: step 7, with its merged-PR lookup first.
+7. A worktree with no commit of its own: enter it and install (step 2). Put it back with
+   `git restore --staged --worktree -- docs/history docs/decisions/README.md` and
+   `git clean -fd -- docs/history`. Then step 3.
+8. Only the local branch, at the commit of `origin/main` that the record names: delete it with
+   `git -C "$MAIN" branch -d "export/<n>-history"`. Then step 1, without its first sentence.
+9. No worktree and no branch: step 1, without its first sentence.
+10. Anything else (another sha, another base, a change outside the paths of the export): stop. Delete nothing, and
+    name it in the report.
+
 ## A failed worktree add
 
 Step 1. Git can have made the branch, and even the worktree, before it stopped.

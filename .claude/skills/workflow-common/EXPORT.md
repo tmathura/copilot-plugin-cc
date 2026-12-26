@@ -33,7 +33,8 @@ of that run. Run every command from the main checkout unless a step names the ex
 
 **Steps.**
 
-1. **Make the worktree.** Do these checks in this order. When one of them says to make no export,
+1. **Make the worktree.** When `<scratchpad>/export-<n>.md` exists and has no `closed:` line, take "An export
+   with an open record" in `EXPORT-RECOVERY.md` instead. Otherwise do these checks in this order. When one of them says to make no export,
    create nothing, delete nothing, report it, and leave the export for a later run:
    - The file `$WT_ROOT/history-hold.md` exists: make no export. A public secret is not cleared yet
      ("A public secret"); the export waits until the owner deleted the file.
@@ -46,6 +47,13 @@ of that run. Run every command from the main checkout unless a step names the ex
    - `git -C "$MAIN" branch --list "export/<n>-history"` prints a line, or the folder
      `$WT_ROOT/export-<n>-history` exists and is not empty: they belong to another run too, so make
      no export.
+
+   Then write the record of this export, `<scratchpad>/export-<n>.md`, with the ticket and the commit of
+   `origin/main`. A session that lost its memory in a summary goes on from it. Add a line right after each of
+   these is done: the worktree is made; installed; the commit, with its sha; `pushing <sha>` before each push and
+   `pushed <sha>` after it; the PR, with its number; `merged <sha>`; `CI rerun <run id>`. Before the cleanup of
+   a failure or a stop, add `failed: <reason>` or `public secret`. The last line, after the cleanup, is
+   `closed: merged`, `closed: failed` or `closed: no export needed`.
 
    Then run
    `git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" origin/main`.

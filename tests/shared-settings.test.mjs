@@ -53,6 +53,7 @@ test("the after-compaction hook names the files to read again and the rule for c
     ".claude/skills/workflow-manual/pr-and-merge.md for Steps 8, 8b and 9 and for EXPORT.md step 11.",
     "or that a step which sent you there needs (Step 9 sends you to Step 5 on a merge of main)",
     "2. Read again the scratchpad files",
+    "When a history export was running, that includes <scratchpad>/export-<n>.md.",
     "is not its output: run the check again.",
     "A check that a subagent ran counts only by the exit code and output that its report quotes.",
     "A subagent that was running can still run: recover it as \"A lost or late report\" in \"Subagents\" in REFERENCE.md says, before you start it again.",

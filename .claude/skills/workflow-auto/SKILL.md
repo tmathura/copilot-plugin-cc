@@ -81,7 +81,9 @@ an old one) whose first lines give the argument and the mode from `$ARGUMENTS` (
 7. **Watch.**
 8. **Leftover folders:** also the paths that an `open` release run record still lists.
 
-After a summary of the conversation, read the report again. If you cannot read the mode in its first
+After a summary of the conversation, first finish each export whose record `<scratchpad>/export-*.md` has no
+`closed:` line ("An export with an open record" in `EXPORT-RECOVERY.md`). Look for one at the start and before
+each ticket too. An early stop lists each one under "For you". Then read the report again. If you cannot read the mode in its first
 lines, use `--ask-merge`.
 
 At the start, first check the CI run on `main`, so that a stop below does not hide a red one. Run
