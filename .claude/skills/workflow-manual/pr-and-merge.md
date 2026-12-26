@@ -64,8 +64,21 @@ timer ends, read `gh pr checks <n>`, because the exit code does not say which ch
 names the required CI jobs. When one of them is missing or still runs, and the timer runs too, wait with a
 background `exec sleep 30` and watch again. Stop what still runs with `TaskStop` when there is a result:
 
-- **Passed:** every check passed or is the `CodeRabbit` exception above, and no required job is missing. A PR with
-  no checks is not ready.
+- **The CodeQL scan is missing.** GitHub starts it at each push, but it can fail to do so, and the PR then stays
+  `BLOCKED`. Look for it when the checks have ended. This command prints a line when the head has a scan. The scan is
+  missing only when the command exits with 0 and prints nothing:
+  `gh api "repos/tmathura/copilot-plugin-cc/actions/runs?head_sha=<head sha>" --jq '.workflow_runs[] | select(.path == "dynamic/github-code-scanning/codeql") | [.id, .status, .conclusion] | @tsv'`.
+  Then wait with a background `exec sleep 600`, and look again. When it is still missing, start it once with an empty
+  commit. (To close and open the PR starts no scan. A rerun of an older run scans the older head.)
+  - The working tree and the index must be clean, and `HEAD` must be the head of the PR. When the head of the PR has
+    the subject `[#<n>] Start the CodeQL scan` already, the one start is used up: the PR is not ready. When only the
+    local `HEAD` has it, an earlier push failed: push it, with no second commit.
+  - Commit with `workflow-commit`, the description `Start the CodeQL scan` and `--allow-empty`. Push with
+    `git push --porcelain origin HEAD`, and say it in the PR body under **Testing**. This commit starts no new review
+    round ("Code review round" in `REVIEW-LOOP.md`, and the end rule of `PR-REVIEW-LOOP.md`).
+  - Start this part again for the new head.
+- **Passed:** every check passed or is the `CodeRabbit` exception above, no required job is missing, and the CodeQL
+  scan of the head is there. A PR with no checks is not ready.
 - **Failed:** all checks have ended or the timer has, and one ended without a pass, also a cancelled one, but not
   the `CodeRabbit` exception. Sort each failure before you change anything:
   - The PR caused it, it is in a file or a test that the PR touches, it is no CI job, or you cannot tell: **Fix

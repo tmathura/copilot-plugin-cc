@@ -268,6 +268,10 @@ skip only their part of the round. The PR names each of them as not available.
   other words; raise one only with new evidence:`. The docs check and step 6 of the PR review loop use
   the same list. When that step 6 repeats within one round, the list also holds the findings that it
   rejected earlier in that round. Every finding that is still reported is checked as usual.
+- **An empty commit that starts the CodeQL scan** ("Wait for CI" in `workflow-manual/pr-and-merge.md`) needs no
+  round, and it does not open a loop that ended. That holds for a commit with the subject
+  `[#<n>] Start the CodeQL scan` only when `git diff --quiet <sha>^ <sha>` exits with 0. Check it for each such
+  commit after the last round.
 - **A range with nothing to review.** In a Step 7 round on `<sha>^..HEAD`, skip `code-review` and the
   docs check when every commit of the range changes nothing, or only a review page that the skill
   built. That is so when this command succeeds and prints nothing:
