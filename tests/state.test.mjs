@@ -217,6 +217,31 @@ test("the state folder of the real name wins over an older one, which is not cha
   assert.deepEqual(fs.readdirSync(oldDir).sort(), ["jobs", "state.json"]);
 });
 
+test("the state folder of the real name wins over an older one with jobs, also when it is empty", () => {
+  const closedOnly = { version: 1, jobs: [], closedSessions: [{ id: "closed", closedAt: new Date().toISOString() }] };
+  // The first lookup makes the choice and the second one gets it, so each case has its own workspace.
+  for (const [state, first, second] of [
+    [null, "real", "link"],
+    [null, "link", "real"],
+    [closedOnly, "real", "link"],
+    [closedOnly, "link", "real"]
+  ]) {
+    const workspaces = makeLinkedWorkspace();
+    writeStateDir(stateDirNamed(workspaces.real, "link"), "job-old");
+    const realDir = stateDirNamed(workspaces.real, "real");
+    fs.mkdirSync(realDir);
+    if (state) {
+      fs.writeFileSync(path.join(realDir, "state.json"), JSON.stringify(state), "utf8");
+    }
+
+    for (const name of [first, second]) {
+      const label = `${state ? "closed session only" : "bare folder"}, ${first} first, lookup by ${name}`;
+      assert.equal(resolveStateDir(workspaces[name]), realDir, label);
+      assert.deepEqual(jobIds(workspaces[name]), [], label);
+    }
+  }
+});
+
 test("of two older state folders, the one with the whole real name is used", () => {
   const name = "n".repeat(100);
   const workspace = path.join(makeTempDir(), name);
