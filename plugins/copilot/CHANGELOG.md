@@ -2,6 +2,11 @@
 
 ## Copilot plugin
 
+### 1.0.53
+
+- On a Windows that is not in English, `/copilot:cancel` no longer fails when the job's process has already
+  ended. Before, it gave an error and the job kept its process id.
+
 ### 1.0.52
 
 - A review or task now ends also when Copilot has exited but a process that it started still runs and holds

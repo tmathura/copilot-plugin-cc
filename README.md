@@ -496,6 +496,10 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   as a Claude session ends, the job stays, and `/copilot:result` shows the same note. Copilot starts
   short-lived `gh.exe` children that exit while `taskkill` stops the tree, and Codex reports such a
   cancel as failed. The reason is correctness.
+- On a Windows that is not in English, a process that had already ended counts as stopped. `taskkill`
+  answers in the language of the system, so the plugin also looks at its exit code, at the numbers in its
+  answer, and at whether the process still runs. Codex knows only English texts, so in another
+  language it reports such a cancel as failed. The reason is correctness.
 - On Windows, each `taskkill` has a time limit: the hook's own deadline when a Claude session ends,
   and 5 seconds for every other stop, such as cancel or the stop of Copilot after a run. A
   `taskkill` that does not end in time is stopped. When the hook has no time left, no `taskkill`
