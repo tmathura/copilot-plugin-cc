@@ -57,8 +57,9 @@ export const NOT_LOGGED_IN_STDERR = [
 // FAKE_COPILOT_EMPTY_TEXT gives the text of the empty last message of empty-last-turn, such as white space.
 // FAKE_COPILOT_AFTER_RESULT gives a line that hang-after-result writes after its result.
 // FAKE_COPILOT_CHILD_LINE makes open-output send no turn and no result; its child writes this line, if it
-// is not empty, a moment after Copilot has exited. FAKE_COPILOT_EXIT gives the exit code of open-output,
-// or "never" to run until killed.
+// is not empty, a moment after Copilot has exited. With FAKE_COPILOT_CHILD_GATE, a path, the text can hold
+// more lines: the child writes line n (from 0) when the file <path>n exists, and then makes <path>n.written.
+// FAKE_COPILOT_EXIT gives the exit code of open-output, or "never" to run until killed.
 // FAKE_COPILOT_DENIED makes Copilot refuse the tool call of a normal turn, with this error message.
 export function installFakeCopilot(binDir, behavior = "ok") {
   const scriptPath = path.join(binDir, "copilot");
@@ -302,8 +303,27 @@ process.stdin.on("end", () => {
     case "open-output": {
       // The channel closes when this process ends, so the child knows when to write its line.
       const source = \`
+        const fs = require("node:fs");
         const line = process.env.FAKE_COPILOT_CHILD_LINE;
-        process.on("disconnect", () => line && setTimeout(() => process.stdout.write(line + "\\\\n"), 100));
+        const gate = process.env.FAKE_COPILOT_CHILD_GATE;
+        const writeAtGate = (lines, step) => {
+          if (step === lines.length) {
+            return;
+          }
+          if (!fs.existsSync(gate + step)) {
+            setTimeout(writeAtGate, 10, lines, step);
+            return;
+          }
+          process.stdout.write(lines[step] + "\\\\n", () => {
+            fs.writeFileSync(gate + step + ".written", "");
+            writeAtGate(lines, step + 1);
+          });
+        };
+        if (gate) {
+          writeAtGate(line.split("\\\\n"), 0);
+        } else {
+          process.on("disconnect", () => line && setTimeout(() => process.stdout.write(line + "\\\\n"), 100));
+        }
         setTimeout(() => process.exit(0), 30000);
         process.send("ready");
       \`;
@@ -395,6 +415,7 @@ const MACHINE_AUTH_VARS = [
   "FAKE_COPILOT_EMPTY_TEXT",
   "FAKE_COPILOT_AFTER_RESULT",
   "FAKE_COPILOT_CHILD_LINE",
+  "FAKE_COPILOT_CHILD_GATE",
   "FAKE_COPILOT_EXIT"
 ];
 

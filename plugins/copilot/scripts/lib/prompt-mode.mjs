@@ -17,6 +17,7 @@ import { terminateProcessTree } from "./process.mjs";
 const DEFAULT_RESULT_GRACE_MS = 5000;
 // Lets the grace timer of a result that is read just after the exit go first: it stops the group.
 const EXIT_EXTRA_MS = 1000;
+const EXIT_QUIET_MS = 100;
 const SIGNAL_EXIT_CODES = { SIGINT: 130, SIGTERM: 143 };
 
 const STOPPING_ERROR = "The companion is stopping, so Copilot was not started.";
@@ -199,18 +200,29 @@ export class CopilotPromptModeClient {
       this.finish({ exitCode: code, signal, error: null });
     });
     // A process that Copilot started can hold the pipes after Copilot has exited, and then close does
-    // not come.
+    // not come. Node runs a due timer before it reads more output, so after an event handler that blocked,
+    // the last output can still be unread: the run ends only after a quiet time with no output.
+    let mayHaveOutput = true;
     this.proc.on("exit", (code, signal) => {
       if (this.exited) {
         return;
       }
-      this.exitTimer = setTimeout(() => {
-        this.finish({ exitCode: code, signal, error: null });
-        releaseChild(this.proc);
-      }, (this.options.resultGraceMs ?? DEFAULT_RESULT_GRACE_MS) + EXIT_EXTRA_MS);
+      const endWhenQuiet = (waitMs) => {
+        this.exitTimer = setTimeout(() => {
+          if (mayHaveOutput) {
+            mayHaveOutput = false;
+            endWhenQuiet(EXIT_QUIET_MS);
+            return;
+          }
+          this.finish({ exitCode: code, signal, error: null });
+          releaseChild(this.proc);
+        }, waitMs);
+      };
+      endWhenQuiet((this.options.resultGraceMs ?? DEFAULT_RESULT_GRACE_MS) + EXIT_EXTRA_MS);
     });
 
     this.proc.stdout.on("data", (chunk) => {
+      mayHaveOutput = true;
       this.handleChunk(chunk);
     });
     // A last line with no LF is still read, as readline read it.

@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import test from "node:test";
@@ -437,12 +438,16 @@ test("an event of more than 1 MB, written in many chunks, is read whole", async 
 });
 
 // Runs a Copilot whose child holds the output pipe, until the run ends. The stop finds nothing, as for a
-// Copilot that has exited, unless a test gives another one.
-async function runWithOpenOutput(t, { childLine, exitCode = 0, ...options }) {
+// Copilot that has exited, unless a test gives another one. onStart gets the client before its first event.
+async function runWithOpenOutput(t, { childLine, childGate, exitCode = 0, onStart, ...options }) {
   const startedAt = Date.now();
   let stops = 0;
   const { client, recordPath } = startFake("open-output", {
-    env: { FAKE_COPILOT_CHILD_LINE: childLine, FAKE_COPILOT_EXIT: String(exitCode) },
+    env: {
+      FAKE_COPILOT_CHILD_LINE: childLine,
+      FAKE_COPILOT_EXIT: String(exitCode),
+      ...(childGate && { FAKE_COPILOT_CHILD_GATE: childGate })
+    },
     ...options,
     terminateImpl: async (pid) => {
       stops += 1;
@@ -465,6 +470,7 @@ async function runWithOpenOutput(t, { childLine, exitCode = 0, ...options }) {
   client.proc.on("exit", () => {
     exitedAt = Date.now();
   });
+  onStart?.(client);
 
   const exit = await client.exitPromise;
 
@@ -485,6 +491,40 @@ test("a result that comes just after the exit is kept when another process holds
   assert.equal(client.forcedExit, true);
   assert.equal(closes.length, 1);
   assert.equal(stops, 1);
+});
+
+test("a result that is unread when an event handler blocks past the exit wait is kept", async (t) => {
+  const childGate = path.join(makeTempDir(), "gate");
+  const resultGraceMs = 200;
+  const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  let resultWritten = false;
+  const { client, exit } = await runWithOpenOutput(t, {
+    childLine: `${JSON.stringify({ type: "assistant.turn_start", data: { turnId: "0" } })}\n${RESULT_LINE}`,
+    childGate,
+    resultGraceMs,
+    onStart: (started) => {
+      // The event comes after the exit, so the exit timer runs when the handler blocks.
+      started.proc.on("exit", () => fs.writeFileSync(`${childGate}0`, ""));
+      started.setEventHandler((event) => {
+        if (event.type !== "assistant.turn_start") {
+          return;
+        }
+        // The child writes the result only now, so it is not in the piece that holds this event.
+        fs.writeFileSync(`${childGate}1`, "");
+        const deadline = Date.now() + 4000;
+        while (!resultWritten && Date.now() < deadline) {
+          pause(10);
+          resultWritten = fs.existsSync(`${childGate}1.written`);
+        }
+        pause(resultGraceMs + 1000 + 100);
+      });
+    }
+  });
+
+  assert.equal(resultWritten, true);
+  assert.deepEqual(exit, { exitCode: 0, signal: null, error: null });
+  assert.equal(client.result?.exitCode, 0);
+  assert.equal(client.protocolError, null);
 });
 
 test("a run with no result ends with Copilot's exit code when another process holds the output open", async (t) => {
