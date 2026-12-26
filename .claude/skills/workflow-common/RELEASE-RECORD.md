@@ -16,8 +16,9 @@ holds:
 - the cleanup state: `open`, `manual` or `closed`;
 - the result, set by "Result" in `RELEASE.md`: `failed`, `ready`, `waits` or `published`. `ready` means
   that the run allows publishing and that the publish has not ended. It does not finish a record;
-- the line `publish answer: publish`, written after the owner's answer **Publish**, or when
-  `workflow-auto` runs without `--ask-merge` and goes on to publish;
+- the line `publish answer: publish, notes <hash>`, written after the owner's answer **Publish**, or when
+  `workflow-auto` runs without `--ask-merge` and goes on to publish. `<hash>` is the `git hash-object` of
+  the complete and checked notes file, so the answer holds only for that text;
 - the fix ticket's number, for a `failed` result;
 - the time of the last update.
 
@@ -53,10 +54,10 @@ Before a run, read every record. Skip a finished one, also this session's own. F
   too, because a draft can have the same tag as a published release. Use the output only when the command
   worked. If it fails, run it once more:
   `gh api --paginate repos/tmathura/copilot-plugin-cc/releases --jq '.[] | select(.tag_name == "vX.Y.Z") | .draft'`
-  - It prints nothing: with the line `publish answer: publish`, go on with "Publishing" in `RELEASE.md`.
-    Without that line, ask the publish question again (`workflow-auto` without `--ask-merge`: write
-    the line and publish). The answer holds only for the notes file that was shown. If that file is gone,
-    make and check it again, show it, and ask again (`workflow-auto` without `--ask-merge`: no question).
+  - It prints nothing: when the record has the `publish answer` line and the notes file still has the hash
+    of that line, go on at **Latest** in "Publishing" in `RELEASE.md`, with that file. In every other case,
+    remove the line first. Then make and check the notes file again, show it, ask the publish question
+    (`workflow-auto` without `--ask-merge`: no question), and go on as after its answer.
   - A line `false`: do the check after the create ("Result" in `RELEASE.md`).
   - Only `true`, or the command failed twice: set the result to `waits`. The release waits for the owner.
 

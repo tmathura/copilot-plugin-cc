@@ -124,7 +124,7 @@ To merge:
    before this step. Do the release run ("Release run" in `RELEASE.md`) on the merge commit, without
    asking. Only when its result allows publishing, show the checked notes file ("Publishing" in
    `RELEASE.md`) as the preview, and ask: **Publish (Recommended)** / **Not now**. On **Publish**,
-   write `publish answer: publish` to the record, and publish as "Publishing" says, with its **Tag check**
+   write the `publish answer` line to the record ("Record" in `RELEASE-RECORD.md`), and publish as "Publishing" says, with its **Tag check**
    after this answer. On **Not now**, set the record's result to `waits`. Otherwise follow "Result" in "Release run". A stop in
    `RELEASE-RECORD.md` Setup step 1 or "Table as proof" returns here: do point 8, then stop. A public
    secret still stops at once.
