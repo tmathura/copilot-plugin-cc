@@ -170,6 +170,11 @@ once. So does each stop of "Publishing" that makes the release wait for the owne
   release" ("Record" in `RELEASE-RECORD.md`), and do **Tag check**. Run a command that fails once more,
   here also the one of **Tag check**. The release counts as published only when both commands worked, the
   call prints a line `false`, and the tag points to the merge commit.
+  GitHub's list can show a new release a moment late. So when this run saw the create end with exit 0, and
+  the call works but prints nothing, wait 10 seconds (a background `exec sleep 10`) and read again, until it
+  prints something or 6 reads that worked printed nothing. A read that fails twice ends this too. Do
+  **Tag check** after the last read. After a create that failed, or whose end this run did not see, one empty
+  read is the answer.
   If not, it waits for the owner, with what you found. Once it counts as published, set the result
   to `published` (the owner does the same after publishing by hand).
 
