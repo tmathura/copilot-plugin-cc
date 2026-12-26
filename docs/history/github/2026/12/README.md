@@ -111,6 +111,7 @@ Built by `npm run history`. Do not edit.
 - [PR #318: \[#113\] See new files in the whole repo in a review from a subfolder](pull-318.md), merged
 - [PR #320: \[#221\] Pick a review target that has something to review](pull-320.md), merged
 - [PR #322: \[#268\] Keep the review when its patch folder cannot be removed](pull-322.md), merged
+- [PR #324: \[#61\] Show the review context as git and the disk have it](pull-324.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -129,3 +130,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.42](release-v1.0.42.md), published
 - [Release v1.0.43](release-v1.0.43.md), published
 - [Release v1.0.44](release-v1.0.44.md), published
+- [Release v1.0.45](release-v1.0.45.md), published
