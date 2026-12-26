@@ -75,7 +75,7 @@ Each command except `/copilot:rescue` also takes `--json`, which gives the resul
 exist, or the command stops with an error.
 A job belongs to the folder that its command worked on, so `/copilot:status`, `/copilot:result` and
 `/copilot:cancel` need the same `--cwd` for it. When that was a subfolder of a repo and it is deleted, give the
-root of the repo.
+root of the repo. For a deleted folder that was in no other repo, these three still take the same `--cwd`.
 
 ### `/copilot:review`
 

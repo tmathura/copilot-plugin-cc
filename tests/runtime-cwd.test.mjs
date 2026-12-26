@@ -5,8 +5,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { readFakeVersionCalls } from "./fake-copilot-fixture.mjs";
-import { run } from "./helpers.mjs";
-import { SCRIPT, findJob, makeQueuedTask, makeRepo, setUpTasks, withCompanionEnv } from "./runtime-helpers.mjs";
+import { deadPid, git, makeTempDir, run } from "./helpers.mjs";
+import { SCRIPT, findJob, makeQueuedTask, makeRepo, readJobs, setUpTasks, withCompanionEnv } from "./runtime-helpers.mjs";
 
 const MISSING = "no-such-folder";
 const FILE = path.join("src", "app.js");
@@ -88,3 +88,48 @@ test("a worker whose --cwd subfolder is gone still runs its job, in the root of 
     assert.deepEqual(tasks.runs().map((copilotRun) => fs.realpathSync.native(copilotRun.cwd)), [repo]);
   });
 });
+
+for (const [name, makeFolder] of [
+  ["folder outside git", () => fs.realpathSync.native(makeTempDir())],
+  [
+    "linked worktree next to its repo",
+    () => {
+      const folder = path.join(fs.realpathSync.native(makeTempDir()), "linked");
+      git(makeRepo(), "worktree", "add", "-b", "feature/test", folder);
+      return folder;
+    }
+  ]
+]) {
+  test(`status, result and cancel still reach the jobs of a deleted ${name}, and a task refuses it`, async () => {
+    const folder = makeFolder();
+    const tasks = setUpTasks();
+    const finished = tasks.companion(["task", "--cwd", folder, "fix the bug"]);
+    assert.equal(finished.status, 0, finished.stderr);
+    const [{ id: finishedId }] = readJobs(tasks.dataDir);
+    const { job, request } = makeQueuedTask(folder);
+    await withCompanionEnv(tasks.env, ({ enqueueBackgroundTask }) =>
+      enqueueBackgroundTask(folder, job, request, { spawnWorkerImpl: () => ({ pid: deadPid() }) })
+    );
+    const assertFolderError = (args, cwd) => {
+      const result = tasks.companion([...args, "--cwd", cwd]);
+      assert.equal(result.stderr, `The --cwd folder does not exist or is not a folder: ${cwd}\n`);
+      assert.equal(result.status, 1);
+    };
+    fs.rmSync(folder, { recursive: true });
+
+    const status = tasks.companion(["status", "--json", "--cwd", folder]);
+    const result = tasks.companion(["result", finishedId, "--json", "--cwd", folder]);
+    const cancel = tasks.companion(["cancel", job.id, "--cwd", folder]);
+
+    assert.deepEqual([status.stderr, result.stderr, cancel.stderr], ["", "", ""]);
+    assert.deepEqual(JSON.parse(status.stdout).running.map(({ id }) => id), [job.id]);
+    assert.equal(JSON.parse(status.stdout).latestFinished.id, finishedId);
+    assert.equal(JSON.parse(result.stdout).storedJob.id, finishedId);
+    assert.equal(findJob(tasks.dataDir, job.id).status, "cancelled");
+    assertFolderError(["task", "fix the bug"], folder);
+    assert.equal(tasks.runs().length, 1);
+    assertFolderError(["status"], `${folder}-with-no-jobs`);
+    fs.writeFileSync(folder, "");
+    assertFolderError(["status"], folder);
+  });
+}

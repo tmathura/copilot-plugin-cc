@@ -31,7 +31,8 @@ the flags of each one.
 A relative `--cwd` starts at the current folder, and `~` is not expanded. When the path does not exist or is not
 a folder, the command stops with an error that names the full path. It starts no Copilot and saves nothing. Codex
 does not check the folder, so a task can run in the repo around a missing one. For the jobs of a deleted
-subfolder, give `status`, `result` and `cancel` the root of the repo.
+subfolder, give `status`, `result` and `cancel` the root of the repo. These three still accept a deleted folder
+that has jobs of its own and lies in no other repo, such as a worktree next to the repo or a folder outside git.
 
 | Subcommand | Other flags | Text after the flags |
 | --- | --- | --- |

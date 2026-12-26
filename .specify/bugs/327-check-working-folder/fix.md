@@ -9,14 +9,15 @@
 
 `resolveCommandCwd` now looks at the folder of `--cwd`. When the path does not exist or is not a folder, the command
 stops with an error that names the full path, and exit code 1. It starts no Copilot and saves nothing. The worker of a
-background task does not make this check. Patch release 1.0.63.
+background task does not make this check. `status`, `result` and `cancel` still accept a deleted folder that has jobs
+of its own and lies in no other repo. Patch release 1.0.63.
 
 ## Changes
 
 | File | Change | Notes |
 |------|--------|-------|
-| `plugins/copilot/scripts/copilot-companion.mjs` | modified | the check in `resolveCommandCwd`, one line in `handleTaskWorker`, and the notice of changes from upstream |
-| `tests/runtime-cwd.test.mjs` | added | four tests, see below |
+| `plugins/copilot/scripts/copilot-companion.mjs` | modified | the check in `resolveCommandCwd`, `hasOwnJobs` for a deleted folder, one line in `handleTaskWorker`, and the notice of changes from upstream |
+| `tests/runtime-cwd.test.mjs` | added | six tests, see below |
 | `README.md` | modified | the `--cwd` text in "Usage", and one row in "Differences from the Codex plugin" |
 | `docs/companion-cli.md` | modified | the rules of `--cwd` |
 | `plugins/copilot/CHANGELOG.md` | modified | 1.0.63 |
@@ -30,8 +31,11 @@ No existing test changed. All new tests are in `tests/runtime-cwd.test.mjs`:
 - "a missing --cwd folder is named before a missing prompt file".
 - "a relative --cwd is resolved from the current folder, and an empty one means the current folder".
 - "a worker whose --cwd subfolder is gone still runs its job, in the root of the repo".
+- "status, result and cancel still reach the jobs of a deleted folder outside git, and a task refuses it", and the
+  same test for a linked worktree next to its repo. They also check that a missing folder with no jobs, and a file at
+  the path of the deleted folder, still give the error.
 
-The tests were written first. On the old code, all 20 cases of the table and the test with the prompt file failed. Each
+The first four tests were written first. On the old code, all 20 cases of the table and the test with the prompt file failed. Each
 one stopped at its first check, the error text, so the later checks of a case did not run on the old code. The old code
 gave these answers:
 
@@ -42,12 +46,16 @@ gave these answers:
 - `task --background`: the worker could not start, with `ENOENT` for `node`;
 - the missing prompt file: `ENOENT` for the prompt file.
 
-The last two tests pass before and after the fix, because they keep today's behaviour. The worker test failed when the
+The test with the relative folder and the worker test pass before and after the fix, because they keep today's
+behaviour. The worker test failed when the
 worker made the check too. This was tried by hand and then undone.
+
+The two tests for a deleted folder were written before the change of the early review. They failed on the check as it
+was then: `status`, `result` and `cancel` all gave the error of the folder.
 
 ## Local Verification
 
-- `node --test tests/runtime-cwd.test.mjs` → 24 pass, 0 fail (the 20 cases count as tests)
+- `node --test tests/runtime-cwd.test.mjs` → 26 pass, 0 fail (the 20 cases count as tests)
 - `node --test tests/runtime-setup.test.mjs` → 12 pass, 0 fail, 2 skipped (not for Windows)
 - `node --test tests/runtime-task.test.mjs` → 31 pass, 0 fail
 - `node --test tests/runtime-jobs.test.mjs` → 43 pass, 0 fail
@@ -62,6 +70,10 @@ worker made the check too. This was tried by hand and then undone.
 
 - The tests are in the new file `tests/runtime-cwd.test.mjs`, not in `tests/runtime-setup.test.mjs`. They cover all
   commands, not only `setup`.
+- 2026-12-26, an early review: `status`, `result` and `cancel` accept a folder that does not exist when no repo lies
+  around it and its state file exists. The reason: the jobs of such a folder are saved under its own path, so no other
+  `--cwd` reaches them. With the first check, a finished answer could not be read and a running Copilot could not be
+  cancelled. The assessment looked only at a deleted subfolder of a repo.
 
 ## Follow-ups
 

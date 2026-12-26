@@ -8,7 +8,8 @@
   path. Before, a review said that git is not installed, a status showed no jobs, and a task could run in the repo
   around the missing folder and change files there.
 - `/copilot:status`, `/copilot:result` and `/copilot:cancel` with `--cwd` for a deleted subfolder of a repo now stop
-  with this error too. Give the root of the repo to reach its jobs.
+  with this error too. Give the root of the repo to reach its jobs. A deleted folder that has jobs of its own and
+  was in no other repo still works with these three commands.
 
 ### 1.0.62
 
