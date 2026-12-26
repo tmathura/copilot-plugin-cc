@@ -24,6 +24,12 @@
   `core.worktree` or `GIT_WORK_TREE` the two answers can differ, and then a review would use another job list than the hooks. So a
   command makes two calls in all: its own, and the one of the job state.
 
+### Session 2026-12-26 (early review)
+
+- Q: Can the worker find another Copilot than the one that the launcher checked? → A: yes, on Windows with a relative PATH entry. It is
+  looked up from the folder of the process, and the worker starts in the folder of `--cwd`. So the launcher sets the mark only when it
+  runs in that same folder.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The same work is done once (Priority: P1)
@@ -37,7 +43,7 @@ A user starts a review, a background task or `/copilot:status --wait`. The plugi
 **Acceptance Scenarios**:
 
 1. **Given** a repo, also from a subfolder, **When** the user starts a review, **Then** the command looks up the root and the target once.
-2. **Given** a background task, **When** its worker runs, **Then** Copilot is asked for its version once.
+2. **Given** a background task that is started from the folder that it works on, **When** its worker runs, **Then** Copilot is asked for its version once.
 3. **Given** a running job, **When** the user waits for it, **Then** the command asks git for the root once, not at each look.
 
 ### User Story 2 - A wait of 0 does not wait (Priority: P2)
@@ -68,7 +74,8 @@ A person who reads the code finds no function of this plugin that nothing calls.
 - **FR-003**: A review MUST look up the repository root and the target once. The job state's own lookup stays (Clarifications).
 - **FR-004**: Resume MUST look at the jobs once, with and without a session id. `findLatestTaskThread` and its test MUST go.
 - **FR-005**: The launcher of a background task MUST check the Copilot version, and the worker MUST NOT repeat a check that was made for its
-  folder. A request with no such mark MUST be checked by the worker.
+  folder. The launcher MUST set the mark of its check only when the worker starts in the launcher's own folder. A request with no such
+  mark MUST be checked by the worker.
 - **FR-006**: `status --wait` MUST ask git for the root once for each command. The job state's own lookup stays (Clarifications).
 - **FR-007**: `--timeout-ms 0` MUST mean one look with no wait.
 - **FR-008**: The README MUST name each removal of something that upstream has a like of, with its reason.
@@ -80,7 +87,7 @@ A person who reads the code finds no function of this plugin that nothing calls.
 
 - **SC-001**: In one review of a clean branch, each git call for the target runs once, and the call for the root runs twice: once for the
   command and once for the job state.
-- **SC-002**: In one background task Copilot is asked for its version once.
+- **SC-002**: In one background task Copilot is asked for its version once, or twice when `--cwd` names another folder than the current one.
 - **SC-003**: The output of each command is the same as before, but for `--timeout-ms 0` and the mark of FR-005, which `result --json` shows in the
   stored request.
 

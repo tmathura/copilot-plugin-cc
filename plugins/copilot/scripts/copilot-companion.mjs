@@ -18,7 +18,8 @@
 // One table holds the options of each command, and a test compares it with the hints and the usage text.
 // A background launch that fails before its job is in the list removes the job file and the log that it made.
 // A review looks up its root and its target once. The launcher of a background task checks the Copilot version,
-// and the worker does not repeat that check. A status wait keeps its root, and a time limit of 0 is one look.
+// and the worker repeats that check only when it starts in another folder. A status wait keeps its root,
+// and a time limit of 0 is one look.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -1038,7 +1039,8 @@ async function handleTask(argv) {
       resumeLast,
       jobId: job.id,
       contextDir,
-      versionCheckedIn: workspaceRoot
+      // A relative PATH entry is looked up from the folder of the process, and the worker starts in cwd.
+      versionCheckedIn: process.cwd() === cwd ? workspaceRoot : undefined
     });
     const { payload } = await enqueueBackgroundTask(cwd, job, request);
     outputCommandResult(payload, renderQueuedTaskLaunch(payload), options.json);

@@ -7,7 +7,8 @@
 - `/copilot:status <job id> --wait --timeout-ms 0` now looks at the job once and does not wait. Before, it waited up
   to 4 minutes.
 - A review, a background task and `/copilot:status --wait` now start fewer `git` and `copilot` processes, because the
-  plugin no longer asks for the same fact again. This saves time, most of all on Windows.
+  plugin no longer asks for the same fact again. This saves time, most of all on Windows. A background task that
+  you start with `--cwd` for another folder still checks the Copilot version twice.
 - Code that nothing used is gone.
 
 ### 1.0.60

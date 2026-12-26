@@ -315,6 +315,29 @@ test("a background task asks Copilot for its version once, in the folder where C
   assert.deepEqual(realFolders([runs()[0].cwd]), realFolders([repo]));
 });
 
+test("the worker of a background task checks the Copilot version again when it starts in another folder than the launcher", async (t) => {
+  for (const [name, inRepo, cwdArg] of [
+    ["from another folder with --cwd to the repo", false, (repo) => repo],
+    ["from the root with --cwd to a subfolder", true, () => "src"]
+  ]) {
+    await t.test(name, () => {
+      const repo = makeRepo();
+      const { companion, binDir } = setUpTasks("ok", { cwd: inRepo ? repo : makeTempDir() });
+      const cwdArgs = ["--cwd", cwdArg(repo)];
+
+      const launch = companion(["task", "--background", "--json", ...cwdArgs, "look at it"]);
+
+      assert.equal(launch.status, 0, launch.stderr);
+      const { jobId } = JSON.parse(launch.stdout);
+      const waited = companion(["status", jobId, ...cwdArgs, "--wait", "--timeout-ms", "30000", "--poll-interval-ms", "100", "--json"]);
+      assert.equal(JSON.parse(waited.stdout).job.status, "completed");
+      const versionFolders = readFakeVersionCalls(binDir).map((folder) => fs.realpathSync.native(folder));
+      const root = fs.realpathSync.native(repo);
+      assert.deepEqual(versionFolders, [root, root]);
+    });
+  }
+});
+
 test("cancel stops a background task's worker, its Copilot and Copilot's child within 10 seconds", async () => {
   for (const behavior of ["hang", "hang-ignore-sigterm"]) {
     const { companion, dataDir, binDir } = setUpTasks(behavior);
