@@ -37,7 +37,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #210: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-210.md), open
 - [Issue #215: Let read-only Copilot runs use the search tool named rg](issue-215.md), closed
 - [Issue #217: Keep a run going when its job log cannot be written](issue-217.md), closed
-- [Issue #218: Show the job status when one job log cannot be read](issue-218.md), open
+- [Issue #218: Show the job status when one job log cannot be read](issue-218.md), closed
 - [Issue #219: Save the final job status when the job file cannot be written](issue-219.md), closed
 - [Issue #220: Accept a taskkill failure for an ended process on Windows in any language](issue-220.md), open
 - [Issue #221: Pick the right review target when the working tree has nothing to review](issue-221.md), closed
@@ -116,6 +116,7 @@ Built by `npm run history`. Do not edit.
 - [PR #326: \[#120\] Keep the answer when Copilot cannot be stopped](pull-326.md), merged
 - [PR #329: \[#98\] Stop the Copilot that a gate job kept](pull-329.md), merged
 - [PR #331: \[#118\] Leave a queued job alone when its session has closed](pull-331.md), merged
+- [PR #333: \[#218\] List every job when one job log cannot be read](pull-333.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -138,3 +139,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.46](release-v1.0.46.md), published
 - [Release v1.0.47](release-v1.0.47.md), published
 - [Release v1.0.48](release-v1.0.48.md), published
+- [Release v1.0.49](release-v1.0.49.md), published
