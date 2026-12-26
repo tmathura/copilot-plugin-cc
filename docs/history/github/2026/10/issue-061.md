@@ -2,12 +2,12 @@
 kind: "issue"
 number: 61
 title: "Show the review context as git and the disk have it"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-13T17:36:02Z"
-closed_at: null
+closed_at: "2026-12-26T09:46:01Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/61"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true

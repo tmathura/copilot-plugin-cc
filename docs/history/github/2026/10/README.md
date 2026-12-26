@@ -34,7 +34,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #57: Move the cpcc-workflow skills into the repo](issue-057.md), closed
 - [Issue #59: Add Spec Kit bug notes for the bugs fixed before the bug extension](issue-059.md), closed
 - [Issue #60: Install dev dependencies in a new ticket worktree](issue-060.md), closed
-- [Issue #61: Show the review context as git and the disk have it](issue-061.md), open
+- [Issue #61: Show the review context as git and the disk have it](issue-061.md), closed
 - [Issue #63: Run CI on main after merge and require it before merge](issue-063.md), closed
 - [Issue #64: Write down the ticket standard and make every issue follow it](issue-064.md), closed
 - [Issue #66: Rename the cpcc-workflow skills to workflow-*](issue-066.md), closed
