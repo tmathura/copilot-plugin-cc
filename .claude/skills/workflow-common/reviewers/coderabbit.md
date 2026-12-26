@@ -59,7 +59,8 @@ comment.
 ## Nothing left
 
 A clean CodeRabbit review can be only a success status, or a successful `CodeRabbit` check run whose
-summary starts "Result: Success - Review completed", with no review object. No thread of it is open.
+summary starts "Result: Success - Review completed" or "Result: Success - Prior review carried forward"
+(it found nothing new on this head), with no review object. No thread of it is open.
 
 ## Verdict in the record
 
