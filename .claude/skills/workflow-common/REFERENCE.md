@@ -449,7 +449,9 @@ are there before the call out of each look at the changes below, name them to `w
 out, and name them in the report. A file in `<folder>` always counts as the ticket's, because the page can
 hold its text. When you cannot tell whose file it is, stop and report it.
 
-If the only change that is not committed is `<folder>/review.html`, look for the skill's marker in it
+If the only change that is not committed is `<folder>/review.html`, a page step was maybe cut off. First run
+`node .claude/skills/workflow-common/review-rounds.mjs current <folder> --disk`. Exit 0: the page on the disk is
+current. Commit it with step 2 below, with no new build. In any other case, look for the skill's marker in it
 (Step 1 of `spec-review-page`), or in its copy in HEAD when the file is deleted. With the marker, a page
 step was cut off: copy the changed file, if it exists, to the scratchpad and name the copy in the
 report. Then put the page back as point 2 of "A failed page build" in `RECOVERY.md` says, with the

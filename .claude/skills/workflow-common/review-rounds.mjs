@@ -5,6 +5,7 @@
 //                                round entry there has its commit or is in the file of origin/main
 //   record-only <commit>         the commit adds only records to record files
 //   current <folder>             the step "Spec review page" of REFERENCE.md has nothing to do
+//   current <folder> --disk      the page on the disk, not the one in HEAD, is current and can be committed
 // Exit 0: done, or yes. Exit 1: no, with the reason. Exit 2: bad arguments (prints the usage lines), git
 // failed, or a file cannot be read or written.
 import { execFileSync, spawnSync } from "node:child_process";
@@ -15,7 +16,7 @@ const USAGE = [
   "usage: node review-rounds.mjs add <folder> <message file>",
   "       node review-rounds.mjs check <folder>",
   "       node review-rounds.mjs record-only <commit>",
-  "       node review-rounds.mjs current <folder>"
+  "       node review-rounds.mjs current <folder> [--disk]"
 ].join("\n");
 const TITLE = "# Review rounds";
 const PLAN_SECTION = "## Plan review rounds";
@@ -57,6 +58,17 @@ function readText(file) {
 
 function readHead(file, revision = "HEAD") {
   return git("ls-tree", "--name-only", revision, "--", file) === "" ? null : git("cat-file", "blob", `${revision}:${file}`);
+}
+
+// null when there is no regular file. A link is none: git would commit the link, not the page.
+function readDisk(file) {
+  let stats;
+  try {
+    stats = fs.lstatSync(file, { throwIfNoEntry: false });
+  } catch (error) {
+    return stop(`cannot read ${file}: ${error.message}`);
+  }
+  return stats?.isFile() ? readText(file) : null;
 }
 
 function toLines(text) {
@@ -248,14 +260,20 @@ function recordOnly(commit) {
   return [];
 }
 
-function current(folder) {
+function current(folder, onDisk) {
   const markdown = [`:(icase)${folder}/*.md`, `:(exclude,literal)${folder}/review-rounds.md`];
-  if (git("-c", "log.showSignature=false", "log", "--format=%h", "origin/main..HEAD", "--", ...markdown) === "") {
+  if (
+    !onDisk &&
+    git("-c", "log.showSignature=false", "log", "--format=%h", "origin/main..HEAD", "--", ...markdown) === ""
+  ) {
     return [];
   }
-  const page = readHead(`${folder}/review.html`);
+  const page = (onDisk ? readDisk : readHead)(`${folder}/review.html`);
   const head = page?.slice(0, PAGE_HEAD) ?? "";
   const isBuilt = head.includes(PAGE_MARKER);
+  if (onDisk && !isBuilt) {
+    return [`${folder}/review.html on the disk ${page === null ? "is no regular file" : "has no marker of the skill"}`];
+  }
   const verdict = /^[-*\s]*verdict[*\s]*:[*\s`]*(\w+)/im.exec(readHead(`${folder}/assessment.md`) ?? "")?.[1];
   if (verdict?.toLowerCase() === "invalid") {
     return isBuilt ? [`${folder}/review.html must go: the verdict of the assessment is invalid`] : [];
@@ -279,12 +297,18 @@ function current(folder) {
     : [`Markdown of ${folder} changed after the snapshot of review.html`];
 }
 
-const [command, target, ...rest] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const onDisk = args[0] === "current" && args.at(-1) === "--disk";
+if (onDisk) {
+  args.pop();
+}
+const [command, target, ...rest] = args;
 const isFolder = (text) =>
   !/[\\:]/.test(text) && text.replace(/\/+$/, "").split("/").every((part) => !["", ".", ".."].includes(part));
 if (
   !["add", "check", "record-only", "current"].includes(command) ||
   !target ||
+  args.includes("--disk") ||
   rest.length !== (command === "add" ? 1 : 0) ||
   (command !== "record-only" && !isFolder(target))
 ) {
@@ -301,7 +325,7 @@ const problems =
       ? check(folder)
       : command === "record-only"
         ? recordOnly(target)
-        : current(folder);
+        : current(folder, onDisk);
 if (problems.length > 0) {
   console.log(problems.join("\n"));
   process.exitCode = 1;
