@@ -57,7 +57,8 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    reviews only the commits since the last round skips the code review and its check when each of
    these commits changes nothing but that page ("A range with nothing
    to review" in `.claude/skills/workflow-common/REVIEW-LOOP.md`). Fix the confirmed findings,
-   record rejected ones with the reason, test, and commit. Stop when each finding of the round was rejected in an earlier round and is rejected again, when all of
+   test, and commit. Each round commits, and the commit body says how each finding of each reviewer ended ("The
+   record of a round" in `.claude/skills/workflow-common/REVIEW-LOOP.md`). Stop when each finding of the round is a repeat of an earlier round, when all of
    them approve with no finding to fix, or when no finding of the round changes a requirement or a contract (the rule is
    in `.claude/skills/workflow-common/REVIEW-LOOP.md`). If a local reviewer is not set up, run this step and step 9 without it, and
    say so in the PR.
@@ -70,7 +71,8 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    review body or summary comment. Fix the confirmed findings, have each local reviewer review the
    fixes (this inner review stops as step 7 does), review the diff and check it against `CLAUDE.md`, test, commit and push. Answer and
    resolve every thread, then wait for the next reviews. Stop when no reviewer has findings and no
-   thread is open, or when every finding left was rejected in an earlier round.
+   thread is open, or when every finding left was rejected in an earlier round. Each round is recorded in the form
+   of step 7. The PR body gets the record of the clean review that ended it.
 10. Squash-merge when every CI check passes. The squash commit is the PR title and the PR body
     (the repo settings `squash_merge_commit_title=PR_TITLE` and
     `squash_merge_commit_message=PR_BODY`); the workflow passes the title and body that it checked

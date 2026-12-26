@@ -239,6 +239,120 @@ test("collect-rejected leaves out the other lines of the round record", () => {
   assert.equal(result.stdout, "rejected: a: b: c\n\n");
 });
 
+// The body of a round commit in the form of REVIEW-LOOP.md "The record of a round".
+const NEW_FORM = "Code review round 2 (2026-12-04, head 0123abc): Codex needs-attention, 6 findings; docs check approve";
+const newRound = (...lines) => ["[#7] Address review round 2", "", NEW_FORM, "", ...lines, ""].join("\n");
+
+test("collect-rejected prints the rejected, repeat and owner's choice lines of the new form only", () => {
+  const repo = makeRepo();
+  commit(
+    repo,
+    newRound(
+      "fixed: Codex: the lock leaks",
+      "",
+      "rejected: Codex: the name is odd: wording only: the name matches its file",
+      "",
+      "repeat: docs check: a page is long: same reason as round 1: by design: one page is easier to find",
+      "",
+      "not applied: Codex: a test is slow: the owner's choice",
+      "",
+      "not applied: Codex: a flag is missing: the owner stopped the loop",
+      "",
+      "not applied: Codex: the owner's choice is lost: unclear: no way to see it",
+      "",
+      "loop ended: no finding changed a requirement or a contract"
+    )
+  );
+  const result = collect(repo);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(
+    result.stdout,
+    [
+      "rejected: Codex: the name is odd: wording only: the name matches its file",
+      "",
+      "repeat: docs check: a page is long: same reason as round 1: by design: one page is easier to find",
+      "",
+      "not applied: Codex: a test is slow: the owner's choice",
+      "",
+      ""
+    ].join("\n")
+  );
+});
+
+test("collect-rejected leaves out a fixed or open line that follows an entry with no blank line", () => {
+  const repo = makeRepo();
+  commit(
+    repo,
+    newRound(
+      "rejected: a: b: wrong: c",
+      "fixed: a: d",
+      "repeat: a: e: same reason as round 1: wrong: f",
+      "not applied: a: g: unclear: h"
+    )
+  );
+  const result = collect(repo);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "rejected: a: b: wrong: c\nrepeat: a: e: same reason as round 1: wrong: f\n");
+});
+
+test("collect-rejected reads a branch with an old and a new body", () => {
+  const repo = makeRepo();
+  commit(repo, ROUND_1);
+  commit(repo, newRound("repeat: Codex: the lock leaks: same reason as round 1: wrong: finally frees it").replace(/\n/g, "\r\n"));
+  const result = collect(repo);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(
+    result.stdout,
+    [
+      "repeat: Codex: the lock leaks: same reason as round 1: wrong: finally frees it",
+      "",
+      "rejected: Codex: the lock leaks: the lock is freed in finally",
+      "on every path.",
+      "",
+      ""
+    ].join("\n")
+  );
+});
+
+test("collect-rejected reads an old body as before when its text looks like the new form", () => {
+  const repo = makeRepo();
+  commit(
+    repo,
+    [
+      "[#7] Address review round 1",
+      "",
+      "rejected: Codex: the lock leaks: wrong: finally frees it",
+      "fixed: in an earlier commit",
+      "",
+      "repeat: Codex: x: same reason as round 1: wrong: y",
+      "",
+      "- repeat: Codex: x: same reason as round 1: wrong: y",
+      "",
+      "not applied: Codex: z: the owner's choice",
+      ""
+    ].join("\n")
+  );
+  const result = collect(repo);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "rejected: Codex: the lock leaks: wrong: finally frees it\nfixed: in an earlier commit\n\n");
+});
+
+for (const [line, right] of [
+  ["- rejected: a: b: wrong: c", "rejected: a: b: wrong: c"],
+  ["  Repeat: a: b: same reason as round 1: wrong: c", "repeat: a: b: same reason as round 1: wrong: c"],
+  ["1. not applied: a: b: the owner's choice", "not applied: a: b: the owner's choice"]
+]) {
+  test(`collect-rejected sets right the new-form line ${JSON.stringify(line)}`, () => {
+    const repo = makeRepo();
+    const sha = commit(repo, newRound(line, "", "- fixed: a: d", "", "- not applied: a: e: unclear: f"));
+    const result = collect(repo);
+    assert.equal(result.status, 3, result.stderr);
+    assert.equal(result.stdout, `${right}\n\n`);
+    assert.ok(result.stderr.includes(`${sha} "[#7] Address review round 2": ${JSON.stringify(line)}`), result.stderr);
+    assert.ok(result.stderr.includes('"The record of a round"'), result.stderr);
+    assert.ok(!result.stderr.includes("- fixed:") && !result.stderr.includes("unclear"), result.stderr);
+  });
+}
 test("collect-rejected neither flags nor prints a column-0 entry in another case", () => {
   const repo = makeRepo();
   commit(repo, "[#7] Address review round 1\n\nRejected: a: b: c\n");

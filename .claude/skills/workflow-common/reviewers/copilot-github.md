@@ -39,7 +39,7 @@ The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it. Its own exit code an
 
 ## Not-run and skip records
 
-In the PR body's **Review rounds**: `Copilot: not available (request dropped twice)`, or that Copilot
+In the PR body's **Review rounds**: `Copilot (GitHub): not available (request dropped twice)`, or that Copilot
 is not available when the owner chose that after timeouts. An export PR names the dropped request too,
 and does not fail for it; its timeouts follow `EXPORT.md` step 9.
 
@@ -71,7 +71,7 @@ issues", and each rejected finding with its reason.
 
 ## Closing-record name
 
-`Copilot`, in the `PR review:` line of the PR body.
+`Copilot (GitHub)`, in the `PR review:` line of the PR body.
 
 ## Outside this file
 

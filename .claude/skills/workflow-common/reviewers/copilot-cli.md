@@ -49,7 +49,7 @@ Do what "Wait and recover" in `REVIEW-LOOP.md` says, with `$COPILOT` as its `<re
 
 ## Skip records
 
-- Not installed or not ready: the PR names it as not available, by its record name `Copilot`, in the
+- Not installed or not ready: the PR names it as not available, by its record name `Copilot CLI`, in the
   `Review round` line of **Review rounds**.
 - No blind plan: the plan comparison says that the plan is missing, and why.
 

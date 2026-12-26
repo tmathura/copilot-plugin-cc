@@ -82,8 +82,11 @@ Each round:
    "<file>"`) that says what happened to it.
 4. **Check the findings** ("Checking review findings" in `REFERENCE.md`). Fix the confirmed ones, here
    and in steps 5 and 6, as "Subagents" in `REFERENCE.md` says. Run the commands from "Commands" there.
-   If nothing was changed (every finding was rejected, or there were none), skip steps 5 to 7: reply and
-   resolve (step 8), update the PR body with `gh pr edit <n> --body-file "<file>"` (nothing to push), and
+   If nothing was changed (every finding was rejected, or there were none), skip steps 5 to 7. When there were
+   findings, commit the record of the round ("The record of a round" in `REVIEW-LOOP.md`) with `--allow-empty` and
+   the description `Record PR review round <k>`. Do not push it alone, because a push starts new reviews for no
+   change; a later push takes it along. A clean review gets the closing record in the PR body. Then reply and
+   resolve (step 8), update the PR body, which also gets the record, with `gh pr edit <n> --body-file "<file>"` (nothing to push), and
    check the loop's end rule below. The body keeps every rejected finding ("PR body" in
    `REFERENCE.md`, also its check that the PR is still open). Check it for sensitive text and skip words
    before the edit, and check the live title and body first too ("Sensitive text" in `EXPORT.md`): a new
@@ -93,18 +96,19 @@ Each round:
    local reviewer, with the
    working-tree call of its file and the findings as the focus. Check its findings too. If you fix any
    of them, run the commands again. Repeat this step until the loop ends by the end conditions of
-   `REVIEW-LOOP.md`. When condition 3 ends it, its end line goes in the commit body of step 6. When a change of
-   the scope holds the ticket ("Checking review findings" in `REFERENCE.md`), steps 5 and 6 run no more reviews: go on
-   at the commit of step 6.
+   `REVIEW-LOOP.md`. Each pass commits its fixes and its record at once, with the description
+   `Address PR review round <k>`, and is not pushed. The record of the first pass also has the findings of the
+   online reviewers. When condition 3 ends the loop, its end line goes in the commit of the last pass. When a change of
+   the scope holds the ticket ("Checking review findings" in `REFERENCE.md`), steps 5 and 6 run no more reviews:
+   commit the pass, then go on at step 7.
 6. **Review the diff.** Read "Code review round" in `REVIEW-LOOP.md` before this step. Run `code-review`
-   on the working diff, with the list of rejected findings, then the docs check of `workflow-manual` Step
+   on the range from the head that the online reviewers saw to `HEAD`, with the list of rejected findings, then the docs check of `workflow-manual` Step
    7 and, with Spec Kit feature planning, its `/speckit-analyze`. All skip the spec review page ("The spec
    review page is not reviewed" in `REVIEW-LOOP.md`). Check the findings, fix the confirmed ones, run the
    commands again, and repeat until no confirmed finding is left. A finding with a `not applied:` line
    from step 5 is not applied here either, and this step does not repeat because of it. If it comes back
    with new evidence, handle it as a new finding, but a fix that the owner refused still needs the owner's
-   answer. Then **commit** with `workflow-commit` and the list of the files that the round changed. The
-   body lists each finding and what happened to it.
+   answer. Each pass **commits** its fixes and its record as in step 5, also a pass with no finding.
 
    When step 7 stops on a change that is not committed, do what `workflow-manual` Step 8 says for it, with
    the commands and steps 5 and 6 here in place of its Steps 5 to 7.
@@ -128,13 +132,14 @@ says, and poll again. For Copilot, its file says which polls take the
 unavailable** / **Stop**. An unavailable reviewer counts as done for this head. Name it, as not
 available, in the PR body's **Review rounds** right away (step 2): the merge needs it.
 
-The loop ends only when every reviewer is done with the current head (the poll exits 0, or the
+The loop ends only when every reviewer is done with the current head, which is the head of the PR on GitHub and not
+a local record commit (the poll exits 0, or the
 reviewer was marked unavailable for that head, as above or by "Wait and retry" in its file), all its
 reviews have been read, and one of these is true:
 
 - No reviewer reported a new finding for that head, and no thread is open. "Nothing left" in each
   reviewer's file says what its clean review looks like.
-- Every finding left for that head was rejected with its reason, in this round or an earlier one,
+- Every finding left for that head was rejected with its reason, in this round or an earlier one, or is a repeat,
   each thread got a reply and is resolved, and nothing was pushed after that head.
 
 After an empty commit that starts the CodeQL scan ("Code review round" in `REVIEW-LOOP.md` has the check), the

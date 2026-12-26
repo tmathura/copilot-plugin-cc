@@ -1,11 +1,16 @@
-// Print the rejected-finding entries of a ticket's review round commits.
+// Print the findings that a ticket's review round commits settled: do not raise them again.
 // Usage: node collect-rejected.mjs <issue number>
-// Exit 0: the entries, as `rejected: <reviewer>: <finding>: <reason>` lines up to the next blank line
-// (nothing when there are none). Exit 2: bad arguments (prints the usage line) or git failed (prints
-// "git failed"). Exit 3, not a failure: the same list, with each entry that was in another form set
-// into the right one; stderr names the commit and the line of each. From such an entry to the next blank
-// line, an entry also ends at any list item or record line, and a blank line is printed there. This cuts a
-// nested list too: a shorter reason is safer than an open finding printed as rejected.
+// A body whose first line starts with `Code review round <k> (` is in the form of REVIEW-LOOP.md "The
+// record of a round": its entries are the `rejected:` and `repeat:` lines, and the `not applied:` lines
+// that end with `the owner's choice`. Any other body is in the old form: its entries are the
+// `rejected: <reviewer>: <finding>: <reason>` lines.
+// Exit 0: the entries, each up to the next blank line (nothing when there are none). Exit 2: bad
+// arguments (prints the usage line) or git failed (prints "git failed"). Exit 3, not a failure: the
+// same list, with each entry that was in another form set into the right one; stderr names the
+// commit and the line of each.
+// From an entry in another form to the next blank line, an entry also ends at any list item or record
+// line, and a blank line is printed there. This cuts a nested list too: a shorter reason is safer than an
+// open finding printed as rejected.
 //
 // Reads the same commits as REVIEW-LOOP.md "Code review round": the first-parent commits in
 // origin/main..HEAD whose message matches `^\[#<n>\] Address review round [0-9]`.
@@ -39,45 +44,65 @@ try {
   process.exit(2);
 }
 
+// Round commits are never amended, so an entry behind a list marker or an indent is set right here.
+const makeForm = (entry, hint) => ({
+  entry: new RegExp(`^(?:${entry})`),
+  wrong: new RegExp(`^(?:\\s+|\\s*(?:[-*+]|\\d+[.)])\\s*)(${entry})`, "i"),
+  hint
+});
+const oldForm = makeForm(
+  "rejected:",
+  "Write each entry as `rejected: <reviewer>: <finding>: <reason>` at the start of a line."
+);
+const newForm = makeForm(
+  "rejected:|repeat:|not applied:(?=.*: the owner's choice\\s*$)",
+  'Write each entry at the start of a line, in the form of REVIEW-LOOP.md "The record of a round".'
+);
+
 const commits = output
   .split("\x1e")
   .filter((record) => record.trim() !== "")
   .map((record) => {
     const [sha, subject, ...body] = record.replace(/^\n/, "").split("\x00");
-    return { sha, subject, lines: body.join("\x00").replace(/\r\n/g, "\n").split("\n") };
+    const lines = body.join("\x00").replace(/\r\n/g, "\n").split("\n");
+    return { sha, subject, lines, form: /^Code review round \d+ \(/.test(lines[0]) ? newForm : oldForm };
   });
 
-// Round commits are never amended, so an entry behind a list marker or an indent is set right here.
-const wrongForm = /^(?:\s+|\s*(?:[-*+]|\d+[.)])\s*)rejected:/i;
-const problems = commits.flatMap((commit) =>
-  commit.lines
-    .filter((line) => wrongForm.test(line))
-    .map((line) => `${commit.sha} "${commit.subject}": ${JSON.stringify(line)}`)
+const problems = commits.flatMap(({ sha, subject, lines, form }) =>
+  lines
+    .filter((line) => form.wrong.test(line))
+    .map((line) => ({ text: `${sha} "${subject}": ${JSON.stringify(line)}`, hint: form.hint }))
 );
 if (problems.length > 0) {
   console.error("collect-rejected: these lines hold an entry in another form:");
   for (const problem of problems) {
-    console.error(`  ${problem}`);
+    console.error(`  ${problem.text}`);
   }
-  console.error("Write each entry as `rejected: <reviewer>: <finding>: <reason>` at the start of a line.");
+  for (const hint of new Set(problems.map((problem) => problem.hint))) {
+    console.error(hint);
+  }
   process.exitCode = 3;
 }
 
 // `git log --format=%b` ends each body with a blank line, which ends its last entry.
 // A list often has no blank lines, so after a wrong-form entry a list item or a record line ends the entry
 // too, at any indent. A nested list is cut on purpose: it can not be told from an open finding.
-const recordLine = /^\s*(?:(?:[-*+]|\d+[.)])\s*)?(?:not applied|head moved|reviewed head|loop ended):/i;
+const recordLine = /^\s*(?:(?:[-*+]|\d+[.)])\s*)?(?:fixed|not applied|head moved|reviewed head|loop ended):/i;
 const listItem = /^\s*(?:[-*+]|\d+[.)])\s/;
 const printed = [];
-for (const commit of commits) {
+for (const { lines, form } of commits) {
   let inEntry = false;
   let setRight = false;
-  for (const raw of [...commit.lines, ""]) {
-    setRight = raw !== "" && (setRight || wrongForm.test(raw));
-    const entryLine = raw.replace(wrongForm, "rejected:");
-    const line = setRight && (listItem.test(entryLine) || recordLine.test(entryLine)) ? "" : entryLine;
-    if (line.startsWith("rejected:")) {
+  for (const raw of [...lines, ""]) {
+    setRight = raw !== "" && (setRight || form.wrong.test(raw));
+    const entryLine = raw.replace(form.wrong, (match, entry) => entry.toLowerCase());
+    const isEntry = form.entry.test(entryLine);
+    const endsEntry = setRight && !isEntry && (listItem.test(entryLine) || recordLine.test(entryLine));
+    const line = endsEntry ? "" : entryLine;
+    if (isEntry) {
       inEntry = true;
+    } else if (form === newForm && /^(?:fixed|not applied):/.test(line)) {
+      inEntry = false;
     }
     if (inEntry) {
       printed.push(line);

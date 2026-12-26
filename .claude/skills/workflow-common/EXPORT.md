@@ -213,6 +213,7 @@ the owner">, or "no new finds".
 This is an export PR. It holds only files that a command wrote, so it has no plan, no blind
 plan and no local review rounds (constitution, "Development workflow").
 PR review: <n> rounds, <state> (per online reviewer, by its record name). Rejected findings: <reviewer: finding: reason>.
+<the closing records, "PR body" in `REFERENCE.md`>
 
 Refs #<n>
 ```
