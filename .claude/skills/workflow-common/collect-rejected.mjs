@@ -16,6 +16,8 @@
 // origin/main..HEAD whose message matches `^\[#<n>\] Address review round [0-9]`.
 import { execFileSync } from "node:child_process";
 
+import { entriesIn, newForm, oldForm, toLines } from "./review-records.mjs";
+
 const args = process.argv.slice(2);
 if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) {
   console.error("usage: node collect-rejected.mjs <issue number>");
@@ -44,28 +46,12 @@ try {
   process.exit(2);
 }
 
-// Round commits are never amended, so an entry behind a list marker or an indent is set right here.
-const makeForm = (entry, hint) => ({
-  entry: new RegExp(`^(?:${entry})`),
-  wrong: new RegExp(`^(?:\\s+|\\s*(?:[-*+]|\\d+[.)])\\s*)(${entry})`, "i"),
-  hint
-});
-const oldForm = makeForm(
-  "rejected:",
-  "Write each entry as `rejected: <reviewer>: <finding>: <reason>` at the start of a line."
-);
-// The two fields before `the owner's choice` hold no `: `: an open line can end with the same words.
-const newForm = makeForm(
-  "rejected:|repeat:|not applied:(?=(?: (?:(?!: ).)+:){2} the owner's choice\\s*$)",
-  'Write each entry at the start of a line, in the form of REVIEW-LOOP.md "The record of a round".'
-);
-
 const commits = output
   .split("\x1e")
   .filter((record) => record.trim() !== "")
   .map((record) => {
     const [sha, subject, ...body] = record.replace(/^\n/, "").split("\x00");
-    const lines = body.join("\x00").replace(/\r\n/g, "\n").split("\n");
+    const lines = toLines(body.join("\x00"));
     return { sha, subject, lines, form: /^Code review round \d+ \(/.test(lines[0]) ? newForm : oldForm };
   });
 
@@ -86,36 +72,7 @@ if (problems.length > 0) {
 }
 
 // `git log --format=%b` ends each body with a blank line, which ends its last entry.
-// In the old form a list often has no blank lines, so after a wrong-form entry a list item or a record line
-// ends the entry too, at any indent. A nested list is cut on purpose: it can not be told from an open finding.
-const recordLine = /^\s*(?:(?:[-*+]|\d+[.)])\s*)?(?:fixed|not applied|head moved|reviewed head|loop ended):/i;
-const listItem = /^\s*(?:[-*+]|\d+[.)])\s/;
-const printed = [];
-for (const { lines, form } of commits) {
-  let inEntry = false;
-  let setRight = false;
-  // An entry of the new form is one line, so a blank line after each line ends it there.
-  for (const raw of form === newForm ? lines.flatMap((line) => [line, ""]) : [...lines, ""]) {
-    setRight = raw !== "" && (setRight || form.wrong.test(raw));
-    let entryLine = raw.replace(form.wrong, (match, entry) => entry.toLowerCase());
-    if (form.wrong.test(raw)) {
-      // Only the prefix and the closing words are set in lower case, never the finding.
-      entryLine = entryLine.replace(/^(not applied:.*)the owner's choice(?=\s*$)/i, "$1the owner's choice");
-    }
-    const isEntry = form.entry.test(entryLine);
-    const endsEntry = setRight && !isEntry && (listItem.test(entryLine) || recordLine.test(entryLine));
-    const line = endsEntry ? "" : entryLine;
-    if (isEntry) {
-      inEntry = true;
-    }
-    if (inEntry) {
-      printed.push(line);
-    }
-    if (line === "") {
-      inEntry = false;
-    }
-  }
-}
+const printed = commits.flatMap(({ lines, form }) => entriesIn(lines, form)).flat();
 if (printed.length > 0) {
   process.stdout.write(`${printed.join("\n")}\n`);
 }

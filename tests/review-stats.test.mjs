@@ -1,0 +1,403 @@
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+
+import { reviewStats } from "../.claude/skills/workflow-common/review-stats.mjs";
+import { git, initGitRepo, makeTempDir, run } from "./helpers.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SCRIPT = path.join(ROOT, ".claude", "skills", "workflow-common", "review-stats.mjs");
+const COPILOT = "copilot-pull-request-reviewer[bot]";
+const RABBIT = "coderabbitai[bot]";
+
+function makeRepo() {
+  const repo = makeTempDir("review-stats-");
+  initGitRepo(repo);
+  git(repo, "commit", "--allow-empty", "-m", "base");
+  return repo;
+}
+
+// --cleanup=verbatim keeps the message byte for byte, so CR and `#` lines reach git.
+function commit(repo, message) {
+  const result = run("git", ["commit", "--allow-empty", "--cleanup=verbatim", "-F", "-"], { cwd: repo, input: message });
+  assert.equal(result.status, 0, result.stderr);
+}
+
+function writeRounds(repo, folder, ...records) {
+  const dir = path.join(repo, ".specify", folder);
+  fs.mkdirSync(dir, { recursive: true });
+  const entries = records.map((record) => `### ${record.split("\n")[0]}\n\n\`\`\`text\n${record}\n\`\`\`\n`);
+  fs.writeFileSync(path.join(dir, "review-rounds.md"), `# Review rounds\n\n## Code review rounds\n\n${entries.join("\n")}`);
+  git(repo, "add", ".specify");
+}
+
+const squash = (issue, pr, ...rounds) =>
+  `[#${issue}] Change a thing (#${pr})\n\n## Change\nCodex: approve.\n\n## Review rounds\n${rounds.join("\n")}\n\n## State\nNothing is left open.\n`;
+
+// A fake `gh api --paginate --slurp`. Each value is a list of pages; an unknown path has one empty page.
+function fakeGh(data = {}) {
+  const calls = [];
+  const gh = (apiPath) => {
+    const key = apiPath.replace("repos/tmathura/copilot-plugin-cc/", "");
+    calls.push(key);
+    return data[key] ?? [[]];
+  };
+  return { gh, calls };
+}
+
+const COLUMNS = ["rounds", "approvals", "raised", "fixed", "wrong", "other", "notApplied", "unknown"];
+
+function stats(repo, args = ["--ref", "HEAD"], gh = () => assert.fail("gh must not be called")) {
+  const out = [];
+  const err = [];
+  const code = reviewStats(args, { cwd: repo, gh, log: (line) => out.push(line), logError: (line) => err.push(line) });
+  const text = out.join("\n");
+  const rows = Object.fromEntries(
+    text
+      .split("\n\n")[0]
+      .split("\n")
+      .slice(1)
+      .map((line) => line.trim().split(/ {2,}/))
+      .map(([name, ...cells]) => [name, cells.map(Number)])
+  );
+  for (const [name, [, , raised, ...outcomes]] of Object.entries(rows)) {
+    assert.equal(outcomes.reduce((sum, count) => sum + count, 0), raised, `the outcomes of ${name} add up`);
+  }
+  return { code, text, err: err.join("\n"), rows };
+}
+
+function assertRow(rows, name, expected) {
+  assert.ok(rows[name], `no row for ${name}: ${JSON.stringify(rows)}`);
+  assert.deepEqual(rows[name], COLUMNS.map((column) => expected[column] ?? 0), name);
+}
+
+const ROUND_1 = [
+  "Code review round 1 (2026-12-20, head 0123abc): Codex needs-attention, 4 findings; Copilot CLI needs-attention, 2 findings; docs check approve; code-review: skipped, not available",
+  "",
+  "fixed: Codex: the lock leaks",
+  "",
+  "rejected: Codex: the name is odd: wording only: it matches its file",
+  "",
+  "rejected: Codex: a read can fail: wrong: the caller checks it",
+  "",
+  "not applied: Codex: a test is slow: the owner's choice",
+  "",
+  "fixed: Copilot CLI: the first half",
+  "",
+  "rejected: Copilot CLI: the second half (part of the finding above): by design: one file is enough",
+  "",
+  "repeat: Copilot CLI: a page is long: same reason as round 0: by design: easier to find"
+].join("\n");
+const ROUND_2 = "Code review round 2 (2026-12-20, head 1123abc): Codex approve; Copilot CLI approve; docs check verdict unknown";
+const PR_ROUND = [
+  "PR review round 1 (2026-12-21, head 2123abc): Copilot (GitHub) 1 finding (review 11); CodeRabbit no actionable comments (review 12); Codex approve",
+  "",
+  "fixed: Copilot (GitHub): a missing word"
+].join("\n");
+
+function assertNewForm(rows) {
+  assertRow(rows, "Codex", { rounds: 2, approvals: 1, raised: 4, fixed: 1, wrong: 1, other: 1, notApplied: 1 });
+  assertRow(rows, "Copilot CLI", { rounds: 2, approvals: 1, raised: 2, fixed: 1, other: 1 });
+  assertRow(rows, "docs check", { rounds: 2, approvals: 1 });
+  assert.equal(rows["code-review"], undefined, "a skipped reviewer has no round");
+  assert.equal(rows.unknown, undefined);
+}
+
+test("review-stats counts the entries of a record file in the new form", () => {
+  const repo = makeRepo();
+  writeRounds(repo, "bugs/007-a-bug", ROUND_1, ROUND_2);
+  commit(repo, "[#7] Fix a bug (#8)\n");
+  const { code, rows } = stats(repo);
+  assert.equal(code, 0);
+  assertNewForm(rows);
+});
+
+test("review-stats counts the round commits of an open branch, also with CRLF, and a pushed copy once", () => {
+  const repo = makeRepo();
+  git(repo, "checkout", "-b", "bugfix/7-a-bug");
+  commit(repo, `[#7] Address review round 1\n\n${ROUND_1}\n`.replace(/\n/g, "\r\n"));
+  commit(repo, `[#7] Address review round 2\n\n${ROUND_2}\n`);
+  commit(repo, `[#9] Address review round 1\n\n${ROUND_2}\n`);
+  git(repo, "update-ref", "refs/remotes/origin/bugfix/7-a-bug", "HEAD");
+  git(repo, "checkout", "main");
+  assertNewForm(stats(repo, [], fakeGh().gh).rows);
+});
+
+test("review-stats counts a ticket with a record file, round commits and a squash line once", () => {
+  const repo = makeRepo();
+  git(repo, "checkout", "-b", "feature/7-a-thing");
+  writeRounds(repo, "specs/007-a-thing", ROUND_1, ROUND_2);
+  commit(repo, `[#7] Address review round 1\n\n${ROUND_1}\n`);
+  git(repo, "checkout", "main");
+  writeRounds(repo, "specs/007-a-thing", ROUND_1, ROUND_2);
+  commit(
+    repo,
+    squash(
+      7,
+      8,
+      "Review round (`code-review`, Codex, Copilot CLI): 2 rounds, last result Codex `approve`, Copilot CLI `approve`. Rejected findings:",
+      "- Codex: the name is odd: it matches its file"
+    )
+  );
+  const gh = fakeGh();
+  assertNewForm(stats(repo, [], gh.gh).rows);
+});
+
+test("review-stats leaves out the branch of a merged ticket", () => {
+  const repo = makeRepo();
+  git(repo, "checkout", "-b", "feature/7-a-thing");
+  commit(repo, `[#7] Address review round 1\n\n${ROUND_1}\n`);
+  git(repo, "checkout", "main");
+  commit(repo, squash(7, 8, "Review round (Codex): 3 rounds, last result Codex `approve`. Rejected findings: none."));
+  const { rows } = stats(repo, [], fakeGh().gh);
+  assert.deepEqual(Object.keys(rows), ["Codex"]);
+  assertRow(rows, "Codex", { rounds: 3, approvals: 1 });
+});
+
+test("review-stats counts online items of new records and closing records, not also the PR review line", () => {
+  const repo = makeRepo();
+  writeRounds(repo, "bugs/007-a-bug", ROUND_2, PR_ROUND);
+  commit(
+    repo,
+    squash(
+      7,
+      8,
+      "PR review: 2 rounds, Copilot (GitHub): no open issues; CodeRabbit: no actionable comments. Rejected findings: none.",
+      "### Copilot (GitHub) closing review (2026-12-21, head 3123abc): Copilot (GitHub) no open issues (review 13)"
+    )
+  );
+  const { gh, calls } = fakeGh();
+  const { rows } = stats(repo, [], gh);
+  assert.deepEqual(calls, ["pulls?state=open"]);
+  assertRow(rows, "Copilot (GitHub)", { rounds: 2, approvals: 1, raised: 1, fixed: 1 });
+  assertRow(rows, "CodeRabbit", { rounds: 1, approvals: 1 });
+  assertRow(rows, "Codex", { rounds: 2, approvals: 2 });
+});
+
+test("review-stats works out fixed findings of old round commits from the counts", () => {
+  const repo = makeRepo();
+  commit(
+    repo,
+    [
+      "[#7] Change a thing (#8)",
+      "",
+      "* [#7] Address review round 1",
+      "",
+      "Codex: approve. Copilot: 1 finding, rejected. code-review: 5 findings.",
+      "Docs check: no deviations found.",
+      "",
+      "rejected: Copilot: a dangling ref: it is so on main",
+      "",
+      "rejected: code-review: a name: it is fine,",
+      "and long.",
+      "",
+      "* [#7] Address review round 2",
+      "",
+      "Codex and Copilot approved with no findings. code-review reported two",
+      "findings, both fixed.",
+      "",
+      "Co-Authored-By: Someone <someone@example.com>"
+    ].join("\n")
+  );
+  const { rows } = stats(repo);
+  assertRow(rows, "Codex", { rounds: 2, approvals: 2 });
+  assertRow(rows, "Copilot CLI", { rounds: 2, approvals: 1, raised: 1, unknown: 1 });
+  assertRow(rows, "code-review", { rounds: 2, raised: 7, fixed: 6, unknown: 1 });
+  assertRow(rows, "docs check", { rounds: 1 });
+});
+
+test("review-stats reads the PR rounds in the text of an old squash commit, without the reviews of the fixes", () => {
+  const repo = makeRepo();
+  commit(
+    repo,
+    [
+      "[#7] Change a thing (#8)",
+      "",
+      "* [#7] Address review round 1",
+      "",
+      "- code-review: a skipped file: fixed.",
+      "",
+      "rejected: Codex: a: b",
+      "",
+      "Copilot: approve.",
+      "",
+      "* [#7] Address PR review round 1",
+      "",
+      "Copilot: not available for this head (request dropped twice).",
+      "CodeRabbit: 2 findings, 1 fixed.",
+      "Codex and Copilot on the fixes: both approve.",
+      "",
+      "rejected: CodeRabbit: c: d",
+      "",
+      "* [#7] Fix a test",
+      "",
+      "PR review round 2 (head 0123abc). Copilot: no open issues.",
+      "CodeRabbit: no actionable comments. Codex and Copilot approved the fix."
+    ].join("\n")
+  );
+  const { rows } = stats(repo);
+  assertRow(rows, "code-review", { rounds: 1 });
+  assertRow(rows, "Codex", { rounds: 1, raised: 1, unknown: 1 });
+  assertRow(rows, "Copilot CLI", { rounds: 1, approvals: 1 });
+  assertRow(rows, "Copilot (GitHub)", { rounds: 1, approvals: 1 });
+  assertRow(rows, "CodeRabbit", { rounds: 2, approvals: 1, raised: 2, fixed: 1, unknown: 1 });
+});
+
+test("review-stats reads an old and a new round of one branch", () => {
+  const repo = makeRepo();
+  git(repo, "checkout", "-b", "feature/7-a-thing");
+  commit(repo, "[#7] Address review round 1\n\nCodex: 2 findings, 1 fixed.\n\nrejected: Codex: x: y\n");
+  commit(repo, `[#7] Address review round 2\n\n${ROUND_2}\n`);
+  git(repo, "checkout", "main");
+  const { rows } = stats(repo, ["7"], fakeGh().gh);
+  assertRow(rows, "Codex", { rounds: 2, approvals: 1, raised: 2, fixed: 1, unknown: 1 });
+});
+
+test("review-stats puts an entry with no reviewer and a count that does not work out in the row unknown", () => {
+  const repo = makeRepo();
+  git(repo, "checkout", "-b", "feature/7-a-thing");
+  commit(
+    repo,
+    "[#7] Address review round 1\n\nCodex: 1 finding. Copilot: approve.\n\nrejected: a: b\n\nrejected: Codex: c: d\n\nrejected: Codex: e: f\n"
+  );
+  git(repo, "checkout", "main");
+  const { rows, text } = stats(repo, ["--unknowns"], fakeGh().gh);
+  assertRow(rows, "Codex", { rounds: 1 });
+  assertRow(rows, "unknown", { raised: 3, unknown: 3 });
+  assert.match(text, /^#7 +3 +0$/m);
+});
+
+const OLD_LINES = [
+  "Review round (`code-review`, Codex, Copilot): 2 rounds, last result `code-review` no findings, Codex `needs-attention` (2 findings, 1 fixed), Copilot `approve`, ended because no finding changed a requirement or a contract. Rejected findings:",
+  "- Codex: a retry can pass the limit: `main` does the same.",
+  "PR review: 2 rounds. Round 1: Copilot 4 findings (3 fixed, 1 rejected); CodeRabbit: not available for 71c14c8 (review limit reached). Round 2: Copilot no open issues, CodeRabbit no actionable comments. The local round on the fixes: Codex one finding, fixed, Copilot `approve`. Rejected findings:",
+  "- Copilot: two sessions at once: not asked.",
+  "- Copilot (local round): the hash has no name: the record has it."
+];
+
+test("review-stats keeps both Copilots apart in the lines of a squash commit, and skips a skipped reviewer", () => {
+  const repo = makeRepo();
+  commit(repo, squash(7, 8, ...OLD_LINES).replace(/\n/g, "\r\n"));
+  const { rows, text } = stats(repo, ["--ref", "HEAD", "--unknowns"]);
+  assertRow(rows, "Codex", { rounds: 2, raised: 2, fixed: 1, unknown: 1 });
+  assertRow(rows, "Copilot CLI", { rounds: 2, approvals: 1, raised: 1, unknown: 1 });
+  assertRow(rows, "code-review", { rounds: 2 });
+  assertRow(rows, "Copilot (GitHub)", { rounds: 2, approvals: 1, raised: 4, fixed: 3, unknown: 1 });
+  assertRow(rows, "CodeRabbit", { rounds: 1, approvals: 1 });
+  // One round each of Codex, Copilot CLI and code-review has no count in the line.
+  assert.match(text, /^#7 +3 +3$/m);
+});
+
+test("review-stats asks gh for no review when the PR review line has it all, and the end of a loop is no approval", () => {
+  const repo = makeRepo();
+  commit(
+    repo,
+    squash(
+      7,
+      8,
+      "Review round (Codex): 1 round, last result needs-attention (Codex), ended because no finding changed a contract. Rejected findings: none.",
+      "PR review: 1 round, no open issues (Copilot). CodeRabbit: 2 minor findings, both rejected. Rejected findings: CodeRabbit: x: y; CodeRabbit: v: w."
+    )
+  );
+  const { gh, calls } = fakeGh();
+  const { rows } = stats(repo, [], gh);
+  assert.deepEqual(calls, ["pulls?state=open"]);
+  assertRow(rows, "Codex", { rounds: 1 });
+  assertRow(rows, "Copilot (GitHub)", { rounds: 1, approvals: 1 });
+  assertRow(rows, "CodeRabbit", { rounds: 1, raised: 2, unknown: 2 });
+});
+
+const comment = (id, login, body, more = {}) => ({ id, user: { login }, body, pull_request_review_id: 1, ...more });
+
+test("review-stats reads the threads of a PR whose records name no online reviewer", () => {
+  const repo = makeRepo();
+  commit(repo, squash(7, 8, "PR review: 2 rounds. Rejected findings: Copilot: SECRET: by design: z."));
+  const { gh, calls } = fakeGh({
+    "pulls/8/reviews": [
+      [
+        { id: 1, user: { login: COPILOT }, commit_id: "a", body: "4 open issues" },
+        { id: 2, user: { login: "tmathura" }, commit_id: "a", body: "" }
+      ],
+      // The second page. A review with no body and no thread of its own is only an answer in a thread.
+      [
+        { id: 3, user: { login: COPILOT }, commit_id: "b", body: "**No open issues**" },
+        { id: 4, user: { login: RABBIT }, commit_id: "b", body: "" },
+        { id: 5, user: null, commit_id: "b", body: "x" }
+      ]
+    ],
+    "pulls/8/comments": [
+      [
+        comment(10, "Copilot", "SECRET one"),
+        comment(11, "Copilot", "two"),
+        comment(12, "Copilot", "three"),
+        comment(13, "Copilot", "four"),
+        comment(20, "tmathura", "Done in 0123abc.", { in_reply_to_id: 10 })
+      ],
+      [
+        comment(21, "tmathura", "Rejected. It is so on main.", { in_reply_to_id: 11 }),
+        comment(22, "someone", "Fixed.", { in_reply_to_id: 12 })
+      ]
+    ],
+    "issues/8/comments": [[{ id: 30, user: { login: "tmathura" }, body: "Fixed: #discussion_r13" }]]
+  });
+  const { rows, text } = stats(repo, ["7", "--unknowns"], gh);
+  assertRow(rows, "Copilot (GitHub)", { rounds: 2, approvals: 1, raised: 4, fixed: 2, other: 1, unknown: 1 });
+  assert.equal(rows.CodeRabbit, undefined);
+  assert.ok(!text.includes("SECRET"), text);
+  assert.deepEqual(calls.sort(), ["issues/8/comments", "pulls/8/comments", "pulls/8/reviews", "pulls?state=open"]);
+});
+
+test("review-stats reads the body of an open PR, and only of the asked ticket", () => {
+  const repo = makeRepo();
+  const pull = (number, title, line) => ({ number, title, body: `## Review rounds\n${line}\n` });
+  const line = "PR review: 1 round (Copilot: no open issues; CodeRabbit: no actionable comments). Rejected findings: none.";
+  const { gh } = fakeGh({
+    "pulls?state=open": [[pull(8, "[#7] Change a thing", line)], [pull(9, "[#6] Other", line), pull(10, "Bump x", null)]]
+  });
+  assertRow(stats(repo, ["7"], gh).rows, "CodeRabbit", { rounds: 1, approvals: 1 });
+  assertRow(stats(repo, [], gh).rows, "CodeRabbit", { rounds: 2, approvals: 2 });
+});
+
+test("review-stats --ref reads an older commit only, with no branch and no gh", () => {
+  const repo = makeRepo();
+  commit(repo, squash(7, 8, ...OLD_LINES));
+  git(repo, "checkout", "-b", "feature/9-x");
+  commit(repo, `[#9] Address review round 1\n\n${ROUND_2}\n`);
+  git(repo, "checkout", "main");
+  commit(repo, squash(10, 11, ...OLD_LINES));
+  assertRow(stats(repo, ["--ref", "HEAD~1"]).rows, "CodeRabbit", { rounds: 1, approvals: 1 });
+  assertRow(stats(repo, ["--ref", "HEAD"]).rows, "CodeRabbit", { rounds: 2, approvals: 2 });
+  assert.deepEqual(stats(repo, ["10", "--ref", "HEAD~1"]).rows, {});
+});
+
+test("review-stats exits 2 when gh fails, and does not print its text", () => {
+  const { code, text, err } = stats(makeRepo(), [], () => {
+    throw new Error("SECRET");
+  });
+  assert.equal(code, 2);
+  assert.equal(text, "");
+  assert.equal(err, "gh failed");
+});
+
+for (const [name, args] of [
+  ["0", ["0"]],
+  ["abc", ["abc"]],
+  ["two issues", ["7", "8"]],
+  ["an unknown option", ["--all"]],
+  ["--ref with no value", ["--ref"]],
+  ["--ref with an option as its value", ["--ref", "--unknowns"]]
+]) {
+  test(`review-stats rejects ${name}`, () => {
+    const result = run(process.execPath, [SCRIPT, ...args], { cwd: makeTempDir("review-stats-args-"), timeout: 30_000 });
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /^usage: node review-stats\.mjs \[<issue>\] \[--unknowns\] \[--ref <ref>\]/);
+  });
+}
+
+test("review-stats exits 2 for a ref that does not exist", () => {
+  const result = run(process.execPath, [SCRIPT, "--ref", "nowhere"], { cwd: makeRepo(), timeout: 30_000 });
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /^git failed/);
+});
