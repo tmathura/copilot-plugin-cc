@@ -557,7 +557,7 @@ test("SessionEnd keeps a job whose stop fails, and an older job whose stop never
             throw new Error("taskkill failed");
           }
           // A real taskkill can take longer than the hook waits.
-          worker.kill("SIGKILL");
+          [worker, oldCopilot].find((child) => child.pid === pid).kill("SIGKILL");
         }
       });
 
@@ -727,7 +727,9 @@ test("SessionEnd still closes the session and stops a job whose job file cannot 
       let stopsEnded = null;
       let stopWorked = false;
       const terminateImpl = async (pid, options) => {
-        stopsStarted ??= Date.now();
+        if (pid === worker.pid) {
+          stopsStarted ??= Date.now();
+        }
         try {
           const result = await terminateProcessTree(pid, options);
           stopWorked = true;
@@ -739,6 +741,7 @@ test("SessionEnd still closes the session and stops a job whose job file cannot 
       const started = Date.now();
       await cleanupSessionJobs(tasks.cwd, sessionId, { terminateImpl });
 
+      assert.ok(stopsStarted, "the hook never started a stop of the worker");
       // A job file that cannot be written gets only a short retry, not the state's 2 s.
       const stopMs = stopsEnded - stopsStarted;
       const cleanupMs = Date.now() - started - stopMs;
