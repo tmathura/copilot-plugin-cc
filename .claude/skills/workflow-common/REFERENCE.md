@@ -127,7 +127,7 @@ WT_ROOT="$MAIN/.claude/worktrees"                                               
 | Build | `npm run build` (the `tsc` type check; CI runs it too) |
 | Format | none configured yet |
 | Test | `npm run test:short` and `npm run check-version`. The first one runs the tests of `npm test` with a short report. When it does not show the cause of a failure, run `npm test` |
-| Validate | `claude plugin validate .` (skip with a note if `claude` is not on the PATH) |
+| Validate | `claude plugin validate .` (skip with a note if `claude` is not on the PATH; CI runs it too, with the Claude Code version set in `.github/workflows/pull-request-ci.yml`) |
 | History | `npm run history -- <export\|build\|check\|scan>`: not part of this order. `EXPORT.md` says when each one runs; `npm test` runs `check` |
 
 Run them in a subagent ("Subagents", below), but not the History row. Run them in this order, each
