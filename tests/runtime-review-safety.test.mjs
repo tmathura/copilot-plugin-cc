@@ -226,7 +226,8 @@ test("a second try whose Copilot cannot be stopped keeps its answer and the Copi
   });
   await withCompanionEnv(tasks.env, async ({ cancelJob, executeReviewRun }) => {
     const { runTrackedJob } = await import("../plugins/copilot/scripts/lib/tracked-jobs.mjs");
-    const job = { id: "review-stuck-copilot", jobClass: "review", workspaceRoot: cwd };
+    const summary = "Adversarial Review working tree diff";
+    const job = { id: "review-stuck-copilot", jobClass: "review", workspaceRoot: cwd, summary };
     const request = { cwd, workspaceRoot: cwd, jobId: job.id, reviewName: "Adversarial Review" };
     // The first run ends by itself, so only the second one meets the broken stop.
     const mendStops = breakStops();
@@ -246,7 +247,8 @@ test("a second try whose Copilot cannot be stopped keeps its answer and the Copi
       await cancelJob(cwd, job.id);
 
       await waitFor(() => !isAlive(copilotPid) && !isAlive(childPid));
-      assert.equal(findJob(tasks.dataDir, job.id).copilotPid, null);
+      const stopped = findJob(tasks.dataDir, job.id);
+      assert.deepEqual([stopped.copilotPid, stopped.summary], [null, summary]);
     } finally {
       killLeftCopilots(tasks.binDir);
     }

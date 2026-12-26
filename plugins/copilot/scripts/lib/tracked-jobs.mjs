@@ -405,7 +405,7 @@ export async function runTrackedJob(job, runner, options = {}) {
         pid: null,
         // Status shows the summary, so it names the process that a cancel must still stop.
         ...(stopError
-          ? { summary: stopError, runSummary: execution.summary, errorMessage: stopError }
+          ? { summary: stopError, runSummary: job.summary, errorMessage: stopError }
           : { copilotPid: null }),
         completedAt
       },

@@ -19,8 +19,8 @@ summary. The answer is then in the job log. Patch release 1.0.46.
 | File | Change | Notes |
 |------|--------|-------|
 | `plugins/copilot/scripts/lib/copilot.mjs` | modified | `withPromptMode` returns the turn with `status: 1`, the stop error and `copilotStillRunning`, only when the result has exit code 0 |
-| `plugins/copilot/scripts/lib/tracked-jobs.mjs` | modified | `runTrackedJob` keeps the pid, its mark, the stop error and the run's own summary (`runSummary`) of such a run |
-| `plugins/copilot/scripts/copilot-companion.mjs` | modified | the three runs pass on the flag and the error; the worker keeps the pid, the stop error and a summary with it when the final status cannot be saved; a cancel that stops Copilot puts the run's own summary back; `executeTaskRun` and `executeReviewRun` are exported for the tests |
+| `plugins/copilot/scripts/lib/tracked-jobs.mjs` | modified | `runTrackedJob` keeps the pid, its mark, the stop error and, in `runSummary`, the summary that the job had before the run ended |
+| `plugins/copilot/scripts/copilot-companion.mjs` | modified | the three runs pass on the flag and the error; the worker keeps the pid, the stop error and a summary with it when the final status cannot be saved; a cancel that stops Copilot puts back the summary that the job had before the run ended; `executeTaskRun` and `executeReviewRun` are exported for the tests |
 | `tests/runtime-jobs.test.mjs`, `tests/runtime-review-safety.test.mjs`, `tests/tracked-jobs.test.mjs` | tests changed and added | see below |
 | `tests/runtime-helpers.mjs`, `tests/fake-copilot-fixture.mjs` | modified | broken stops, and a line that the fake Copilot sends after its result |
 | `docs/operations.md` | modified | the new outcome of a job |
@@ -64,8 +64,17 @@ checks of the worker test, came with the early review. Both tests failed on the 
 
 ## Deviations from Assessment
 
+- 2026-12-26, code review round 2: after a cancel that worked, the summary could still be the stop error. This happened
+  for an adversarial review, and for a task with an empty final message. The summary of such a run is the stop error
+  itself, and `runTrackedJob` saved it as `runSummary`.
+  - `runTrackedJob` now saves the summary that the job had before the run ended. The background worker did this already.
+  - After the cancel, a task shows the short text of its prompt again, and a review shows its name and its target. The
+    answer stays in the stored result.
+  - A cancel now also puts back an empty summary. A task that is resumed with a blank prompt has one.
+  - The tests of a stuck run, a stuck background task and a stuck second try now check this summary. These checks failed
+    on the code before this change.
 - 2026-12-26, code review round 1: after a cancel that worked, the cancel report and `/copilot:status` still said that
-  Copilot could not be stopped. Nothing put the run's own summary back.
+  Copilot could not be stopped. Nothing put back the summary that the job had before the run ended.
   - The state entry now keeps that summary in `runSummary` while the stop error is the `summary`. The background worker
     does the same when the final status cannot be saved.
   - A cancel that stops Copilot puts it back and removes `runSummary`. When the stop fails again, both stay as they are.

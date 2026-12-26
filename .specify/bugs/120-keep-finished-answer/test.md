@@ -8,7 +8,7 @@
 
 ## Summary
 
-The bug does not reproduce. The two cases of the early review and the change of code review round 1 work as `fix.md` says. All tests of the full run passed. The checks ran on the working tree, with the changes of round 1 not yet committed.
+The bug does not reproduce. The two cases of the early review and the changes of code review rounds 1 and 2 work as `fix.md` says. All tests of the full run passed. The checks ran on the working tree, with the changes of round 2 not yet committed.
 
 ## Checks Performed
 
@@ -19,8 +19,9 @@ The bug does not reproduce. The two cases of the early review and the change of 
 | Early review: failed result | the same script, with a result that has exit code 1 | pass | The run throws the stop error. The first commit of the fix (`c741c54`) returned the text. |
 | Early review: last save fails | the same script, with a background task | pass | The error and the status summary name the process. The first commit of the fix named only the save error. |
 | Background task | the same script, with `status` and `result` of the job | pass | The status summary names the process. The result shows the answer and the stop error. |
-| Review round 1: cancel that works | the same script, with `cancel` and then `status` of the job | pass | The cancel report and the status show the run's own summary again, and the pid is cleared. The last commit (`77ef441`) still said that Copilot could not be stopped. |
-| Review round 1: cancel after a failed last save | the same script | pass | The summary is the one the job had before the last save (the prompt, "x"). The answer is in the job log. |
+| Review round 1: cancel that works | the same script, with `cancel` and then `status` of the job | pass | The pid is cleared and the stop error leaves the summary. The summary is now the one the job had before the run ended (the prompt, "x"), no longer the answer. |
+| Review round 1: cancel after a failed last save | the same script | pass | The summary is the one the job had before the run ended (the prompt, "x"). The answer is in the job log. |
+| Review round 2: adversarial review | the same script, with an adversarial review, then `cancel` with a stop that works, then `status` | pass | The summary is the name and the target of the review again. The last commit (`699200b`) still said that Copilot could not be stopped. |
 | New / updated tests | `tests/runtime-jobs.test.mjs`, `tests/runtime-review-safety.test.mjs`, `tests/tracked-jobs.test.mjs` | pass | 88 tests: 87 pass, 0 fail, 1 skipped. Results from the full run. |
 | Related tests | `tests/copilot.test.mjs` | pass | 34 tests: 34 pass, 0 fail. Results from the full run. |
 | Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 821 tests: 777 pass, 0 fail, 44 skipped. The test files ran in parallel, not one by one: files with a time limit first, at most 5 runs at the same time, then the rest, at most 10. |
@@ -39,9 +40,9 @@ Reproduction script (exit 0). Process numbers and job ids are left out. Only the
     failed result returned: {"status":1,"answer":"Fake Copilot answer.","error":"Copilot (process N) could not be stopped: the stop failed"}
     last save fails: job: failed | keeps the Copilot pid: true
       error: "The background worker stopped: its final status could not be saved; the job log has its output"
-    == last commit, before review round 1 (77ef441)
-    background task: job: failed | keeps the Copilot pid: true
-      status after cancel: Summary: Copilot (process N) could not be stopped: the stop failed
+    == last commit, before review round 2 (699200b)
+    background task: status after cancel: Summary: Fake Copilot answer.
+    adversarial review: status after cancel: Summary: Copilot (process N) could not be stopped: the stop failed
     == present working tree
     reproduction returned: {"status":1,"answer":"Fake Copilot answer.","error":"Copilot (process N) could not be stopped: the stop failed"}
       job: failed | keeps the Copilot pid: true
@@ -50,14 +51,20 @@ Reproduction script (exit 0). Process numbers and job ids are left out. Only the
     background task: job: failed | keeps the Copilot pid: true
       status: Summary: Copilot (process N) could not be stopped: the stop failed
       result: "Fake Copilot answer.", then "The Copilot run failed: Copilot (process N) could not be stopped: the stop failed"
-      cancel report: - Summary: Fake Copilot answer.
-      status after cancel: Summary: Fake Copilot answer.
+      cancel report: - Summary: x
+      status after cancel: Summary: x
       after cancel: pid cleared: true | says it could not be stopped: false
     last save fails: job: failed | keeps the Copilot pid: true
       error: "The background worker stopped: Copilot (process N) could not be stopped: the stop failed\nAlso, its final status could not be saved; the job log has its output"
       status: Summary: Copilot (process N) could not be stopped: the stop failed
       status after cancel: Summary: x
       after cancel: pid cleared: true | says it could not be stopped: false
+    adversarial review: exit: 1
+      shows the answer: true
+      job: failed | keeps the Copilot pid: true
+      status: Summary: Copilot (process N) could not be stopped: the stop failed
+      status after cancel: Summary: Adversarial Review working tree diff
+      after cancel: pid cleared: true
 
 Full run (42 test runs):
 
@@ -72,10 +79,11 @@ Full run (42 test runs):
 
 - The checks ran on Windows only. Not checked: macOS and Linux.
 - The stop failure is simulated, and Copilot is a fake. No run used the real Copilot CLI.
-- The script covers the task run only. The reviews are covered by the tests only.
-- A cancel whose stop fails again is covered by the tests only.
+- The script covers the task run and the adversarial review. The normal review is covered by the tests only.
+- A cancel whose stop fails again, and a cancel that puts back an empty summary, are covered by the tests only.
+- A task with an empty final message was not run on its own. The stored summary no longer depends on the final message.
 - 44 tests were skipped.
-- The new tests were not run on the old code, on the first commit of the fix or on the last commit.
+- The new tests and checks were not run on the old code or on an earlier commit.
 
 ## Recommendation
 

@@ -1300,7 +1300,7 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
     notes.length > 0 ? [cancelled.errorMessage, ...notes].filter(Boolean).join(" ") : cancelled.errorMessage;
   // An undefined field is not saved; a missing one would stay in the job file, which is merged.
   const restored =
-    cancelled.runSummary && done.includes("copilotPid") ? { summary: cancelled.runSummary, runSummary: undefined } : {};
+    cancelled.runSummary != null && done.includes("copilotPid") ? { summary: cancelled.runSummary, runSummary: undefined } : {};
   let clearError = null;
   try {
     if (done.length > 0) {

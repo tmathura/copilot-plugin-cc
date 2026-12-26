@@ -326,7 +326,8 @@ test("a run whose Copilot cannot be stopped keeps its answer and the Copilot pid
     const { runTrackedJob } = await import("../plugins/copilot/scripts/lib/tracked-jobs.mjs");
     const { readJobFile, resolveJobFile } = await import("../plugins/copilot/scripts/lib/state.mjs");
     const { resolveCancelableJob } = await import("../plugins/copilot/scripts/lib/job-control.mjs");
-    const job = { id: "task-stuck-copilot", jobClass: "task", workspaceRoot: tasks.cwd };
+    // A resume with a blank prompt has an empty summary, and a cancel must put that back too.
+    const job = { id: "task-stuck-copilot", jobClass: "task", workspaceRoot: tasks.cwd, summary: "" };
     const readRecord = () => readJobFile(resolveJobFile(tasks.cwd, job.id));
     const mendStops = breakStops();
     try {
@@ -355,15 +356,15 @@ test("a run whose Copilot cannot be stopped keeps its answer and the Copilot pid
       };
       await assert.rejects(cancelJob(tasks.cwd, job.id, { terminateImpl: failStop }), /could not be stopped/);
       const pending = findJob(tasks.dataDir, job.id);
-      assert.deepEqual([pending.summary, pending.runSummary], [failed.errorMessage, "Fake Copilot answer."]);
+      assert.deepEqual([pending.summary, pending.runSummary], [failed.errorMessage, job.summary]);
 
       const cancel = await cancelJob(tasks.cwd, job.id);
 
       await waitFor(() => !isAlive(copilotPid) && !isAlive(childPid));
-      assert.equal(cancel.job.summary, "Fake Copilot answer.");
+      assert.equal(cancel.job.summary, job.summary);
       for (const record of [findJob(tasks.dataDir, job.id), readRecord()]) {
         assert.deepEqual([record.status, record.copilotPid], ["failed", null]);
-        assert.deepEqual([record.summary, "runSummary" in record], ["Fake Copilot answer.", false]);
+        assert.deepEqual([record.summary, "runSummary" in record], [job.summary, false]);
         assert.match(record.errorMessage, STOP_ERROR);
       }
       assert.deepEqual([readRecord().result, readRecord().rendered], [result, rendered]);
@@ -401,7 +402,7 @@ test("a background task whose Copilot cannot be stopped shows its answer and the
       await waitFor(() => !isAlive(copilotPid) && !isAlive(childPid));
       assertResultShown();
       const statusAfter = tasks.companion(["status", jobId]).stdout;
-      assert.match(statusAfter, /Summary: Fake Copilot answer\.\n/);
+      assert.match(statusAfter, /Summary: x\n/);
       assert.doesNotMatch(statusAfter, /Summary: .*could not be stopped/);
     } finally {
       killLeftCopilots(tasks.binDir);
