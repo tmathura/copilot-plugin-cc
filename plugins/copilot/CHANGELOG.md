@@ -2,6 +2,13 @@
 
 ## Copilot plugin
 
+### 1.0.50
+
+- Security: a branch review no longer starts the program that the git config of the reviewed repo names to
+  check commit signatures. Before, a repo with `log.showSignature=true` and its own `gpg.program` could run
+  its own program with your rights when you started a review. The commit list of a review now never shows
+  signature checks, also when your own git config turns them on.
+
 ### 1.0.49
 
 - `/copilot:status` now shows your jobs also when the log of one job cannot be read. Before, it ended with an

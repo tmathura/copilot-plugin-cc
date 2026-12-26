@@ -14,7 +14,7 @@
 // call that finds the repository root are exported, for a caller that runs git with a time limit; the
 // text of an untracked file keeps its white space at the end, and a note says when it has no final new
 // line; the diff stat keeps the leading space of its first line; git uses no colour, whatever the
-// user's settings.
+// user's settings; git starts no program to check commit signatures.
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -30,6 +30,7 @@ const DEFAULT_INLINE_DIFF_MAX_BYTES = 256 * 1024;
 // Reviews run these calls before Copilot starts, so no Copilot control covers what git itself starts.
 // git diff refreshes .git/index even with --no-optional-locks unless diff.autoRefreshIndex is off.
 // A colour code would hide the start of a patch from splitPatch. A user's color.diff=always wins over color.ui=false.
+// With log.showSignature on, git log starts the program that the repo's gpg.program names.
 const SAFE_GIT_OPTIONS = [
   "--no-optional-locks",
   "-c",
@@ -39,7 +40,9 @@ const SAFE_GIT_OPTIONS = [
   "-c",
   "color.ui=false",
   "-c",
-  "color.diff=false"
+  "color.diff=false",
+  "-c",
+  "log.showSignature=false"
 ];
 // Git then prints a non-ASCII name as it is, so the status, the file lists and the patches agree.
 // Git still quotes a name with a tab, a newline, a quote or a backslash.
