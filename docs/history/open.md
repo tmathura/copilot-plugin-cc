@@ -59,7 +59,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#220 Accept a taskkill failure for an ended process on Windows in any language](github/2026/12/issue-220.md) (`bug`)
 - [#221 Pick the right review target when the working tree has nothing to review](github/2026/12/issue-221.md) (`bug`)
 - [#222 Review against the default branch when a tag has the same name](github/2026/12/issue-222.md) (`bug`)
-- [#224 Free a state lock that another program holds for a moment on Windows](github/2026/12/issue-224.md) (`bug`)
 - [#225 Use one job list for a workspace that is opened by another name](github/2026/12/issue-225.md) (`bug`)
 - [#226 Delete the files of a removed job that were locked](github/2026/12/issue-226.md) (`bug`)
 - [#247 Check the release tag again just before each publish](github/2026/12/issue-247.md) (`enhancement`)

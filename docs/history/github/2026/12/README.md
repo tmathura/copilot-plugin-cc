@@ -43,7 +43,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #221: Pick the right review target when the working tree has nothing to review](issue-221.md), open
 - [Issue #222: Review against the default branch when a tag has the same name](issue-222.md), open
 - [Issue #223: Limit how much text of new files a review reads into memory](issue-223.md), closed
-- [Issue #224: Free a state lock that another program holds for a moment on Windows](issue-224.md), open
+- [Issue #224: Free a state lock that another program holds for a moment on Windows](issue-224.md), closed
 - [Issue #225: Use one job list for a workspace that is opened by another name](issue-225.md), open
 - [Issue #226: Delete the files of a removed job that were locked](issue-226.md), open
 - [Issue #227: Fix the problem in the open draft security advisory](issue-227.md), closed
@@ -99,6 +99,7 @@ Built by `npm run history`. Do not edit.
 - [PR #295: \[#283\] Stop a job when its job file cannot be written](pull-295.md), merged
 - [PR #299: \[#223\] Count the text of new files toward the review limit](pull-299.md), merged
 - [PR #301: \[#116\] Give git a time limit when a session ends](pull-301.md), merged
+- [PR #303: \[#224\] Free a state lock that another program holds for a moment](pull-303.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -111,3 +112,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.36](release-v1.0.36.md), published
 - [Release v1.0.37](release-v1.0.37.md), published
 - [Release v1.0.38](release-v1.0.38.md), published
+- [Release v1.0.39](release-v1.0.39.md), published

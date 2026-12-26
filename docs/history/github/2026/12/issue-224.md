@@ -2,12 +2,12 @@
 kind: "issue"
 number: 224
 title: "Free a state lock that another program holds for a moment on Windows"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:50Z"
-closed_at: null
+closed_at: "2026-12-26T00:38:44Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/224"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
