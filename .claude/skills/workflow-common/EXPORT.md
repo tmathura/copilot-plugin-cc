@@ -155,7 +155,8 @@ of that run. Run every command from the main checkout unless a step names the ex
 11. **Merge** by the readiness checks and the merge points 1 to 3 of `workflow-manual` Step 9, with
     no question (see "Rules" for the one exception). The readiness checks leave out the local review
     loop: the online reviewers' loop ended, CI passed, the state checks pass, and step 10 passed on
-    the head.
+    the head. When "Wait for CI" there gives "not finished", or a failure that the PR did not cause fails
+    again after its rerun, the export failed. Ask nothing.
     - The live title, checked as "Each read of GitHub text" says, must be the export title in
       "Naming" exactly, because a later export knows an export PR by it. If not, do "Title repair" in
       `EXPORT-RECOVERY.md`.

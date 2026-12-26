@@ -45,15 +45,31 @@ The PR is ready when all of these are true:
 
 - Both review loops ended by their own rules, and every finding is fixed or rejected with its
   reason. Any reviewer marked unavailable is named as not available in the PR body.
-- `gh pr checks <n>` shows every check passed, or there are no checks. The one exception: the `CodeRabbit`
+- "Wait for CI" (below) gives the result "passed". The one exception: the `CodeRabbit`
   check shows `skipping`, its run on this head has the title "Review rate limited", and the PR body has
-  the record for that limit ("Not-run and skip records" in `reviewers/coderabbit.md`). Wait for running
-  checks in the background with `gh pr checks <n> --watch --interval 30`.
+  the record for that limit ("Not-run and skip records" in `reviewers/coderabbit.md`).
 - `gh pr view <n> --json state,isDraft,mergeable,mergeStateStatus,headRefOid,baseRefName` shows
   `OPEN`, not a draft, `MERGEABLE`, `CLEAN`, a `headRefOid` equal to `git rev-parse HEAD`, and the
   base `main`. Read it after the checks have ended: while a required check runs, the state is
   `BLOCKED`.
 - The working tree is clean.
+
+**Wait for CI.** Start `exec gh pr checks <n> --watch --interval 30` as a background call, with a background
+`exec sleep 1800` as its timer ("Background calls" in `REVIEW-LOOP.md`). When the watch ends, read
+`gh pr checks <n>`, because the exit code does not say which check failed.
+
+- **A required CI job is missing or still runs** ("Repo" in `REFERENCE.md` names the jobs): wait with a
+  background `exec sleep 30` and watch again, inside the same 30 minutes. A PR with no checks is not ready.
+- **Passed:** every check passed, and no required job is missing.
+- **Not finished:** the timer ends first. The PR is not ready. Ask: **Wait again (Recommended)** / **Stop**.
+- **A failure:** handle it as soon as it shows, also when another check still runs. First sort it, before you
+  change anything:
+  - the PR caused it, the job fails in a file or a test that the PR touches, or you cannot tell: **Fix first**;
+  - a CI job fails in something that the PR does not touch: rerun only that job, once. Read the `attempt` of its
+    run (`gh run view <run id> --json attempt`). When it is above 1, the rerun is used up, and the failure is
+    real. Otherwise run `gh run rerun --job <job id>` (the `databaseId` from `gh run view <run id> --json jobs`;
+    `--failed` would rerun every failed job), wait until `attempt` is higher, and watch again with a new timer.
+    A second failure is real: the PR is not ready.
 
 **Bring the branch up to date.** The ruleset on `main` merges a PR only when its branch has the latest
 `main` and its CI passed on that code. When `mergeStateStatus` is `BEHIND`, or `mergeable` is
