@@ -57,5 +57,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [Release run v1.0.42](release-run-v1.0.42.md), PR #318.
 - 2026-12-26: [#221 Pick the right review target when the working tree has nothing to review](ticket-221.md). Commit `8e209f9`, PR #320, released as v1.0.43 (release, release run).
 - 2026-12-26: [Release run v1.0.43](release-run-v1.0.43.md), PR #320.
+- 2026-12-26: [#268 Keep the review result when its patch folder cannot be removed](ticket-268.md). Commit `3b1cb6d`, PR #322, released as v1.0.44 (release, release run).
+- 2026-12-26: [Release run v1.0.44](release-run-v1.0.44.md), PR #322.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
