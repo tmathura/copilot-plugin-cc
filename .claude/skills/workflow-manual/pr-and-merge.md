@@ -54,7 +54,7 @@ The PR is ready when all of these are true:
   `BLOCKED`.
 - The working tree is clean.
 
-**Wait for CI.** Start `exec gh pr checks <n> --watch --interval 30` as a background call, with a background
+**Wait for CI.** Start `exec gh pr checks <n> --watch --fail-fast --interval 30` as a background call, with a background
 `exec sleep 1800` as its timer ("Background calls" in `REVIEW-LOOP.md`). When the watch ends, read
 `gh pr checks <n>`, because the exit code does not say which check failed.
 
@@ -65,7 +65,8 @@ The PR is ready when all of these are true:
 - **A failure:** handle it as soon as it shows, also when another check still runs. First sort it, before you
   change anything:
   - the PR caused it, the job fails in a file or a test that the PR touches, or you cannot tell: **Fix first**;
-  - a CI job fails in something that the PR does not touch: rerun only that job, once. Read the `attempt` of its
+  - a CI job fails in something that the PR does not touch: wait until its run has ended, because GitHub reruns no
+    job before that. Then rerun only that job, once. Read the `attempt` of its
     run (`gh run view <run id> --json attempt`). When it is above 1, the rerun is used up, and the failure is
     real. Otherwise run `gh run rerun --job <job id>` (the `databaseId` from `gh run view <run id> --json jobs`;
     `--failed` would rerun every failed job), wait until `attempt` is higher, and watch again with a new timer.
