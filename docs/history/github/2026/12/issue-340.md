@@ -2,16 +2,16 @@
 kind: "issue"
 number: 340
 title: "Accept a kept job in the SessionEnd tests on a slow computer"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-26T19:35:24Z"
-closed_at: null
+closed_at: "2026-12-26T20:12:32Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/340"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,33]
+body_lines: [10,43]
 ---
 
 # Issue #340: Accept a kept job in the SessionEnd tests on a slow computer
@@ -46,3 +46,13 @@ These tests pass when the stop needs longer than the hook waits. They still fail
 - [ ] A test run in which the hook keeps the cancelled job passes these tests.
 - [ ] A hook that looks in another folder still fails them.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: the tests expect that the job is gone, but the hook keeps a `cancelled` job when a stop takes longer than it waits. Only the tests change.
+- Different: Codex puts the check inline at each place, Copilot and Claude make one helper. Codex also names the test "after SessionEnd, a companion from before the close ...".
+- Taken: the helper, and that fourth test.
+- Taken from the plan review: another way to prove the change by hand, because with a wait of zero the hook stops nothing (Codex, Copilot); an extra job in the list of the fourth test still fails (Codex).
+- Plan review: 1 round, Codex and Copilot `needs-attention`. Rejected: the test with three jobs accepts a kept job too (Copilot; the removal is what it tests, and without it no test covers the removal after a real stop), the error text of the job is checked too (Copilot; only the hook cancels jobs in these tests), `findJob` hides a read error (Copilot; as today, and the check of the state folder runs first).
+
+loop ended: no finding changed a requirement or a contract

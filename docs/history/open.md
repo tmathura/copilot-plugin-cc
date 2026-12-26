@@ -64,7 +64,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
 - [#317 Collect the right changes with a relative GIT_WORK_TREE](github/2026/12/issue-317.md) (`bug`)
 - [#327 Stop with a clear error when the --cwd folder does not exist](github/2026/12/issue-327.md) (`bug`)
-- [#340 Accept a kept job in the SessionEnd tests on a slow computer](github/2026/12/issue-340.md) (`bug`)
 
 ## PRs
 
