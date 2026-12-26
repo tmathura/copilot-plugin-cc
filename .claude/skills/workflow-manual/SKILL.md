@@ -81,8 +81,9 @@ A PR with a `merged_at` time is merged. When there is one, first get the commits
 `git fetch origin refs/pull/<PR number>/head` for each merged PR. A merged head holds a branch when
 `git merge-base --is-ancestor <branch tip> <head sha>` exits with 0 (1 means no). A branch that is here and on
 GitHub has two tips, and it is held only when both are. For a tip that is here, pass over the commits
-`[#<n>] Record PR review round <k>` at the end of the branch, each one only when `git diff --quiet <sha>^ <sha>` exits
-with 0: nobody pushes them alone, and the PR body has their text. The branches of the ticket are
+`[#<n>] Record PR review round <k>` at the end of the branch, each one only when
+`git diff --quiet <sha>^ <sha> -- ':(top)' ':(top,exclude)<folder>/review-rounds.md'` exits with 0 (with no planning
+folder, leave out the exclude): nobody pushes them alone, and the PR body has their text. The branches of the ticket are
 `feature/<n>-*` and `bugfix/<n>-*`, local and on `origin` (`git ls-remote --heads origin`).
 
 A ticket with a merged PR has **open work** when one of these is true:
@@ -159,7 +160,8 @@ approval.
   plan, then `ExitPlanMode` for approval.
 - **Spec Kit spec flow** and **Spec Kit bug triage**: `plan.md` says how each one plans in Step 1.
 
-Run the local review loop on the approved plan (`REVIEW-LOOP.md`). Before each round, read
+Run the local review loop on the approved plan (`REVIEW-LOOP.md`), and keep the record of each round ("The record
+file" there). Before each round, read
 REFERENCE.md "Checking review findings". A bug triage plan goes in a prompt file, as a plan-mode plan
 does. Apply confirmed findings to the plan. Correct Spec Kit files by hand.
 

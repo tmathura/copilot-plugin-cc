@@ -87,6 +87,16 @@ test("a folder without spec.md builds, because the template cites no file", { sk
   buildOk(ctx, '<section id="change"><a class="cite" href="#plan-md-L1">plan.md:1</a></section>');
 });
 
+test("the page leaves out review-rounds.md of the folder, not one of a subfolder", { skip }, () => {
+  const ctx = makeSpec({ "spec.md": SPEC_MD, "review-rounds.md": "the round text\n" });
+  fs.mkdirSync(path.join(ctx.spec, "sub"));
+  fs.writeFileSync(path.join(ctx.spec, "sub", "review-rounds.md"), "the text below\n", "utf8");
+  buildOk(ctx, GOOD);
+  const page = fs.readFileSync(ctx.page, "utf8");
+  assert.ok(!page.includes("the round text") && !page.includes('id="review-rounds-md"'));
+  assert.ok(page.includes("the text below"));
+});
+
 test("line numbers count LF as git and grep do, CRLF counts once, and a BOM is dropped", { skip }, () => {
   const ctx = makeSpec({ "spec.md": "\ufeff# Spec\r\n\r\nx\fy\u2028y\r\nz\rw\r\r\nlast\n" });
   const result = buildOk(ctx, '<section id="change"><a class="cite" href="#spec-md-L4">spec.md:4</a> <a class="cite" href="#spec-md-L5">spec.md:5</a></section>');

@@ -67,7 +67,8 @@ until needed. Do not relax these rules:
 
 ## Step 2: Read everything, then the code where the spec makes a claim about it
 
-Read every Markdown file in the folder, including `contracts/` and `checklists/`. Do not skim.
+Read every Markdown file in the folder, including `contracts/` and `checklists/`. Leave out `review-rounds.md`:
+it holds the records of the review rounds, and the build does not copy it. Do not skim.
 
 Then verify with Grep, against the code, the claims a reviewer would most want checked: that a path
 does or does not do something today, a count of files or call sites, a version, a line the spec says

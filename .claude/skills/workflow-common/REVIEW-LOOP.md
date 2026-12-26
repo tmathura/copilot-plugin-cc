@@ -31,6 +31,10 @@ user is told the fix that its file gives.
   report no finding on it, also when the review context shows it.` `code-review` and the docs check
   get the same instruction in every round. Any other `review.html` is reviewed like the rest of the
   files.
+- **The record file is not reviewed.** When the folder has a `review-rounds.md` ("The record file", below), each
+  focus text and each prompt file also says, with the real path:
+  `Skip <folder>/review-rounds.md. It holds the records of earlier review rounds. Report no finding on it.`
+  `code-review`, the docs check and `/speckit-analyze` get the same instruction.
 - Each round: run the reviewers, then check the findings of all of them ("Checking review findings" in
   `REFERENCE.md`). Tag each finding with its reviewer's record name. When more than one finds the same
   thing, check it once.
@@ -56,7 +60,8 @@ assessment use one of these texts in its place, with the line on `review.html`. 
 before it is committed, and the review context leaves out an untracked file over 24 KB. So the text gives the path of
 each file.
 
-- `<files>` is every file below `<folder>`, but not a `review.html` that the skill built.
+- `<files>` is every file below `<folder>`, but not a `review.html` that the skill built, and not
+  `review-rounds.md`.
 - `<issue>` is what the plan must meet: the text of the issue without its plan comparison. With no issue yet, it is
   the task description with the owner's answers. In a focus text, it is on one line, quoted as "Shell and paths" in
   `REFERENCE.md` says.
@@ -121,7 +126,8 @@ not applied: <name>: <finding>: <the owner's choice | the owner stopped the loop
   part gets a line, the later ones with `(part of the finding above)` at the end of `<finding>`, and it counts once.
 - **A repeat** is a finding that an earlier round rejected, or that the owner chose not to apply, and that comes
   back with no new evidence. It is not checked or asked again, and it does not stop the end of a loop.
-- **Every round commits,** with `--allow-empty` when nothing changed. Only a clean online review that ends the loop
+- **Every round commits.** With a planning folder, the commit holds at least its entry in the record file. With
+  none, it takes `--allow-empty` when nothing changed. Only a clean online review that ends the loop
   makes no commit: it gets a closing record in the PR body ("PR body" in `REFERENCE.md`).
 - **Stop the loop:** when the owner stops a loop, first write and commit the record, with a `not applied:` line
   for each finding that is still open.
@@ -130,7 +136,42 @@ not applied: <name>: <finding>: <the owner's choice | the owner stopped the loop
   `not applied:` line, the next round reviews the whole branch. For a round of the online reviewers, only the end
   rule in `PR-REVIEW-LOOP.md` counts.
 
-The plan review has no commit. Its record is in the plan comparison ("The end line", below).
+### The record file
+
+Each spec and bug folder keeps all its review records in `<folder>/review-rounds.md`. A script writes and checks
+it: `node .claude/skills/workflow-common/review-rounds.mjs <command>`. Exit 2 of any command is a failure: stop and
+report it.
+
+- **A round that commits,** in the code review round and in the PR review loop: write the whole commit message
+  (subject, blank line, record) to a file, run `add <folder> <message file>`, and give `workflow-commit` the
+  record from that file, unchanged, and `<folder>/review-rounds.md` in its file list. So the entry and the commit
+  hold the same text. When a check changes the record, change the message file, take the entry out and add it
+  again before the commit.
+- **Before each push,** `workflow-pr` runs `check <folder>`. When an entry is missing, different or there more than
+  once, ask: **Restore the entries (Recommended)** / **Stop**. To restore, make the entries equal to their commit
+  bodies (take a wrong one out, then run `add` with the message from `git log -1 --format=%B <sha>`), and commit
+  with the description `Restore the review records`. That commit goes through the next round.
+- **A commit with records only** needs no round and starts no page step: `record-only <sha>` exits with 0 for it.
+  The commit of a restore is the one exception, as above.
+- **Plan mode** has no planning folder and no record file. Its round commits stay as they are.
+- **Old records.** The rounds of a ticket from before this file stand under `## Rounds from the squash commit`, copied
+  from its commit on `main`.
+
+**A round of the plan review** has the same form, with the first line
+`Plan review round <k> (<date>): <verdict list>`. It names no head, because the plan is not committed. Each run of
+`/speckit-analyze` while planning is a record too, with the first line
+`Analyze run <k> (<date>): speckit-analyze <clean | n findings>`. A warning that stays as it is gets a
+`rejected: speckit-analyze: ...` line.
+
+- **On the issue.** Post each of these records as a comment of its own, right after the round, checked as
+  "Sensitive text" in `EXPORT.md` says. While there is no issue yet, keep them in order in
+  `<scratchpad>/plan-rounds-<n>.md`, and post them, oldest first, as soon as the issue has a number.
+- **The next number** is the highest `<k>` in the comments of the owner's login that start with that first line,
+  plus one. So a plan loop that goes on after a break takes its number from the issue.
+- **In the repo.** The first commit of the planning folder holds these records under `## Plan review rounds` in
+  `review-rounds.md`, in their order, each in the form of the other entries: `### ` and the first line, then the
+  record in a `text` fence. For a plan-mode ticket, the body of the first ticket commit ends with the line
+  `Plan review rounds:` and the records.
 
 ### No requirement or contract change
 
@@ -180,12 +221,16 @@ owner leaves out is rejected instead.
 a blank line: `loop ended: no finding changed a requirement or a contract`. In a commit, the
 trailer comes after it. The record is:
 
-- plan review: the line on the plan review in the `## Plan comparison` section of the issue, or of
-  the ticket draft when there is no issue yet;
+- plan review: the last line of the `## Plan comparison` section of the issue, or of the ticket draft when there is
+  no issue yet. Every plan review ends with it, whatever ended the loop:
+  `Plan review: <n> rounds, <name> <verdict>[, ...]; exit: <reason>`. `<reason>` is `all approve`, `only repeats`,
+  `no finding changed a requirement or a contract` or `the owner stopped the loop`. A resume reads this line. An
+  older comparison has the line `loop ended: ...` in its place;
 - code review round: the body of the round commit. The end line counts only when the head of the first line is
   the parent of the round commit. If it is not, the next round reviews the whole branch. The end line does not
   count either when the round commit (`git show`) holds
-  a change that no finding in its body explains, such as an edit of the owner: run the checks, then the
+  a change that no finding in its body explains (its entry in the record file is no such change), such as an edit of
+  the owner: run the checks, then the
   next round. Before Step 8, the running session makes the same tests as a resume (below);
 - PR review loop step 5: the body of the commit of its last pass. The line speaks of the loop of step 5
   only.
@@ -290,8 +335,8 @@ skip only their part of the round. The PR names each of them as not available.
 `code-review` keeps no record between rounds, so the round keeps its own:
 
 - **The record** ("The record of a round", above) is the body of the commit `[#<n>] Address review round <k>`. The
-  line `loop ended:` goes in the same body. A round that fixes nothing passes `--allow-empty` to
-  `workflow-commit`.
+  line `loop ended:` goes in the same body. With a planning folder, its entry in the record file goes into the same
+  commit ("The record file", above).
 - **The round number** is the number of round commits on the branch plus one. A merge of
   `origin/main` does not reset it, and PR review loop commits have another subject:
 
@@ -320,14 +365,14 @@ skip only their part of the round. The PR names each of them as not available.
   `[#<n>] Start the CodeQL scan` only when `git diff --quiet <sha>^ <sha>` exits with 0. Check it for each such
   commit after the last round. Every other commit follows its own rule.
 - **A range with nothing to review.** In a Step 7 round on `<sha>^..HEAD`, skip `code-review` and the
-  docs check when every commit of the range changes nothing, or only a review page that the skill
-  built. That is so when this command succeeds and prints nothing:
+  docs check when every commit of the range changes nothing, or only the record file or a review page that
+  the skill built. That is so when this command succeeds and prints nothing:
 
   ```bash
-  git log --first-parent --format=%h <sha>^..HEAD -- ':(top)' ':(top,exclude)<folder>/review.html'
+  git log --first-parent --format=%h <sha>^..HEAD -- ':(top)' ':(top,exclude)<folder>/review-rounds.md' ':(top,exclude)<folder>/review.html'
   ```
 
-  Leave out the exclude when the skill built no page in the folder ("The spec review page is not
+  Leave out the last exclude when the skill built no page in the folder ("The spec review page is not
   reviewed", above). A round that reviews the whole branch never skips. The two then count as
   `approve`. `/speckit-analyze` is not skipped. Their items in the verdict list are
   `code-review: skipped, no change in range` and `docs check: skipped, no change in range`. The PR body's

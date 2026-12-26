@@ -23,9 +23,11 @@ that would enter a squash commit is never merged: the owner removes it first.
 **The PR head** is the newest commit of the branch on GitHub: `git fetch origin`, then
 `git rev-parse origin/<branch>`. Local commits of this loop can come after it: the fixes of a round before their push,
 and records of rounds that changed nothing. `HEAD` is **level with the PR head** when
-`git merge-base --is-ancestor origin/<branch> HEAD` and `git diff --quiet origin/<branch> HEAD` exit with 0, and
-`git log --format=%s origin/<branch>..HEAD` prints nothing, or only lines `[#<n>] Record PR review round <k>`. Those
-commits are empty, and nobody pushes them alone.
+`git merge-base --is-ancestor origin/<branch> HEAD` and
+`git diff --quiet origin/<branch> HEAD -- ':(top)' ':(top,exclude)<folder>/review-rounds.md'` exit with 0 (with no
+planning folder, leave out the exclude), and `git log --format=%s origin/<branch>..HEAD` prints nothing, or only lines
+`[#<n>] Record PR review round <k>`. Those commits are empty or only add their record to `review-rounds.md`. Nobody
+pushes them alone: when no push follows, only the PR body has the record.
 
 Each round:
 
@@ -89,9 +91,9 @@ Each round:
    "<file>"`) that says what happened to it.
 4. **Check the findings** ("Checking review findings" in `REFERENCE.md`). Fix the confirmed ones, here
    and in steps 5 and 6, as "Subagents" in `REFERENCE.md` says. Run the commands from "Commands" there. Then:
-   - **Something was changed:** commit the fixes with the record of the round ("The record of a round" in
-     `REVIEW-LOOP.md`) and the description `Address PR review round <k>`. Do not push yet. Go on with step 5.
-   - **Nothing was changed, and there were findings:** commit the record with `--allow-empty` and the description
+   - **Something was changed:** commit the fixes with the record of the round ("The record of a round" and "The record
+     file" in `REVIEW-LOOP.md`) and the description `Address PR review round <k>`. Do not push yet. Go on with step 5.
+   - **Nothing was changed, and there were findings:** commit the record in the same way (in plan mode with `--allow-empty`), with the description
      `Record PR review round <k>`. Do not push it alone, because a push starts new reviews for no change; a later push
      takes it along. The record also goes into the PR body.
    - **No finding:** no commit. The PR body gets the closing record.

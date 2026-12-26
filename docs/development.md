@@ -27,7 +27,8 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    The bug triage plan is `assessment.md` plus a Constitution Check that you write in it, because
    the assessment has none. Run the plan's Constitution Check. Have each local reviewer review the
    plan (for the spec flow: `spec.md`, `plan.md` and `tasks.md`), and apply their confirmed findings.
-   This review runs in rounds and stops as step 7 does.
+   This review runs in rounds and stops as step 7 does. Each round is a comment on the issue, and then part of
+   `review-rounds.md` in the planning folder, or of the first commit's body for a plan-mode ticket.
 2. Open a GitHub issue from the plan, as "Tickets" (below) says, or use the one that already exists.
    If you planned with Spec Kit, add the issue number to the planning folder ("Folder names",
    below). Give the issue its type label before its branch is made. When the issue already exists,
@@ -52,16 +53,17 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    for sensitive text first ("Sensitive text", below).
 7. Review the branch in rounds. In each round, run these reviews at the same time:
    the branch review of each local reviewer (its file gives the call), and a code review of the diff with its check against
-   `CLAUDE.md` and the docs it links to. Tell all of them to skip the `review.html` that
-   `spec-review-page` built in the ticket's spec or bug folder, here and in step 9. A round that
+   `CLAUDE.md` and the docs it links to. Tell all of them to skip the `review-rounds.md` in the
+   ticket's spec or bug folder and the `review.html` that `spec-review-page` built there, here and in step 9. A round that
    reviews only the commits since the last round skips the code review and its check when each of
-   these commits changes nothing but that page ("A range with nothing
+   these commits changes nothing but these two files ("A range with nothing
    to review" in `.claude/skills/workflow-common/REVIEW-LOOP.md`). Fix the confirmed findings,
    test, and commit. Each round commits, and the commit body says how each finding of each reviewer ended ("The
-   record of a round" in `.claude/skills/workflow-common/REVIEW-LOOP.md`). Stop when each finding of the round is a
-   repeat of an earlier round, when all of them approve with no finding to fix, or when no finding of the round
-   changes a requirement or a contract (the rule is in `.claude/skills/workflow-common/REVIEW-LOOP.md`). If a local
-   reviewer is not set up, run this step and step 9 without it, and say so in the PR.
+   record of a round" in `.claude/skills/workflow-common/REVIEW-LOOP.md`). The same commit adds this record to
+   `review-rounds.md` in the planning folder, if there is one ("The record file" there). Stop when each finding of the
+   round is a repeat of an earlier round, when all of them approve with no finding to fix, or when no finding of the
+   round changes a requirement or a contract (the rule is in `.claude/skills/workflow-common/REVIEW-LOOP.md`). If a
+   local reviewer is not set up, run this step and step 9 without it, and say so in the PR.
 8. Open a PR into `main`. Just before each push, here and in step 9, do the page step ("Spec review
    page" in `.claude/skills/workflow-common/REFERENCE.md`). The online reviewers review each push. The
    PR body is the record of the ticket that `main` keeps ("History", below), so it says what
@@ -206,6 +208,7 @@ exact.
 | Place | What it holds | Who writes it, and when |
 | --- | --- | --- |
 | The PR body, kept by the squash commit on `main` | The record of a ticket: problem, change, testing, plan comparison, review rounds with each rejected finding, state | The ticket, once. Nobody writes a history file by hand |
+| `review-rounds.md` in a spec or bug folder | The record of each review round of the ticket: the plan rounds first, then the code and PR rounds, each equal to its commit body | The session, with `review-rounds.mjs`, in the commit of the round |
 | `docs/history/github/YYYY/MM/` | A raw copy of each issue, PR and published release: `issue-NNN.md`, `pull-NNN.md`, `release-vX.Y.Z.md` | `npm run history -- export`, in the export PR |
 | `docs/history/YYYY/MM/ticket-NNN.md` (`pr-NNN.md` for a merged PR with no ticket) | The entry of a merged change: a header with its issue, PR, commit, state and planning notes, then six fields that point to the sections of the PR | The same command. It makes the entry and keeps the header current |
 | `docs/history/YYYY/MM/release-run-vX.Y.Z.md` | The result of a release run | The same command, from the table comment that the release run posts on the merged PR ("Release", below) |
