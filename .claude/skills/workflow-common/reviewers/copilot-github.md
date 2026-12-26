@@ -25,8 +25,8 @@ The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it. Its own exit code an
 - **Trigger again.** Read GitHub's time just before the request, not the time of this computer:
 
   ```bash
-  github_date=$(gh api -i rate_limit | sed -n 's/^Date: //Ip' | tr -d '\r')
-  [ -n "$github_date" ] && date -u -d "$github_date" +%FT%TZ && gh pr edit <n> --add-reviewer "@copilot"
+  gh api -i rate_limit | node -e 'const d = /^date: (.+)$/im.exec(require("fs").readFileSync(0, "utf8")); if (!d) process.exit(1); console.log(new Date(d[1]).toISOString().replace(".000Z", "Z"))' \
+    && gh pr edit <n> --add-reviewer "@copilot"
   ```
 
   Pass the time that it prints to each later poll of this head, as `--requested-at <time>`, also together
