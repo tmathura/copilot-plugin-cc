@@ -64,7 +64,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#248 Hold the run while a release waits for a fix ticket or a publish answer](github/2026/12/issue-248.md) (`enhancement`)
 - [#249 Resume a history export after a summary of the conversation](github/2026/12/issue-249.md) (`enhancement`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
-- [#251 Create the release so that a tag on another commit cannot win](github/2026/12/issue-251.md) (`enhancement`)
 - [#253 Check every red CI run on main once, and make at most one fix ticket](github/2026/12/issue-253.md) (`enhancement`)
 - [#254 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-254.md) (`enhancement`)
 - [#255 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-255.md) (`bug`)

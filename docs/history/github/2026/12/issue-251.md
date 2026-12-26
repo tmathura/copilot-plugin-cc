@@ -2,12 +2,12 @@
 kind: "issue"
 number: 251
 title: "Create the release so that a tag on another commit cannot win"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:18Z"
-closed_at: null
+closed_at: "2026-12-26T02:11:02Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/251"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true

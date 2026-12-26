@@ -52,7 +52,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #248: Hold the run while a release waits for a fix ticket or a publish answer](issue-248.md), open
 - [Issue #249: Resume a history export after a summary of the conversation](issue-249.md), open
 - [Issue #250: Use the singular for a count of one in the history pages and the export message](issue-250.md), open
-- [Issue #251: Create the release so that a tag on another commit cannot win](issue-251.md), open
+- [Issue #251: Create the release so that a tag on another commit cannot win](issue-251.md), closed
 - [Issue #252: Read every release with the tag, drafts too, before a release run](issue-252.md), closed
 - [Issue #253: Check every red CI run on main once, and make at most one fix ticket](issue-253.md), open
 - [Issue #254: Start the CodeQL scan of a PR when GitHub does not start it](issue-254.md), open
@@ -102,6 +102,7 @@ Built by `npm run history`. Do not edit.
 - [PR #301: \[#116\] Give git a time limit when a session ends](pull-301.md), merged
 - [PR #303: \[#224\] Free a state lock that another program holds for a moment](pull-303.md), merged
 - [PR #306: \[#247\] Check the release tag again just before each publish](pull-306.md), merged
+- [PR #308: \[#251\] Push the release tag before the release is made](pull-308.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
