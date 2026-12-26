@@ -69,6 +69,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #305: End a run when a child of Copilot keeps its output open](issue-305.md), open
 - [Issue #314: Read the release again when GitHub's list does not show it yet](issue-314.md), open
 - [Issue #317: Collect the right changes with a relative GIT_WORK_TREE](issue-317.md), open
+- [Issue #327: Stop with a clear error when the --cwd folder does not exist](issue-327.md), open
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: build(deps-dev): bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -112,6 +113,7 @@ Built by `npm run history`. Do not edit.
 - [PR #320: \[#221\] Pick a review target that has something to review](pull-320.md), merged
 - [PR #322: \[#268\] Keep the review when its patch folder cannot be removed](pull-322.md), merged
 - [PR #324: \[#61\] Show the review context as git and the disk have it](pull-324.md), merged
+- [PR #326: \[#120\] Keep the answer when Copilot cannot be stopped](pull-326.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -131,3 +133,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.43](release-v1.0.43.md), published
 - [Release v1.0.44](release-v1.0.44.md), published
 - [Release v1.0.45](release-v1.0.45.md), published
+- [Release v1.0.46](release-v1.0.46.md), published
