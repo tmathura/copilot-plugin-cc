@@ -72,7 +72,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #327: Stop with a clear error when the --cwd folder does not exist](issue-327.md), open
 - [Issue #335: Fix the problem in the second draft security advisory](issue-335.md), closed
 - [Issue #337: Fix the problems in the third draft security advisory](issue-337.md), closed
-- [Issue #340: Accept a kept job in the SessionEnd tests on a slow computer](issue-340.md), open
+- [Issue #340: Accept a kept job in the SessionEnd tests on a slow computer](issue-340.md), closed
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: build(deps-dev): bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -122,6 +122,7 @@ Built by `npm run history`. Do not edit.
 - [PR #333: \[#218\] List every job when one job log cannot be read](pull-333.md), merged
 - [PR #336: \[#335\] Start no signature program in a branch review](pull-336.md), merged
 - [PR #339: \[#337\] Start no program from git config in a review](pull-339.md), merged
+- [PR #342: \[#340\] Accept a kept job in the SessionEnd tests](pull-342.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

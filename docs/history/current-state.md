@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-26T19:35:24Z
+- Newest event in the raw copies: 2026-12-26T20:12:32Z
 - Last release: [v1.0.51](github/2026/12/release-v1.0.51.md), published 2026-12-26
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
@@ -10,15 +10,14 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-26: [#340 Accept a kept job in the SessionEnd tests on a slow computer](2026/12/ticket-340.md), merged, not a release
 - 2026-12-26: [#337 Fix the problems in the third draft security advisory](2026/12/ticket-337.md), released as v1.0.51 (release, release run)
 - 2026-12-26: [#335 Fix the problem in the second draft security advisory](2026/12/ticket-335.md), released as v1.0.50 (release, release run)
 - 2026-12-26: [#218 Show the job status when one job log cannot be read](2026/12/ticket-218.md), released as v1.0.49 (release, release run)
 - 2026-12-26: [#118 Leave a queued job unclaimed when its session is closed](2026/12/ticket-118.md), released as v1.0.48 (release, release run)
-- 2026-12-26: [#98 Stop the Copilot that a gate job kept when its companion ends by itself](2026/12/ticket-098.md), released as v1.0.47 (release, release run)
 
-## Open (61 issues, 4 PRs)
+## Open (60 issues, 4 PRs)
 
-- [#340 Accept a kept job in the SessionEnd tests on a slow computer](github/2026/12/issue-340.md) (`bug`)
 - [#327 Stop with a clear error when the --cwd folder does not exist](github/2026/12/issue-327.md) (`bug`)
 - [#317 Collect the right changes with a relative GIT_WORK_TREE](github/2026/12/issue-317.md) (`bug`)
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
@@ -28,5 +27,6 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#280 Do not count a CodeRabbit thread reply as a review in the poll](github/2026/12/issue-280.md) (`bug`)
 - [#255 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-255.md) (`bug`)
 - [#254 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-254.md) (`enhancement`)
+- [#253 Check every red CI run on main once, and make at most one fix ticket](github/2026/12/issue-253.md) (`enhancement`)
 
-The newest 10 of 65. All of them: [open issues and PRs](open.md).
+The newest 10 of 64. All of them: [open issues and PRs](open.md).
