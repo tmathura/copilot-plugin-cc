@@ -53,5 +53,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [Release run v1.0.40](release-run-v1.0.40.md), PR #312.
 - 2026-12-26: [#222 Review against the default branch when a tag has the same name](ticket-222.md). Commit `f11459d`, PR #315, released as v1.0.41 (release, release run).
 - 2026-12-26: [Release run v1.0.41](release-run-v1.0.41.md), PR #315.
+- 2026-12-26: [#113 List untracked files from the repo root when choosing the review scope](ticket-113.md). Commit `7e3b74f`, PR #318, released as v1.0.42 (release, release run).
+- 2026-12-26: [Release run v1.0.42](release-run-v1.0.42.md), PR #318.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
