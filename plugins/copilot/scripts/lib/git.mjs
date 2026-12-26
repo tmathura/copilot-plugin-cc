@@ -18,7 +18,8 @@
 // leading space of its first line; git uses no colour, whatever the user's settings; git starts no
 // program to check commit signatures; a patch shows the commits of a changed submodule, not the file
 // changes in it, so that git starts no program from the submodule's config; git fetches no missing
-// object, and the error then says what to do.
+// object, and the error then says what to do; a caller that knows the repository root can give it to
+// the review target and to the context.
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -343,7 +344,7 @@ function defaultBranchTarget(cwd, explicit) {
 }
 
 export function resolveReviewTarget(cwd, options = {}) {
-  const repoRoot = ensureGitRepository(cwd);
+  const repoRoot = options.repoRoot ?? ensureGitRepository(cwd);
 
   const requestedScope = options.scope ?? "auto";
   const baseRef = options.base ?? null;
@@ -661,7 +662,7 @@ export function writeReviewPatches(context, dir) {
 }
 
 export function collectReviewContext(cwd, target, options = {}) {
-  const repoRoot = getRepoRoot(cwd);
+  const repoRoot = options.repoRoot ?? getRepoRoot(cwd);
   const currentBranch = getCurrentBranch(repoRoot);
   const maxInlineFiles = normalizeMaxInlineFiles(options.maxInlineFiles);
   const maxInlineDiffBytes = normalizeMaxInlineDiffBytes(options.maxInlineDiffBytes);

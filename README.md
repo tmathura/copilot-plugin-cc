@@ -159,6 +159,7 @@ Shows the running and recent Copilot jobs of this Claude session.
 
 `--all` lists every job of the session, not only the newest ones. With a job id, `--wait` waits for the job to finish, up to
 `--timeout-ms <ms>` (4 minutes by default). It looks at the job every `--poll-interval-ms <ms>` (2 seconds by default).
+With `--timeout-ms 0` it looks once and does not wait.
 
 ### `/copilot:result`
 
@@ -470,7 +471,8 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   a success (exit code 0).
 - When the companion is stopped with `SIGTERM` or `SIGINT`, it first stops its Copilot process and
   that process's children.
-- `/copilot:rescue` has no `spark` model name. Copilot has no such model.
+- `/copilot:rescue` has no `spark` model name. Copilot has no such model. So the plugin has no table of short
+  model names (upstream `MODEL_ALIASES`), because the table would be empty.
 - The argument hints and the usage text name every option that you can use, such as `--model` for a review.
   The hint of `/copilot:rescue` leaves out the options that its subagent sets or does not know. Codex leaves
   out more options.
@@ -480,15 +482,19 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   the subagent the mode of the task it continues, so the subagent adds `--write` only for a
   `--write` task.
 - `/copilot:rescue --resume` finds the last task in the plugin's own job records. Codex asks its app
-  server for its list of threads. Copilot has no such list.
+  server for its list of threads. Copilot has no such list. So the plugin has no `findLatestTaskThread`:
+  without a Claude session, it would only read the same job records a second time.
 - A `--write` task runs shell commands in Copilot's sandbox (`--sandbox`). The sandbox lets commands
   write in the working folder, the temp folder and your user folder, so it is wider than Codex's
   `workspace-write`. Where your system cannot run the sandbox, Copilot either refuses shell commands
   (Copilot 1.0.94 on Windows 11 23H2: "Windows sandboxing requires BaseContainer") or, as its docs
   say, runs them with your full rights. The plugin cannot detect which.
 - Cancel cannot ask a running Copilot to stop its turn, because Copilot has no interrupt that another
-  process can send. Cancel stops the process tree instead. `turnInterruptAttempted` is always
-  `false`.
+  process can send. Cancel stops the process tree instead. So the plugin has no match for upstream
+  `interruptAppServerTurn`. In the JSON output, `turnInterruptAttempted` and `turnInterrupted` stay, because
+  scripts can read them. Both are always `false`.
+- `/copilot:status <job id> --wait --timeout-ms 0` looks once and does not wait. Codex takes 0 as no value and
+  waits up to 4 minutes. The reason is correctness.
 - Cancel first marks the job cancelled, then stops its processes. It stops the companion and the
   Copilot process itself at the same time, so a Copilot process whose companion was killed is still
   stopped, and a process that ignores the stop signal costs one 5-second wait, not two. On Windows,

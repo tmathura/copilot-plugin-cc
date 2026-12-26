@@ -9,7 +9,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { readFakeChildPids } from "./fake-copilot-fixture.mjs";
-import { run } from "./helpers.mjs";
+import { makeTempDir, run } from "./helpers.mjs";
 import {
   SCRIPT,
   breakStops,
@@ -144,6 +144,23 @@ test("a worker runs a queued job of a resumed session, which closed before the j
     assert.equal(findJob(tasks.dataDir, job.id).status, "completed");
     assert.equal(tasks.runs().length, 1);
   });
+});
+
+test("a worker refuses an old Copilot when its request has no mark of a version check, or a mark for another folder", async () => {
+  for (const mark of [{}, { versionCheckedIn: makeTempDir() }]) {
+    const tasks = setUpTasks("old-version");
+    await withCompanionEnv(tasks.env, async ({ enqueueBackgroundTask }) => {
+      const { job, request } = makeQueuedTask(tasks.cwd);
+      await enqueueBackgroundTask(tasks.cwd, job, { ...request, ...mark }, { spawnWorkerImpl: () => ({ pid: 424242 }) });
+
+      tasks.companion(["task-worker", "--job-id", job.id]);
+
+      const failed = findJob(tasks.dataDir, job.id);
+      assert.equal(failed.status, "failed");
+      assert.match(failed.errorMessage, /Copilot CLI 1\.0\.92 is not supported\./);
+      assert.deepEqual(tasks.runs(), []);
+    });
+  }
 });
 
 test("a started worker still counts as a launch when its pid cannot be saved, even with no log", async () => {

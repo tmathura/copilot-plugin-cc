@@ -49,6 +49,7 @@ export const NOT_LOGGED_IN_STDERR = [
 //   reject-flags        rejects its arguments and exits 1 before it reads the prompt
 // Every run records its arguments, environment, prompt, pid and the files of each --add-dir folder
 // (base64, so the bytes stay exact). Each child that a run starts is recorded with the run's pid.
+// Every --version call records its working folder.
 // After the record, like Copilot CLI 1.0.95, a run exits 1 for a --name that is empty, longer than
 // 100 characters, or holds a double quote or an ASCII control character.
 // FAKE_COPILOT_ANSWER replaces the final answer text. FAKE_COPILOT_EARLIER gives the first turn's
@@ -78,7 +79,12 @@ const BEHAVIOR =
 const RECORD_PATH = ${JSON.stringify(recordPath)};
 const PIDS_PATH = ${JSON.stringify(path.join(binDir, "fake-copilot-pids.jsonl"))};
 const CHILDREN_PATH = ${JSON.stringify(path.join(binDir, "fake-copilot-children.jsonl"))};
+const VERSION_CALLS_PATH = ${JSON.stringify(path.join(binDir, "fake-copilot-version-calls.jsonl"))};
 const NOT_LOGGED_IN_STDERR = ${JSON.stringify(NOT_LOGGED_IN_STDERR)};
+
+if (args.includes("--version")) {
+  fs.appendFileSync(VERSION_CALLS_PATH, JSON.stringify(process.cwd()) + "\\n");
+}
 
 if (args.includes("--version") && BEHAVIOR === "hang-version") {
   // Like the npm loader: a native child that inherits the pipes, and both stall.
@@ -374,20 +380,25 @@ process.stdin.on("end", () => {
 
 // One [probe pid, child pid] pair for each hang-version check that started.
 export function readFakeVersionPids(binDir) {
-  return readPidPairs(path.join(binDir, "fake-copilot-pids.jsonl"));
+  return readLines(path.join(binDir, "fake-copilot-pids.jsonl"));
 }
 
 // One [run pid, child pid] pair for each child that a run started.
 export function readFakeChildPids(binDir) {
-  return readPidPairs(path.join(binDir, "fake-copilot-children.jsonl"));
+  return readLines(path.join(binDir, "fake-copilot-children.jsonl"));
 }
 
-function readPidPairs(pidsPath) {
-  if (!fs.existsSync(pidsPath)) {
+// The working folder of each --version call.
+export function readFakeVersionCalls(binDir) {
+  return readLines(path.join(binDir, "fake-copilot-version-calls.jsonl"));
+}
+
+function readLines(filePath) {
+  if (!fs.existsSync(filePath)) {
     return [];
   }
   return fs
-    .readFileSync(pidsPath, "utf8")
+    .readFileSync(filePath, "utf8")
     .split("\n")
     .filter(Boolean)
     .map((line) => JSON.parse(line));

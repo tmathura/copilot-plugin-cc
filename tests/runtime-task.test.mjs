@@ -6,13 +6,14 @@ import { spawn } from "node:child_process";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { readFakeChildPids } from "./fake-copilot-fixture.mjs";
-import { makeTempDir } from "./helpers.mjs";
+import { readFakeChildPids, readFakeVersionCalls } from "./fake-copilot-fixture.mjs";
+import { makeTempDir, run } from "./helpers.mjs";
 import {
   SCRIPT,
   assertReadOnlyRun,
   findJob,
   findPatchDirs,
+  gitLogEnv,
   isAlive,
   makeLargeRepo,
   makeRepo,
@@ -22,7 +23,8 @@ import {
   setUpTasks,
   snapshot,
   waitFor,
-  waitForCopilotStart
+  waitForCopilotStart,
+  withCompanionEnv
 } from "./runtime-helpers.mjs";
 
 const WRITE_ARGS = ["--allow-tool=write,shell", "--deny-tool=shell(git push)", "--sandbox"];
@@ -298,6 +300,21 @@ test("a background task is queued, then completes, and status and result show it
   }
 });
 
+test("a background task asks Copilot for its version once, in the folder where Copilot runs", () => {
+  const repo = makeRepo();
+  const { companion, binDir, runs } = setUpTasks("ok", { cwd: path.join(repo, "src") });
+
+  const launch = companion(["task", "--background", "--json", "look at it"]);
+
+  assert.equal(launch.status, 0, launch.stderr);
+  const { jobId } = JSON.parse(launch.stdout);
+  const waited = companion(["status", jobId, "--wait", "--timeout-ms", "30000", "--poll-interval-ms", "100", "--json"]);
+  assert.equal(JSON.parse(waited.stdout).job.status, "completed");
+  const realFolders = (folders) => folders.map((folder) => fs.realpathSync.native(folder));
+  assert.deepEqual(realFolders(readFakeVersionCalls(binDir)), realFolders([repo]));
+  assert.deepEqual(realFolders([runs()[0].cwd]), realFolders([repo]));
+});
+
 test("cancel stops a background task's worker, its Copilot and Copilot's child within 10 seconds", async () => {
   for (const behavior of ["hang", "hang-ignore-sigterm"]) {
     const { companion, dataDir, binDir } = setUpTasks(behavior);
@@ -415,6 +432,53 @@ test("status --wait --timeout-ms returns waitTimedOut for a job that keeps runni
   assert.equal(snapshot.timeoutMs, 300);
   assert.equal(snapshot.job.status, "running");
   assert.equal(companion(["cancel", jobId]).status, 0);
+});
+
+test("status --wait finds a job that ends after a few looks, and asks git for the root once", async () => {
+  const repo = makeRepo();
+  const { companion, cwd, env } = setUpTasks("ok", { cwd: path.join(repo, "src") });
+  await withCompanionEnv(env, async () => {
+    const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    updateState(cwd, (state) => {
+      state.jobs = [{ id: "task-ends", jobClass: "task", status: "running", updatedAt: new Date().toISOString() }];
+    });
+  });
+  // The job ends at the third look.
+  const { env: logEnv, gitFolders } = gitLogEnv(`let looks = 0;
+const { readFileSync } = fs;
+fs.readFileSync = (file, ...rest) => {
+  const text = readFileSync(file, ...rest);
+  if (!String(file).endsWith("state.json") || ++looks < 3) {
+    return text;
+  }
+  return text.replace('"status": "running"', '"status": "completed"');
+};
+`);
+
+  const result = companion(["status", "task-ends", "--wait", "--timeout-ms", "30000", "--poll-interval-ms", "100", "--json"], logEnv);
+
+  assert.equal(result.status, 0, result.stderr);
+  const { job, waitTimedOut } = JSON.parse(result.stdout);
+  assert.deepEqual([job.status, waitTimedOut], ["completed", false]);
+  // The second call is the job state's own: it asks for the root of the root that it was given.
+  const root = fs.realpathSync.native(repo);
+  assert.deepEqual(gitFolders("--show-toplevel"), [path.join(root, "src"), root]);
+});
+
+test("status --wait --timeout-ms 0 looks once and does not wait", async () => {
+  const { companion, dataDir, binDir, cwd, env } = setUpTasks("hang");
+  const { jobId } = JSON.parse(companion(["task", "--background", "--json", "run forever"]).stdout);
+  await waitForCopilotStart(dataDir, binDir, jobId);
+  try {
+    const args = [SCRIPT, "status", jobId, "--wait", "--timeout-ms", "0", "--poll-interval-ms", "60000", "--json"];
+    const result = run(process.execPath, args, { cwd, env, timeout: 20000 });
+
+    assert.equal(result.status, 0, String(result.error ?? result.stderr));
+    const snapshot = JSON.parse(result.stdout);
+    assert.deepEqual([snapshot.job.status, snapshot.waitTimedOut, snapshot.timeoutMs], ["running", true, 0]);
+  } finally {
+    assert.equal(companion(["cancel", jobId]).status, 0);
+  }
 });
 
 test("status shows only the jobs of the current Claude session", () => {

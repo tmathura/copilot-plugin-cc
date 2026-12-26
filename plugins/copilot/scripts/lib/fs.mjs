@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import tty from "node:tty";
 
+// Nothing calls ensureAbsolutePath, createTempDir, writeJsonFile or safeReadFile. They stay, because upstream has them.
 export function ensureAbsolutePath(cwd, maybePath) {
   return path.isAbsolute(maybePath) ? maybePath : path.resolve(cwd, maybePath);
 }

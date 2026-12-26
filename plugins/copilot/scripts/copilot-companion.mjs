@@ -6,7 +6,7 @@
 // gets one second try in the same session. A background task's record is written before its worker
 // starts, the worker claims the job under the state lock, every run starts Copilot under that lock, and
 // cancel marks the job cancelled under it before it stops the job's processes. Resume stays in one
-// mode, never into a review gate job, and there is no spark model alias. The task command takes the
+// mode, never into a review gate job, and there are no model aliases. The task command takes the
 // review gate's internal --context-dir option, and its JSON output gives a failed run's failureMessage.
 // A job summary skips heading and bold label lines. Each saved pid has a mark that names its process,
 // and cancel stops no other process on that pid. --args-stdin reads a command's typed text from stdin.
@@ -17,6 +17,8 @@
 // A worker does not claim a queued job whose Claude session closed after the job was made.
 // One table holds the options of each command, and a test compares it with the hints and the usage text.
 // A background launch that fails before its job is in the list removes the job file and the log that it made.
+// A review looks up its root and its target once. The launcher of a background task checks the Copilot version,
+// and the worker does not repeat that check. A status wait keeps its root, and a time limit of 0 is one look.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -30,11 +32,9 @@ import {
   CHECK_HINT,
   DEFAULT_CONTINUE_PROMPT,
   ensureCopilotAvailable,
-  findLatestTaskThread,
   getCopilotAuthStatus,
   getCopilotAvailability,
   getSessionRuntimeStatus,
-  interruptPromptModeTurn,
   parseStructuredOutput,
   readOutputSchema,
   runPromptModeReview,
@@ -101,8 +101,6 @@ const SIGNAL_EXIT_CODES = { SIGINT: 130, SIGTERM: 143 };
 const DEFAULT_STATUS_WAIT_TIMEOUT_MS = 240000;
 const DEFAULT_STATUS_POLL_INTERVAL_MS = 2000;
 const VALID_REASONING_EFFORTS = new Set(["none", "minimal", "low", "medium", "high", "xhigh"]);
-// Copilot has no short model names to map yet.
-const MODEL_ALIASES = new Map();
 const SECOND_TRY_PROMPT = [
   "Your last turn ended without an answer.",
   "Finish the review.",
@@ -180,11 +178,7 @@ function normalizeRequestedModel(model) {
   if (model == null) {
     return null;
   }
-  const normalized = String(model).trim();
-  if (!normalized) {
-    return null;
-  }
-  return MODEL_ALIASES.get(normalized.toLowerCase()) ?? normalized;
+  return String(model).trim() || null;
 }
 
 function normalizeReasoningEffort(effort) {
@@ -452,17 +446,12 @@ export async function runWithSecondTry(runTurn, onProgress) {
 }
 
 export async function executeReviewRun(request) {
-  ensureGitRepository(request.cwd);
-
-  const target = resolveReviewTarget(request.cwd, {
-    base: request.base,
-    scope: request.scope
-  });
+  const { target, workspaceRoot: repoRoot } = request;
   const focusText = request.focusText?.trim() ?? "";
   const reviewName = request.reviewName ?? "Review";
   if (reviewName === "Review") {
     validateNativeReviewRequest(target, focusText);
-    const context = collectReviewContext(request.cwd, target);
+    const context = collectReviewContext(request.cwd, target, { repoRoot });
     const result = await withReviewPatches(context, request, ({ reviewInput, addDirs }) =>
       runPromptModeReview(context.repoRoot, {
         prompt: buildNativeReviewPrompt(context, reviewInput),
@@ -509,7 +498,7 @@ export async function executeReviewRun(request) {
     };
   }
 
-  const context = collectReviewContext(request.cwd, target);
+  const context = collectReviewContext(request.cwd, target, { repoRoot });
   const schema = readOutputSchema(REVIEW_SCHEMA);
   const result = await withReviewPatches(context, request, ({ reviewInput, addDirs }) =>
     runWithSecondTry(
@@ -626,14 +615,16 @@ function findLatestResumableTaskJob(jobs, write = null) {
 }
 
 async function waitForSingleJobSnapshot(cwd, reference, options = {}) {
-  const timeoutMs = Math.max(0, Number(options.timeoutMs) || DEFAULT_STATUS_WAIT_TIMEOUT_MS);
+  // An empty value is no limit of 0, but Number("") is 0.
+  const requestedMs = Number(options.timeoutMs?.trim() || NaN);
+  const timeoutMs = Math.max(0, Number.isNaN(requestedMs) ? DEFAULT_STATUS_WAIT_TIMEOUT_MS : requestedMs);
   const pollIntervalMs = Math.max(100, Number(options.pollIntervalMs) || DEFAULT_STATUS_POLL_INTERVAL_MS);
   const deadline = Date.now() + timeoutMs;
   let snapshot = buildSingleJobSnapshot(cwd, reference);
 
   while (isActiveJobStatus(snapshot.job.status) && Date.now() < deadline) {
     await sleep(Math.min(pollIntervalMs, Math.max(0, deadline - Date.now())));
-    snapshot = buildSingleJobSnapshot(cwd, reference);
+    snapshot = buildSingleJobSnapshot(cwd, reference, { workspaceRoot: snapshot.workspaceRoot });
   }
 
   return {
@@ -645,7 +636,6 @@ async function waitForSingleJobSnapshot(cwd, reference, options = {}) {
 
 async function resolveLatestTrackedTaskThread(cwd, options = {}) {
   const workspaceRoot = resolveWorkspaceRoot(cwd);
-  const sessionId = getCurrentClaudeSessionId();
   const jobs = sortJobsNewestFirst(listJobs(workspaceRoot)).filter((job) => job.id !== options.excludeJobId);
   const visibleJobs = filterJobsForCurrentClaudeSession(jobs);
   // A cancelled task whose processes may still run counts too: a resume would share its session.
@@ -660,15 +650,7 @@ async function resolveLatestTrackedTaskThread(cwd, options = {}) {
   }
 
   const trackedTask = findLatestResumableTaskJob(visibleJobs, Boolean(options.write));
-  if (trackedTask) {
-    return { id: trackedTask.threadId };
-  }
-
-  if (sessionId) {
-    return null;
-  }
-
-  return findLatestTaskThread(workspaceRoot, { write: options.write });
+  return trackedTask ? { id: trackedTask.threadId } : null;
 }
 
 export async function executeTaskRun(request) {
@@ -707,7 +689,8 @@ export async function executeTaskRun(request) {
     addDirs: request.contextDir ? [request.contextDir] : [],
     onProgress: request.onProgress,
     threadName: resumeThreadId ? null : buildPersistentTaskThreadName(request.prompt || DEFAULT_CONTINUE_PROMPT),
-    guardStart: guardCopilotStart(workspaceRoot, request.jobId)
+    guardStart: guardCopilotStart(workspaceRoot, request.jobId),
+    versionChecked: request.versionCheckedIn === workspaceRoot
   });
 
   const rawOutput = typeof result.finalMessage === "string" ? result.finalMessage : "";
@@ -828,7 +811,7 @@ function buildTaskJob(workspaceRoot, taskMetadata, write) {
   });
 }
 
-function buildTaskRequest({ cwd, model, effort, prompt, write, resumeLast, jobId, contextDir }) {
+function buildTaskRequest({ cwd, model, effort, prompt, write, resumeLast, jobId, contextDir, versionCheckedIn }) {
   return {
     cwd,
     model,
@@ -837,7 +820,8 @@ function buildTaskRequest({ cwd, model, effort, prompt, write, resumeLast, jobId
     write,
     resumeLast,
     jobId,
-    contextDir
+    contextDir,
+    versionCheckedIn
   };
 }
 
@@ -975,11 +959,12 @@ async function handleReviewCommand(argv, config) {
   const { options, positionals } = parseCommandInput(argv, config.flags);
 
   const cwd = resolveCommandCwd(options);
-  const workspaceRoot = resolveCommandWorkspace(options);
+  const workspaceRoot = ensureGitRepository(cwd);
   const focusText = positionals.join(" ").trim();
   const target = resolveReviewTarget(cwd, {
     base: options.base,
-    scope: options.scope
+    scope: options.scope,
+    repoRoot: workspaceRoot
   });
 
   config.validateRequest?.(target, focusText);
@@ -997,8 +982,7 @@ async function handleReviewCommand(argv, config) {
     (progress) =>
       executeReviewRun({
         cwd,
-        base: options.base,
-        scope: options.scope,
+        target,
         model: options.model,
         focusText,
         reviewName: config.reviewName,
@@ -1040,7 +1024,8 @@ async function handleTask(argv) {
   });
 
   if (options.background) {
-    await ensureCopilotAvailable(cwd);
+    // The worker runs Copilot in this folder. Windows can find another copilot program from another folder.
+    await ensureCopilotAvailable(workspaceRoot);
     requireTaskRequest(prompt, resumeLast);
 
     const job = buildTaskJob(workspaceRoot, taskMetadata, write);
@@ -1052,7 +1037,8 @@ async function handleTask(argv) {
       write,
       resumeLast,
       jobId: job.id,
-      contextDir
+      contextDir,
+      versionCheckedIn: workspaceRoot
     });
     const { payload } = await enqueueBackgroundTask(cwd, job, request);
     outputCommandResult(payload, renderQueuedTaskLaunch(payload), options.json);
@@ -1332,7 +1318,6 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
     return cancelled;
   });
 
-  const interrupt = await interruptPromptModeTurn();
   const { keys, outcomes } = await stopJobProcesses(cancelled, async (key) =>
     terminate(cancelled[key], { mark: cancelled[`${key}Mark`] })
   );
@@ -1424,7 +1409,7 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
     }
     throw new Error(parts.join(" "));
   }
-  return { job: { ...cancelled, ...restored, errorMessage, pid: null, copilotPid: null }, interrupt };
+  return { job: { ...cancelled, ...restored, errorMessage, pid: null, copilotPid: null } };
 }
 
 async function handleCancel(argv) {
@@ -1433,14 +1418,15 @@ async function handleCancel(argv) {
   const cwd = resolveCommandCwd(options);
   const reference = positionals[0] ?? "";
   const { workspaceRoot, job: selected } = resolveCancelableJob(cwd, reference, { env: process.env });
-  const { job, interrupt } = await cancelJob(workspaceRoot, selected.id);
+  const { job } = await cancelJob(workspaceRoot, selected.id);
 
   const payload = {
     jobId: job.id,
     status: job.status,
     title: job.title,
-    turnInterruptAttempted: interrupt.attempted,
-    turnInterrupted: interrupt.interrupted
+    // Prompt mode has no turn interrupt that another process can send, but scripts can read these fields.
+    turnInterruptAttempted: false,
+    turnInterrupted: false
   };
 
   outputCommandResult(payload, renderCancelReport(job), options.json);

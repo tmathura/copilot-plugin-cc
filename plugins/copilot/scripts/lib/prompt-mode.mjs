@@ -63,6 +63,7 @@ function untrackClient(client) {
 // A short command such as --version: its whole output, a time limit, and the same stop on SIGTERM and
 // SIGINT as a run. The npm loader runs the native binary with inherited pipes, so the limit stops the
 // whole tree; killing the loader alone would leave the pipes open.
+// There is no default time limit, because every caller gives one.
 export function runShortCommand(cwd, options) {
   if (shuttingDown) {
     return Promise.resolve({

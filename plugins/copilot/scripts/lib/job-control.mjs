@@ -1,7 +1,8 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; cancel and result
 // match an explicit job reference against every job before they check the job's status; a stored job is
 // read through the state module, which retries a read that meets a file replace on Windows; a job log
-// that cannot be read gives no progress lines.
+// that cannot be read gives no progress lines; a caller that knows the workspace root can give it to the
+// snapshot of one job.
 import fs from "node:fs";
 
 import { getSessionRuntimeStatus } from "./copilot.mjs";
@@ -54,6 +55,7 @@ function stripLogPrefix(line) {
   return line.replace(/^\[[^\]]+\]\s*/, "").trim();
 }
 
+// Kept whole from upstream. Copilot runs have no subagent titles.
 function isProgressBlockTitle(line) {
   return (
     ["Final output", "Assistant message", "Reasoning summary", "Review output"].includes(line) ||
@@ -111,12 +113,14 @@ function formatElapsedDuration(startValue, endValue = null) {
   return `${seconds}s`;
 }
 
+// Kept from upstream for inferLegacyJobPhase.
 function looksLikeVerificationCommand(line) {
   return /\b(test|tests|lint|build|typecheck|type-check|check|verify|validate|pytest|jest|vitest|cargo test|npm test|pnpm test|yarn test|go test|mvn test|gradle test|tsc|eslint|ruff)\b/i.test(
     line
   );
 }
 
+// Kept from upstream. The plugin saves a phase with each job, so only a record without one gets here.
 function inferLegacyJobPhase(job, progressPreview = []) {
   switch (job.status) {
     case "queued":
@@ -254,7 +258,7 @@ export function buildStatusSnapshot(cwd, options = {}) {
 }
 
 export function buildSingleJobSnapshot(cwd, reference, options = {}) {
-  const workspaceRoot = resolveWorkspaceRoot(cwd);
+  const workspaceRoot = options.workspaceRoot ?? resolveWorkspaceRoot(cwd);
   const jobs = sortJobsNewestFirst(listJobs(workspaceRoot));
   const selected = matchJobReference(jobs, reference);
   if (!selected) {
