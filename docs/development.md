@@ -58,7 +58,7 @@ How work moves from an idea to `main`. The rules behind these steps are in the
 7. Review the branch in rounds. In each round, run these reviews at the same time:
    the branch review of each local reviewer (its file gives the call), and a code review of the diff with its check against
    `CLAUDE.md` and the docs it links to. Tell all of them to skip the `review-rounds.md` in the
-   ticket's spec or bug folder and the `review.html` that `spec-review-page` built there, here and in
+   ticket's spec or bug folder and the review page that `spec-review-page` built there, here and in
    step 9. A round that reviews only the commits since the last round skips the code review and its check when
    each of these commits changes nothing but these two files ("A range with nothing
    to review" in `.claude/skills/workflow-common/REVIEW-LOOP.md`). Fix the confirmed findings,
@@ -598,7 +598,7 @@ Things to know:
   "Deviations from Assessment" in `fix.md`, in the same commit.
 - The skills ask before they overwrite a report. Do not run `/speckit-bug-fix` again when `fix.md`
   exists.
-- The bug folder gets a `review.html` as a spec folder does, by the same rule, just before each push
+- The bug folder gets a `review.md` as a spec folder does, by the same rule, just before each push
   ("Spec review page" in `.claude/skills/workflow-common/REFERENCE.md`). An upstream port with
   verdict `invalid` gets none: its PR holds only `assessment.md` and the `UPSTREAM.md` row. If a
   review round changes the verdict, the same rule builds or removes the page before the next push.

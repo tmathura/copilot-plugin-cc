@@ -180,7 +180,7 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
 - The update MUST give the date and the reason. It MUST keep the earlier decision as the rejected
   alternative.
 - Each fact (a number, a rule, a contract shape, a decision) MUST be stated in one file of the spec
-  folder. The other files link to it or cite its id. The generated `review.html` does not count. Two
+  folder. The other files link to it or cite its id. The generated review page does not count. Two
   things are not a restated fact: the dated record of a changed decision (the entry in `research.md`
   and the entry under "Clarifications" in `spec.md`), and a copy that a `speckit-*` skill needs. That
   is only a copy that the skill's text asks for word for word, such as the field limits that
@@ -202,4 +202,4 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
 Why: the agent trusts the spec folder at the start of each session. A copy of a fact can go stale
 when the fact changes, and reviews then find the stale copies one at a time.
 
-**Version**: 3.5.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-30
+**Version**: 3.5.1 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-30

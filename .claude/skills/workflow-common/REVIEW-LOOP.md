@@ -27,9 +27,9 @@ user is told the fix that its file gives.
   (Step 1 of `spec-review-page` gives the marker test; read an old version with `git show`). When the
   ticket's spec or bug folder has or had such a page, each focus text and each prompt file says, with
   the real path:
-  `Skip <folder>/review.html. It is generated from the other files in its folder. Do not read it and
+  `Skip <folder>/review.md and <folder>/review.html. Each is a page generated from the other files in its folder. Do not read it and
   report no finding on it, also when the review context shows it.` `code-review` and the docs check
-  get the same instruction in every round. Any other `review.html` is reviewed like the rest of the
+  get the same instruction in every round. Any other `review.md` or `review.html` is reviewed like the rest of the
   files.
 - **The record file is not reviewed.** When the folder has a `review-rounds.md` ("The record file", below), each
   focus text and each prompt file also says, with the real path:
@@ -56,11 +56,11 @@ only when each one is fixed or rejected with a reason.
 ### Focus text by kind of review
 
 A code review uses the focus text above. A spec (after `/speckit-analyze`, in Step 1 and in Step 4) and a bug
-assessment use one of these texts in its place, with the line on `review.html`. The reviewers get the planning folder
+assessment use one of these texts in its place, with the line on the review page. The reviewers get the planning folder
 before it is committed, and the review context leaves out an untracked file over 24 KB. So the text gives the path of
 each file.
 
-- `<files>` is every file below `<folder>`, but not a `review.html` that the skill built, and not
+- `<files>` is every file below `<folder>`, but not a review page that the skill built, and not
   `review-rounds.md`.
 - `<issue>` is what the plan must meet: the text of the issue without its plan comparison. With no issue yet, it is
   the task description with the owner's answers. In a focus text, it is on one line, quoted as "Shell and paths" in
@@ -375,10 +375,10 @@ skip only their part of the round. The PR names each of them as not available.
   the skill built. That is so when this command succeeds and prints nothing:
 
   ```bash
-  git log --first-parent --format=%h <sha>^..HEAD -- ':(top)' ':(top,exclude)<folder>/review-rounds.md' ':(top,exclude)<folder>/review.html'
+  git log --first-parent --format=%h <sha>^..HEAD -- ':(top)' ':(top,exclude)<folder>/review-rounds.md' ':(top,exclude)<folder>/review.md' ':(top,exclude)<folder>/review.html'
   ```
 
-  Leave out the last exclude when the skill built no page in the folder ("The spec review page is not
+  Leave out the last two excludes when the skill built no page in the folder ("The spec review page is not
   reviewed", above). A round that reviews the whole branch never skips. The two then count as
   `approve`. `/speckit-analyze` is not skipped. Their items in the verdict list are
   `code-review: skipped, no change in range` and `docs check: skipped, no change in range`. The PR body's

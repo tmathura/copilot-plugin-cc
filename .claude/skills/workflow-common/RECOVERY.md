@@ -38,12 +38,11 @@ refresh would push a stale page.
 Before a retry:
 
 1. Run the first check of the report again (HEAD, the branch, and the files that status lists).
-2. Put the page back as the noted HEAD has it, and touch no other file. Run
-   `git ls-tree --name-only <HEAD> -- <folder>/review.html`.
-   - It prints the path: run
-     `git restore --source=<HEAD> --staged --worktree -- <folder>/review.html`.
-   - It prints nothing: run `git rm --cached -f --ignore-unmatch -q -- <folder>/review.html`, and
-     delete the file if it exists.
+2. Put the page back as the noted HEAD has it, and touch no other file. Do this for `<folder>/review.md`, and for
+   `<folder>/review.html` when status lists it. Run `git ls-tree --name-only <HEAD> -- <path>`.
+   - It prints the path: run `git restore --source=<HEAD> --staged --worktree -- <path>`.
+   - It prints nothing: run `git rm --cached -f --ignore-unmatch -q -- <path>`, and delete the file if it
+     exists.
 
    If any of these commands fails, stop and report it.
 3. Start again at "Before the call" in step 1 of "Spec review page".

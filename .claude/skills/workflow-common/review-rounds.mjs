@@ -60,16 +60,16 @@ function readHead(file, revision = "HEAD") {
   return git("ls-tree", "--name-only", revision, "--", file) === "" ? null : git("cat-file", "blob", `${revision}:${file}`);
 }
 
-// null when there is no regular file. A link is none: git would commit the link, not the page.
-function readDisk(file) {
-  let stats;
+function statDisk(file) {
   try {
-    stats = fs.lstatSync(file, { throwIfNoEntry: false });
+    return fs.lstatSync(file, { throwIfNoEntry: false });
   } catch (error) {
     return stop(`cannot read ${file}: ${error.message}`);
   }
-  return stats?.isFile() ? readText(file) : null;
 }
+
+// null when there is no regular file. A link is none: git would commit the link, not the page.
+const readDisk = (file) => (statDisk(file)?.isFile() ? readText(file) : null);
 
 function toLines(text) {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
@@ -261,25 +261,32 @@ function recordOnly(commit) {
 }
 
 function current(folder, onDisk) {
-  const markdown = [`:(icase)${folder}/*.md`, `:(exclude,literal)${folder}/review-rounds.md`];
+  const markdown = [
+    `:(icase)${folder}/*.md`,
+    `:(exclude,literal)${folder}/review-rounds.md`,
+    `:(exclude,literal)${folder}/review.md`
+  ];
   if (
     !onDisk &&
     git("-c", "log.showSignature=false", "log", "--format=%h", "origin/main..HEAD", "--", ...markdown) === ""
   ) {
     return [];
   }
-  const page = (onDisk ? readDisk : readHead)(`${folder}/review.html`);
+  // review.html is the older form of the page. It counts only when there is no review.md.
+  const [read, exists] = onDisk ? [readDisk, statDisk] : [readHead, (name) => readHead(name) !== null];
+  const file = [`${folder}/review.md`, `${folder}/review.html`].find(exists) ?? `${folder}/review.md`;
+  const page = read(file);
   const head = page?.slice(0, PAGE_HEAD) ?? "";
   const isBuilt = head.includes(PAGE_MARKER);
   if (onDisk && !isBuilt) {
-    return [`${folder}/review.html on the disk ${page === null ? "is no regular file" : "has no marker of the skill"}`];
+    return [`${file} on the disk ${page === null ? "is no regular file" : "has no marker of the skill"}`];
   }
   const verdict = /^[-*\s]*verdict[*\s]*:[*\s`]*(\w+)/im.exec(readHead(`${folder}/assessment.md`) ?? "")?.[1];
   if (verdict?.toLowerCase() === "invalid") {
-    return isBuilt ? [`${folder}/review.html must go: the verdict of the assessment is invalid`] : [];
+    return isBuilt ? [`${file} must go: the verdict of the assessment is invalid`] : [];
   }
   if (page === null) {
-    return [`${folder} has no review.html in HEAD`];
+    return [`${folder} has no review.md in HEAD`];
   }
   if (!isBuilt) {
     return [];
@@ -290,11 +297,11 @@ function current(folder, onDisk) {
     /^[0-9a-f]{4,64}$/.test(snapshot) &&
     spawnSync("git", ["rev-parse", "--verify", "--quiet", `${snapshot}^{commit}`]).status === 0;
   if (!isCommit) {
-    return [`the snapshot of ${folder}/review.html is no commit: ${JSON.stringify(snapshot)}`];
+    return [`the snapshot of ${file} is no commit: ${JSON.stringify(snapshot)}`];
   }
   return git("diff", "--name-only", snapshot, "HEAD", "--", ...markdown) === ""
     ? []
-    : [`Markdown of ${folder} changed after the snapshot of review.html`];
+    : [`Markdown of ${folder} changed after the snapshot of ${file}`];
 }
 
 const args = process.argv.slice(2);
