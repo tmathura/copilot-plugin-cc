@@ -131,8 +131,9 @@ If the post fails, or the comment cannot be found, keep the table in the record 
 what follows).
 
 **Result.** Write the result to the record: `failed` for a failed step (step 9 failing is a red CI
-run on the merge commit), `published` once the release counts as published, and `waits` for every
-other outcome.
+run on the merge commit), `ready` when the run allows publishing, `published` once the release counts
+as published, and `waits` for every other outcome. The answer **Not now** changes `ready` to `waits` at
+once. So does each stop of "Publishing" that makes the release wait for the owner.
 
 - The table is not on the PR (the post failed): do not publish. The release waits for the owner,
   who finds the table in the record and posts it.
@@ -160,14 +161,19 @@ other outcome.
 - A step is `unsure`: do not publish. The release waits for the owner, who does the open steps by
   hand on the merge commit, updates the table on the PR, and publishes, as "Publishing" says, only when
   every step passed.
-  If a newer version has a release by then, add `--latest=false` to `gh release create`, so the
-  newer release stays the latest.
-- After `gh release create`, whether it worked or failed, check `gh release view vX.Y.Z`. The
-  release counts as published only when it is not a draft and its tag points to the merge commit.
+- After `gh release create`, whether it worked or failed, read the release with the call of "Read the
+  release" ("Record" in `RELEASE-RECORD.md`), and do **Tag check**. The release counts as published only
+  when the call prints a line `false` and the tag points to the merge commit.
   If not, it waits for the owner, with what you found. Once it counts as published, set the result
   to `published` (the owner does the same after publishing by hand).
 
 ### Publishing
+
+**Latest.** Do it before the tag check. List the published releases:
+`gh api --paginate repos/tmathura/copilot-plugin-cc/releases --jq '.[] | select(.draft or .prerelease | not) | .tag_name'`.
+Compare the versions as numbers, part by part. When one of them is higher than X.Y.Z, add
+`--latest=false` to `gh release create`, so the newer release stays the latest. If the command fails twice,
+do not publish: the release waits for the owner.
 
 **Tag check.** Do it right before each `gh release create`: after the notes are ready, and after any
 answer of the owner. It holds too when the owner publishes by hand. Run
@@ -228,8 +234,9 @@ echo >> "<scratchpad>/release-notes-X.Y.Z.md"
 cat "<scratchpad>/release-generated-X.Y.Z.md" >> "<scratchpad>/release-notes-X.Y.Z.md"
 ```
 
-Check the file and show it. Get the owner's answer, when one is asked for. Then do **Tag check** and
-**Make the tag** (above). Only when they allow it, publish the file as it is, in a call of its own:
+Check the file and show it. Get the owner's answer, when one is asked for. Then do **Latest**,
+**Tag check** and **Make the tag** (above). Only when they allow it, publish the file as it is, in a call of
+its own, with `--latest=false` when **Latest** says so:
 
 ```bash
 # Do Tag check and Make the tag (above) now. Go on only when they allow it.

@@ -14,7 +14,10 @@ holds:
 - each step's result as it ends, and cancel messages;
 - whether the table is posted;
 - the cleanup state: `open`, `manual` or `closed`;
-- the result, set by "Result" in `RELEASE.md`: `failed`, `waits` or `published`;
+- the result, set by "Result" in `RELEASE.md`: `failed`, `ready`, `waits` or `published`. `ready` means
+  that the run allows publishing and that the publish has not ended. It does not finish a record;
+- the line `publish answer: publish`, written after the owner's answer **Publish**, or when
+  `workflow-auto` runs without `--ask-merge` and goes on to publish;
 - the fix ticket's number, for a `failed` result;
 - the time of the last update.
 
@@ -45,6 +48,15 @@ Before a run, read every record:
   version) whose result is not set and whose cleanup state is not `manual`: wait until its
   background calls have ended, then go on with the run (`RELEASE.md`) from the record, without running Setup
   again.
+- This session's own record that is not finished, with the result `ready`, no `hold:` line, the cleanup
+  state `closed` and its table posted: go on with the publish, not with Setup or the steps. **Read the
+  release** first, drafts too, because a draft can have the same tag as a published release:
+  `gh api --paginate repos/tmathura/copilot-plugin-cc/releases --jq '.[] | select(.tag_name == "vX.Y.Z") | .draft'`
+  - It prints nothing: with the line `publish answer: publish`, go on with "Publishing" in `RELEASE.md`.
+    Without that line, ask the publish question again (`workflow-auto` without `--ask-merge`: write
+    the line and publish).
+  - A line `false`: do the check after the create ("Result" in `RELEASE.md`).
+  - Only `true`, or the command fails twice: set the result to `waits`. The release waits for the owner.
 - Any record with paths whose table is not posted, whose PR is known, and whose run has ended (cleanup
   state `closed` or `manual`, or a last update more than 2 hours old): post its table as "Table" in
   `RELEASE.md` says, with unfinished steps as `unsure`.
