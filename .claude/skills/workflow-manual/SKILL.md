@@ -186,7 +186,8 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
   subagent with its model: read "Subagents" in REFERENCE.md. The decisions below stay in the main
   session.
 - With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
-- With bug triage, read `BUG-TRIAGE.md` before this step. Run `/speckit-bug-fix slug=NNN-<slug>`,
+- With bug triage, read `BUG-TRIAGE.md` before this step. With `Mode: spec flow` in `assessment.md`, stop as it
+  says. Otherwise start with the failing test, then run `/speckit-bug-fix slug=NNN-<slug>`,
   then handle its result ("Bug triage" there). For an upstream port with verdict `invalid`, skip fix
   and test, and update the `UPSTREAM.md` row instead.
 - When a decision, a count, the scope, the approach or the shape of a test departs from the spec, do

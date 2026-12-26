@@ -11,6 +11,11 @@ fix and test only for a ticket that used bug triage.
   `.specify/bugs/NNN-<slug>/` and are committed with the fix. They do not count toward the 3-file limit.
   Each local reviewer reviews `assessment.md` with the plan review call of its file ("Reviewers" in
   `REFERENCE.md`) and the assessment text of "Focus text by kind of review" in `REVIEW-LOOP.md`.
+- **A failing test first:** for a bug in code that a test can show, the fix starts with a test that reproduces
+  it. Run it before the code changes, and see it fail for the reason that `assessment.md` gives.
+  `/speckit-bug-fix` changes the code first, so the prompt of the implementation ("Subagents" in `REFERENCE.md`)
+  gives this order, and it wins over the skill. `fix.md` names the test and how it failed. When no test can
+  show the bug, for example a wrong text, `fix.md` says why.
 - **Slug:** `NNN-<slug>` when the issue exists; in Step 1, before the issue exists, `<slug>` alone
   (`workflow-ticket` adds the number and the `Bug notes:` line). Keep the slug for the whole ticket; do
   not rename it to the branch slug. Before a Step 1 assess, check that no untracked folder in
@@ -33,7 +38,15 @@ fix and test only for a ticket that used bug triage.
   - test result `failed`, or `partial` with any failed check: a Step 5 failure;
   - test result `partial` only because a check was skipped or not run: say why in the PR body.
 - **Constitution Check:** write it by hand as its own section at the end of `assessment.md`, before
-  the first fix (also for an `invalid` port).
+  the first fix (also for an `invalid` port). Its last line is `Mode: bug triage`, or `Mode: spec flow` when the
+  fix changes a published contract (a command, a flag, an output shape or a file format) in a way that a user
+  sees, or needs a choice between approaches that the issue leaves open. A fix that gives an output its
+  documented shape back, or a new text in a message for people, is no contract change.
+- **Mode: spec flow:** stop before the fix and ask: **Plan again in the spec flow (Recommended)** / **Another
+  fix that needs no such change** / **Stop**. Do the same when the need shows only after the fix began, also
+  through a review finding. In the spec flow ("Planning mode" in `REFERENCE.md`), the bug notes stay and are
+  committed with the spec, which names them. When both folders are in the main checkout, `workflow-branch`
+  moves both. The folder line of the issue changes to the `Spec:` line. The issue keeps its `bug` label.
 - **Upstream port:**
   - Input to assess is plain text, no URL: the upstream commit SHA, the pasted upstream diff, and
     the upstream-to-local file map from `UPSTREAM.md`. The proposed fix must be the upstream change.
@@ -47,8 +60,10 @@ fix and test only for a ticket that used bug triage.
     commit, and says they were read line by line.
 - **Edits:** review-loop changes to `assessment.md` are made by hand, before the first fix. Never run
   assess again over an existing `assessment.md`, and never run fix again when `fix.md` exists (also on
-  resume). After a later fix (a review round), add a dated entry under "Deviations from Assessment"
-  in `fix.md`, run test again, and confirm the overwrite of `test.md`. When the test ran again only for the
+  resume). A later fix (in a code review round or in the PR review loop) has this order: delete `test.md`,
+  change the code, add a dated entry under "Deviations from Assessment" in `fix.md`, run test again. So a
+  `test.md` that exists always tests the fix next to it, and one that is missing means: run test. When test
+  runs again with a `test.md` that is there, confirm its overwrite. When the test ran again only for the
   after-compaction hook or a merge of `main`, with the same result for each check, and `test.md` was committed and unchanged
   before that run, put it back with `git restore -- <folder>/test.md`. In any other case it goes into the next
   commit. A changed `test.md` that is not committed stops the push.

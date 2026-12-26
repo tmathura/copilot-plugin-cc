@@ -49,7 +49,8 @@ with the `MAIN=` and `WT_ROOT=` lines from REFERENCE.md, and run git as `git -C 
 7. **Move Spec Kit files** (only when this ticket's Spec Kit planning ran in the main checkout and
    its files are still untracked there). Move `.specify/specs/NNN-<name>/` and
    `.specify/feature.json`, or `.specify/bugs/NNN-<slug>/`, from `$MAIN` to the same paths in the
-   worktree. The path is the one in the issue body's `Spec:` or `Bug notes:` line. Move only an
+   worktree. The path is the one in the issue body's `Spec:` or `Bug notes:` line. A spec that names bug notes
+   of this ticket ("Mode: spec flow" in `BUG-TRIAGE.md`) moves with them. Move only an
    untracked folder (`git -C "$MAIN" ls-files <folder>` prints nothing). Create the parent folder in
    the worktree first, and stop if the destination exists. After a move, check that
    `git -C "$MAIN" status --porcelain` is clean.

@@ -252,7 +252,8 @@ the file test in "Is this ticket a release?" below.
 | Does not touch the plugin (docs outside it, tests only, tooling, CI, Spec Kit, the workflow) | Claude plan mode |
 
 - Decide from the issue text and the files the plan will change. If unclear, ask.
-- Before you offer or use bug triage, read `BUG-TRIAGE.md`: it says when bug triage may be used.
+- Before you offer or use bug triage, read `BUG-TRIAGE.md`: it says when bug triage may be used, and when a bug
+  moves to the spec flow ("Mode: spec flow" there).
 - A plugin change never uses plan mode. Its planning-mode question offers only bug triage and the
   spec flow.
 - Give the issue its type label ("Tickets" in `docs/development.md`) before the branch is made.
