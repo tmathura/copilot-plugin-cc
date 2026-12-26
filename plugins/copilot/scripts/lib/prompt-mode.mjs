@@ -1,6 +1,7 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): ported from app-server.mjs for Copilot prompt
 // mode. Each run is one process that gets the prompt on stdin and prints one JSON event per line.
-// There is no JSON-RPC client and no broker, and the process never starts through a shell.
+// There is no JSON-RPC client and no broker, and the process never starts through a shell. A run also
+// ends when its process has exited but another process still holds its output open.
 /**
  * @typedef {import("./prompt-mode-protocol").CopilotPromptModeClientOptions} CopilotPromptModeClientOptions
  * @typedef {import("./prompt-mode-protocol").PromptModeEvent} PromptModeEvent
@@ -14,6 +15,10 @@ import process from "node:process";
 import { terminateProcessTree } from "./process.mjs";
 
 const DEFAULT_RESULT_GRACE_MS = 5000;
+// Lets the grace timer of a result that is read just after the exit go first: it stops the group.
+const EXIT_EXTRA_MS = 1000;
+const EXIT_QUIET_MS = 100;
+const MAX_EXIT_QUIET_WAITS = 10;
 const SIGNAL_EXIT_CODES = { SIGINT: 130, SIGTERM: 143 };
 
 const STOPPING_ERROR = "The companion is stopping, so Copilot was not started.";
@@ -153,6 +158,7 @@ export class CopilotPromptModeClient {
     this.stopping = null;
     this.resultTimer = null;
     this.timeoutTimer = null;
+    this.exitTimer = null;
     this.exited = false;
     this.lineParts = [];
     /** @type {Promise<PromptModeExit>} */
@@ -194,8 +200,33 @@ export class CopilotPromptModeClient {
     this.proc.on("close", (code, signal) => {
       this.finish({ exitCode: code, signal, error: null });
     });
+    // A process that Copilot started can hold the pipes after Copilot has exited, and then close does
+    // not come. Node runs a due timer before it reads more output, so after an event handler that blocked,
+    // the last output can still be unread: the run ends after a quiet time with no output. The number of
+    // quiet waits has a limit, because the other process can write for as long as it runs.
+    let mayHaveOutput = true;
+    let quietWaits = 0;
+    this.proc.on("exit", (code, signal) => {
+      if (this.exited) {
+        return;
+      }
+      const endWhenQuiet = (waitMs) => {
+        this.exitTimer = setTimeout(() => {
+          if (mayHaveOutput && quietWaits < MAX_EXIT_QUIET_WAITS) {
+            mayHaveOutput = false;
+            quietWaits += 1;
+            endWhenQuiet(EXIT_QUIET_MS);
+            return;
+          }
+          this.finish({ exitCode: code, signal, error: null });
+          releaseChild(this.proc);
+        }, waitMs);
+      };
+      endWhenQuiet((this.options.resultGraceMs ?? DEFAULT_RESULT_GRACE_MS) + EXIT_EXTRA_MS);
+    });
 
     this.proc.stdout.on("data", (chunk) => {
+      mayHaveOutput = true;
       this.handleChunk(chunk);
     });
     // A last line with no LF is still read, as readline read it.
@@ -211,6 +242,10 @@ export class CopilotPromptModeClient {
 
     if (this.options.timeoutMs) {
       this.timeoutTimer = setTimeout(() => {
+        // The run has worked, and only waits for output that may still come.
+        if (this.exitTimer && this.result?.exitCode === 0) {
+          return;
+        }
         this.protocolError ??= new Error(`Copilot did not finish within ${this.options.timeoutMs / 1000} seconds.`);
         this.close().catch(() => {});
       }, this.options.timeoutMs);
@@ -288,12 +323,13 @@ export class CopilotPromptModeClient {
     this.exited = true;
     clearTimeout(this.resultTimer);
     clearTimeout(this.timeoutTimer);
+    clearTimeout(this.exitTimer);
     untrackClient(this);
     this.resolveExit(exit);
   }
 
   // A failed kill must still end the run: the caller waits on exitPromise, which only the child's
-  // close would settle.
+  // close or exit would settle.
   async close() {
     if (!this.stopping) {
       const terminate = this.options.terminateImpl ?? terminateProcessTree;
