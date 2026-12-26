@@ -59,7 +59,7 @@ export function countLines(text) {
   return text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
 }
 
-export const DIFF_ARGS = ["--binary", "--no-ext-diff", "--submodule=diff"];
+export const DIFF_ARGS = ["--binary", "--no-ext-diff", "--submodule=log"];
 // Raw bytes with no buffer limit, to compare with the patch files.
 export function gitBytes(repo, ...args) {
   const result = spawnSync("git", args, { cwd: repo, maxBuffer: 64 * 1024 * 1024, windowsHide: true });

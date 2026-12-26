@@ -14,13 +14,15 @@
 // call that finds the repository root are exported, for a caller that runs git with a time limit; the
 // text of an untracked file keeps its white space at the end, and a note says when it has no final new
 // line; the diff stat keeps the leading space of its first line; git uses no colour, whatever the
-// user's settings; git starts no program to check commit signatures.
+// user's settings; git starts no program to check commit signatures; a patch shows the commits of a
+// changed submodule, not the file changes in it, so that git starts no program from the submodule's
+// config; git fetches no missing object, and the error then says what to do.
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
 import { isProbablyText } from "./fs.mjs";
-import { formatCommandFailure, runCommand, runCommandChecked } from "./process.mjs";
+import { formatCommandFailure, runCommand } from "./process.mjs";
 
 const MAX_UNTRACKED_BYTES = 24 * 1024;
 // Codex runs git itself above upstream's 2 files. Copilot can only view a patch file, which cuts each
@@ -47,6 +49,13 @@ const SAFE_GIT_OPTIONS = [
 // Git then prints a non-ASCII name as it is, so the status, the file lists and the patches agree.
 // Git still quotes a name with a tab, a newline, a quote or a backslash.
 const PATH_OPTIONS = ["-c", "core.quotePath=false"];
+// --submodule=diff would start a second diff in the submodule. That one reads the submodule's own config,
+// and --no-ext-diff and --no-textconv do not reach it, so it can start a program that is set there.
+const PATCH_OPTIONS = ["--binary", "--no-ext-diff", "--submodule=log"];
+const MISSING_OBJECT_HINT =
+  "The repository lacks an object that this review needs, as a partial clone can. A review does not fetch it, because that can start a program from the repository's git config. Claude must not fetch it either: only the user can decide to trust the repository. Run the review in a full clone, or see the README of the plugin.";
+const MISSING_OBJECT_ERROR =
+  /lazy fetching disabled|transport '[^']*' not allowed|bad (tree )?object HEAD(?!\S)|(unable to read (tree \()?|could not (read|fetch) )([0-9a-f]{64}|[0-9a-f]{40})\b/i;
 
 function safeGitArgs(args) {
   if (args[0] === "diff") {
@@ -55,13 +64,32 @@ function safeGitArgs(args) {
   return [...SAFE_GIT_OPTIONS, ...PATH_OPTIONS, ...args];
 }
 
+// The fetch of a missing object can start a program that the repo's config names, such as core.sshCommand.
+// Git before 2.45.1 does not stop each fetch for the first variable, so the second one allows no transport.
+export function gitEnv(env = process.env) {
+  return { ...env, GIT_NO_LAZY_FETCH: "1", GIT_ALLOW_PROTOCOL: "" };
+}
+
+// Git translates these messages. In another language the user sees only git's own text.
+export function formatGitFailure(result) {
+  const text = formatCommandFailure(result);
+  return MISSING_OBJECT_ERROR.test(result.stderr) ? `${text}\n${MISSING_OBJECT_HINT}` : text;
+}
+
 // Git is directly executable on Windows. Repository-derived arguments must never pass through a shell.
 function git(cwd, args, options = {}) {
-  return runCommand("git", safeGitArgs(args), { cwd, ...options, shell: false });
+  return runCommand("git", safeGitArgs(args), { cwd, ...options, env: gitEnv(options.env), shell: false });
 }
 
 function gitChecked(cwd, args, options = {}) {
-  return runCommandChecked("git", safeGitArgs(args), { cwd, ...options, shell: false });
+  const result = git(cwd, args, options);
+  if (result.error) {
+    throw result.error;
+  }
+  if (result.status !== 0) {
+    throw new Error(formatGitFailure(result));
+  }
+  return result;
 }
 
 function listUniqueFiles(...groups) {
@@ -93,7 +121,7 @@ function measureGitOutputBytes(cwd, args, maxBytes) {
     throw result.error;
   }
   if (result.status !== 0) {
-    throw new Error(formatCommandFailure(result));
+    throw new Error(formatGitFailure(result));
   }
   return Buffer.byteLength(result.stdout, "utf8");
 }
@@ -127,7 +155,7 @@ export function repositoryRootArgs() {
 }
 
 export function ensureGitRepository(cwd) {
-  const result = runCommand("git", repositoryRootArgs(), { cwd });
+  const result = runCommand("git", repositoryRootArgs(), { cwd, env: gitEnv() });
   const errorCode = result.error && "code" in result.error ? result.error.code : null;
   if (errorCode === "ENOENT") {
     throw new Error("git is not installed. Install Git and retry.");
@@ -453,8 +481,8 @@ function collectWorkingTreeContext(cwd, state, options = {}) {
 
   let parts;
   if (includeDiff) {
-    const stagedDiff = gitChecked(cwd, ["diff", "--cached", "--binary", "--no-ext-diff", "--submodule=diff"]).stdout;
-    const unstagedDiff = gitChecked(cwd, ["diff", "--binary", "--no-ext-diff", "--submodule=diff"]).stdout;
+    const stagedDiff = gitChecked(cwd, ["diff", "--cached", ...PATCH_OPTIONS]).stdout;
+    const unstagedDiff = gitChecked(cwd, ["diff", ...PATCH_OPTIONS]).stdout;
     parts = [
       formatSection("Git Status", status),
       formatSection("Staged Diff", stagedDiff),
@@ -498,7 +526,7 @@ function collectBranchContext(cwd, baseRef, options = {}) {
           formatSection("Diff Stat", diffStat),
           formatSection(
             "Branch Diff",
-            gitChecked(cwd, ["diff", "--binary", "--no-ext-diff", "--submodule=diff", comparison.commitRange]).stdout
+            gitChecked(cwd, ["diff", ...PATCH_OPTIONS, comparison.commitRange]).stdout
           )
         ].join("\n")
       : [
@@ -605,7 +633,7 @@ function writeUntrackedFile(cwd, untracked, file) {
 // Above the inline limit Copilot cannot run git itself, so it reads the same patches from files.
 export function writeReviewPatches(context, dir) {
   const { repoRoot } = context;
-  const diffArgs = ["diff", "--binary", "--no-ext-diff", "--submodule=diff"];
+  const diffArgs = ["diff", ...PATCH_OPTIONS];
   if (context.mode === "branch") {
     return writeSplitPatch(repoRoot, [...diffArgs, context.comparison.commitRange], dir, "branch");
   }
@@ -633,8 +661,8 @@ export function collectReviewContext(cwd, target, options = {}) {
     diffBytes = measureCombinedGitOutputBytes(
       repoRoot,
       [
-        ["diff", "--cached", "--binary", "--no-ext-diff", "--submodule=diff"],
-        ["diff", "--binary", "--no-ext-diff", "--submodule=diff"]
+        ["diff", "--cached", ...PATCH_OPTIONS],
+        ["diff", ...PATCH_OPTIONS]
       ],
       maxInlineDiffBytes
     );
@@ -651,7 +679,7 @@ export function collectReviewContext(cwd, target, options = {}) {
     const fileCount = gitChecked(repoRoot, ["diff", "--name-only", comparison.commitRange]).stdout.split("\n").filter(Boolean).length;
     diffBytes = measureGitOutputBytes(
       repoRoot,
-      ["diff", "--binary", "--no-ext-diff", "--submodule=diff", comparison.commitRange],
+      ["diff", ...PATCH_OPTIONS, comparison.commitRange],
       maxInlineDiffBytes
     );
     includeDiff = options.includeDiff ?? (fileCount <= maxInlineFiles && diffBytes <= maxInlineDiffBytes);

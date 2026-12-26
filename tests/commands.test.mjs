@@ -1,7 +1,8 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; no transfer, no
 // spark and no README checks yet; the review commands' git commands must write no index and start no
-// repository programs, their size estimate looks at the branch too when only a nested repo is new,
-// rescue keeps a continued task in its mode, and typed text stays off the shell's command line.
+// repository programs, a size check that fails leaves the size unclear, their size estimate looks at the
+// branch too when only a nested repo is new, rescue keeps a continued task in its mode, and typed text
+// stays off the shell's command line.
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -10,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PLUGIN_ROOT = path.join(ROOT, "plugins", "copilot");
-const SAFE_GIT = "git --no-optional-locks -c core.fsmonitor=false -c diff.autoRefreshIndex=false ";
+const SAFE_GIT = "git --no-optional-locks --no-lazy-fetch -c core.fsmonitor=false -c diff.autoRefreshIndex=false ";
 
 function read(relativePath) {
   return fs.readFileSync(path.join(PLUGIN_ROOT, relativePath), "utf8");
@@ -95,6 +96,12 @@ test("the review size estimates write no index and start no repository programs"
         assert.match(command, / --no-textconv\b/, `${file}: ${command}`);
       }
     }
+  }
+});
+
+test("a size estimate that git refuses or that fails leaves the size unclear", () => {
+  for (const file of ["commands/review.md", "commands/adversarial-review.md"]) {
+    assert.match(read(file), /When git refuses an option or one of these commands fails, take the size as unclear and run no other git command for it\./, file);
   }
 });
 

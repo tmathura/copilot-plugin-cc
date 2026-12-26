@@ -1,11 +1,11 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): when git fails inside a repository, the
 // workspace is the nearest folder above the real path that holds .git, not the working folder;
 // resolveWorkspaceRootWithin finds the folder that the state of the companion is under, with a time
-// limit for git.
+// limit for git; git fetches no missing object.
 import fs from "node:fs";
 import path from "node:path";
 
-import { ensureGitRepository, repositoryRootArgs } from "./git.mjs";
+import { ensureGitRepository, gitEnv, repositoryRootArgs } from "./git.mjs";
 import { runCommandAsync } from "./process.mjs";
 
 // A .git link whose target is gone still marks a repository, a broken one; existsSync follows links.
@@ -53,7 +53,7 @@ export function resolveWorkspaceRoot(cwd) {
 // Not runCommand with a time limit: that one still waits for a git that cannot be stopped.
 async function askGitForRoot(cwd, timeoutMs) {
   try {
-    const result = await runCommandAsync("git", repositoryRootArgs(), { cwd, timeoutMs });
+    const result = await runCommandAsync("git", repositoryRootArgs(), { cwd, env: gitEnv(), timeoutMs });
     return result.status === 0 ? result.stdout.trim() || null : null;
   } catch {
     // A git that cannot be started counts as one that fails.

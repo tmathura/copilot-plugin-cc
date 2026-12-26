@@ -2,6 +2,15 @@
 
 ## Copilot plugin
 
+### 1.0.51
+
+- Security: a review no longer starts a diff program that the git config of a changed submodule names, and it no
+  longer fetches an object that the repo lacks, which could start a program such as `core.sshCommand`. Before,
+  a prepared repo could run its own program with your rights in these two ways when you started a review. A
+  review now shows the commits of a changed submodule, not the file changes in it; to review those, start the
+  review in the submodule's folder (with `--base <old commit>` for its new commits). In a partial clone, a
+  review or the review gate that needs a missing object now stops with an error. The README says what to do then.
+
 ### 1.0.50
 
 - Security: a branch review no longer starts the program that the git config of the reviewed repo names to
