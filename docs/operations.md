@@ -34,8 +34,9 @@ stateDiagram-v2
 
 Each workspace has one folder in the state folder, whatever name you open the workspace by. A version
 before 1.0.40 could make a second one for a folder outside git that was opened by a link or a short
-Windows name. The plugin then uses the one with the real name. The other one stays on disk, but its
-jobs are not listed. In the folder of a workspace:
+Windows name. The plugin then uses the one with the real name when it holds a job or its review gate is
+on. If not, it uses another one that does. The folder that is not used stays on disk, but its jobs are
+not listed. In the folder of a workspace:
 
 - `state.json` lists the jobs.
 - `jobs/<job id>.json` is the full record of a job, with its result.

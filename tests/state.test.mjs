@@ -151,8 +151,18 @@ function stateDirsOf(workspace) {
 
 // As an older version left it.
 function writeStateDir(stateDir, jobId) {
+  writeStateText(stateDir, JSON.stringify({ version: 1, jobs: [{ id: jobId, status: "completed" }] }));
+}
+
+function writeStateText(stateDir, text) {
   fs.mkdirSync(path.join(stateDir, "jobs"), { recursive: true });
-  fs.writeFileSync(path.join(stateDir, "state.json"), JSON.stringify({ version: 1, jobs: [{ id: jobId, status: "completed" }] }), "utf8");
+  fs.writeFileSync(path.join(stateDir, "state.json"), text, "utf8");
+}
+
+// As the end of a session that ran no job leaves it.
+function writeEmptyStateDir(stateDir, stopReviewGate = false) {
+  const closedSessions = [{ id: "session-1", closedAt: new Date().toISOString() }];
+  writeStateText(stateDir, JSON.stringify({ version: 1, config: { stopReviewGate }, jobs: [], closedSessions }));
 }
 
 function makeLinkedWorkspace() {
@@ -215,6 +225,59 @@ test("the state folder of the real name wins over an older one, which is not cha
   assert.deepEqual(jobIds(link), ["job-new", "job-real"]);
   assert.equal(fs.readFileSync(path.join(oldDir, "state.json"), "utf8"), before);
   assert.deepEqual(fs.readdirSync(oldDir).sort(), ["jobs", "state.json"]);
+});
+
+test("an older state folder with a job wins over one of the real name that has only a closed session", () => {
+  for (const first of ["real", "link"]) {
+    const workspace = makeLinkedWorkspace();
+    const oldDir = stateDirNamed(workspace.real, "link");
+    writeStateDir(oldDir, "job-old");
+    writeEmptyStateDir(stateDirNamed(workspace.real, "real"));
+
+    upsertJob(workspace[first], { id: "job-new", status: "completed" });
+
+    assert.equal(resolveStateDir(workspace.real), oldDir);
+    assert.equal(resolveStateDir(workspace.link), oldDir);
+    assert.deepEqual(jobIds(workspace.real), ["job-new", "job-old"]);
+    assert.deepEqual(jobIds(workspace.link), ["job-new", "job-old"]);
+  }
+});
+
+test("an older state folder with the review gate on and no job wins over an empty one of the real name", () => {
+  const { real, link } = makeLinkedWorkspace();
+  writeEmptyStateDir(stateDirNamed(real, "link"), true);
+  writeEmptyStateDir(stateDirNamed(real, "real"));
+
+  assert.equal(resolveStateDir(real), stateDirNamed(real, "link"));
+  assert.equal(loadState(real).config.stopReviewGate, true);
+  assert.equal(loadState(link).config.stopReviewGate, true);
+});
+
+test("of two older state folders with link names, an empty first one does not win over one with a job", () => {
+  const workspace = makeTempDir();
+  writeEmptyStateDir(stateDirNamed(workspace, "a-link"));
+  writeStateDir(stateDirNamed(workspace, "b-link"), "job-b");
+
+  assert.deepEqual(jobIds(workspace), ["job-b"]);
+});
+
+test("a damaged state file of the real name is reported, also when an older state folder has a job", () => {
+  const { real } = makeLinkedWorkspace();
+  const newDir = stateDirNamed(real, "real");
+  writeStateDir(stateDirNamed(real, "link"), "job-old");
+  writeStateText(newDir, "{ damaged");
+
+  assert.equal(resolveStateDir(real), newDir);
+  assert.throws(() => upsertJob(real, { id: "job-new", status: "completed" }), /Cannot read the job state .* It was not changed/);
+  assert.equal(fs.readFileSync(path.join(newDir, "state.json"), "utf8"), "{ damaged");
+});
+
+test("the state folder of the real name is used when it and an older one are both empty", () => {
+  const { real, link } = makeLinkedWorkspace();
+  writeEmptyStateDir(stateDirNamed(real, "link"));
+  writeEmptyStateDir(stateDirNamed(real, "real"));
+
+  assert.equal(resolveStateDir(link), stateDirNamed(real, "real"));
 });
 
 test("of two older state folders, the one with the whole real name is used", () => {
@@ -301,6 +364,39 @@ test("an error of the list of state folders comes out, and no folder is made", (
 
   list.mock.restore();
   assert.deepEqual(stateDirsOf(workspace), []);
+});
+
+test("an error of the list of state folders comes out when the one of the real name is empty, and nothing changes", (t) => {
+  const { real } = makeLinkedWorkspace();
+  const newDir = stateDirNamed(real, "real");
+  const stateRoot = path.dirname(newDir);
+  writeEmptyStateDir(newDir);
+  const before = fs.readFileSync(path.join(newDir, "state.json"), "utf8");
+  const original = fs.readdirSync;
+  const list = t.mock.method(fs, "readdirSync", (folder, ...rest) => {
+    if (folder === stateRoot) {
+      throw Object.assign(new Error("list failed"), { code: "EACCES" });
+    }
+    return original(folder, ...rest);
+  });
+
+  assert.throws(() => upsertJob(real, { id: "job-1", status: "completed" }), { code: "EACCES" });
+
+  list.mock.restore();
+  assert.deepEqual(stateDirsOf(real), [path.basename(newDir)]);
+  assert.deepEqual(fs.readdirSync(newDir).sort(), ["jobs", "state.json"]);
+  assert.equal(fs.readFileSync(path.join(newDir, "state.json"), "utf8"), before);
+});
+
+test("the state folders are not listed when the one of the real name holds a job", (t) => {
+  const { real } = makeLinkedWorkspace();
+  const newDir = stateDirNamed(real, "real");
+  writeStateDir(newDir, "job-real");
+  const list = t.mock.method(fs, "readdirSync");
+
+  assert.deepEqual(jobIds(real), ["job-real"]);
+
+  assert.equal(list.mock.calls.filter((call) => call.arguments[0] === path.dirname(newDir)).length, 0);
 });
 
 test("updateState prunes dropped job artifacts when indexed jobs exceed the cap", () => {

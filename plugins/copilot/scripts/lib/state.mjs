@@ -32,6 +32,7 @@ const DEFAULT_LOCK_TIMEOUT_MS = 5000;
 const LOCK_RETRY_MS = 25;
 const WINDOWS_RETRY_MS = 2000;
 const WINDOWS_RETRY_STEP_MS = 5;
+const STATE_DIR_CHECK_MS = 500;
 const LOCK_RELEASE_MS = 250;
 const CLOSED_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -80,10 +81,23 @@ export function rememberWorkspaceRoot(workspaceRoot) {
 // lock, the state and the job files of one update must stay in one folder.
 const stateDirs = new Map();
 
+// In use: it holds a job or the review gate is on. A file that cannot be read counts too: an update reports it.
+function isStateDirInUse(stateDir, deadline) {
+  try {
+    const state = readStateFile(path.join(stateDir, STATE_FILE_NAME), deadline);
+    return (Array.isArray(state.jobs) && state.jobs.length > 0) || state.config?.stopReviewGate === true;
+  } catch (error) {
+    return error?.code !== "ENOENT";
+  }
+}
+
 // An older version named the folder after the path as given, so a link gave it another name, and it did
-// not cut the name.
+// not cut the name. The end of a session makes a state file also when it ran no job, so a folder that is
+// not in use must not hide one that is.
 function findStateDir(stateDir, fullName, hash) {
-  if (fs.existsSync(stateDir)) {
+  // One limit for the retries of all the reads: the SessionEnd hook sets its lock wait before this runs.
+  const deadline = Date.now() + STATE_DIR_CHECK_MS;
+  if (isStateDirInUse(stateDir, deadline)) {
     return stateDir;
   }
   const stateRoot = path.dirname(stateDir);
@@ -94,16 +108,17 @@ function findStateDir(stateDir, fullName, hash) {
     if (error?.code === "ENOENT") {
       return stateDir;
     }
-    // A guess would start a second job list.
+    // A guess would start a second job list, or hide the jobs of another one.
     throw error;
   }
   const names = entries
     .filter((entry) => entry.isDirectory() && entry.name.endsWith(`-${hash}`))
     .map((entry) => entry.name)
     .sort();
-  // Another process can make the new folder after the check above.
-  const name = [path.basename(stateDir), fullName].find((candidate) => names.includes(candidate)) ?? names[0];
-  return name ? path.join(stateRoot, name) : stateDir;
+  // The new folder is checked again: another process can make it after the check above.
+  const ordered = new Set([path.basename(stateDir), ...names.filter((name) => name === fullName), ...names]);
+  const dirs = [...ordered].map((name) => path.join(stateRoot, name));
+  return dirs.find((dir) => isStateDirInUse(dir, deadline)) ?? dirs.find((dir) => fs.existsSync(dir)) ?? stateDir;
 }
 
 export function resolveStateDir(cwd) {
@@ -195,13 +210,18 @@ export function ensureStateDir(cwd) {
   }
 }
 
+function readStateFile(stateFile, deadline) {
+  const parsed = JSON.parse(readTextFile(stateFile, `${stateFile}.lock`, deadline));
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("not a JSON object");
+  }
+  return parsed;
+}
+
 export function loadState(cwd, options = {}) {
   const stateFile = resolveStateFile(cwd);
   try {
-    const parsed = JSON.parse(readTextFile(stateFile, `${stateFile}.lock`, options.deadline));
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new Error("not a JSON object");
-    }
+    const parsed = readStateFile(stateFile, options.deadline);
     return {
       ...defaultState(),
       ...parsed,

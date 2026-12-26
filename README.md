@@ -375,8 +375,8 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   its state folder comes from the real path, and its readable part has at most 64 characters. Codex
   takes the readable part from the path as given, with no limit. So a folder outside git that is
   opened by a link gets a second job list there, and a folder with a very long name cannot save a job.
-  The plugin still uses a state folder that an older version named after a link, when there is none
-  with the real name. The reason is correctness.
+  The plugin still uses a state folder that an older version named after a link, when the one with the
+  real name holds no job and no review gate that is on. The reason is correctness.
 - Two companion processes can save job state at the same time without losing a job. Each save
   holds a lock file, and pruning never removes a queued or running job. Codex can lose a job in that
   case, and cancel then cannot find the process to stop. When another program holds the lock file for
