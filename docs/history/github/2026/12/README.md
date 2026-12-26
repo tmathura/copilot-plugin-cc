@@ -41,7 +41,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #219: Save the final job status when the job file cannot be written](issue-219.md), closed
 - [Issue #220: Accept a taskkill failure for an ended process on Windows in any language](issue-220.md), open
 - [Issue #221: Pick the right review target when the working tree has nothing to review](issue-221.md), open
-- [Issue #222: Review against the default branch when a tag has the same name](issue-222.md), open
+- [Issue #222: Review against the default branch when a tag has the same name](issue-222.md), closed
 - [Issue #223: Limit how much text of new files a review reads into memory](issue-223.md), closed
 - [Issue #224: Free a state lock that another program holds for a moment on Windows](issue-224.md), closed
 - [Issue #225: Use one job list for a workspace that is opened by another name](issue-225.md), closed
@@ -67,6 +67,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #297: Keep a new file with a code block inside its own block in a review](issue-297.md), open
 - [Issue #298: Split the text of new files into parts that Copilot can read whole](issue-298.md), open
 - [Issue #305: End a run when a child of Copilot keeps its output open](issue-305.md), open
+- [Issue #314: Read the release again when GitHub's list does not show it yet](issue-314.md), open
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: build(deps-dev): bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: build(deps-dev): bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -105,6 +106,7 @@ Built by `npm run history`. Do not edit.
 - [PR #308: \[#251\] Push the release tag before the release is made](pull-308.md), merged
 - [PR #310: \[#248\] Hold the run while a release waits](pull-310.md), merged
 - [PR #312: \[#225\] Use one job list for a workspace opened by another name](pull-312.md), merged
+- [PR #315: \[#222\] Review against the default branch, not a tag of its name](pull-315.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -119,3 +121,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.38](release-v1.0.38.md), published
 - [Release v1.0.39](release-v1.0.39.md), published
 - [Release v1.0.40](release-v1.0.40.md), published
+- [Release v1.0.41](release-v1.0.41.md), published

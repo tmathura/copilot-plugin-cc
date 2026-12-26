@@ -2,12 +2,12 @@
 kind: "issue"
 number: 222
 title: "Review against the default branch when a tag has the same name"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:43Z"
-closed_at: null
+closed_at: "2026-12-26T06:14:55Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/222"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
