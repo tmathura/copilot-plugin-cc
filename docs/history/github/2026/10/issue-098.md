@@ -2,12 +2,12 @@
 kind: "issue"
 number: 98
 title: "Stop the Copilot that a gate job kept when its companion ends by itself"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-20T00:38:34Z"
-closed_at: null
+closed_at: "2026-12-26T12:56:32Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/98"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
