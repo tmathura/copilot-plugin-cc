@@ -65,5 +65,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [Release run v1.0.46](release-run-v1.0.46.md), PR #326.
 - 2026-12-26: [#98 Stop the Copilot that a gate job kept when its companion ends by itself](ticket-098.md). Commit `c280c19`, PR #329, released as v1.0.47 (release, release run).
 - 2026-12-26: [Release run v1.0.47](release-run-v1.0.47.md), PR #329.
+- 2026-12-26: [#118 Leave a queued job unclaimed when its session is closed](ticket-118.md). Commit `9519e46`, PR #331, released as v1.0.48 (release, release run).
+- 2026-12-26: [Release run v1.0.48](release-run-v1.0.48.md), PR #331.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
