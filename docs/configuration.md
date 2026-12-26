@@ -5,7 +5,9 @@ Copilot. Run `/copilot:setup` to check your setup.
 
 ## Supported Copilot versions
 
-- The plugin supports Copilot CLI **1.0.93 and later**. It was tested on 1.0.93 and 1.0.94.
+- [Requirements](../README.md#requirements) in the README gives the oldest version that the plugin supports.
+  Copilot publishes no schema for its JSON output, so the plugin supports only versions that it was tested
+  with, and later ones. The first tests ran on that version and on the one after it.
 - Setup reads the version with `copilot --no-auto-update --version`. Every run also passes
   `--no-auto-update`, so the version that setup checked is the version that runs. A bare
   `copilot --version` can report a newer build from Copilot's update cache.
@@ -97,6 +99,13 @@ can make a text search run a program.
   - The rules stop new reads only. If a read-only session from a plugin version before 1.0.31 has
     already read `.git`, it can still quote it when you resume it. Start a new task instead.
   - Copilot's read tools cannot read a repo that itself lies below a folder named `.git`.
+- Copilot cannot start its own subagents in a run, because its `task` tool is not in any permission profile.
+  Codex can, and the plugin reports their progress.
+- A `--write` task runs shell commands in Copilot's sandbox (`--sandbox`). The sandbox lets commands write
+  in the working folder, the temp folder and your user folder, so it is wider than Codex's
+  `workspace-write`. Where your system cannot run the sandbox, Copilot either refuses shell commands
+  (Copilot 1.0.94 on Windows 11 23H2: "Windows sandboxing requires BaseContainer") or, as its docs say, runs
+  them with your full rights. The plugin cannot detect which.
 - The plugin never passes `--allow-all-tools`, `--allow-all`, `--yolo` or `--allow-all-paths`.
 
 ## Folders

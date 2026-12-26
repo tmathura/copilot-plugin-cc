@@ -73,5 +73,5 @@ These rules apply from the port onward. Until then, a docs change gets a review 
 
 The command files (`plugins/copilot/commands/*.md`) copy upstream `plugins/codex/commands/*.md`. They
 are the contract for each command: its arguments, its flags and what it prints. When a command must
-be different from upstream, list the difference in the README section "Differences from the Codex
-plugin".
+be different from upstream, add one row with its reason to the table in the README section "Differences
+from the Codex plugin", and put the details in the doc that the row links to.

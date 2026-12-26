@@ -564,6 +564,14 @@ changed shared files.
 SHA-256 hash of each file's exact bytes. With CRLF, files nobody changed look changed, and
 `specify integration upgrade` refuses to run.
 
+## CI
+
+- CI runs the tests on Ubuntu and Windows, not only Ubuntu, because the plugin must work the same on Linux,
+  macOS and Windows. The macOS job is paused, because GitHub often gave it no machine. CI also runs on each
+  push to `main`, not only on pull requests, so the merge commit that a release tag points to is tested. CI
+  does not install a real CLI. The tests use a fake `copilot`. The checkout does not keep the GitHub token,
+  so code under test cannot read it.
+
 ## Upstream sync
 
 The port tracks [codex-plugin-cc](https://github.com/openai/codex-plugin-cc). `UPSTREAM.md` (added

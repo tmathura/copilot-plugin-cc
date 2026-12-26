@@ -23,22 +23,50 @@ stateDiagram-v2
 - A background task is written as `queued` before its worker starts. The worker then marks it
   `running`.
 - A job that is cancelled, or whose Claude session has ended, never starts again.
-- When Copilot has reported success but still runs and cannot be stopped, the job is `failed` and keeps
+- When Copilot has reported its result but still runs 5 seconds later, the plugin stops it. When it has
+  reported success and cannot be stopped, the job is `failed` and keeps
   the answer. `/copilot:result` shows the answer and the error. `/copilot:status` names the process.
   Run `/copilot:cancel <job id>` to stop it. The answer stays.
-- When a Claude session ends, the plugin stops that session's jobs and removes them. A job whose
-  processes could not be stopped stays, so you can cancel it again.
+- When a Claude session ends, the plugin stops that session's jobs and removes them
+  ([End of a Claude session](#end-of-a-claude-session)).
 - When Copilot is gone but another process still holds its output open, the plugin waits about 6 seconds
   for that output, and as long as a stop that is already at work needs. Then it ends the job. The other
   process can still run, and `/copilot:cancel` cannot stop it, because the job has ended.
-- The review gate runs as a task job titled "Copilot Stop Gate Review". If it is still running 14
-  minutes after the hook started, or the hook is stopped, the gate stops it and marks it
-  `cancelled`, also when the job failed while the gate was stopping it. `/copilot:rescue --resume`
+- The review gate runs as a task job titled "Copilot Stop Gate Review". When its time
+  limit ends or the hook is stopped, the gate marks it `cancelled` ([Review gate](#review-gate)), also when
+  the job failed while the gate was stopping it. `/copilot:rescue --resume`
   never continues it.
 - When the companion of the review gate ends and its job is `failed` or `cancelled` but still names a
   Copilot, the gate stops that Copilot. The job keeps its state and its error. When the review run
   failed, the block reason says that the process of the review no longer runs. When this stop fails
   too, the job keeps the process, so you can cancel it again.
+- A task that fails after Copilot has answered, for example when a read-only task starts a write tool, shows
+  the answer and then why the run failed, also in `/copilot:result`. Codex shows only the answer, which
+  reads like a success.
+
+## Status and result
+
+- A job's summary in `/copilot:status` skips heading lines, bold labels, rules and code fences, such as `##
+  Review`, `**Findings**` or `---`, and takes the first line that says something. A bold sentence is kept
+  without its `**`. Copilot's `/review` changes its format from run to run and often starts with such a
+  line. Codex's review starts with a plain sentence, so Codex takes the first line.
+- The active jobs table in `/copilot:status` doubles the backslashes just before a `|` in a cell, then
+  escapes the `|`, so a value that holds `\|` stays in its own cell. Codex escapes only the `|`, so `\|`
+  ends the cell or loses its backslash, depending on the Markdown viewer.
+- When the log of a job cannot be read, `/copilot:status` shows that job with no progress lines. In Codex,
+  the read error ends the command, so it shows no job at all.
+- `/copilot:status <job id> --wait --timeout-ms 0` looks once and does not wait. Codex takes 0 as no value
+  and waits up to 4 minutes.
+- `/copilot:cancel <job id>` with the full id of a finished job says that the job has finished. Codex can
+  pick a different, running job whose id starts with the same text.
+- `/copilot:result <job id>` matches the id against every job, as `/copilot:cancel` does, so the full id of
+  a queued or running job says that the job is still queued or running. Codex matches only finished jobs, so
+  it can show the result of a different job whose id starts with the same text, or say that no job was
+  found. A short prefix that fits both a finished and a running job is ambiguous here.
+- A run that fails because Copilot is not logged in adds "Run `/copilot:setup`" to Copilot's own error, in a
+  task, a review, `/copilot:result` and the review gate. Setup knows more than Copilot's login steps, for
+  example a token for a system with no credential store. The review gate's message gives a failed run's
+  reason from the task's JSON output. The task's JSON output has a `failureMessage` field for this.
 
 ## Logs and state
 
@@ -80,14 +108,38 @@ hand.
 The folder of a review gate is `jobs/stop-gate-<process id>-<id>.patches`. The gate names it on stderr,
 and a later gate tries again.
 
+- A folder has one job list, also when you open it by a link or by a short Windows name. The name of its
+  state folder comes from the real path, and its readable part has at most 64 characters. Codex takes the
+  readable part from the path as given, with no limit. So a folder outside git that is opened by a link gets
+  a second job list there, and a folder with a very long name cannot save a job. The plugin still uses a
+  state folder that an older version named after a link, when there is none with the real name.
+- Two companion processes can save job state at the same time without losing a job. Each save holds a lock
+  file, and pruning never removes a queued or running job. Codex can lose a job in that case, and cancel
+  then cannot find the process to stop. When another program holds the lock file for a moment, which happens
+  on Windows, the plugin tries again to delete it, also in the next save of the same process. The lock needs
+  a volume with hard links. On Windows, a save on a volume without them ends at once with an error that says
+  so.
+- When a file of a removed job cannot be deleted, for example because another program has it open on
+  Windows, later saves of the job state try again until the file is gone. Codex tries once, so the file
+  stays for good. The files can hold prompts, answers and code.
+- The plugin replaces the job state and job files through a temp file and a rename, so a reader never sees
+  half a file. Codex writes over the file. On Windows a rename fails while another process reads the file,
+  and a reader can miss the file during a rename, so the plugin retries both for up to 2 seconds. For
+  correctness, the plugin saves the final status of a job in the job state also when the job file cannot be
+  written. Otherwise a finished job would stay `running`. In that case a cancel also still stops the job's
+  processes, and a background worker that stops early still marks its job `failed`. Also for correctness, a
+  run goes on when its progress cannot be written to the log. A run that shows its progress on stderr shows
+  the first such error there too.
+
 ## Cancel
 
 Run `/copilot:cancel <job id>`. Without a job id, the command cancels the only active job of the
 current session.
 
 Cancel first marks the job `cancelled`. Then it stops the job's companion process and the Copilot
-process, with the children of each. A process that does not stop in 5 seconds is killed. If a
-process cannot be stopped, cancel says so, and you can run `/copilot:cancel <job id>` again.
+process, with the children of each. A process that ignores the stop signal is killed after 5
+seconds. If a process cannot be stopped, the job keeps its id, cancel says so, and you can run
+`/copilot:cancel <job id>` again.
 
 After a companion was killed, the system can give its process id to another program. Cancel does not
 stop that program, and says so: `PID <n> now belongs to another program, so it was not stopped.` When
@@ -99,6 +151,76 @@ can also fail each time with "it started at about the time of the save". The sam
 
 On macOS and Linux, a program that a `--write` task detaches on purpose (for example with `setsid`)
 is not stopped.
+
+- Cancel also stops a process that Claude's Bash tool started, which leads no process group. On macOS it accepts the error that
+  macOS gives for a process group whose members have exited.
+- Cancel cannot ask a running Copilot to stop its turn, because Copilot has no interrupt that another
+  process can send. Cancel stops the process tree instead. So the plugin has no match for upstream
+  `interruptAppServerTurn`. In the JSON output, `turnInterruptAttempted` and `turnInterrupted` stay, because
+  scripts can read them. Both are always `false`.
+- Cancel stops the companion and the Copilot
+  process itself at the same time, so a Copilot process whose companion was killed is still stopped, and a
+  process that ignores the stop signal costs one wait, not two. On Windows, Copilot's stop starts
+  when the companion's stop has ended, or after 1 second at most. Codex stops the process first and marks
+  the job after, so a job that starts between the two steps can keep running. A process that cannot be stopped at the end of a run also keeps its id in
+  the job.
+
+- Cancel and the end of a Claude session stop a saved process id only while it still belongs to the job.
+  When a companion is killed outright, its job keeps the id, and the system can give that id to another
+  program. So the plugin saves with each id how to recognise the process: on Windows a named pipe that ends
+  with it, elsewhere its start time. Where that is not enough, it compares the start time with the time of
+  the save, on Windows through PowerShell. When the id belongs to another program, that program is not
+  stopped, and cancel says so. When the plugin cannot check it, nothing is stopped, cancel says why, and the
+  job keeps the id. The owner of the state lock is checked in the same way, without PowerShell. Codex stops
+  whatever process has the id.
+- On Windows, when `taskkill` fails, the plugin checks whether the process and each process that `taskkill`
+  could not stop are still alive, for up to 5 seconds (when a Claude session ends, until the hook's
+  deadline). Only one that is still alive counts as a failed stop. When a child that the job does not track
+  is left after its parent exited, a new cancel cannot reach it, so cancel names it and says to end it in
+  Task Manager if it is still a Copilot or gh process. The job then keeps no pid for that stop. When this
+  happens as a Claude session ends, the job stays, and `/copilot:result` shows the same note. Copilot starts
+  short-lived `gh.exe` children that exit while `taskkill` stops the tree, and Codex reports such a cancel
+  as failed.
+- On a Windows that is not in English, a process that had already ended counts as stopped. `taskkill`
+  answers in the language of the system, so the plugin also looks at its exit code, at the numbers in its
+  answer, and at whether the process still runs. Codex knows only English texts, so in another language it
+  reports such a cancel as failed.
+- On Windows, each `taskkill` has a time limit: the hook's own deadline when a Claude session ends, and 5
+  seconds for every other stop, such as cancel or the stop of Copilot after a run. A `taskkill` that does
+  not end in time is stopped. When the hook has no time left, no `taskkill` starts. If the process is still
+  alive, the stop did not finish, so the job keeps its process id and you can run `/copilot:cancel <job id>`
+  again. A process that has exited counts as stopped, but a child that `taskkill` named and that is still
+  alive is named, as above. Codex waits for `taskkill` with no limit, so a `taskkill` that stalls holds
+  cancel or the hook.
+
+## End of a Claude session
+
+- When a Claude session ends, the plugin first marks the session closed and its active jobs cancelled, in
+  one step. A companion that started before the session ended cannot start a job for it, and neither can a
+  companion that a review gate hook from before that time starts later. A background worker does not claim a
+  queued job when its session closed after the job was made. Such a job stays queued until it is cancelled,
+  and its log says why. Codex does not record closed sessions, so it has no such check. Then the plugin
+  stops the jobs' processes by one shared deadline, up to 2 seconds away, which also bounds each `taskkill`
+  on Windows, and removes the session's finished jobs and the jobs it stopped. A job that another session,
+  or the same session after `claude --resume`, starts in the meantime stays. A job whose processes could not
+  be stopped keeps its record, so `/copilot:cancel` can try again. All of this ends inside the hook's
+  5-second timeout. The hook gives git 1 second to name the repository. If git gives no answer in that time,
+  the hook uses the nearest folder that holds `.git`, upwards from the folder where it asked git, or that
+  folder itself when there is none. So a git that blocks no longer loses the close. With `core.worktree` or
+  `GIT_DIR`, the jobs can be saved under another folder than the one found this way, and then the hook
+  misses both the close and the jobs there. Codex waits for git with no time limit. On Windows, the
+  `taskkill` calls for all the jobs run at the same time; each one takes about a second, and Codex runs them
+  one after another. Codex removes the session's jobs from an earlier copy of the state, which can drop a
+  job that was added in the meantime.
+
+## Review gate
+
+- The review gate stops its review 14 minutes after the hook starts, not 15, so that the hook can still
+  clean up and answer inside Claude Code's 15-minute hook timeout. On that limit, or when the hook itself is
+  stopped, it stops the companion, the Copilot process and their children, and marks the job cancelled.
+  Codex stops only the companion and leaves the job marked as running.
+- If a review gate hook is killed outright, or cannot delete its patch folder, a later gate tries to
+  delete the folder. A folder that cannot be deleted does not stop the gate.
 
 ## Clean up
 
@@ -116,6 +238,10 @@ is not stopped.
 - In Claude Code, `/copilot:rescue --resume` continues the latest task of the same mode. A
   read-only task continues only a read-only task, and a `--write` task only a `--write` task. Use
   `--fresh` to start a new task instead.
+- `/copilot:rescue --resume` continues only a task of the same mode: a read-only task continues a read-only
+  task, and a `--write` task a `--write` task. Each mode keeps its sessions in a different Copilot folder.
+  If there is no such task, the error says to use `--fresh`. The rescue command tells the subagent the mode
+  of the task it continues, so the subagent adds `--write` only for a `--write` task.
 - A `--write` task runs with your own Copilot folder. `/copilot:result` shows a
   `copilot --resume=<session id>` command. Run it in a terminal to continue the session in the
   Copilot CLI.
