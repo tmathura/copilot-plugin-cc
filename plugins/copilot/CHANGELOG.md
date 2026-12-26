@@ -2,6 +2,12 @@
 
 ## Copilot plugin
 
+### 1.0.48
+
+- A queued background task whose Claude session has closed no longer starts, and is no longer marked failed.
+  Before, it could still start Copilot when the session closed before the task's worker had started.
+- The job stays queued and its log says why. `/copilot:cancel` removes it from the queue.
+
 ### 1.0.47
 
 - The review gate now also stops a Copilot that still runs after its review job failed or was cancelled.

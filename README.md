@@ -541,7 +541,10 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   delete the folder. A folder that cannot be deleted does not stop the gate.
 - When a Claude session ends, the plugin first marks the session closed and its active jobs
   cancelled, in one step. A companion that started before the session ended cannot start a job for
-  it, and neither can a companion that a review gate hook from before that time starts later. Then the plugin stops the jobs' processes by one shared deadline, up to 2 seconds away, which also bounds each `taskkill` on Windows, and
+  it, and neither can a companion that a review gate hook from before that time starts later. A
+  background worker does not claim a queued job when its session closed after the job was made. Such a job
+  stays queued until it is cancelled, and its log says why. Codex does not record closed sessions, so it
+  has no such check. The reason is correctness. Then the plugin stops the jobs' processes by one shared deadline, up to 2 seconds away, which also bounds each `taskkill` on Windows, and
   removes the session's finished jobs and the jobs it stopped. A job that another session, or the
   same session after `claude --resume`, starts in the meantime stays. A job whose processes could
   not be stopped keeps its record, so `/copilot:cancel` can try again. All of this ends inside the

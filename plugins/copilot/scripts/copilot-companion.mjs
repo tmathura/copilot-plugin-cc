@@ -13,6 +13,7 @@
 // The reviews and the task command read options only at the start of a one-string text, and keep the rest as it is.
 // A patch folder that cannot be removed is reported and does not replace the result of the run.
 // A finished run whose Copilot cannot be stopped shows its answer, and its job keeps the Copilot pid.
+// A worker does not claim a queued job whose Claude session closed after the job was made.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -43,6 +44,7 @@ import { collectReviewContext, ensureGitRepository, resolveReviewTarget, writeRe
 import { binaryAvailable, markProcess, markSelf, terminateProcessTree } from "./lib/process.mjs";
 import { loadPromptTemplate, interpolateTemplate } from "./lib/prompts.mjs";
 import {
+  assertSessionOpen,
   generateJobId,
   getConfig,
   hasPendingStop,
@@ -1048,19 +1050,12 @@ async function handleTaskWorker(argv) {
 
   const workspaceRoot = resolveCommandWorkspace(options);
   const jobId = options["job-id"];
-  let execution;
   try {
-    execution = await runClaimedTask(workspaceRoot, jobId);
+    await runClaimedTask(workspaceRoot, jobId);
   } catch (error) {
     failWorkerJob(workspaceRoot, jobId, error);
     throw error;
   }
-  // The run's final status write can fail and be logged only; the job must not stay running.
-  const stopError = execution?.copilotStillRunning ? execution.errorMessage : null;
-  const saveError = new Error(
-    `${stopError ? `${stopError}\nAlso, ` : ""}its final status could not be saved; the job log has its output`
-  );
-  failWorkerJob(workspaceRoot, jobId, Object.assign(saveError, { copilotStillRunning: Boolean(stopError) }), stopError);
 }
 
 async function runClaimedTask(workspaceRoot, jobId) {
@@ -1076,9 +1071,18 @@ async function runClaimedTask(workspaceRoot, jobId) {
 
   // A cancel and this claim both change the job under the state lock, so only one of them wins.
   let claimed = false;
+  let refusal = "the job was cancelled or removed before its worker claimed it.";
   updateState(workspaceRoot, (state) => {
     const index = state.jobs.findIndex((job) => job.id === jobId);
     if (index === -1 || state.jobs[index].status !== "queued") {
+      return;
+    }
+    const { sessionId, createdAt } = state.jobs[index];
+    try {
+      // The session can close before this worker starts, so the time of the job counts.
+      assertSessionOpen(state, sessionId, Date.parse(createdAt));
+    } catch (error) {
+      refusal = error.message;
       return;
     }
     state.jobs[index] = {
@@ -1091,7 +1095,11 @@ async function runClaimedTask(workspaceRoot, jobId) {
     claimed = true;
   });
   if (!claimed) {
-    appendLogLine(storedJob.logFile, "Not started: the job was cancelled or removed before its worker claimed it.");
+    try {
+      appendLogLine(storedJob.logFile, `Not started: ${refusal}`);
+    } catch {
+      // The log is only a record; an error here must not mark the job failed.
+    }
     return;
   }
 
@@ -1104,7 +1112,7 @@ async function runClaimedTask(workspaceRoot, jobId) {
       logFile: storedJob.logFile ?? null
     }
   );
-  return runTrackedJob(
+  const execution = await runTrackedJob(
     {
       ...storedJob,
       workspaceRoot,
@@ -1117,6 +1125,12 @@ async function runClaimedTask(workspaceRoot, jobId) {
       }),
     { logFile }
   );
+  // The run's final status write can fail and be logged only; the job must not stay running.
+  const stopError = execution.copilotStillRunning ? execution.errorMessage : null;
+  const saveError = new Error(
+    `${stopError ? `${stopError}\nAlso, ` : ""}its final status could not be saved; the job log has its output`
+  );
+  failWorkerJob(workspaceRoot, jobId, Object.assign(saveError, { copilotStillRunning: Boolean(stopError) }), stopError);
 }
 
 // The worker's output goes nowhere, and nothing else watches it. A worker that stops early must not
