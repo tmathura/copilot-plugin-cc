@@ -17,9 +17,9 @@ holds:
 - the result, set by "Result" in `RELEASE.md`: `failed`, `ready`, `waits` or `published`. `ready` means
   that the run allows publishing and that the publish has not ended. It does not finish a record;
 - the line `publish answer: publish, notes <hash>`, written after the owner's answer **Publish**, or when
-  `workflow-auto` runs without `--ask-merge` and goes on to publish. `<hash>` is the `git hash-object` of
-  the complete and checked notes file, taken before the file is shown, so the answer holds only for the
-  text that was shown;
+  `workflow-auto` runs without `--ask-merge` and goes on to publish. `<hash>` is the
+  `git hash-object --no-filters` of the complete and checked notes file, taken before the file is shown, so
+  the answer holds only for the text that was shown;
 - the fix ticket's number, for a `failed` result;
 - the time of the last update.
 

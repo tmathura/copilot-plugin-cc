@@ -235,8 +235,8 @@ echo >> "<scratchpad>/release-notes-X.Y.Z.md"
 cat "<scratchpad>/release-generated-X.Y.Z.md" >> "<scratchpad>/release-notes-X.Y.Z.md"
 ```
 
-Check the file, note its `git hash-object`, and show it. Get the owner's answer, when one is asked for.
-On **Publish**, or when no answer is asked for, write the `publish answer` line to the record, with the hash
+Check the file, note its `git hash-object --no-filters`, and show it. Get the owner's answer, when one is
+asked for. On **Publish**, or when no answer is asked for, write the `publish answer` line to the record, with the hash
 that you noted. Then, in this order:
 
 1. Compare the hash of the file with that line.
