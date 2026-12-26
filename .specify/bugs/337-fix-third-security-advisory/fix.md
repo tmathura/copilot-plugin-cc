@@ -46,6 +46,8 @@ the partial clone that lacks nothing.
   Two others say "bad object", with an id and with the name `HEADER`.
 - "each git process of the plugin gets the environment that stops a fetch": git's own trace shows the variables,
   also for the two root lookups.
+- "the empty GIT_ALLOW_PROTOCOL stops a fetch by itself": a git diff that needs a missing blob runs without
+  `GIT_NO_LAZY_FETCH`. Git refuses the fetch. Without both variables, the stand-in program starts.
 - Changed: "writeReviewPatches splits a branch diff into exact patches at each file and submodule header" expects
   the commit subject under the `Submodule` line, and no patch for a file in the submodule.
 
@@ -72,10 +74,12 @@ In `tests/runtime-hooks.test.mjs`:
 - Before the change of code review round 2, the test on the review gate failed, because the error had the old text. The tests on
   a missing object, tree and commit and on `formatGitFailure` failed for the same reason. With the new text and the old
   pattern, the two tests on `HEAD` and the one on `formatGitFailure` still failed, because the added sentence was missing.
-- Commands run after code review round 2, on Windows with git 2.56.1: `node --test tests/git.test.mjs` → 94 tests, 93 passed,
-  0 failed, 1 skipped; `node --test tests/runtime-hooks.test.mjs` → 42 tests, 42 passed, 0 failed, 0 skipped;
+- The new test of code review round 3 passed at once, because the code did not change in that round.
+- Commands run after code review round 3, on Windows with git 2.56.1: `node --test tests/git.test.mjs` → 95 tests, 94 passed,
+  0 failed, 1 skipped; `npm run build` → passed; `git diff --check` → no problems.
+- Last run after code review round 2: `node --test tests/runtime-hooks.test.mjs` → 42 tests, 42 passed, 0 failed, 0 skipped;
   `node --test tests/commands.test.mjs` → 14 tests, 14 passed, 0 failed, 0 skipped;
-  `npm run build` → passed; `npm run check-version` → all versions are 1.0.51; `git diff --check` → no problems.
+  `npm run check-version` → all versions are 1.0.51.
 - Run before code review round 1 only: `node --test tests/shared-settings.test.mjs` → 8 tests, 8 passed, 0 failed, 0 skipped.
 - Manual check, before code review round 1: the script that showed both cases in the assessment reports that no program started.
 - Not run yet: the full test suite, the new tests on Linux, a git before 2.56, and a real review.
@@ -91,9 +95,13 @@ In `tests/runtime-hooks.test.mjs`:
   help there. The error then offered a plain `git diff` that fetches the object.
 - 2026-12-26, code review round 2: that offer is gone. The review gate gives the error to Claude, so Claude could run the
   command and start the program that this fix blocks. The error now says that only the user can decide this. The README gives
-  the user one command, `git fetch --refetch --no-filter`. It repaired a missing blob, tree and commit, for a branch and for
+  the user one command, `git fetch --refetch --no-filter origin`. It repaired a missing blob, tree and commit, for a branch and for
   staged changes. A plain `git diff` does not help with a staged change.
 - 2026-12-26, code review round 2: the added sentence also comes when the tree or the commit of `HEAD` is missing.
+- 2026-12-26, code review round 3: the README command names the remote. Without it, git asks the upstream of the current
+  branch, which can be another remote or the local repo. The README also names the command that turns the review gate off.
+- 2026-12-26, code review round 3: a new test shows that the empty `GIT_ALLOW_PROTOCOL` stops the fetch by itself. That is
+  what protects a review on git before 2.45.
 
 ## Follow-ups
 

@@ -1211,6 +1211,23 @@ test("each git process of the plugin gets the environment that stops a fetch", a
   }
 });
 
+test("the empty GIT_ALLOW_PROTOCOL stops a fetch by itself", () => {
+  const { cwd, blob, marker } = makePartialClone();
+  removeObject(cwd, blob);
+  // Git before 2.45 does not know GIT_NO_LAZY_FETCH, so only the other variable protects a review there.
+  const { GIT_NO_LAZY_FETCH, ...oldGitEnv } = gitEnv();
+  const { GIT_ALLOW_PROTOCOL, ...unprotectedEnv } = oldGitEnv;
+
+  const result = run("git", ["diff", "main..HEAD"], { cwd, env: oldGitEnv });
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /transport 'ssh' not allowed/);
+  assert.equal(fs.existsSync(marker), false, "ssh program ran");
+
+  run("git", ["diff", "main..HEAD"], { cwd, env: unprotectedEnv });
+  assert.equal(fs.existsSync(marker), true, "git diff without the variable fetches the missing object");
+});
+
 test("collectReviewContext leaves .git/index unchanged when cached file data is stale", () => {
   const cwd = makeTempDir("copilot plugin test ");
   initGitRepo(cwd);
