@@ -1,7 +1,7 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; no transfer, no
 // spark and no README checks yet; the review commands' git commands must write no index and start no
-// repository programs, rescue keeps a continued task in its mode, and typed text stays off the shell's
-// command line.
+// repository programs, their size estimate looks at the branch too when only a nested repo is new,
+// rescue keeps a continued task in its mode, and typed text stays off the shell's command line.
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -77,6 +77,12 @@ test("adversarial review command uses AskUserQuestion and background Bash while 
   assert.match(source, /supports working-tree review, branch review, and `--base <ref>`/i);
   assert.match(source, /does not support `--scope staged` or `--scope unstaged`/i);
   assert.match(source, /can still take extra focus text after the flags/i);
+});
+
+test("the review size estimates look at the branch too when only a nested repo is new", () => {
+  for (const file of ["commands/review.md", "commands/adversarial-review.md"]) {
+    assert.match(read(file), /shows only such folders, the review can take the branch: size the base-branch review too, and use the larger size/, file);
+  }
 });
 
 test("the review size estimates write no index and start no repository programs", () => {
