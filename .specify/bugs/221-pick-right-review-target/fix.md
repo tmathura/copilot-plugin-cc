@@ -48,6 +48,11 @@ after the fix: they show that a normal new file, or a link, still counts as a ch
 - 2026-12-26: a review round of #113 moved the read of the working tree in `resolveReviewTarget`, so 1.0.42 has that half
   of the plan already. The test with the damaged index, the README entry and the notice in `git.mjs` stay here. The notes
   of 1.0.42 do not name that fix, so the notes of 1.0.43 do.
+- 2026-12-26, review round 1: `commands/review.md` and `commands/adversarial-review.md` estimate the size of a review
+  before they ask whether to wait. They still counted a nested repo as a change, so they could size the working tree while
+  the review took the branch. One rule in each now says to size the branch too and to use the larger size, with one test in
+  `tests/commands.test.mjs`. It is not "the branch only", because on Windows the status shows a link to a nested repo with a
+  `/` too, and that link counts as a change.
 
 ## Follow-ups
 

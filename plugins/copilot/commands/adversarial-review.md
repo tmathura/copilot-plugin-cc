@@ -28,6 +28,7 @@ Execution mode rules:
   - For base-branch review, use `git --no-optional-locks -c core.fsmonitor=false -c diff.autoRefreshIndex=false diff --shortstat --no-textconv '<base>...HEAD'`. With no `--base`, use the full name of the default branch as the base: `refs/heads/<name>`, or `refs/remotes/origin/<name>` when there is no local branch of that name. A tag can have the same short name, and git takes the tag first. Keep the single quotes. If the base holds a single quote or starts with `-`, do not run this command: skip the size check and take the size as unclear. The review itself still gets the base.
   - Use these git options as written. They stop git from writing `.git/index`, and from starting a `core.fsmonitor` hook or a `textconv` program. Clean filters, such as Git LFS, still run, and so can a `textconv` program in a changed submodule.
   - Treat untracked files or directories as reviewable work for auto or working-tree review even when the `--shortstat` output is empty.
+  - With scope `auto` (the default), an untracked folder that is a git repo of its own does not count as a change. The status shows it with `/` at its end. When the status shows only such folders, the review can take the branch: size the base-branch review too, and use the larger size.
   - Only conclude there is nothing to review when the relevant scope is actually empty.
   - Recommend waiting only when the scoped review is clearly tiny, roughly 1-2 files total and no sign of a broader directory-sized change.
   - In every other case, including unclear size, recommend background.

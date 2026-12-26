@@ -1,78 +1,72 @@
 # Bug Verification: A review picks a working tree that has nothing to review
 
 - **Slug**: 221-pick-right-review-target
-- **Tested**: 2026-12-25
+- **Tested**: 2026-12-26
 - **Assessment**: ./assessment.md
 - **Fix**: ./fix.md
 - **Result**: verified
 
 ## Summary
 
-The bug does not reproduce, and the fix held. A second full run passed with exit 0 and no failed tests. The first full run
-had two failed tests. Both are `SessionEnd` tests with time limits. Both passed when they ran again on their own, and the
-second full run had no failures.
+The bug does not reproduce, the fix held, and all tests passed. The rule about a nested repo is in both review commands, and
+it fits what the code does.
+
+This run was made on the working tree after the move to a newer `main` and after review round 1. The changes of that round
+are not committed yet.
 
 ## Checks Performed
 
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|
-| Reproduction (post-fix) | a script with the two cases of the assessment | pass | `auto` picks the branch, and the context holds `b.txt`. With a damaged index, the branch reviews still choose the branch. |
-| New / updated tests | `node --test tests/git.test.mjs` | pass | 70 tests: 69 pass, 0 fail, 1 skipped (not for Windows). |
-| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | fail | 753 tests: 708 pass, 2 fail, 43 skipped. Files with a time limit ran first, at most 5 runs at the same time. Then the rest ran, at most 10 at the same time. |
-| The two failed tests again | `node --test --test-name-pattern="SessionEnd (stops three\|keeps a job)" tests/runtime-hooks.test.mjs` | pass | 2 tests: 2 pass. |
-| Regression suite, second full run | the same commands as the first full run | pass | 753 tests: 710 pass, 0 fail, 43 skipped. 42 of 42 test runs ended. Exit 0. |
+| Reproduction (post-fix) | scripts with the two cases of the assessment | pass | `auto` picks the branch, and the context holds `b.txt`. With a damaged index, the branch reviews still choose the branch. |
+| Rule in the review commands | read both files; compared the status of the estimate with the choice of `auto` in 8 temporary repos | pass | Both files have the rule, with the same text. It asks to size the branch too and to use the larger size. So the size covers the target that the review takes in all 8 repos. On Windows. |
+| New / updated tests | `tests/git.test.mjs` and `tests/commands.test.mjs`, from the full run | pass | `git`: 76 tests, 75 pass, 0 fail, 1 skipped. `commands`: 13 pass. |
+| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 802 tests: 758 pass, 0 fail, 44 skipped. 42 of 42 test runs ended. Exit 0. The test files ran in parallel, not one by one. Files with a time limit ran first, at most 5 runs at the same time. Then the rest ran, at most 10. |
 | Type check | `npm run build` | pass | Exit 0. |
 | Version check | `npm run check-version` | pass | All version metadata matches 1.0.43. |
 | Plugin check | `claude plugin validate .` | pass | Validation passed. |
+| Whitespace | `git diff --check` | pass | Exit 0. |
 
 ## Output Excerpts
 
 Reproduction (exit 0; the git error lines are shortened):
 
     auto: branch diff against main | holds b.txt: true
-    --base main -> branch diff against main
-    --scope branch -> branch diff against main
-    auto -> error: ... index file smaller than expected
-    --scope working-tree -> working tree diff
-    --scope working-tree -> error: ... index file smaller than expected
+    --base main: branch diff against main
+    --scope branch: branch diff against main
+    auto: ERROR ... error: bad signature
+    --scope working-tree: working tree diff
+    working-tree context: ERROR ... error: bad signature
 
-The last line is from the read of the context.
-
-First full run (42 test runs):
-
-    tests: 753
-    pass: 708
-    fail: 2
-    cancelled: 0
-    skipped: 43
-    result: FAIL
-
-The two failed tests:
-
-    SessionEnd stops three running jobs within 5 s, ...: AssertionError: 5117 ms
-    SessionEnd keeps a job whose stop fails, ...: Condition not met within 10000 ms
-
-Second full run (exit 0):
+Full run:
 
     test runs: 42, ended: 42
-    tests: 753
-    pass: 710
+    tests: 802
+    pass: 758
     fail: 0
     cancelled: 0
-    skipped: 43
-    all in 215s, result: PASS
+    skipped: 44
+    all in 154s, result: PASS
+
+Status of the size estimate next to the choice of `auto` (Git 2.56.1 for Windows):
+
+    nested repo (no commit, with a commit, with a space, from a subfolder)  status "?? nested/"              auto: branch
+    nested repo and a new file                                              "?? nested/", "?? new.js"      auto: working tree
+    new folder with a file                                                  "?? d/new.js"                  auto: working tree
+    junction to a nested repo outside                                       "?? link/"                     auto: working tree
+    junction to a nested repo inside, both new                              "?? link/", "?? nested/"       auto: working tree
 
 ## Residual Risks
 
-- The two failures of the first full run look like a slow computer under load. This is not proven. The first test took
-  4982 ms for the whole test when it ran again on its own, so its 5 s limit has little room. It can fail again on a slow
-  computer.
-- The two tests were not run on the code without the fix.
+- Junction on Windows: the status shows it with `/` at its end, but the code counts it as a change. The rule then also sizes
+  the branch and takes the larger size. The advice can be "background" when the working tree alone is small. The review takes
+  the right target.
+- The test of the new rule checks only that the sentence is in both files. It does not check that the sentence fits the code.
 - The checks ran on Windows only. Not checked: macOS and Linux.
-- The link case of the assessment is covered by the tests only.
-- No live review was run.
-- 43 tests were skipped.
+- A directory symlink that is not a junction was not tried.
+- No live review was run, and the two commands were not run in Claude Code.
+- 44 tests were skipped.
 
 ## Recommendation
 
-The reproduction passed, and the second full run was clean. The bug can be closed. CI can check the other systems.
+The bug is fixed and can be closed. CI can check the other systems.
