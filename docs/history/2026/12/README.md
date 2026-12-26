@@ -46,5 +46,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-25: [Release run v1.0.38](release-run-v1.0.38.md), PR #301.
 - 2026-12-26: [#224 Free a state lock that another program holds for a moment on Windows](ticket-224.md). Commit `ea06002`, PR #303, released as v1.0.39 (release, release run).
 - 2026-12-26: [Release run v1.0.39](release-run-v1.0.39.md), PR #303.
+- 2026-12-26: [#247 Check the release tag again just before each publish](ticket-247.md). Commit `9c9697f`, PR #306, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

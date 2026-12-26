@@ -61,7 +61,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#222 Review against the default branch when a tag has the same name](github/2026/12/issue-222.md) (`bug`)
 - [#225 Use one job list for a workspace that is opened by another name](github/2026/12/issue-225.md) (`bug`)
 - [#226 Delete the files of a removed job that were locked](github/2026/12/issue-226.md) (`bug`)
-- [#247 Check the release tag again just before each publish](github/2026/12/issue-247.md) (`enhancement`)
 - [#248 Hold the run while a release waits for a fix ticket or a publish answer](github/2026/12/issue-248.md) (`enhancement`)
 - [#249 Resume a history export after a summary of the conversation](github/2026/12/issue-249.md) (`enhancement`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
@@ -73,6 +72,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#280 Do not count a CodeRabbit thread reply as a review in the poll](github/2026/12/issue-280.md) (`bug`)
 - [#297 Keep a new file with a code block inside its own block in a review](github/2026/12/issue-297.md) (`bug`)
 - [#298 Split the text of new files into parts that Copilot can read whole](github/2026/12/issue-298.md) (`bug`)
+- [#305 End a run when a child of Copilot keeps its output open](github/2026/12/issue-305.md) (`bug`)
 
 ## PRs
 
