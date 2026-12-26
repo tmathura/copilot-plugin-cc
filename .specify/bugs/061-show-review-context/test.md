@@ -8,20 +8,20 @@
 
 ## Summary
 
-The bug does not reproduce. The fix held, and the full checks showed no failed test. This run is on the branch with the
-newer `main`, with the change of the early review, which was not committed yet.
+The bug does not reproduce. The fix held, and the full checks showed no failed test. This run is on the committed
+branch, on top of the newer `main`.
 
 ## Checks Performed
 
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|
 | Reproduction (post-fix) | a script with the three cases of the assessment | pass | New files show their whole text, the stat line keeps its space, and there are no colour codes. |
-| New / updated tests | the runs of `tests/git.test.mjs` in the full run | pass | 79 tests: 78 pass, 0 fail, 1 skipped. Four parts by test name. |
-| Regression suite | `npm ci --include=dev`, then all test files | pass | 809 tests: 766 pass, 0 fail, 43 skipped. 42 test runs. |
+| New / updated tests | the runs of `tests/git.test.mjs` in the full run | pass | 82 tests: 81 pass, 0 fail, 1 skipped. Four parts by test name. |
+| Regression suite | `npm ci --include=dev`, then all test files | pass | 816 tests: 772 pass, 0 fail, 44 skipped. 42 test runs. |
 | Type check | `npm run build` | pass | Exit 0. |
 | Version check | `npm run check-version` | pass | All version metadata matches 1.0.45. |
 | Plugin check | `claude plugin validate .` | pass | Validation passed. |
-| White space in the diff | `git diff HEAD --check` | pass | Exit 0. |
+| White space in the diff | `git diff origin/main HEAD --check` | pass | Exit 0. |
 
 The test files ran in parallel, not one by one. No test failed on a time limit, so no file ran a second time.
 
@@ -45,11 +45,11 @@ The same script on the code of `origin/main` (exit 0):
 Full run:
 
     test runs: 42, ended: 42
-    tests: 809
-    pass: 766
+    tests: 816
+    pass: 772
     fail: 0
     cancelled: 0
-    skipped: 43
+    skipped: 44
     result: PASS
 
 ## Residual Risks
@@ -57,8 +57,8 @@ Full run:
 - The checks ran on Windows only. Not checked: macOS and Linux.
 - The reproduction does not cover `\r\n`, an empty file, staged changes or the inline limit. The tests cover them.
 - No live review with Copilot was run.
-- 43 tests were skipped in the full run.
+- 44 tests were skipped in the full run.
 
 ## Recommendation
 
-Close the bug after the change of the early review is committed.
+Close the bug. It is verified on the committed branch.
