@@ -132,8 +132,7 @@ export function detectDefaultBranch(cwd) {
       if (local.status === 0) {
         return { name, fullRef: `refs/heads/${name}` };
       }
-      const remote = git(cwd, ["show-ref", "--verify", "--quiet", remoteHead]);
-      return { name: `origin/${name}`, fullRef: remote.status === 0 ? remoteHead : undefined };
+      return { name: `origin/${name}`, fullRef: remoteHead };
     }
   }
 

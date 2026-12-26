@@ -190,7 +190,7 @@ test("an origin/HEAD that points at a missing ref gives origin/<name> and fails 
   const target = resolveReviewTarget(clone, {});
 
   assert.equal(target.baseRef, "origin/gone");
-  assert.throws(() => collectReviewContext(clone, target), /merge-base HEAD origin\/gone/);
+  assert.throws(() => collectReviewContext(clone, target), /merge-base HEAD refs\/remotes\/origin\/gone/);
 });
 
 // A clone on feature with a tag on the newest commit that has the short name of the default branch.
@@ -202,7 +202,7 @@ function cloneWithTag(tag, { localMain, originHead }) {
   if (!originHead) {
     git(clone, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD");
   }
-  git(clone, "tag", tag, "HEAD");
+  git(clone, "-c", "tag.gpgsign=false", "tag", tag, "HEAD");
   return clone;
 }
 
@@ -235,6 +235,16 @@ for (const { name, localMain } of [
     });
   }
 }
+
+test("a tag origin/gone does not replace a missing branch that origin/HEAD points at", () => {
+  const clone = cloneWithTag("origin/gone", { localMain: false, originHead: true });
+  git(clone, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/gone");
+
+  const target = resolveReviewTarget(clone, { scope: "branch" });
+
+  assert.equal(target.baseRef, "origin/gone");
+  assert.throws(() => collectReviewContext(clone, target), /merge-base HEAD .*origin\/gone/);
+});
 
 test("--base main takes the tag main, as git does", () => {
   const clone = cloneWithTag("main", { localMain: true, originHead: true });
