@@ -11,7 +11,7 @@
 // tried again, and the next update frees one that could not be released; the name of the state folder comes
 // from the real path and is cut, and a folder that an older version named after a link stays in use; on
 // Windows, a volume that allows no hard link ends an update with an error that names it; a file of a
-// removed job that cannot be deleted is tried again by each later update.
+// removed job that cannot be deleted is tried again by each later update with no deadline.
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -642,9 +642,12 @@ export function updateState(cwd, mutate, options = {}) {
     // The update is saved, so a file that cannot be removed now must not fail it, and must not keep the
     // other files from going.
     const stillLeft = new Set();
+    // A caller with a deadline (the SessionEnd hook) needs its time to stop Copilot, so older files wait.
+    const hasDeadline = Number.isFinite(options.deadline);
+    const triedIds = hasDeadline ? nextState.leftFiles.filter((id) => !state.leftFiles.includes(id)) : nextState.leftFiles;
     for (const [id, remove] of [
       ...removedJobs.map((job) => [job.id, () => removeFileIfExists(job.logFile)]),
-      ...nextState.leftFiles.flatMap((id) => [
+      ...triedIds.flatMap((id) => [
         [id, () => removeFileIfExists(resolveJobFile(cwd, id))],
         [id, () => removeFileIfExists(resolveJobLogFile(cwd, id))],
         [id, () => fs.rmSync(resolveJobPatchDir(cwd, id), { recursive: true, force: true })]
@@ -657,7 +660,7 @@ export function updateState(cwd, mutate, options = {}) {
       }
     }
     const leftFiles = nextState.leftFiles.filter((id) => stillLeft.has(id));
-    if (leftFiles.length < nextState.leftFiles.length) {
+    if (!hasDeadline && leftFiles.length < nextState.leftFiles.length) {
       try {
         writeStateFile(cwd, { ...nextState, leftFiles }, options.deadline);
       } catch {

@@ -437,7 +437,7 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   the same process. The lock needs a volume with hard links. On Windows, a save on a volume without
   them ends at once with an error that says so.
 - When a file of a removed job cannot be deleted, for example because another program has it open on
-  Windows, each later save of the job state tries again until the file is gone. Codex tries once, so the
+  Windows, later saves of the job state try again until the file is gone. Codex tries once, so the
   file stays for good. The files can hold prompts, answers and code. The reason is safety.
 - Cancel waits up to 5 seconds and then force-stops a process that ignores the stop signal. It also
   stops a process that Claude's Bash tool started, which leads no process group. On macOS it

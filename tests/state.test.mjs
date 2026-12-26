@@ -663,6 +663,31 @@ test("an update succeeds when the save after the deletes fails, and a later one 
   assert.deepEqual(loadState(workspace).leftFiles, []);
 });
 
+test("an update with a deadline saves once and leaves the files of an old id to the next update", (t) => {
+  const workspace = makeTempDir();
+  addJobsWithAllFiles(workspace, ["job-old", "job-now"]);
+  const oldPaths = jobPaths(workspace, "job-old");
+  writeLeftFiles(workspace, ["job-old"], [{ id: "job-now", status: "completed" }]);
+  const rename = t.mock.method(fs, "renameSync");
+
+  updateState(
+    workspace,
+    (state) => {
+      state.jobs = [];
+    },
+    { deadline: Date.now() + 60000 }
+  );
+  assert.equal(rename.mock.callCount(), 1);
+  assert.deepEqual(existing(oldPaths), oldPaths);
+  // The files of a job that this update removes go at once.
+  assert.deepEqual(existing(jobPaths(workspace, "job-now")), []);
+  assert.deepEqual(loadState(workspace).leftFiles, ["job-old", "job-now"]);
+
+  setGate(workspace, true);
+  assert.deepEqual(existing(oldPaths), []);
+  assert.deepEqual(loadState(workspace).leftFiles, []);
+});
+
 test("the files of a removed job go with a later update when the process stops right after the save", () => {
   const workspace = makeTempDir();
   addJobsWithAllFiles(workspace, ["job-old"]);
