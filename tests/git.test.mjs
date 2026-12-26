@@ -86,6 +86,41 @@ test("resolveReviewTarget from a subfolder with a relative GIT_WORK_TREE picks t
   assert.equal(target.mode, "branch");
 });
 
+test("a review from a subfolder with a relative GIT_WORK_TREE has the text of a new file elsewhere", (t) => {
+  // Git also reads the parent of the repo here, so the parent must be a small folder.
+  const cwd = path.join(makeTempDir(), "repo");
+  fs.mkdirSync(path.join(cwd, "pkg"), { recursive: true });
+  initGitRepo(cwd);
+  fs.writeFileSync(path.join(cwd, "pkg", "app.js"), "console.log('v1');\n");
+  git(cwd, "add", "pkg/app.js");
+  git(cwd, "commit", "-m", "init");
+  fs.mkdirSync(path.join(cwd, "lib"));
+  fs.writeFileSync(path.join(cwd, "lib", "new.js"), "console.log('new');\n");
+  setEnv(t, { GIT_DIR: path.join(cwd, ".git"), GIT_WORK_TREE: ".." });
+
+  const target = resolveReviewTarget(path.join(cwd, "pkg"), {});
+
+  assert.equal(target.mode, "working-tree");
+  assert.match(
+    collectReviewContext(path.join(cwd, "pkg"), target).content,
+    /### lib\/new\.js\n```\nconsole\.log\('new'\);/
+  );
+});
+
+test("a review from a subfolder with an explicit base does not list the new files", (t) => {
+  const cwd = makeTempDir();
+  initGitRepo(cwd);
+  git(cwd, "commit", "--allow-empty", "-m", "init");
+  fs.mkdirSync(path.join(cwd, "pkg"));
+  // Git refuses every pathspec with these two together.
+  setEnv(t, { GIT_GLOB_PATHSPECS: "1", GIT_NOGLOB_PATHSPECS: "1" });
+
+  const target = resolveReviewTarget(path.join(cwd, "pkg"), { base: "main" });
+
+  assert.equal(target.mode, "branch");
+  assert.equal(target.baseRef, "main");
+});
+
 test("a review sees a new file with GIT_LITERAL_PATHSPECS set", (t) => {
   const cwd = makeTempDir();
   initGitRepo(cwd);

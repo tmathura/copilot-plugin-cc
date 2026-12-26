@@ -17,7 +17,7 @@ Patch release 1.0.42.
 | File | Change | Notes |
 |------|--------|-------|
 | `plugins/copilot/scripts/lib/git.mjs` | modified | `getWorkingTreeState`, `resolveReviewTarget`, and the notice of changes from upstream |
-| `tests/git.test.mjs` | tests added | three tests, and the notice at the top |
+| `tests/git.test.mjs` | tests added | five tests, and the notice at the top |
 | `tests/runtime-review.test.mjs` | test added | one test, see below |
 | `tests/runtime-hooks.test.mjs` | test added | one test, see below |
 | `README.md` | modified | the difference from the Codex plugin |
@@ -33,6 +33,9 @@ No existing test changed.
 - `tests/git.test.mjs`: "resolveReviewTarget from a subfolder with a relative GIT_WORK_TREE picks the branch when repo is
   clean". Added on 2026-12-26.
 - `tests/git.test.mjs`: "a review sees a new file with GIT_LITERAL_PATHSPECS set". Added on 2026-12-26.
+- `tests/git.test.mjs`: "a review from a subfolder with a relative GIT_WORK_TREE has the text of a new file elsewhere" and
+  "a review from a subfolder with an explicit base does not list the new files". Added in review round 1. Both failed
+  before the change of that round.
 - `tests/runtime-review.test.mjs`: "review from a subfolder gives Copilot a new file elsewhere in the repo, in the prompt
   or in untracked.md".
 - `tests/runtime-hooks.test.mjs`: "the gate in a subfolder reviews a new file elsewhere in the repo".
@@ -66,6 +69,13 @@ gate test passes before and after the fix, as the assessment says. The test with
 - 2026-12-26, early review: the call that lists the new files has the git switch `--no-literal-pathspecs`. With
   `GIT_LITERAL_PATHSPECS=1` in the environment, git reads `:/` as a plain file name, and the list is empty. The switch
   turns that off for this one call.
+- 2026-12-26, review round 1: only the choice of the target lists the new files of the whole repo. The two callers that
+  collect the changes run git in the root and use the list of before. With a relative `GIT_WORK_TREE`, the new list gave
+  them names of the parent folder, and the text of new files was lost. `resolveReviewTarget` now reads the state only
+  for the scope `auto` with no base, because the other targets do not use it. Before, a branch review from a subfolder
+  could fail on a very long list of new files elsewhere.
+- Known limits, as before this fix: with a relative `GIT_WORK_TREE`, the diff of tracked files is taken in the root and
+  shows false deletions.
 
 ## Follow-ups
 

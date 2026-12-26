@@ -165,16 +165,20 @@ function listUnstagedFiles(cwd) {
     .map((line) => line.split("\t").slice(2).join("\t"));
 }
 
-export function getWorkingTreeState(cwd, repoRoot = cwd) {
+export function getWorkingTreeState(cwd, repoRoot = null) {
   // No trim() in the name lists: an unquoted name can end with a no-break space (U+00A0).
   const staged = gitChecked(cwd, ["diff", "--cached", "--name-only"]).stdout.split("\n").filter(Boolean);
   const unstaged = listUnstagedFiles(cwd);
   // -z gives the real names: without it git quotes a name with a tab, a newline, a quote or a
-  // backslash, and the file cannot be read. git ls-files lists only its own folder without ":/", while
-  // git diff covers the whole repository. With GIT_LITERAL_PATHSPECS set, git would read ":/" as a file name.
-  const listArgs = ["--no-literal-pathspecs", "ls-files", "-z", "--others", "--exclude-standard", "--full-name", "--", ":/"];
+  // backslash, and the file cannot be read.
+  let listArgs = ["ls-files", "-z", "--others", "--exclude-standard"];
+  if (repoRoot) {
+    // git ls-files lists only its own folder without ":/", while git diff covers the whole repository.
+    // With GIT_LITERAL_PATHSPECS set, git would read ":/" as a file name.
+    listArgs = ["--no-literal-pathspecs", ...listArgs, "--full-name", "--", ":/"];
+  }
   const listed = gitChecked(cwd, listArgs).stdout.split("\0").filter(Boolean);
-  const { untracked, linkFolders } = collapseLinkFolders(repoRoot, listed);
+  const { untracked, linkFolders } = collapseLinkFolders(repoRoot ?? cwd, listed);
 
   return {
     staged,
@@ -288,8 +292,6 @@ export function resolveReviewTarget(cwd, options = {}) {
 
   const requestedScope = options.scope ?? "auto";
   const baseRef = options.base ?? null;
-  // Git runs in the caller's folder, because a relative GIT_WORK_TREE means another folder from the root.
-  const state = getWorkingTreeState(cwd, repoRoot);
   const supportedScopes = new Set(["auto", "working-tree", "branch"]);
 
   if (baseRef) {
@@ -319,7 +321,8 @@ export function resolveReviewTarget(cwd, options = {}) {
     return defaultBranchTarget(cwd, true);
   }
 
-  if (state.isDirty) {
+  // Git runs in the caller's folder, because a relative GIT_WORK_TREE means another folder from the root.
+  if (getWorkingTreeState(cwd, repoRoot).isDirty) {
     return {
       mode: "working-tree",
       label: "working tree diff",

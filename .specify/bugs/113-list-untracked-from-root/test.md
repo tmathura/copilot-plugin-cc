@@ -8,15 +8,17 @@
 
 ## Summary
 
-The bug does not reproduce. The fix held, with the changes of the early review, and the full checks showed no failed test. The checks ran again on the committed branch after it moved to a newer main.
+The bug does not reproduce. The fix held, with the changes of review round 1, and the full run showed no failed test. The checks ran on the working tree, with the changes of review round 1 not yet committed.
+
+In an earlier full run, one SessionEnd test in `tests/runtime-hooks.test.mjs` ran past its 10-second wait limit, and its file then passed alone.
 
 ## Checks Performed
 
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|
 | Reproduction (post-fix) | a script with the case of the assessment | pass | With one new file `lib/new.js`, the root and `pkg` both pick "working tree diff". With no change, both pick the branch. |
-| New / updated tests | `tests/git.test.mjs`, `tests/runtime-review.test.mjs`, `tests/runtime-hooks.test.mjs` | pass | 68, 16 and 39 tests. 1 skipped in `tests/git.test.mjs`, 0 fail. The five new tests passed. Results are from the full run. |
-| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 793 tests: 749 pass, 0 fail, 44 skipped. The test files ran in parallel, not one by one. |
+| New / updated tests | `tests/git.test.mjs`, `tests/runtime-review.test.mjs`, `tests/runtime-hooks.test.mjs` | pass | 70, 16 and 39 tests. 1 skipped in `tests/git.test.mjs`, 0 fail. The seven new tests passed. Results are from the full run. |
+| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 795 tests: 751 pass, 0 fail, 44 skipped. The test files ran in parallel, not one by one. |
 | Type check | `npm run build` | pass | Exit 0. |
 | Version check | `npm run check-version` | pass | All version metadata matches 1.0.42. |
 | Plugin check | `claude plugin validate .` | pass | Validation passed. |
@@ -34,8 +36,8 @@ Reproduction (exit 0):
 
 Full run (42 test runs):
 
-    tests: 793
-    pass: 749
+    tests: 795
+    pass: 751
     fail: 0
     cancelled: 0
     skipped: 44
@@ -44,8 +46,11 @@ Full run (42 test runs):
 ## Residual Risks
 
 - The checks ran on Windows only. Not checked: macOS and Linux.
-- The reproduction was not run again on the old code, or on the first two versions of the fix. `fix.md` records those results.
-- The reproduction does not cover the prompt text, `untracked.md`, the stop gate or a relative `GIT_WORK_TREE`. The tests cover them.
+- The reproduction was not run on the old code, or on earlier versions of the fix. `fix.md` records those results.
+- The two tests of review round 1 were not run on the code from before that round. `fix.md` records that they failed there.
+- The reproduction does not cover the prompt text, `untracked.md`, the stop gate, a relative `GIT_WORK_TREE` or an explicit base. The tests cover them.
+- The long list of new files in a branch review, which `fix.md` names, was not reproduced.
+- The SessionEnd test with the 10-second wait limit can fail again on a busy computer.
 - No live review with Copilot was run.
 - 44 tests were skipped.
 
