@@ -108,6 +108,12 @@ At the start, also check the plugin version on `main`, so a release run that nev
      may still be claimed by another session: report it and stop.
    - No release but a record: the record rules above handle it.
 
+Then check the CI runs on `main`:
+`gh run list --workflow pull-request-ci.yml --branch main --event push --limit 20 --json databaseId,status,conclusion,headSha`.
+When the newest one is still at work, wait for it as step 9 of the release run does. The newest one decides:
+when it is red, do "A red CI run on `main`" in `RELEASE-RECORD.md`, and its fix ticket comes first in the
+queue. An older red run with a green one after it needs no ticket: name it in the report.
+
 ## Order
 
 At the start, read every issue that "Input" takes, and rank them:
@@ -205,7 +211,8 @@ export PR follows `EXPORT.md` step 9. These additions apply to both:
 ## After each merge
 
 **New tickets.** Look at findings left for their own ticket, real problems outside the ticket's
-scope, CI failures the PR did not cause, and docs that no longer match. For each one, search open
+scope, CI failures the PR did not cause (not a red run on `main`, which has its own rule below), and docs
+that no longer match. For each one, search open
 and closed issues for a duplicate. Add it to a related open ticket if one exists (check the new
 text, and the live issue text before an edit, as "Sensitive text" in `EXPORT.md` says), or else draft a
 ticket in the ticket standard and create it with `workflow-ticket`. This run approves its own
@@ -232,10 +239,9 @@ takes again after each merge. In a one-ticket run, new tickets are created but n
 Fix what is missing before the next ticket. Then:
 
 - An empty folder that the OS locks goes under "Leftover folders".
-- A CI run on `main` that is still red after its one rerun gets a fix ticket, unless the PR's release
-  run record names one already. In a backlog run the fix ticket runs next, and if it is Not done, the
-  run stops. A one-ticket run creates it, reports the red check and stops. When the record of the red merge
-  commit says `fix ticket: creating` with no number, create none: the row "Publish the release" stops the run.
+- A red CI run on `main`: "A red CI run on `main`" in `RELEASE-RECORD.md` reruns it once, and makes one fix
+  ticket at most. In a backlog run the fix ticket runs next, and if it is Not done, the run stops. A
+  one-ticket run creates it, reports the red check and stops.
 - Anything else that cannot be fixed goes under "Not done" as the blocking condition, and the run
   stops.
 

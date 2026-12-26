@@ -44,7 +44,9 @@ table.
 Claude never writes `checked by owner`, never sets a `manual` record to `closed`, and never sets
 `published` on a record whose run it did not do: those are the owner's.
 
-Before a run, read every record. Skip a finished one, also this session's own. For the others:
+Before a run, read every record before you act on one of them. When one cannot be read, or has no version
+or no merge commit, touch nothing: report it (`workflow-auto`: under "For you", and stop the run early).
+Skip a finished record, also this session's own. For the others:
 
 - This session's own record (after a summary, the summary or the `workflow-auto` report names the
   version) whose result is not set and whose cleanup state is not `manual`: wait until its
@@ -137,4 +139,31 @@ Before a run, read every record. Skip a finished one, also this session's own. F
 
 | Step | Pass when |
 | --- | --- |
-| 9 The CI run on the merge commit ("CI" in "Repo" in `REFERENCE.md`). Run its commands from the main checkout, because the throwaway repo has no `origin` | Find the push run: `gh run list --workflow pull-request-ci.yml --branch main --event push --commit <merge commit> --json databaseId,status,conclusion,url` (the full 40-character SHA). If none is listed yet, wait with a background `exec sleep 30` (`run_in_background`) and look again, up to 20 times. Wait for the run with a background `exec gh run watch <run id> --exit-status`, with a background `exec sleep 1800` timer that is stopped when the watch ends. A watch that still runs when its timer ends is stopped (`TaskStop`). Then read `gh run view <run id> --json status,conclusion`, because the exit code does not say why the watch ended. `success`: pass. Any other conclusion: note the `attempt` from `gh run view <run id> --json attempt`, rerun it once with `gh run rerun <run id> --failed`, wait until `attempt` is higher (as for a missing run), then watch and read it again. After the rerun, `success` is pass and `failure` is `fail` (a red CI run). Anything else (no run, a run that did not finish, another conclusion, a `gh` error) is `unsure`. The note gives the run link |
+| 9 The CI run on the merge commit. A run that has a `ci-run-` file already ("A red CI run on `main`", below) is `fail`, with no rerun ("CI" in "Repo" in `REFERENCE.md`). Run its commands from the main checkout, because the throwaway repo has no `origin` | Find the push run: `gh run list --workflow pull-request-ci.yml --branch main --event push --commit <merge commit> --json databaseId,status,conclusion,url` (the full 40-character SHA). If none is listed yet, wait with a background `exec sleep 30` (`run_in_background`) and look again, up to 20 times. Wait for the run with a background `exec gh run watch <run id> --exit-status`, with a background `exec sleep 1800` timer that is stopped when the watch ends. A watch that still runs when its timer ends is stopped (`TaskStop`). Then read `gh run view <run id> --json status,conclusion`, because the exit code does not say why the watch ended. `success`: pass. Any other conclusion: note the `attempt` from `gh run view <run id> --json attempt`, rerun it once with `gh run rerun <run id> --failed`, wait until `attempt` is higher (as for a missing run), then watch and read it again. After the rerun, `success` is pass and `failure` is `fail` (a red CI run). Anything else (no run, a run that did not finish, another conclusion, a `gh` error) is `unsure`. The note gives the run link |
+
+## A red CI run on `main`
+
+`workflow-auto` uses this section for each red push run of `pull-request-ci.yml` on `main`: after a merge,
+also of an export PR, at its start, and for step 9 of a release run. So each red run is handled once and gets
+one fix ticket at most. (`workflow-manual` reruns the run once and reports it. Only its release run makes a
+ticket.)
+
+The file `$WT_ROOT/ci-run-<run id>.md` is the claim of a run. It is never deleted.
+
+1. The file exists:
+   - it says `fix ticket: #<m>`: do no rerun and make no ticket. Name `#<m>` in the report;
+   - it says `fix ticket: creating`: look for the ticket with
+     `gh issue list --state all --author @me --search '"CI fix: <run id>" in:body' --json number,title`. When there
+     is one, write its number to the file. When there is none, or the command fails twice, list the run under
+     "For you" and stop the run early. Make no second ticket.
+2. No file: read the run and rerun it once, as step 9 above says. `success`: nothing more to do. A result that
+   is not `failure` cannot be fixed here.
+3. Still `failure`: claim the run with
+   `(set -o noclobber; printf '%s\n' 'merge commit: <sha>' 'fix ticket: creating' > "$WT_ROOT/ci-run-<run id>.md")`.
+   When this fails, another session claimed the run: do point 1.
+4. Create the fix ticket with `workflow-ticket`, as "After each merge" in `workflow-auto` says: the `bug` type
+   label, the job and its first error under `## Problem`, and the line `CI fix: <run id>`. Write its number to
+   the file. When the ticket of the merge commit has a `CI fix:` line itself, the new ticket also gets the
+   `question` label: list it under "For you" and stop the run early.
+
+In a release run, "Result" in `RELEASE.md` makes the ticket in place of point 4.
