@@ -24,8 +24,8 @@ stateDiagram-v2
   `running`.
 - A job that is cancelled, or whose Claude session has ended, never starts again.
 - When Copilot has reported its result but still runs 5 seconds later, the plugin stops it. When it has
-  reported success and cannot be stopped, the job is `failed` and keeps
-  the answer. `/copilot:result` shows the answer and the error. `/copilot:status` names the process.
+  reported success and cannot be stopped, the job is `failed` and keeps the answer.
+  `/copilot:result` shows the answer and the error. `/copilot:status` names the process.
   Run `/copilot:cancel <job id>` to stop it. The answer stays.
 - When a Claude session ends, the plugin stops that session's jobs and removes them
   ([End of a Claude session](#end-of-a-claude-session)).
@@ -46,8 +46,8 @@ stateDiagram-v2
 
 ## Status and result
 
-- A job's summary in `/copilot:status` skips heading lines, bold labels, rules and code fences, such as `##
-  Review`, `**Findings**` or `---`, and takes the first line that says something. A bold sentence is kept
+- A job's summary in `/copilot:status` skips heading lines, bold labels, rules and code fences, such as
+  `## Review`, `**Findings**` or `---`, and takes the first line that says something. A bold sentence is kept
   without its `**`. Copilot's `/review` changes its format from run to run and often starts with such a
   line. Codex's review starts with a plain sentence, so Codex takes the first line.
 - The active jobs table in `/copilot:status` doubles the backslashes just before a `|` in a cell, then
@@ -152,19 +152,17 @@ can also fail each time with "it started at about the time of the save". The sam
 On macOS and Linux, a program that a `--write` task detaches on purpose (for example with `setsid`)
 is not stopped.
 
-- Cancel also stops a process that Claude's Bash tool started, which leads no process group. On macOS it accepts the error that
-  macOS gives for a process group whose members have exited.
+- Cancel also stops a process that Claude's Bash tool started, which leads no process group. On macOS it
+  accepts the error that macOS gives for a process group whose members have exited.
 - Cancel cannot ask a running Copilot to stop its turn, because Copilot has no interrupt that another
   process can send. Cancel stops the process tree instead. So the plugin has no match for upstream
   `interruptAppServerTurn`. In the JSON output, `turnInterruptAttempted` and `turnInterrupted` stay, because
   scripts can read them. Both are always `false`.
-- Cancel stops the companion and the Copilot
-  process itself at the same time, so a Copilot process whose companion was killed is still stopped, and a
+- Cancel stops the companion and the Copilot process itself at the same time, so a Copilot process whose companion was killed is still stopped, and a
   process that ignores the stop signal costs one wait, not two. On Windows, Copilot's stop starts
   when the companion's stop has ended, or after 1 second at most. Codex stops the process first and marks
-  the job after, so a job that starts between the two steps can keep running. A process that cannot be stopped at the end of a run also keeps its id in
-  the job.
-
+  the job after, so a job that starts between the two steps can keep running. A process
+  that cannot be stopped at the end of a run also keeps its id in the job.
 - Cancel and the end of a Claude session stop a saved process id only while it still belongs to the job.
   When a companion is killed outright, its job keeps the id, and the system can give that id to another
   program. So the plugin saves with each id how to recognise the process: on Windows a named pipe that ends
@@ -235,11 +233,8 @@ is not stopped.
 
 ## Resume a task
 
-- In Claude Code, `/copilot:rescue --resume` continues the latest task of the same mode. A
-  read-only task continues only a read-only task, and a `--write` task only a `--write` task. Use
-  `--fresh` to start a new task instead.
-- `/copilot:rescue --resume` continues only a task of the same mode: a read-only task continues a read-only
-  task, and a `--write` task a `--write` task. Each mode keeps its sessions in a different Copilot folder.
+- In Claude Code, `/copilot:rescue --resume` continues the latest task of the same mode: a read-only task
+  continues a read-only task, and a `--write` task a `--write` task. Use `--fresh` to start a new task instead. Each mode keeps its sessions in a different Copilot folder.
   If there is no such task, the error says to use `--fresh`. The rescue command tells the subagent the mode
   of the task it continues, so the subagent adds `--write` only for a `--write` task.
 - A `--write` task runs with your own Copilot folder. `/copilot:result` shows a
