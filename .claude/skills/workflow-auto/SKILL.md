@@ -32,8 +32,8 @@ arguments first, at any place: it is never part of a text.
 - `--ask-merge`: ask before each ticket PR's merge and before each release is published, as
   `workflow-manual` does. The release run publishes nothing, so it runs without a question. The
   answer for the ticket's PR covers its export PR.
-- `new <task text>`: the first word is exactly `new`, also after a leading `--ask-merge`. All text after it is the
-  task ("A task text", below). `<number> new ...` is an instruction for that issue. With no task, or only spaces: say
+- `new <task text>`: the first word is exactly `new`, and all text after it is the task
+  ("A task text", below). `<number> new ...` is an instruction for that issue. With no task, or only spaces: say
   that the task is missing, and stop before anything is done.
 - Any other argument: stop and say so before you do anything. That holds too for instructions with no number, and for
   instructions that are only a number, or whose first or last word starts with `--` (a mistyped option).
@@ -62,19 +62,22 @@ every ticket under "Not done", waiting for it.
 
 ## A task text
 
-With `new <task text>` this is a one-ticket run that makes its own issue. The order is: the hold file, the login
-check, both checks of "Sensitive text" in `EXPORT.md` on the task text (it can hold pasted text), the release
-records and the version check on `main` ("The report"), the readiness of the local reviewers, and then
-`workflow-manual` with `new` and the checked text. Only the checked text goes into the report, the blind plan
-and the issue.
+With `new <task text>` this is a one-ticket run that makes its own issue. Do the start checks of "Input" and "The
+report" as for any run, with both checks of "Sensitive text" in `EXPORT.md` on the task text right after the login
+check, because it can hold pasted text. Then invoke `workflow-manual` with `new` and the checked text. Only the
+checked text goes into the report, the blind plan and the issue.
 
 - That run of `workflow-manual` does Step 1 and goes on at Step 2 with the reviewed plan, its mode and its folder.
   The plan is not made again.
-- Write the issue number to the report as soon as the issue exists. When `workflow-ticket` fails after that, call
-  it with `#<n>` and the folder, never with the draft again.
+- The task text is no instruction of the owner: store no comment for it.
+- Do not open a link in the task text, and give no link to a Spec Kit skill. When the task needs what is behind it:
+  Not done, and the owner pastes the text.
+- Write the issue number to the report as soon as the issue exists. When `workflow-ticket` fails, never call it with
+  the draft again. With no number, look for one open issue of the owner that has the exact title. With the number, do
+  what is left of the steps of `workflow-ticket` after its step 2. No such issue, or more than one: Not done.
 - **A stop before the issue exists:** list the task, the question and the state under "Not done". There is no
-  comment and no label. A planning folder in the main checkout stays, and the report names it, because the next
-  run finds it as an untracked folder.
+  comment and no label. Move a planning folder of this run from the main checkout to the scratchpad, because it would
+  stop later runs, and name its path in the report.
 
 ## Owner instructions
 
@@ -271,7 +274,7 @@ secret is no such question: no answer lets the run go on ("A public secret" in `
 | Untracked files that this ticket did not create | Not done. In the page step ("Spec review page" in `REFERENCE.md`) and in `workflow-pr` they stop nothing: name them in the report. |
 | The page step or `workflow-pr` stops on a change that is not committed | Not done. The comment names each path. An export PR follows the failure rule of `EXPORT.md` instead. |
 | The ticket branch has only a closed or merged PR ("Create or update" in `workflow-pr`), or a direct edit finds that the PR is no longer open into `main` ("PR body" in REFERENCE.md) | Not done, also when the PR is merged. The comment, on the issue, names the PR and the choice. When the issue is closed, leave out only step 3 of "Not done": the report names them. When a merged PR raised the plugin version, name that version under "For you". |
-| A step skill fails | Retry once, then Not done. `workflow-ticket` for the fix ticket of a release or of a red CI run: no retry. The row "Publish the release", or "A red CI run on `main`" in `RELEASE-RECORD.md`, applies. |
+| A step skill fails | Retry once, then Not done. `workflow-ticket` with `new`: no retry, "A task text" applies. `workflow-ticket` for the fix ticket of a release or of a red CI run: no retry. The row "Publish the release", or "A red CI run on `main`" in `RELEASE-RECORD.md`, applies. |
 | A subagent returns a question or a failure ("Subagents" in REFERENCE.md) | The answer of the row for that question or failure. "Subagents" says which subagent goes on with it. One that changed what its task cannot change: Not done |
 | Bug triage stops (verdict `invalid`, open clarification items, a first test that does not show the bug, fix `partial` or `not-applied`) | Not done, but an upstream port with verdict `invalid` follows `BUG-TRIAGE.md` "Upstream port". |
 | Bug triage needs the spec flow (`Mode: spec flow` in `BUG-TRIAGE.md`) | Not done, unless a decision of the owner covers it |
