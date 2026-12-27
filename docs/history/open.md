@@ -20,7 +20,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#165 Add badges and a note on AI use to the README](github/2026/11/issue-165.md) (`documentation`)
 - [#169 Let workflow-auto take an issue number with instructions from the owner](github/2026/11/issue-169.md) (`enhancement`)
 - [#177 Read only the changed items in a history export](github/2026/12/issue-177.md) (`enhancement`)
-- [#179 Do not stop every later round on one malformed rejected entry](github/2026/12/issue-179.md) (`enhancement`)
 - [#180 Record the reviewer and the outcome of every review finding in the round commits](github/2026/12/issue-180.md) (`enhancement`)
 - [#181 Keep every review record of a spec or bug folder in a review-rounds.md file](github/2026/12/issue-181.md) (`enhancement`)
 - [#182 Add a command that counts review rounds and findings per reviewer](github/2026/12/issue-182.md) (`enhancement`)
