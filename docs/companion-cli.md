@@ -35,9 +35,9 @@ the flags of each one.
   reads them, and runs the command in the background itself.
 - `--args-stdin`, as the last argument, reads more arguments from stdin. The slash commands use it
   ([Command text](architecture.md#command-text)). `task` does not have it.
-- Give a prompt or a focus text as one quoted argument after `--`, for example `task --json -- "<text>"`. When
-  the text is several arguments with no `--` before them, a flag anywhere in it counts: a `--write` in the text
-  lets the task change files.
+- Give a prompt or a focus text as one quoted argument after `--`, for example `task --json -- "<text>"`. Without
+  the `--`, a flag in the text can count: at its start when the text is the only argument, and anywhere in it when
+  it is several arguments. A `--write` in the text then lets the task change files.
 - `help`, `--help` or no subcommand prints the usage text.
 
 These parts are for the plugin itself. They can change without notice:
@@ -98,8 +98,13 @@ With `--background`, it returns at once: `jobId`, `status` (`queued`), `title`, 
 
 ### `status`
 
-With no job id: `workspaceRoot`, `config` (`stopReviewGate`), `sessionRuntime`, `running` (a list of jobs),
-`latestFinished` (a job or `null`), `recent` (a list of jobs) and `needsReview`.
+With no job id: `workspaceRoot`, `config` (`stopReviewGate`), `sessionRuntime`, `running` (the `queued` and
+`running` jobs), `latestFinished` (a job or `null`), `recent` (the other finished jobs) and `needsReview`
+(whether the review gate is on; it says nothing about your changes).
+
+When `COPILOT_COMPANION_SESSION_ID` is set, these lists hold only the jobs of that session, also with `--all`. So
+an empty list does not mean that no job runs in the workspace. Without `--all`, `recent` comes from the 8 newest
+jobs.
 
 With a job id: `workspaceRoot` and `job`. With `--wait` also `waitTimedOut` and `timeoutMs`.
 The exit code is 0 also when the wait ends and the job still runs. `waitTimedOut` is then `true`, so look at it
@@ -124,6 +129,9 @@ code is 0 also for a job that failed.
 A job can also be `completed` with no saved result, when its job file could not be written. `storedJob` is then
 `null` or has no `result`, and `job.errorMessage` says so. The answer can still be in the log (`job.logFile`). So
 look for `storedJob.result` before you use it, and do not run a `--write` task again only because it is missing.
+
+When the job file is there but cannot be read, for example because its text is damaged, there is no JSON and the
+exit code is 1. `status <job id> --json` still gives the status, `errorMessage` and `logFile` of the job.
 
 ### `cancel`
 

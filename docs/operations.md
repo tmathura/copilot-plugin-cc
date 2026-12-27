@@ -335,11 +335,14 @@ the reason. The state was not changed.
 | `The lock has no readable owner; if no Copilot companion is running, delete it and retry.` | Do the check below. Then delete the lock file that the message names. |
 | `Process <n> has ended, but <file> blocks freeing its lock; if no Copilot companion is running, delete <file> and retry.` | Do the check below. Then delete the `.reclaim` file that the message names, not the lock. |
 
-**The check before you delete a file.** Close the Claude Code sessions of this repository, and start no
-`/copilot:*` command until you are done. Then look for `node` processes with `copilot-companion.mjs`,
-`session-lifecycle-hook.mjs` or `stop-review-gate-hook.mjs`: each of them can write the state. Wait until none
-runs. For a lock, then run the command that failed once more, in a new session. Delete the file only when the
-same message comes back, and look for these processes once more just before you do.
+**The check before you delete a file.** First keep what you need, because a session that closes stops its jobs
+and removes their results ([End of a Claude session](#end-of-a-claude-session)). With a stuck lock,
+`/copilot:status` and `/copilot:result` still work: wait until no Copilot job works on your files, and copy each
+result that you want to keep. Then close the Claude Code sessions of this repository, and start no `/copilot:*`
+command until you are done. Look for `node` processes with `copilot-companion.mjs`, `session-lifecycle-hook.mjs`
+or `stop-review-gate-hook.mjs`: each of them can write the state. Wait until none runs. For a lock, then run the
+command that failed once more, in a new session. Delete the file only when the same message comes back, and look
+for these processes once more just before you do.
 
 "No hard link could be made in the state folder" means that the volume has no hard links: see
 [Logs and state](#logs-and-state).
@@ -359,8 +362,13 @@ same message comes back, and look for these processes once more just before you 
 ### A job stays `queued`
 
 The status shows `queued` and never `running`. The worker was stopped before it took the job, or the Claude
-session of the job has ended. `/copilot:status <job id>` shows the log, which can say why. A queued job never
-starts later by itself. Run `/copilot:cancel <job id>`, then start the task again.
+session of the job has ended. `/copilot:status <job id>` shows the log, which can say why. A worker that is only
+slow can still take the job. So run `/copilot:cancel <job id>`, and read its answer before you start the task
+again:
+
+- It says that the job is already `completed` or `failed`: read `/copilot:result <job id>`.
+- It cancelled the job: look at the log. When Copilot had started a `--write` task, it can have changed files, so
+  check them first.
 
 ### Processes stay after a cancel
 
