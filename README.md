@@ -290,6 +290,7 @@ A row is short. The section behind its link has the details and all the limits.
 | A default branch with no local copy is compared through `origin/<name>` | Correctness | [Review target](docs/architecture.md#review-target) |
 | A tag with the name of the default branch is not taken for the branch, but with `--base main` git still takes the tag | Correctness | [Review target](docs/architecture.md#review-target) |
 | With `--scope auto`, a review from a subfolder sees new files of the whole repo | Correctness | [Review target](docs/architecture.md#review-target) |
+| A review from a subfolder works with a relative `GIT_WORK_TREE` | Correctness | [Environment variables](docs/configuration.md#environment-variables) |
 | With `--scope auto`, an untracked git repo inside the repo is no change | Correctness | [Review target](docs/architecture.md#review-target) |
 | `--base` and `--scope branch` do not read the working tree first | Correctness | [Review target](docs/architecture.md#review-target) |
 | On macOS and Linux, a workspace's state folder and new job files are readable only by you. Links, and what the plugin cannot change, stay as they are | Security: they hold prompts and answers | [Folders](docs/configuration.md#folders) |

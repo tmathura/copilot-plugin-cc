@@ -1,5 +1,6 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): split out of tests/runtime.test.mjs;
-// the Stop gate and session hook tests run the plugin's hooks against the fake copilot CLI.
+// the Stop gate and session hook tests run the plugin's hooks against the fake copilot CLI; adds a
+// test for the gate with a relative GIT_WORK_TREE.
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
@@ -227,6 +228,28 @@ test("the gate in a subfolder reviews a new file elsewhere in the repo", () => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, "");
   const { prompt } = gateRun();
+  assert.ok(prompt.includes("### lib/new.js\n```\nexport const added = 1;\n```"), prompt);
+});
+
+test("the gate in a subfolder with a relative GIT_WORK_TREE reviews the real changes", () => {
+  // A folder of its own, because git reads the parent of the repo when it takes ".." from the root.
+  const repo = path.join(makeTempDir(), "repo");
+  fs.mkdirSync(repo);
+  makeRepo(repo);
+  writeFile(repo, "lib/new.js", "export const added = 1;\n");
+  // Setup needs the variables too: they change the folder that holds the gate setting.
+  const { gate, gateRun } = setUpGate("ok", {
+    repo: path.join(repo, "src"),
+    env: { FAKE_COPILOT_ANSWER: "ALLOW: nothing to fix", GIT_DIR: path.join(repo, ".git"), GIT_WORK_TREE: ".." }
+  });
+
+  const result = gate({ last_assistant_message: "Added lib/new.js." });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "");
+  const { prompt } = gateRun();
+  assert.doesNotMatch(prompt, /deleted file/);
+  assert.match(prompt, /\+export const value = items\[0\]\.id;/);
   assert.ok(prompt.includes("### lib/new.js\n```\nexport const added = 1;\n```"), prompt);
 });
 

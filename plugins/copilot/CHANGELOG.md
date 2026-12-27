@@ -2,6 +2,12 @@
 
 ## Copilot plugin
 
+### 1.0.62
+
+- A review from a subfolder now shows the right changes when `GIT_WORK_TREE` is a relative path, such as `..`.
+  Before, it read the parent folder of your repo, showed your files as deleted, and could miss the text of new
+  files. The review gate had the same fault.
+
 ### 1.0.61
 
 - `/copilot:status <job id> --wait --timeout-ms 0` now looks at the job once and does not wait. Before, it waited up
