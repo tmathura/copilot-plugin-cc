@@ -10,7 +10,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #183: End a review loop when no finding changes a requirement or a contract](issue-183.md), closed
 - [Issue #184: Keep the spec review page out of what the reviewers read](issue-184.md), closed
 - [Issue #185: Read every review thread and every finding in a Copilot review body](issue-185.md), closed
-- [Issue #186: Time the Copilot drop check of a re-trigger from the re-trigger itself](issue-186.md), open
+- [Issue #186: Time the Copilot drop check of a re-trigger from the re-trigger itself](issue-186.md), closed
 - [Issue #187: Keep polling for reviews through a short gh outage](issue-187.md), closed
 - [Issue #188: Keep the reviewers in one list, with one file per reviewer and a way to add or remove one](issue-188.md), closed
 - [Issue #189: Stop workflow-pr from committing changes that no review round saw](issue-189.md), closed
@@ -148,6 +148,7 @@ Built by `npm run history`. Do not edit.
 - [PR #385: \[#255\] Count a CodeRabbit review that is carried forward](pull-385.md), merged
 - [PR #387: \[#187\] Keep polling for reviews through a short gh outage](pull-387.md), merged
 - [PR #389: \[#185\] Read every review thread and every finding in a Copilot review body](pull-389.md), merged
+- [PR #391: \[#186\] Time the Copilot drop check of a re-trigger from the re-trigger itself](pull-391.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
