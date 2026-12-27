@@ -8,14 +8,14 @@
 ## Summary
 
 The git calls of a review now get a relative `GIT_WORK_TREE` as an absolute path: the root of the repo. Before, git read
-`..` from the root and took the parent of the repo. One new helper, `gitEnv`, builds the environment for `git` and
+`..` from the root and took the parent of the repo. One new helper, `workTreeEnv`, builds the environment for `git` and
 `gitChecked`. When the variable is unset, empty or absolute, nothing changes. Patch release 1.0.62.
 
 ## Changes
 
 | File | Change | Notes |
 |------|--------|-------|
-| `plugins/copilot/scripts/lib/git.mjs` | modified | `gitEnv`, `git`, `gitChecked`, `getRepoRoot`, `listUnstagedFiles`, `getWorkingTreeState`, one comment in `resolveReviewTarget`, and the notice of changes from upstream |
+| `plugins/copilot/scripts/lib/git.mjs` | modified | `workTreeEnv`, `git`, `gitChecked`, `getRepoRoot`, `listUnstagedFiles`, `getWorkingTreeState`, one comment in `resolveReviewTarget`, and the notice of changes from upstream |
 | `tests/git.test.mjs` | tests added | five tests, and the notice at the top |
 | `tests/runtime-review.test.mjs` | tests added | two tests, and the notice at the top |
 | `tests/runtime-hooks.test.mjs` | test added | one test, and the notice at the top |
