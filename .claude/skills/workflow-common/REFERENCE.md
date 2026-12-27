@@ -522,9 +522,10 @@ The squash commit on `main` is this body, and the history entry of the ticket po
   and "CI covers it" is not "it ran". A check that did not run goes under "Not checked:".
 - **Review rounds** holds each rejected finding of both loops, with its reviewer and its reason. A
   rewrite of the body reads all three sources of the findings and drops none:
-  `collect-rejected.mjs` (the round commits of `workflow-manual` Step 7), the bodies of the PR review
-  loop commits on the branch (`git log origin/main..HEAD`), and the present PR body (the only place
-  for the findings of a PR review round that only rejects).
+  `collect-rejected.mjs` (the round commits of `workflow-manual` Step 7; "Code review round" in
+  `REVIEW-LOOP.md` says what its exit codes mean), the bodies of the PR review loop commits on the
+  branch (`git log origin/main..HEAD`), and the present PR body (the only place for the findings of a
+  PR review round that only rejects).
 - A ticket whose issue has no `## Plan comparison` still gets the section, with only the line about
   dropped options.
 - Leave out **Review rounds** until there is something to report.
