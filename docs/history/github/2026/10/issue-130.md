@@ -2,12 +2,12 @@
 kind: "issue"
 number: 130
 title: "Add the docs a new contributor and a user need"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:45Z"
-closed_at: null
+closed_at: "2026-12-27T11:58:47Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/130"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
