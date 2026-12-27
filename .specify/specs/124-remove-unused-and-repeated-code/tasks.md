@@ -10,7 +10,7 @@
 
 - [X] T001 [US1] A review looks up the root and the target once, also from a subfolder, counted in a log of the git calls (FR-003, SC-001). It fails first
 - [X] T002 [US1] Give the fake copilot CLI a count of its version calls. A background task asks as often as SC-002 says. Each fails first. A worker still refuses an old Copilot in the cases of FR-005
-- [X] T003 [US1] `status --wait` finds a job that ends after a few looks, with one git call for the root (FR-006). It fails first
+- [X] T003 [US1] `status --wait` finds a job that ends after a few looks, with the calls for the root that FR-006 allows. It fails first
 - [X] T004 [US2] `--timeout-ms 0` comes back at once (FR-007). It fails first
 
 ## Phase 2: Code

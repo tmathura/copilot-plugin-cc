@@ -95,8 +95,8 @@ A person who reads the code finds no function of this plugin that nothing calls.
 - **SC-001**: In one review of a clean branch, each git call for the target runs once, and the call for the root runs twice: once for the
   command and once for the job state.
 - **SC-002**: In one background task Copilot is asked for its version once, or twice when `--cwd` names another folder than the current one.
-- **SC-003**: The output of each command is the same as before, but for `--timeout-ms 0` and the mark of FR-005, which `result --json` shows in the
-  stored request.
+- **SC-003**: The output of each command is the same as before, but for `--timeout-ms 0` and the mark of FR-005, which `result --json` and
+  `status --json` show in the stored request.
 
 ## Assumptions
 
