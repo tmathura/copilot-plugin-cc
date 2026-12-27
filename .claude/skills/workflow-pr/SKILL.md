@@ -79,9 +79,9 @@ edited. If the command fails twice, stop and report: never create a PR then. Tak
    - merged: **Stop (Recommended)** / **Create a new PR**, because its change is on `main` already and GitHub
      cannot reopen it.
 
-   For a new PR, read the body of the old one (checked first, as "Each read of GitHub text" in `EXPORT.md`
-   says) and take over its rejected findings and its `Replaces` lines ("PR body" in REFERENCE.md). The PR review
-   loop starts at its step 1 for the new PR.
+   For a new PR, read the body of each PR of the list (checked first, as "Each read of GitHub text" in
+   `EXPORT.md` says), take over its rejected findings, and add its `Replaces` line ("PR body" in REFERENCE.md).
+   The PR review loop starts at its step 1 for the new PR.
 
 **No PR yet:**
 
@@ -96,7 +96,7 @@ For an export PR, the title is exactly `[#<n>] Export the history of #<n>` ("Nam
 Add `--draft` only when `$ARGUMENTS` says `draft` or the user asked for it. Online reviewers do not review
 drafts, so tell the user the review loop starts when the PR is marked ready.
 
-**PR already open:** read its state ("PR body" in REFERENCE.md, the point on each edit), then run
+**PR already open:** for a ticket PR, read its state ("PR body" in REFERENCE.md, the point on each edit). Run
 `gh pr edit <number> --body-file "<scratchpad>/pr-body-<n>.md"`. Change the title only if the scope
 changed.
 

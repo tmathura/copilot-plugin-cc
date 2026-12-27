@@ -528,8 +528,8 @@ The squash commit on `main` is this body, and the history entry of the ticket po
 - A ticket whose issue has no `## Plan comparison` still gets the section, with only the line about
   dropped options.
 - Leave out **Review rounds** until there is something to report.
-- A PR that replaces a closed or merged one of its branch has the line `Replaces #<old PR>` in **State**, and
-  each such line of the old body. Each rewrite keeps them: the PR review loop reads the PRs that they name.
+- A new PR for a branch that has closed or merged PRs has one line `Replaces #<old PR>` for each of them in
+  **State**. Each rewrite keeps these lines: the PR review loop reads the PRs that they name.
 - Do not add a "Generated with Claude Code" footer.
 - Each push to an open PR rewrites the body so it describes the branch as it is now. Never add a
   change log to it.
