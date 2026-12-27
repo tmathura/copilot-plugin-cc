@@ -15,8 +15,8 @@ its files are gone. Patch release 1.0.59.
 
 | File | Change | Notes |
 |------|--------|-------|
-| `plugins/copilot/scripts/lib/state.mjs` | modified | `updateState` drops the ids whose files are gone, saves once, and then deletes the files of the ids that are left; with a deadline it leaves older files alone; `loadState` reads it; `removeFileIfExists` also removes a link whose target is gone |
-| `tests/state.test.mjs` | tests added | twelve tests, see below |
+| `plugins/copilot/scripts/lib/state.mjs` | modified | `updateState` drops the ids whose files are gone, saves once, and then deletes the files of the ids that are left; with a deadline it keeps the older ids and does not touch or look at their files; `loadState` reads it; `removeFileIfExists` also removes a link whose target is gone |
+| `tests/state.test.mjs` | tests added | thirteen tests, see below |
 | `README.md` | modified | the difference from the Codex plugin |
 | `docs/operations.md` | modified | what `state.json` holds, and what happens to a patch folder that cannot be deleted |
 | `plugins/copilot/CHANGELOG.md` | modified | 1.0.59 |
@@ -35,15 +35,16 @@ All are in `tests/state.test.mjs`. No existing test changed.
 - "an update that removes a job saves once, and the next one empties the list".
 - "a save that fails deletes no file and keeps the old state, and the next updates delete the files and empty the list".
 - "no file of an old id is deleted before the state is saved".
+- "an update with no deadline looks for the files of old ids before mutate runs".
 - "an update with a deadline saves once and leaves the files of an old id to the next update".
 - "the files of a removed job go with a later update when the process stops right after the save".
 
 The tests were written first, and each was seen to fail. The test with a deadline came with
-the early review, and the last tests of the save came with review rounds 1 and 2.
+the early review, and the last tests of the save came with review rounds 1 to 3.
 
 ## Local Verification
 
-- `node --test tests/state.test.mjs` → 93 pass, 0 fail, 4 skipped
+- `node --test tests/state.test.mjs` → 94 pass, 0 fail, 4 skipped
 - `node --test tests/runtime-hooks.test.mjs` → 42 pass, 0 fail
 - `node --test tests/job-control.test.mjs` → 10 pass, 0 fail
 - `node --test tests/tracked-jobs.test.mjs` → 32 pass, 0 fail
@@ -74,6 +75,8 @@ the early review, and the last tests of the save came with review rounds 1 and 2
   only in that save. Slow deletes in between made the time longer in which a kill leaves a Copilot that no job names. Now the update
   only looks which ids still have a file, saves once, and deletes after it. The next update drops the ids whose files are gone.
   This replaces the order that round 1 chose.
+- 2026-12-27, review round 3: an update with a deadline keeps the old ids without a look at the disk, because the SessionEnd hook needs
+  its time to stop Copilot. In every other update, the look comes before the change of the state, which can start Copilot.
 
 ## Follow-ups
 

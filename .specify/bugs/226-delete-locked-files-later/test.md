@@ -17,8 +17,8 @@ update deletes it. The full checks ran and no test failed.
 |-------|------------------|--------|-------|
 | Reproduction (post-fix) | a script: the delete of a job file fails once, the job is removed, then one more update | pass | The file is there after the removal. It is gone after the later update. |
 | Reproduction on the code of main | the same script on `git archive origin/main plugins package.json` | bug seen | The file is still there after the later update. |
-| New / updated tests | `tests/state.test.mjs`, in the full run | pass | 93 pass, 0 fail, 4 skipped. The twelve tests that `fix.md` names all passed. |
-| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 910 tests: 866 pass, 0 fail, 44 skipped. |
+| New / updated tests | `tests/state.test.mjs`, in the full run | pass | 94 pass, 0 fail, 4 skipped. The thirteen tests that `fix.md` names all passed. |
+| Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 911 tests: 867 pass, 0 fail, 44 skipped. |
 | Type check | `npm run build` | pass | Exit 0. |
 | Version check | `npm run check-version` | pass | All version metadata matches 1.0.59. |
 | Plugin check | `claude plugin validate .` | pass | Validation passed. |
@@ -41,7 +41,7 @@ Reproduction, code of main:
 
 Full run, 42 test runs:
 
-    tests: 910, pass: 866, fail: 0, cancelled: 0, skipped: 44
+    tests: 911, pass: 867, fail: 0, cancelled: 0, skipped: 44
 
 ## Residual Risks
 

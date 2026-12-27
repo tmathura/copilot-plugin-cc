@@ -713,12 +713,43 @@ test("no file of an old id is deleted before the state is saved", (t) => {
   assert.deepEqual(existing(paths), []);
 });
 
+test("an update with no deadline looks for the files of old ids before mutate runs", (t) => {
+  const workspace = makeTempDir();
+  addJobsWithAllFiles(workspace, ["job-old"]);
+  const oldPaths = jobPaths(workspace, "job-old");
+  const gonePaths = jobPaths(workspace, "job-gone");
+  writeLeftFiles(workspace, ["job-old", "job-gone"]);
+  const stateFile = resolveStateFile(workspace);
+  const steps = [];
+  const { lstatSync, renameSync } = fs;
+  t.mock.method(fs, "lstatSync", (...args) => {
+    if ([...oldPaths, ...gonePaths].includes(args[0])) {
+      steps.push(args[0]);
+    }
+    return lstatSync(...args);
+  });
+  t.mock.method(fs, "renameSync", (...args) => {
+    if (args[1] === stateFile) {
+      steps.push("save");
+    }
+    return renameSync(...args);
+  });
+
+  updateState(workspace, () => {
+    steps.push("mutate");
+  });
+
+  // The first file that is there ends the look at an id.
+  assert.deepEqual(steps.slice(0, steps.indexOf("save") + 1), [oldPaths[0], ...gonePaths, "mutate", "save"]);
+});
+
 test("an update with a deadline saves once and leaves the files of an old id to the next update", (t) => {
   const workspace = makeTempDir();
   addJobsWithAllFiles(workspace, ["job-old", "job-now"]);
   const oldPaths = jobPaths(workspace, "job-old");
   writeLeftFiles(workspace, ["job-old"], [{ id: "job-now", status: "completed" }]);
   const rename = t.mock.method(fs, "renameSync");
+  const touches = ["lstatSync", "unlinkSync", "rmSync"].map((method) => t.mock.method(fs, method));
 
   updateState(
     workspace,
@@ -727,6 +758,8 @@ test("an update with a deadline saves once and leaves the files of an old id to 
     },
     { deadline: Date.now() + 60000 }
   );
+  const touched = touches.flatMap((touch) => touch.mock.calls.map((call) => call.arguments[0]));
+  assert.deepEqual(touched.filter((file) => oldPaths.includes(file)), []);
   assert.equal(rename.mock.callCount(), 1);
   assert.deepEqual(existing(oldPaths), oldPaths);
   // The files of a job that this update removes go at once.

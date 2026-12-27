@@ -645,15 +645,18 @@ export function updateState(cwd, mutate, options = {}) {
   try {
     const state = loadState(cwd, { strict: true, deadline: options.deadline });
     const previousJobs = state.jobs.map((job) => ({ id: job.id, logFile: job.logFile }));
+    // An id becomes part of the paths that are deleted, so it must not lead to another folder.
+    const isPlainId = (id) => typeof id === "string" && /^[\w.-]+$/.test(id);
+    // A caller with a deadline (the SessionEnd hook) needs its time to stop Copilot, so old ids wait.
+    const hasDeadline = Number.isFinite(options.deadline);
+    // Before mutate, which can start Copilot: its process number must be saved with no delay.
+    const oldIds = state.leftFiles.filter((id) => isPlainId(id) && (hasDeadline || hasFilesOfJob(cwd, id)));
     mutate(state);
 
     const nextJobs = pruneJobs(state.jobs ?? []);
     const retainedIds = new Set(nextJobs.map((job) => job.id));
     const removedJobs = [...previousJobs, ...(state.jobs ?? [])].filter((job) => !retainedIds.has(job.id));
-    // An id becomes part of the paths that are deleted, so it must not lead to another folder.
-    const isRemovedId = (id) => typeof id === "string" && /^[\w.-]+$/.test(id) && !retainedIds.has(id);
-    const removedIds = removedJobs.map((job) => job.id).filter(isRemovedId);
-    const oldIds = state.leftFiles.filter((id) => isRemovedId(id) && hasFilesOfJob(cwd, id));
+    const removedIds = removedJobs.map((job) => job.id).filter(isPlainId);
     const nextState = {
       version: STATE_VERSION,
       config: {
@@ -663,7 +666,7 @@ export function updateState(cwd, mutate, options = {}) {
       jobs: nextJobs,
       closedSessions: pruneClosedSessions(state.closedSessions ?? []),
       // Saved before the deletes, so that a stop between the two loses no file.
-      leftFiles: [...new Set([...oldIds, ...removedIds])]
+      leftFiles: [...new Set([...oldIds.filter((id) => !retainedIds.has(id)), ...removedIds])]
     };
 
     writeStateFile(cwd, nextState, options.deadline);
@@ -673,8 +676,7 @@ export function updateState(cwd, mutate, options = {}) {
     for (const job of removedJobs) {
       ignoreError(() => removeFileIfExists(job.logFile));
     }
-    // A caller with a deadline (the SessionEnd hook) needs its time to stop Copilot, so old ids wait.
-    for (const id of Number.isFinite(options.deadline) ? new Set(removedIds) : nextState.leftFiles) {
+    for (const id of hasDeadline ? new Set(removedIds) : nextState.leftFiles) {
       ignoreError(() => removeFilesOfJob(cwd, id));
     }
     return nextState;
