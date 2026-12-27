@@ -25,6 +25,7 @@ that would enter a squash commit is never merged: the owner removes it first.
 and records of rounds that changed nothing. `HEAD` is **level with the PR head** when
 `git merge-base --is-ancestor origin/<branch> HEAD` exits with 0 and `git log --format=%s origin/<branch>..HEAD` prints
 nothing, or only lines `[#<n>] Record PR review round <k>`. Those commits are empty, and nobody pushes them alone.
+
 Each round:
 
 1. **Request.** Get the SHA of the PR head (above) and the PR number. For each online reviewer,
