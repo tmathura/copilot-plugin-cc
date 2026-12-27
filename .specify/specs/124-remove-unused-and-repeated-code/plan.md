@@ -59,7 +59,6 @@ plugins/copilot/scripts/lib/git.mjs             # resolveReviewTarget, collectRe
 plugins/copilot/scripts/lib/job-control.mjs     # buildSingleJobSnapshot takes a known root; comments
 plugins/copilot/scripts/lib/{fs,prompt-mode,state}.mjs   # one comment line each
 tests/                                          # the suites of these files, the fake copilot CLI
-.specify/specs/005-copilot-plugin-port/         # the four rows of the call-site map that name the removed code, and the row on the status wait
 README.md, plugins/copilot/CHANGELOG.md, version files
 ```
 

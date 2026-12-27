@@ -21,7 +21,7 @@
 
 ## Phase 3: Polish
 
-- [X] T008 Update the README section "Differences from the Codex plugin" (FR-008), and the four rows of the call-site map in `.specify/specs/005-copilot-plugin-port/` that name the removed code (`interruptAppServerTurn`, `findLatestTaskThread`, `MODEL_ALIASES`, `handleCancel`), and the row on the status wait
+- [X] T008 Update the README section "Differences from the Codex plugin" (FR-008)
 - [X] T009 Run `npm run bump-version` for the next patch and add its entry to `plugins/copilot/CHANGELOG.md` (FR-009)
 - [ ] T010 Run `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .`, each to exit 0
 
