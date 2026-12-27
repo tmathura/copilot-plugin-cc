@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-27T20:35:24Z
+- Newest event in the raw copies: 2026-12-27T21:58:40Z
 - Last release: [v1.0.63](github/2026/12/release-v1.0.63.md), published 2026-12-27
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
@@ -10,17 +10,16 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-27: [#253 Check every red CI run on main once, and make at most one fix ticket](2026/12/ticket-253.md), merged, not a release
 - 2026-12-27: [#179 Do not stop every later round on one malformed rejected entry](2026/12/ticket-179.md), merged, not a release
 - 2026-12-27: [#186 Time the Copilot drop check of a re-trigger from the re-trigger itself](2026/12/ticket-186.md), merged, not a release
 - 2026-12-27: [#185 Read every review thread and every finding in a Copilot review body](2026/12/ticket-185.md), merged, not a release
 - 2026-12-27: [#187 Keep polling for reviews through a short gh outage](2026/12/ticket-187.md), merged, not a release
-- 2026-12-27: [#255 Count a CodeRabbit review that is carried forward in the review poll](2026/12/ticket-255.md), merged, not a release
 
-## Open (39 issues, 4 PRs)
+## Open (38 issues, 4 PRs)
 
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
 - [#254 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-254.md) (`enhancement`)
-- [#253 Check every red CI run on main once, and make at most one fix ticket](github/2026/12/issue-253.md) (`enhancement`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
 - [#249 Resume a history export after a summary of the conversation](github/2026/12/issue-249.md) (`enhancement`)
 - [PR #211 Bump typescript from 6.0.3 to 7.1.2](github/2026/12/pull-211.md) (`dependencies`, `javascript`)
@@ -28,5 +27,6 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#209 Read the ticket's spec or bug notes at session start and after a summary](github/2026/12/issue-209.md) (`enhancement`)
 - [#208 Add the reproducing test, the move to the spec flow and the test.md order to bug triage](github/2026/12/issue-208.md) (`enhancement`)
 - [#207 Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto](github/2026/12/issue-207.md) (`enhancement`)
+- [#206 Give the spec and assessment reviews their own focus text, and have reviewers read large spec files directly](github/2026/12/issue-206.md) (`enhancement`)
 
-The newest 10 of 43. All of them: [open issues and PRs](open.md).
+The newest 10 of 42. All of them: [open issues and PRs](open.md).

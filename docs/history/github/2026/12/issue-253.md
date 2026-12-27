@@ -2,12 +2,12 @@
 kind: "issue"
 number: 253
 title: "Check every red CI run on main once, and make at most one fix ticket"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:24Z"
-closed_at: null
+closed_at: "2026-12-27T21:58:40Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/253"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true

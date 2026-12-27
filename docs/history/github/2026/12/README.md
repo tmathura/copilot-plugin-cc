@@ -54,7 +54,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #250: Use the singular for a count of one in the history pages and the export message](issue-250.md), open
 - [Issue #251: Create the release so that a tag on another commit cannot win](issue-251.md), closed
 - [Issue #252: Read every release with the tag, drafts too, before a release run](issue-252.md), closed
-- [Issue #253: Check every red CI run on main once, and make at most one fix ticket](issue-253.md), open
+- [Issue #253: Check every red CI run on main once, and make at most one fix ticket](issue-253.md), closed
 - [Issue #254: Start the CodeQL scan of a PR when GitHub does not start it](issue-254.md), open
 - [Issue #255: Count a CodeRabbit review that is carried forward in the review poll](issue-255.md), closed
 - [Issue #258: Build the spec review page once, just before each push](issue-258.md), closed
@@ -150,6 +150,7 @@ Built by `npm run history`. Do not edit.
 - [PR #389: \[#185\] Read every review thread and every finding in a Copilot review body](pull-389.md), merged
 - [PR #391: \[#186\] Time the Copilot drop check of a re-trigger from the re-trigger itself](pull-391.md), merged
 - [PR #393: \[#179\] Do not stop every later round on one malformed rejected entry](pull-393.md), merged
+- [PR #395: \[#253\] Check every red CI run on main once, and make at most one fix ticket](pull-395.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
