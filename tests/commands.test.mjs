@@ -249,7 +249,7 @@ test("the command texts fit --cwd and --json", () => {
   assert.ok(rule > 0 && rule < status.indexOf("If the user did not pass a job ID:"));
   assert.match(
     status,
-    /\n\nWith `--cwd` or `-C`, add the same option to each follow-up command that you show, for example `\/copilot:cancel <job-id> --cwd <folder>`, because the job belongs to that folder\.\n\nIf the user did not pass a job ID:/
+    /\n\nWith `--cwd` or `-C`, add the same option to each `\/copilot:` command that you show, for example `\/copilot:cancel <job-id> --cwd <folder>`, because the job belongs to that folder\.\n\nIf the user did not pass a job ID:/
   );
   assert.match(
     read("commands/setup.md"),
@@ -257,11 +257,11 @@ test("the command texts fit --cwd and --json", () => {
   );
   assert.match(
     read("commands/cancel.md"),
-    /\n```\n\nWith `--cwd` or `-C`, add the same option to each follow-up command that you show, for example `\/copilot:status --cwd <folder>`, because the job belongs to that folder\. With `--json`, show the command output as it is\.\n$/
+    /\n```\n\nWith `--cwd` or `-C`, add the same option to each `\/copilot:` command that you show, for example `\/copilot:status --cwd <folder>`, because the job belongs to that folder\. With `--json`, show the command output as it is\.\n$/
   );
   assert.match(
     read("commands/result.md"),
-    /\n- Follow-up commands such as `\/copilot:status <id>` and `\/copilot:review`\. With `--cwd` or `-C`, and no `--json`, add the same option to each of them, because the job belongs to that folder\.\n$/
+    /\n- Follow-up commands such as `\/copilot:status <id>` and `\/copilot:review`\. With `--cwd` or `-C`, and no `--json`, add the same option to each `\/copilot:` command, because the job belongs to that folder\.\n$/
   );
   assert.match(
     read("commands/setup.md"),

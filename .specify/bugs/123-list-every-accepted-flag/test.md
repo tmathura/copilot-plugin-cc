@@ -17,12 +17,12 @@ that the assessment names. No test failed.
 |-------|------------------|--------|-------|
 | Reproduction (old code) | a script that looks for each accepted option in the hints and the usage text, on the files of `origin/main`, copied to a temporary folder | reproduces | The options of the assessment are missing. |
 | Reproduction (post-fix) | the same script on the fixed files | pass | No option is missing, except the ones left out on purpose in the hint of `/copilot:rescue`. |
-| New / updated tests | `node --test tests/commands.test.mjs` | pass | 20 pass, 0 fail. |
+| New / updated tests | `tests/commands.test.mjs`, as part of the full run | pass | 20 pass, 0 fail. |
 | Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 887 tests: 843 pass, 0 fail, 44 skipped. |
 | Type check | `npm run build` | pass | Exit 0. |
 | Version check | `npm run check-version` | pass | All version metadata matches 1.0.57. |
 | Plugin check | `claude plugin validate .` | pass | Validation passed. |
-| Whitespace check | `git diff --check` | pass | Exit 0. It looks only at changes that are not committed: the six changed files. |
+| Whitespace check | `git diff --check` | pass | Exit 0. It looks only at changes that are not committed: the five changed files. |
 
 The test files ran in parallel, not one by one. The SessionEnd test file ran first, in parts, at most 3 at once. Then the
 other files with a time limit ran, at most 5 at once. Then the rest ran, at most 10 at once.

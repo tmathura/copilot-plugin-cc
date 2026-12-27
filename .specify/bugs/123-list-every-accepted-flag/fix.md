@@ -67,6 +67,8 @@ The sixth came with a second review. It failed on the old texts too. Review roun
   so they did not find the job from the current folder. `status.md` now tells Claude to add the same option to them.
 - 2026-12-27, after review round 1: `cancel.md`, `result.md` and `setup.md` had the same gap. They now have the same rule. With `--json`,
   the output stays as it is.
+- 2026-12-27, review round 2: the rule also covered the line `copilot --resume=<id>`, and Copilot has no option `--cwd`. The rule now
+  names only `/copilot:` commands.
 
 ## Follow-ups
 

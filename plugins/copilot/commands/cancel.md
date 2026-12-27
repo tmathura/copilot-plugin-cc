@@ -12,4 +12,4 @@ $ARGUMENTS
 COPILOT_ARGUMENTS
 ```
 
-With `--cwd` or `-C`, add the same option to each follow-up command that you show, for example `/copilot:status --cwd <folder>`, because the job belongs to that folder. With `--json`, show the command output as it is.
+With `--cwd` or `-C`, add the same option to each `/copilot:` command that you show, for example `/copilot:status --cwd <folder>`, because the job belongs to that folder. With `--json`, show the command output as it is.
