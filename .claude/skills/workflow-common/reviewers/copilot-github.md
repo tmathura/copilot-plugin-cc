@@ -14,22 +14,22 @@ The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it. Its own exit code an
 
 - Exit 4: Copilot dropped its request (2 minutes after the poll started, or after the time of
   `--requested-at`, the PR timeline has no `copilot_work_started` event since the request). Trigger
-  Copilot again (below) and poll again. A second exit 4 for the same head with no exit 1 between them:
-  Copilot is not available for this head. Write its not-run record (below) right away, as that step 2 says,
-  then poll again with `--no-copilot` (no longer with `--no-coderabbit`) until the other online reviewers
-  are done. Before that poll, do the check for a limited CodeRabbit in "Wait and retry" in `coderabbit.md`. A new head starts with Copilot again.
+  Copilot again (`gh pr edit <n> --add-reviewer "@copilot"`) and poll again, with no time (below). A
+  second exit 4 for the same head with no exit 1 between them: Copilot is not available for this head.
+  Write its not-run record (below) right away, as that step 2 says, then poll again with `--no-copilot` (no
+  longer with `--no-coderabbit`) until the other online reviewers are done. Before that poll, do the check
+  for a limited CodeRabbit in "Wait and retry" in `coderabbit.md`. A new head starts with Copilot again.
   Exit 4 is not a timeout, never asks, and is counted apart from the timeout re-trigger.
 - `--no-copilot` waits for the other online reviewers only.
-- Exit 1 with `copilot` pending: the shared timeout rule at the end of the steps. Trigger it again
-  (below).
-- **Trigger again.** Read GitHub's time just before the request, not the time of this computer:
+- Exit 1 with `copilot` pending: the shared timeout rule at the end of the steps. To trigger it
+  again, first read GitHub's time, not the time of this computer:
 
   ```bash
   gh api -i rate_limit | node -e 'const d = /^date: (.+)$/im.exec(require("fs").readFileSync(0, "utf8")); if (!d) process.exit(1); console.log(new Date(d[1]).toISOString().replace(".000Z", "Z"))' \
     && gh pr edit <n> --add-reviewer "@copilot"
   ```
 
-  After a timeout, pass the time that it prints to each poll that waits for this request, as
+  Pass the time that it prints to each poll that waits for this request, as
   `--requested-at <time>`, also together with `--no-coderabbit`. Without it, the start of the first request
   hides that the second one was dropped. Leave it out of a poll with `--no-copilot`, which refuses it. The
   next trigger after a timeout gives a new time. Drop the time at a new push.
