@@ -170,6 +170,26 @@ for (const [name, body, expected] of [
     "a record line right after it",
     ["- rejected: Codex: a: b", "not applied: Copilot: the lock leaks: owner said no"],
     ["rejected: Codex: a: b", ""]
+  ],
+  [
+    "an indented record line right after it",
+    ["  rejected: Codex: a: b", "  not applied: Copilot: c: d"],
+    ["rejected: Codex: a: b", ""]
+  ],
+  [
+    "a deeper record line with a capital letter behind a mark with no space",
+    ["- rejected: Codex: a: b", "  -Not applied: Copilot: c: d"],
+    ["rejected: Codex: a: b", ""]
+  ],
+  [
+    "the next item of its list, but not its own nested list",
+    [
+      "- rejected: Codex: a: not a bug, because",
+      "  - finally frees it",
+      "  - the test covers it",
+      "- fixed: c"
+    ],
+    ["rejected: Codex: a: not a bug, because", "  - finally frees it", "  - the test covers it", ""]
   ]
 ]) {
   test(`collect-rejected leaves out of a wrong-form entry ${name}`, () => {

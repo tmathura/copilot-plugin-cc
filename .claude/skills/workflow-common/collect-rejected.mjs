@@ -4,7 +4,8 @@
 // (nothing when there are none). Exit 2: bad arguments (prints the usage line) or git failed (prints
 // "git failed"). Exit 3, not a failure: the same list, with each entry that was in another form set
 // into the right one; stderr names the commit and the line of each. From such an entry to the next blank
-// line, an entry also ends at another list item or at a record line, and a blank line is printed there.
+// line, an entry also ends at a record line, or at a list item that is not deeper than the line in
+// another form, and a blank line is printed there.
 //
 // Reads the same commits as REVIEW-LOOP.md "Code review round": the first-parent commits in
 // origin/main..HEAD whose message matches `^\[#<n>\] Address review round [0-9]`.
@@ -63,16 +64,26 @@ if (problems.length > 0) {
 }
 
 // `git log --format=%b` ends each body with a blank line, which ends its last entry.
-// A list often has no blank lines, so after a wrong-form entry its other items must end the entry too.
-const otherItem = /^(?:\s*(?:[-*+]|\d+[.)])\s|(?:not applied|head moved|reviewed head|loop ended):)/;
+// A list often has no blank lines, so after a wrong-form entry a record line ends the entry too, with any
+// indent or list mark. So does a list item, but a deeper one is a nested list of the entry and stays in it.
+const recordLine = /^\s*(?:(?:[-*+]|\d+[.)])\s*)?(?:not applied|head moved|reviewed head|loop ended):/i;
+const listItem = /^\s*(?:[-*+]|\d+[.)])\s/;
+const indentOf = (line) => line.search(/\S/);
 const printed = [];
 for (const commit of commits) {
   let inEntry = false;
-  let setRight = false;
+  let wrongIndent = null; // the indent of the last wrong-form line since the last blank line
   for (const raw of [...commit.lines, ""]) {
-    setRight = raw !== "" && (setRight || wrongForm.test(raw));
+    if (raw === "") {
+      wrongIndent = null;
+    } else if (wrongForm.test(raw)) {
+      wrongIndent = indentOf(raw);
+    }
     const entryLine = raw.replace(wrongForm, "rejected:");
-    const line = setRight && otherItem.test(entryLine) ? "" : entryLine;
+    const endsEntry =
+      wrongIndent !== null &&
+      (recordLine.test(entryLine) || (listItem.test(entryLine) && indentOf(entryLine) <= wrongIndent));
+    const line = endsEntry ? "" : entryLine;
     if (line.startsWith("rejected:")) {
       inEntry = true;
     }
