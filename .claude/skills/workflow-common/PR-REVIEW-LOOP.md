@@ -119,8 +119,8 @@ Each round:
 9. If you pushed, the push starts new reviews: go back to step 1.
 
 If the poll times out (exit 1), trigger the pending reviewer again once, as "Wait and retry" in its file
-says, and poll again. For Copilot, that poll and each later one of this head take the `--requested-at`
-time that its file describes. If it still times out, ask: **Wait longer (Recommended)** / **Treat <reviewer> as
+says, and poll again. For Copilot, its file says which polls take the
+`--requested-at` time. If it still times out, ask: **Wait longer (Recommended)** / **Treat <reviewer> as
 unavailable** / **Stop**. An unavailable reviewer counts as done for this head. Name it, as not
 available, in the PR body's **Review rounds** right away (step 2): the merge needs it.
 

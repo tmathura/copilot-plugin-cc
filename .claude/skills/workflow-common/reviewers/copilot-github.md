@@ -29,10 +29,13 @@ The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it. Its own exit code an
     && gh pr edit <n> --add-reviewer "@copilot"
   ```
 
-  Pass the time that it prints to each later poll of this head, as `--requested-at <time>`, also together
-  with `--no-coderabbit`. Without it, the start of the first request hides that the second one was
-  dropped. Leave it out of a poll with `--no-copilot`, which refuses it. The next trigger for this head
-  gives a new time. Drop the time at a new push.
+  After a timeout, pass the time that it prints to each poll that waits for this request, as
+  `--requested-at <time>`, also together with `--no-coderabbit`. Without it, the start of the first request
+  hides that the second one was dropped. Leave it out of a poll with `--no-copilot`, which refuses it. The
+  next trigger for this head gives a new time. Drop the time at a new push.
+
+  After an exit 4, pass no time. Copilot also drops a request while it still reviews this head. Its start
+  from before the trigger then counts, and the poll waits for that review.
 
 ## Not-run and skip records
 
