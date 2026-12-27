@@ -68,7 +68,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #298: Split the text of new files into parts that Copilot can read whole](issue-298.md), closed
 - [Issue #305: End a run when a child of Copilot keeps its output open](issue-305.md), closed
 - [Issue #314: Read the release again when GitHub's list does not show it yet](issue-314.md), open
-- [Issue #317: Collect the right changes with a relative GIT_WORK_TREE](issue-317.md), open
+- [Issue #317: Collect the right changes with a relative GIT_WORK_TREE](issue-317.md), closed
 - [Issue #327: Stop with a clear error when the --cwd folder does not exist](issue-327.md), open
 - [Issue #335: Fix the problem in the second draft security advisory](issue-335.md), closed
 - [Issue #337: Fix the problems in the third draft security advisory](issue-337.md), closed
@@ -140,6 +140,7 @@ Built by `npm run history`. Do not edit.
 - [PR #369: \[#124\] Remove code that has no caller or runs twice](pull-369.md), merged
 - [PR #371: \[#128\] Keep each fact in one doc and shorten the README](pull-371.md), merged
 - [PR #373: \[#130\] Add the docs a new contributor and a user need](pull-373.md), merged
+- [PR #375: \[#317\] Review the right folder with a relative GIT_WORK_TREE](pull-375.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -175,3 +176,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.59](release-v1.0.59.md), published
 - [Release v1.0.60](release-v1.0.60.md), published
 - [Release v1.0.61](release-v1.0.61.md), published
+- [Release v1.0.62](release-v1.0.62.md), published

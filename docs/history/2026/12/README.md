@@ -98,5 +98,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [Release run v1.0.61](release-run-v1.0.61.md), PR #369.
 - 2026-12-27: [#128 Keep each fact in one doc and shorten the README differences section](ticket-128.md). Commit `44fedf0`, PR #371, merged, not a release.
 - 2026-12-27: [#130 Add the docs a new contributor and a user need](ticket-130.md). Commit `a5a108e`, PR #373, merged, not a release.
+- 2026-12-27: [#317 Collect the right changes with a relative GIT_WORK_TREE](ticket-317.md). Commit `92cfbf5`, PR #375, released as v1.0.62 (release, release run).
+- 2026-12-27: [Release run v1.0.62](release-run-v1.0.62.md), PR #375.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
