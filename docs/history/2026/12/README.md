@@ -96,5 +96,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [Release run v1.0.60](release-run-v1.0.60.md), PR #367.
 - 2026-12-27: [#124 Decide what to do with code that has no caller or runs twice](ticket-124.md). Commit `423eb5a`, PR #369, released as v1.0.61 (release, release run).
 - 2026-12-27: [Release run v1.0.61](release-run-v1.0.61.md), PR #369.
+- 2026-12-27: [#128 Keep each fact in one doc and shorten the README differences section](ticket-128.md). Commit `44fedf0`, PR #371, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
