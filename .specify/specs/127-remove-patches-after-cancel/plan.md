@@ -36,7 +36,7 @@ failed. The id is checked first (FR-006), with the check that `state.mjs` has.
 | III. Copilot CLI through documented interfaces | Not relevant | The Copilot call does not change. |
 | IV. Safe by default | Met | The code of the user stays on the disk for a shorter time. The path comes from the job id through `resolveJobPatchDir`, and only for an id that passes FR-006. |
 | V. Cross-platform | Met | The same call on each system. `rmSync` removes a link and does not follow it. |
-| VI. Tested, including failure paths | Met | T001, T002. macOS is not tested: its CI job is paused by an earlier decision. |
+| VI. Tested, including failure paths | Met | T001, T002, T007. macOS is not tested: its CI job is paused by an earlier decision. |
 
 ## Research
 
@@ -51,7 +51,7 @@ failed. The id is checked first (FR-006), with the check that `state.mjs` has.
 plugins/copilot/scripts/copilot-companion.mjs   # cancelJob
 plugins/copilot/scripts/lib/state.mjs           # the id check, shared with cancelJob
 tests/runtime-task.test.mjs                     # the cancel of a real review
-tests/runtime-jobs.test.mjs                     # a failed stop, then a second cancel; a removal that fails
+tests/runtime-jobs.test.mjs                     # a failed stop, then a second cancel; a removal that fails; an id that is a path
 README.md, docs/operations.md, plugins/copilot/CHANGELOG.md, version files
 ```
 
