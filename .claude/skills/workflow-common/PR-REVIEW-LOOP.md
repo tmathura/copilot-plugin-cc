@@ -56,8 +56,9 @@ Each round:
    gh api repos/tmathura/copilot-plugin-cc/issues/<pr>/comments --jq '.[] | select(.user.type == "Bot") | {id, login: .user.login, html_url}'
    ```
 
-   When **State** in the PR body has a line `Replaces #<old PR>` ("Create or update" in `workflow-pr`), read that
-   PR too, with all pages and with the comments of the owner, and check its open findings in step 4.
+   When **State** in the PR body has a line `Replaces #<old PR>` ("PR body" in `REFERENCE.md`), read that PR too,
+   with all pages and with the comments of the owner, and check its open findings in step 4. A finding there is
+   open until a commit of the branch or the PR body says what happened to it. Its threads get no reply.
 
    A finding that lives only in a review body gets one PR comment (`gh pr comment <pr> --body-file
    "<file>"`) that says what happened to it.

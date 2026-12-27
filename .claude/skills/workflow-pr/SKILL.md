@@ -80,8 +80,8 @@ edited. If the command fails twice, stop and report: never create a PR then. Tak
      cannot reopen it.
 
    For a new PR, read the body of the old one (checked first, as "Each read of GitHub text" in `EXPORT.md`
-   says) and keep its rejected findings in **Review rounds**. Put the line `Replaces #<old PR>` in **State**, and
-   keep it in each rewrite of the body: the PR review loop, which starts at its step 1, then also reads that PR.
+   says) and take over its rejected findings and its `Replaces` lines ("PR body" in REFERENCE.md). The PR review
+   loop starts at its step 1 for the new PR.
 
 **No PR yet:**
 
