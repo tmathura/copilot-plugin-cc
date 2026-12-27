@@ -20,6 +20,8 @@
 // A review looks up its root and its target once. The launcher of a background task checks the Copilot version,
 // and the worker repeats that check only when it starts in another folder. A status wait keeps its root,
 // and a time limit of 0 is one look.
+// A --cwd that does not exist or is not a folder is an error, except for the worker of a background task, and
+// for status, result and cancel when a deleted folder has jobs of its own.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -262,8 +264,31 @@ function parseCommandInput(argv, config = {}) {
   return parseArgs(normalizeArgv(argv, parseConfig), parseConfig);
 }
 
-function resolveCommandCwd(options = {}) {
-  return options.cwd ? path.resolve(process.cwd(), options.cwd) : process.cwd();
+// No other --cwd reaches the jobs that are saved under the path of a deleted folder.
+function hasOwnJobs(folder) {
+  return resolveWorkspaceRoot(folder) === folder && listJobs(folder).length > 0;
+}
+
+function resolveCommandCwd(options = {}, acceptDeletedFolder = false) {
+  if (!options.cwd) {
+    return process.cwd();
+  }
+  const cwd = path.resolve(process.cwd(), options.cwd);
+  let isFolder = false;
+  try {
+    isFolder = fs.statSync(cwd).isDirectory();
+  } catch (error) {
+    if (error.code !== "ENOENT" && error.code !== "ENOTDIR") {
+      throw error;
+    }
+    if (acceptDeletedFolder && hasOwnJobs(cwd)) {
+      return cwd;
+    }
+  }
+  if (!isFolder) {
+    throw new Error(`The --cwd folder does not exist or is not a folder: ${cwd}`);
+  }
+  return cwd;
 }
 
 function resolveCommandWorkspace(options = {}) {
@@ -1074,7 +1099,8 @@ async function handleTaskWorker(argv) {
     throw new Error("Missing required --job-id for task-worker.");
   }
 
-  const workspaceRoot = resolveCommandWorkspace(options);
+  // No check of the folder: when it is gone since the launch, an error here would leave the job queued for good.
+  const workspaceRoot = resolveWorkspaceRoot(options.cwd ?? process.cwd());
   const jobId = options["job-id"];
   try {
     await runClaimedTask(workspaceRoot, jobId);
@@ -1186,7 +1212,7 @@ function failWorkerJob(workspaceRoot, jobId, error, summary = null) {
 async function handleStatus(argv) {
   const { options, positionals } = parseCommandInput(argv, COMMAND_FLAGS.status);
 
-  const cwd = resolveCommandCwd(options);
+  const cwd = resolveCommandCwd(options, true);
   const reference = positionals[0] ?? "";
   if (reference) {
     const snapshot = options.wait
@@ -1210,7 +1236,7 @@ async function handleStatus(argv) {
 function handleResult(argv) {
   const { options, positionals } = parseCommandInput(argv, COMMAND_FLAGS.result);
 
-  const cwd = resolveCommandCwd(options);
+  const cwd = resolveCommandCwd(options, true);
   const reference = positionals[0] ?? "";
   const { workspaceRoot, job } = resolveResultJob(cwd, reference);
   const storedJob = readStoredJob(workspaceRoot, job.id);
@@ -1416,7 +1442,7 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
 async function handleCancel(argv) {
   const { options, positionals } = parseCommandInput(argv, COMMAND_FLAGS.cancel);
 
-  const cwd = resolveCommandCwd(options);
+  const cwd = resolveCommandCwd(options, true);
   const reference = positionals[0] ?? "";
   const { workspaceRoot, job: selected } = resolveCancelableJob(cwd, reference, { env: process.env });
   const { job } = await cancelJob(workspaceRoot, selected.id);

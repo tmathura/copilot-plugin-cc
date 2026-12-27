@@ -71,9 +71,11 @@ A simple first run:
 ## Usage
 
 Each command except `/copilot:rescue` also takes `--json`, which gives the result as JSON, and
-`--cwd <folder>` (or `-C <folder>`), which works on that folder and not on the current one.
+`--cwd <folder>` (or `-C <folder>`), which works on that folder and not on the current one. The folder must
+exist, or the command stops with an error.
 A job belongs to the folder that its command worked on, so `/copilot:status`, `/copilot:result` and
-`/copilot:cancel` need the same `--cwd` for it.
+`/copilot:cancel` need the same `--cwd` for it. When that was a subfolder of a repo and it is deleted, give the
+root of the repo. For a deleted folder that was in no other repo, these three still take its real path.
 
 ### `/copilot:review`
 
@@ -347,6 +349,7 @@ A row is short. The section behind its link has the details and all the limits.
 | A `--write` task runs in Copilot's sandbox, which is wider than that of Codex. **Where your system cannot run the sandbox, its shell commands can run with your full rights** | Copilot | [Permission profiles](docs/configuration.md#permission-profiles) |
 | Cancel cannot interrupt a turn, so it stops the processes | Copilot: it has no interrupt for another process | [Cancel](docs/operations.md#cancel) |
 | `turnInterruptAttempted` and `turnInterrupted` in the JSON output are always `false` | Copilot: it has no interrupt for another process | [Cancel](docs/operations.md#cancel) |
+| A `--cwd` folder that does not exist is an error | Correctness: a task could run in the repo around it | [Subcommands and flags](docs/companion-cli.md#subcommands-and-flags) |
 | `--timeout-ms 0` looks once and does not wait | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | Cancel marks the job first and then stops its processes | Correctness | [Cancel](docs/operations.md#cancel) |
 | Cancel stops Copilot itself too, not only the companion, so it also stops a Copilot whose companion was killed | Correctness | [Cancel](docs/operations.md#cancel) |
