@@ -141,9 +141,9 @@ once. So does each stop of "Publishing" that makes the release wait for the owne
   publishing, when **Tag check** in "Publishing" allows it too. Do that check now, before the owner is
   asked, and again right before the create. (Cleanup that is not `closed` makes the run `unsure`.)
 - A step failed: do not publish. The fix is a new ticket and a new patch release (Principle VI).
-  When step 9 failed, first do points 1 and 3 of "A red CI run on `main`" in `RELEASE-RECORD.md`. When a
-  ticket for that run exists already, add the `Release fix:` line below to it, write its number to the record,
-  and create no other one. When you create the ticket, write its number to the `ci-run-` file too.
+  When step 9 failed, take the case of "A red CI run on `main`" in `RELEASE-RECORD.md` first. In its case 1, add to
+  the open ticket what this item gives a new one (the `Release fix:` line, the note, and the `question` label when
+  it is due), write its number to the record, and create none. In its case 2, create none. Otherwise:
   Write `fix ticket: creating` to the record, then create that ticket with `workflow-ticket`. The
   draft is approved by this rule, so pass it as approved: the `bug` type label (plus `question` in
   the case at the end of this item); the title
@@ -156,7 +156,7 @@ once. So does each stop of "Publishing" that makes the release wait for the owne
   the ticket with
   `gh issue list --state all --author @me --search '"Release fix: vX.Y.Z" in:body'`, creates it if
   there is none, and writes its number to the record. When the PR's own ticket already has a
-  `Release fix:` line (a fix that failed again, maybe because of the environment), still create the
+  `Release fix:` or `CI fix:` line (a fix that failed again, maybe because of the environment), still create the
   ticket, but add the `question` label to it: no run takes it until the owner has looked, and the
   record also needs `checked by owner` ("Record" in `RELEASE-RECORD.md`).
   This rule wins over the one for a table that is not on the PR: a failed post alone does not

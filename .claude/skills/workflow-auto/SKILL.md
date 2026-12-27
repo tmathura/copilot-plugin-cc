@@ -111,7 +111,7 @@ At the start, also check the plugin version on `main`, so a release run that nev
 Then check the CI runs on `main`:
 `gh run list --workflow pull-request-ci.yml --branch main --event push --limit 20 --json databaseId,status,conclusion,headSha`.
 When the newest one is still at work, wait for it as step 9 of the release run does. The newest one decides:
-when it is red, do "A red CI run on `main`" in `RELEASE-RECORD.md`, and its fix ticket comes first in the
+when it is red, do "A red CI run on `main`" in `RELEASE-RECORD.md`. Its fix ticket comes first in the
 queue. An older red run with a green one after it needs no ticket: name it in the report.
 
 ## Order
@@ -156,7 +156,7 @@ as before, and the same stop holds it again.
 | Untracked files that this ticket did not create | Not done. In the page step ("Spec review page" in `REFERENCE.md`) and in `workflow-pr` they stop nothing: name them in the report. |
 | The page step or `workflow-pr` stops on a change that is not committed | Not done. The comment names each path. An export PR follows the failure rule of `EXPORT.md` instead. |
 | The ticket branch has only a closed or merged PR ("Create or update" in `workflow-pr`), or a direct edit finds that the PR is no longer open into `main` ("PR body" in REFERENCE.md) | Not done, also when the PR is merged. The comment, on the issue, names the PR and the choice. When the issue is closed, leave out only step 3 of "Not done": the report names them. When a merged PR raised the plugin version, name that version under "For you". |
-| A step skill fails | Retry once, then Not done. `workflow-ticket` for the fix ticket of a release: no retry, the row "Publish the release" applies. |
+| A step skill fails | Retry once, then Not done. `workflow-ticket` for the fix ticket of a release or of a red CI run: no retry. The row "Publish the release", or "A red CI run on `main`" in `RELEASE-RECORD.md`, applies. |
 | A subagent returns a question or a failure ("Subagents" in REFERENCE.md) | The answer of the row for that question or failure. "Subagents" says which subagent goes on with it. One that changed what its task cannot change: Not done |
 | Bug triage stops (verdict `invalid`, open clarification items, fix `partial` or `not-applied`) | Not done, but an upstream port with verdict `invalid` follows `BUG-TRIAGE.md` "Upstream port". |
 | Bug triage asks to overwrite `test.md` in a new run of the test that the workflow, or the after-compaction hook, asks for | Yes |
@@ -239,9 +239,8 @@ takes again after each merge. In a one-ticket run, new tickets are created but n
 Fix what is missing before the next ticket. Then:
 
 - An empty folder that the OS locks goes under "Leftover folders".
-- A red CI run on `main`: "A red CI run on `main`" in `RELEASE-RECORD.md` reruns it once, and makes one fix
-  ticket at most. In a backlog run the fix ticket runs next, and if it is Not done, the run stops. A
-  one-ticket run creates it, reports the red check and stops.
+- A red CI run on `main`: do "A red CI run on `main`" in `RELEASE-RECORD.md`. In a backlog run its fix
+  ticket runs next.
 - Anything else that cannot be fixed goes under "Not done" as the blocking condition, and the run
   stops.
 
