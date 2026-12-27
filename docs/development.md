@@ -80,8 +80,8 @@ How work moves from an idea to `main`. The rules behind these steps are in the
     merge `origin/main` into the branch, test, review, push, and wait for the reviews and CI again.
 
     The macOS job is paused, because GitHub often gave it no machine (#244). To turn it on again, add
-    `macos-latest` to the matrix in `.github/workflows/pull-request-ci.yml`, and correct this step, the
-    constitution (Principle VI), `README.md` and "Repo" in
+    `macos-latest` to the matrix in `.github/workflows/pull-request-ci.yml`, and correct this step, "CI" below, the
+    constitution (Principle VI) and "Repo" in
     `.claude/skills/workflow-common/REFERENCE.md`. Merge that PR first. When the job then
     passes on `main`, add `CI (macos-latest)` to the required checks of the ruleset. An earlier add
     blocks each PR that does not have the job yet.
@@ -564,6 +564,14 @@ changed shared files.
 SHA-256 hash of each file's exact bytes. With CRLF, files nobody changed look changed, and
 `specify integration upgrade` refuses to run.
 
+## CI
+
+- CI runs the tests on Ubuntu and Windows, not only Ubuntu, because the plugin must work the same on Linux,
+  macOS and Windows. The macOS job is paused ([Ticket workflow](#ticket-workflow), step 10). CI also runs on each
+  push to `main`, not only on pull requests, so the merge commit that a release tag points to is tested. CI
+  does not install a real CLI. The tests use a fake `copilot`. The checkout does not keep the GitHub token,
+  so code under test cannot read it.
+
 ## Upstream sync
 
 The port tracks [codex-plugin-cc](https://github.com/openai/codex-plugin-cc). `UPSTREAM.md` (added
@@ -587,9 +595,9 @@ Each port ticket is planned by the table in "Ticket workflow", step 1. Its PR ch
   Constitution Check in `assessment.md`. The PR holds only `assessment.md` and the `skipped` row.
   It is not a release.
 - **A feature:** the spec names the upstream commit and files.
-- A port may differ from upstream only where the constitution allows it (Principle I). List each
-  difference, with its reason, in the README section "Differences from the Codex plugin". The
-  "Deviations from Assessment" section in `fix.md` is only for departures from the assessment.
+- A port may differ from upstream only where the constitution allows it (Principle I). Give each
+  difference a row, with its reason, in the README section "Differences from the Codex plugin", and put the
+  details in the doc that the row links to. The "Deviations from Assessment" section in `fix.md` is only for departures from the assessment.
 - The PR lists the upstream files and commit, and says that someone read them line by line
   (Principle II).
 

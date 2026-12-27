@@ -41,8 +41,9 @@ fix and test only for a ticket that used bug triage.
     `assessment.md` only. The PR holds `assessment.md` and the `UPSTREAM.md` row set to `skipped`
     with the reason, and no `review.html` while the verdict is `invalid` ("Spec review page" in `REFERENCE.md`). Not
     a release.
-  - Otherwise the PR sets the row to `ported`. Differences from upstream go, with their reason, in
-    the README section "Differences from the Codex plugin". The PR lists the upstream files and
+  - Otherwise the PR sets the row to `ported`. Each difference from upstream gets a
+    row, with its reason, in the README section "Differences from the Codex plugin", and its details go to
+    the doc that the row links to. The PR lists the upstream files and
     commit, and says they were read line by line.
 - **Edits:** review-loop changes to `assessment.md` are made by hand, before the first fix. Never run
   assess again over an existing `assessment.md`, and never run fix again when `fix.md` exists (also on
