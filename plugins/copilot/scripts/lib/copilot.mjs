@@ -1,7 +1,7 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): ported from codex.mjs for the Copilot CLI in
 // prompt mode. This module alone builds Copilot arguments and decides permissions. It has no broker,
-// no session transfer and no thread list, so the latest task comes from the plugin's job state, never
-// a review gate job; the login check is one tiny read-only prompt, and a caller can start Copilot
+// no session transfer, no thread list and no turn interrupt; a caller that checked the version can skip
+// that check; the login check is one tiny read-only prompt, and a caller can start Copilot
 // inside its own locked step; a task's session name has a space in place of each character that
 // Copilot CLI refuses; a read-only run first copies the logged-in account names, never a token, into
 // the plugin's Copilot folder, and does not pass on RIPGREP_CONFIG_PATH; on Windows, a named pipe is held
@@ -36,7 +36,7 @@ import { isDeepStrictEqual } from "node:util";
 import { readJsonFile } from "./fs.mjs";
 import { CopilotPromptModeClient, runShortCommand } from "./prompt-mode.mjs";
 import { holdChild, resolveLauncher } from "./process.mjs";
-import { ensurePluginDataDir, hasPendingStop, listJobs, resolvePluginDataDir, writeFileAtomic } from "./state.mjs";
+import { ensurePluginDataDir, resolvePluginDataDir, writeFileAtomic } from "./state.mjs";
 
 const TASK_THREAD_PREFIX = "Copilot Companion Task";
 const DEFAULT_CONTINUE_PROMPT =
@@ -731,32 +731,10 @@ export async function ensureCopilotAvailable(cwd, options = {}) {
 }
 
 export async function runPromptModeTurn(cwd, options = {}) {
-  await ensureCopilotAvailable(cwd, options);
+  if (!options.versionChecked) {
+    await ensureCopilotAvailable(cwd, options);
+  }
   return runCopilotTurn(cwd, options);
-}
-
-// Prompt mode has no turn interrupt that another process can send; cancel stops the process tree.
-export async function interruptPromptModeTurn() {
-  return { attempted: false, interrupted: false, transport: null, detail: "prompt mode has no turn interrupt" };
-}
-
-// Prompt mode has no session list, so the plugin's job state is the record of task sessions. A session
-// lives in the Copilot home of the mode that made it, so only a task of the same mode can be resumed.
-export function findLatestTaskThread(cwd, options = {}) {
-  const write = Boolean(options.write);
-  const job = [...listJobs(cwd)]
-    .sort((left, right) => String(right.updatedAt ?? "").localeCompare(String(left.updatedAt ?? "")))
-    .find(
-      (entry) =>
-        entry.jobClass === "task" &&
-        !entry.stopGateRunId &&
-        entry.threadId &&
-        Boolean(entry.write) === write &&
-        entry.status !== "queued" &&
-        entry.status !== "running" &&
-        !hasPendingStop(entry)
-    );
-  return job ? { id: job.threadId } : null;
 }
 
 export function buildPersistentTaskThreadName(prompt) {

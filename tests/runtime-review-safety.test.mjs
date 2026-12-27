@@ -228,7 +228,8 @@ test("a second try whose Copilot cannot be stopped keeps its answer and the Copi
     const { runTrackedJob } = await import("../plugins/copilot/scripts/lib/tracked-jobs.mjs");
     const summary = "Adversarial Review working tree diff";
     const job = { id: "review-stuck-copilot", jobClass: "review", workspaceRoot: cwd, summary };
-    const request = { cwd, workspaceRoot: cwd, jobId: job.id, reviewName: "Adversarial Review" };
+    const target = resolveReviewTarget(cwd, {});
+    const request = { cwd, workspaceRoot: cwd, target, jobId: job.id, reviewName: "Adversarial Review" };
     // The first run ends by itself, so only the second one meets the broken stop.
     const mendStops = breakStops();
     try {

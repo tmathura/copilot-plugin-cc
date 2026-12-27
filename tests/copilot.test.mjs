@@ -10,11 +10,9 @@ import {
   buildPersistentTaskThreadName,
   getCopilotAuthStatus,
   getCopilotAvailability,
-  findLatestTaskThread,
   runPromptModeTurn
 } from "../plugins/copilot/scripts/lib/copilot.mjs";
 import { terminateProcessTree } from "../plugins/copilot/scripts/lib/process.mjs";
-import { updateState } from "../plugins/copilot/scripts/lib/state.mjs";
 import { buildEnv, installFakeCopilot, readFakeCopilotRuns, readFakeVersionPids } from "./fake-copilot-fixture.mjs";
 import { makeTempDir } from "./helpers.mjs";
 
@@ -463,34 +461,6 @@ test("a run whose start guard fails and whose Copilot cannot be stopped names th
     assert.ok(isAlive(copilotPid));
   } finally {
     await terminateProcessTree(copilotPid);
-  }
-});
-
-test("the latest task thread is the newest finished task of the same mode", () => {
-  const previousDataDir = process.env.CLAUDE_PLUGIN_DATA;
-  process.env.CLAUDE_PLUGIN_DATA = makeTempDir();
-  try {
-    const workspace = makeTempDir();
-    const at = (minute) => new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString();
-    updateState(workspace, (state) => {
-      state.jobs = [
-        { id: "task-read-old", jobClass: "task", status: "completed", write: false, threadId: "s-read-old", updatedAt: at(1) },
-        { id: "task-read-new", jobClass: "task", status: "failed", write: false, threadId: "s-read-new", updatedAt: at(2) },
-        { id: "task-write", jobClass: "task", status: "completed", write: true, threadId: "s-write", updatedAt: at(3) },
-        { id: "task-running", jobClass: "task", status: "running", write: false, threadId: "s-running", updatedAt: at(4) },
-        { id: "review-new", jobClass: "review", status: "completed", threadId: "s-review", updatedAt: at(5) }
-      ];
-    });
-
-    assert.deepEqual(findLatestTaskThread(workspace), { id: "s-read-new" });
-    assert.deepEqual(findLatestTaskThread(workspace, { write: true }), { id: "s-write" });
-    assert.equal(findLatestTaskThread(makeTempDir(), { write: true }), null);
-  } finally {
-    if (previousDataDir === undefined) {
-      delete process.env.CLAUDE_PLUGIN_DATA;
-    } else {
-      process.env.CLAUDE_PLUGIN_DATA = previousDataDir;
-    }
   }
 });
 

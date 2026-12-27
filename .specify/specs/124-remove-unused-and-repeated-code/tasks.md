@@ -1,0 +1,30 @@
+# Tasks: Remove code that has no caller or runs twice
+
+**Input**: Design documents from `.specify/specs/124-remove-unused-and-repeated-code/`
+
+**Prerequisites**: plan.md, spec.md
+
+**Tests**: required by the constitution (Principle VI).
+
+## Phase 1: Tests
+
+- [X] T001 [US1] A review looks up the root and the target once, also from a subfolder, counted in a log of the git calls (FR-003, SC-001). It fails first
+- [X] T002 [US1] Give the fake copilot CLI a count of its version calls. A background task asks as often as SC-002 says. Each fails first. A worker still refuses an old Copilot in the cases of FR-005
+- [X] T003 [US1] `status --wait` finds a job that ends after a few looks, with the calls for the root that FR-006 allows. It fails first
+- [X] T004 [US2] `--timeout-ms 0` comes back at once (FR-007). It fails first
+
+## Phase 2: Code
+
+- [X] T005 [US1] Make the changes of FR-003, FR-005 and FR-006 in `copilot-companion.mjs` and in `git.mjs`, `copilot.mjs` and `job-control.mjs` of `plugins/copilot/scripts/lib`
+- [X] T006 [US2] Change what a limit of 0 means (FR-007), and say it where the option is described
+- [X] T007 [US3] Remove `interruptPromptModeTurn`, `MODEL_ALIASES`, `findLatestTaskThread` with its test and its copy of the job sort (FR-001, FR-004). Add one comment line at each place that stays (FR-002, Assumptions)
+
+## Phase 3: Polish
+
+- [X] T008 Update the README section "Differences from the Codex plugin" (FR-008)
+- [X] T009 Run `npm run bump-version` for the next patch and add its entry to `plugins/copilot/CHANGELOG.md` (FR-009)
+- [X] T010 Run `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .`, each to exit 0
+
+## Dependencies
+
+- T001 to T004 before T005 to T007. T010 last.

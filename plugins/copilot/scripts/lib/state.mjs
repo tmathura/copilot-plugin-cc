@@ -244,6 +244,7 @@ function isActiveJob(job) {
 }
 
 // The cap counts finished jobs only: pruning a running job would lose the pids that cancel needs.
+// The sort is a copy of the one in job-control.mjs, which imports this module, so an import would make a circle.
 function pruneJobs(jobs) {
   let finishedJobs = 0;
   return [...jobs]

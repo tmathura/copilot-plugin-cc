@@ -1,5 +1,6 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): split out of tests/runtime.test.mjs;
 // the review tests run the Copilot companion against the fake copilot CLI.
+import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -10,6 +11,7 @@ import {
   REVIEW_JSON,
   addDirsOf,
   assertReadOnlyRun,
+  gitLogEnv,
   makeRepo,
   patchListEntry,
   patchesOf,
@@ -91,6 +93,27 @@ test("review from a subfolder gives Copilot a new file elsewhere in the repo, in
   );
   assert.ok(part, "no untracked part has the whole text of lib/new.js");
   assert.ok(prompt.includes(patchListEntry(patchDir, patches, part, "untracked files")), prompt);
+});
+
+test("a review looks up the repository root and the target once, also from a subfolder", () => {
+  const repo = makeRepo();
+  git(repo, "checkout", "-q", "-b", "feature/test");
+  git(repo, "commit", "-q", "-am", "change");
+  const root = fs.realpathSync.native(repo);
+  for (const subcommand of ["review", "adversarial-review"]) {
+    for (const folder of [root, path.join(root, "src")]) {
+      const { env, gitFolders } = gitLogEnv();
+
+      const { result } = runReview(subcommand, folder, { env: { ...env, FAKE_COPILOT_ANSWER: REVIEW_JSON } });
+
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /Target: branch diff against main/);
+      // The second call is the job state's own: it asks for the root of the root that it was given.
+      assert.deepEqual(gitFolders("--show-toplevel"), [folder, root], subcommand);
+      assert.deepEqual(gitFolders("ls-files"), [folder], subcommand);
+      assert.deepEqual(gitFolders("symbolic-ref"), [folder], subcommand);
+    }
+  }
 });
 
 test("review --json gives upstream's payload, with the session as both thread ids", () => {

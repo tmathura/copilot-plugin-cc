@@ -164,6 +164,37 @@ if (process.send) {
   return { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --require ${JSON.stringify(preload)}` };
 }
 
+// The environment for a companion that logs its git calls. `gitFolders(arg)` gives the real folder of each
+// call that has this argument. `extraSource` is more code to run before the companion starts.
+export function gitLogEnv(extraSource = "") {
+  const dir = makeTempDir();
+  const preload = path.join(dir, "git-log.cjs");
+  const logPath = path.join(dir, "git-calls.jsonl");
+  fs.writeFileSync(
+    preload,
+    `const childProcess = require("node:child_process");
+const fs = require("node:fs");
+const { spawnSync } = childProcess;
+childProcess.spawnSync = (command, args, options) => {
+  if (command === "git") {
+    fs.appendFileSync(${JSON.stringify(logPath)}, JSON.stringify({ args, cwd: options.cwd }) + "\\n");
+  }
+  return spawnSync(command, args, options);
+};
+require("node:module").syncBuiltinESMExports();
+${extraSource}`
+  );
+  const gitFolders = (arg) =>
+    fs
+      .readFileSync(logPath, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line))
+      .filter(({ args }) => args.includes(arg))
+      .map(({ cwd }) => fs.realpathSync.native(cwd));
+  return { env: { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --require ${JSON.stringify(preload)}` }, gitFolders };
+}
+
 // From here on, this process cannot stop any other process. Returns the way back.
 export function breakStops() {
   const { spawn } = childProcess;
