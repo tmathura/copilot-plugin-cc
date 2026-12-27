@@ -377,13 +377,16 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   text of new files. It puts the diff in the prompt only up to 2 files and runs read-only `git`
   commands itself above that. Copilot's reviews have no shell, and its `view` tool cuts each read of
   a large file at about 40 KB, so a review of one large patch file depended on Copilot asking again
-  after each cut.
+  after each cut. Copilot CLI 1.0.129 also refuses to open a file of more than about 20 KB when the
+  read names no line range.
 - When the diff and the text of new files are above 256 KB together, the plugin writes the exact
   patches to a folder in its own job storage, one file per changed file (split at each file,
   submodule or merge conflict header), lists each file in the prompt with its line count and the
   change it holds, lets Copilot read that folder (`--add-dir`), and deletes the folder after the
-  review. The text of the new files is in one file there, `untracked.md`, and the prompt only names
-  the new files. If the review is killed outright
+  review. The text of the new files is there in parts of at most 20 KB, `untracked.md`,
+  `untracked-002.md` and so on, so that Copilot can read each part in one step. The text of one new
+  file is never divided, so a file with more text than that has a larger part of its own. The prompt
+  only names the new files. If the review is killed outright
   (`SIGKILL`, or `taskkill /F` on Windows), the folder stays until its job record is removed. If the
   folder cannot be deleted, the review keeps its result and names the folder
   ([Logs and state](docs/operations.md#logs-and-state)).
@@ -548,7 +551,7 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   log. A run that shows its progress on stderr shows the first such error there too.
 - The review gate puts the working-tree diff and the text of new files in its prompt, because
   Copilot's reviews have no shell to run `git`. Above 256 KB together it writes one exact patch per
-  changed file, and one file with the text of the new files, to a folder in the plugin's job
+  changed file, and the text of the new files in parts, to a folder in the plugin's job
   storage, lets Copilot read that folder, and deletes it when the hook ends. Codex runs `git` itself.
 - The review gate sends its prompt to the companion on stdin. Claude's last message can be longer
   than the Windows command-line limit. Codex passes the prompt as an argument.
