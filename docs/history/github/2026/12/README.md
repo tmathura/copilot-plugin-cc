@@ -74,7 +74,8 @@ Built by `npm run history`. Do not edit.
 - [Issue #337: Fix the problems in the third draft security advisory](issue-337.md), closed
 - [Issue #340: Accept a kept job in the SessionEnd tests on a slow computer](issue-340.md), closed
 - [Issue #345: Do not wait in the SessionEnd tests for a program that the hook kept](issue-345.md), closed
-- [Issue #351: Do not ask by process number whether a stopped program has ended](issue-351.md), open
+- [Issue #351: Do not ask by process number whether a stopped program has ended](issue-351.md), closed
+- [Issue #354: Stop a test when a git command of its setup fails](issue-354.md), open
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: Bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -129,6 +130,7 @@ Built by `npm run history`. Do not edit.
 - [PR #347: \[#345\] Accept a program that the hook kept in SessionEnd tests](pull-347.md), merged
 - [PR #349: \[#220\] Accept an ended process in any Windows language](pull-349.md), merged
 - [PR #352: \[#297\] Keep a new file with a code block inside its own block](pull-352.md), merged
+- [PR #355: \[#351\] Ask Node, not a process number, if a program has ended](pull-355.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

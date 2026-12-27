@@ -2,12 +2,12 @@
 kind: "issue"
 number: 351
 title: "Do not ask by process number whether a stopped program has ended"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-26T23:43:28Z"
-closed_at: null
+closed_at: "2026-12-27T00:36:42Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/351"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
