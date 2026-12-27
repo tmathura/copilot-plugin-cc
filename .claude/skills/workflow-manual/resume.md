@@ -52,7 +52,7 @@ that is done already:
    stop in this part ends only this part, but a public secret stops the run at once.
 5. The history export: Step 9, point 9. Skip it when
    `git -C "$MAIN" grep -lF -e "- PR: [#<PR number>]" origin/main -- docs/history` prints a file. Step 1 of
-   `EXPORT.md` makes no second export. When this run has no answer yet that allows a merge, ask before the export
-   starts: **Make the export PR and merge it (Recommended)** / **Skip the export**. The first answer covers the
+   `EXPORT.md` makes no second export. When this run has no answer yet that allows a merge for this ticket, ask
+   before the export starts: **Make the export PR and merge it (Recommended)** / **Skip the export**. The first answer covers the
    merge of that PR.
 6. The report: Step 9, point 10.
