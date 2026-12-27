@@ -15,7 +15,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #188: Keep the reviewers in one list, with one file per reviewer and a way to add or remove one](issue-188.md), closed
 - [Issue #189: Stop workflow-pr from committing changes that no review round saw](issue-189.md), closed
 - [Issue #190: Make workflow-pr look only for an open PR on the branch](issue-190.md), closed
-- [Issue #191: Resume a ticket whose PR has merged, and stop on a closed issue](issue-191.md), open
+- [Issue #191: Resume a ticket whose PR has merged, and stop on a closed issue](issue-191.md), closed
 - [Issue #192: Find a ticket's remote branch on resume and catch up with it first](issue-192.md), open
 - [Issue #193: Give workflow-manual resume a table of where each ticket state resumes](issue-193.md), open
 - [Issue #194: Bound the CI wait before a merge, and rerun an unrelated failed job in a manual run](issue-194.md), open
@@ -151,6 +151,7 @@ Built by `npm run history`. Do not edit.
 - [PR #391: \[#186\] Time the Copilot drop check of a re-trigger from the re-trigger itself](pull-391.md), merged
 - [PR #393: \[#179\] Do not stop every later round on one malformed rejected entry](pull-393.md), merged
 - [PR #395: \[#253\] Check every red CI run on main once, and make at most one fix ticket](pull-395.md), merged
+- [PR #397: \[#191\] Resume a ticket whose PR has merged, and stop on a closed issue](pull-397.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

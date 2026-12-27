@@ -111,5 +111,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [#186 Time the Copilot drop check of a re-trigger from the re-trigger itself](ticket-186.md). Commit `5dd727c`, PR #391, merged, not a release.
 - 2026-12-27: [#179 Do not stop every later round on one malformed rejected entry](ticket-179.md). Commit `da971c3`, PR #393, merged, not a release.
 - 2026-12-27: [#253 Check every red CI run on main once, and make at most one fix ticket](ticket-253.md). Commit `44f34ba`, PR #395, merged, not a release.
+- 2026-12-27: [#191 Resume a ticket whose PR has merged, and stop on a closed issue](ticket-191.md). Commit `fd18adb`, PR #397, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
