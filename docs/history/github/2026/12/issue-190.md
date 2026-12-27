@@ -2,12 +2,12 @@
 kind: "issue"
 number: 190
 title: "Make workflow-pr look only for an open PR on the branch"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:04Z"
-closed_at: null
+closed_at: "2026-12-27T15:28:13Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/190"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
