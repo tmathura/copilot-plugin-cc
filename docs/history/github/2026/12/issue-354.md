@@ -9,9 +9,9 @@ author: "tmathura"
 created_at: "2026-12-27T00:29:04Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/354"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,34]
+body_lines: [10,45]
 ---
 
 # Issue #354: Stop a test when a git command of its setup fails
@@ -47,3 +47,14 @@ When a git command in the set-up of a test fails, the test stops at that line an
 - [ ] A test whose set-up command fails shows the command's error text. Checked by hand with a wrong git command.
 - [ ] All tests pass on Windows and Linux.
 - [ ] Only files in `tests/` change.
+
+
+## Plan comparison
+
+- Codex, Copilot (blind plans) and Claude agree: `run` returns the result and checks nothing, so a failed `git add` or `git commit` of a set-up goes unseen. Each set-up call becomes a call of the helper `git(repo, ...args)`, which exists, also the seven calls in `initGitRepo`. Calls whose result is read, or that may fail by design, stay. No retry and no wait.
+- Different: Claude first wanted `run` to check git itself. The change is smaller, but each call that fails by design then needs an option, and the issue asks for the helper that exists. Not taken; Copilot rejects it too.
+- Taken from Codex: a regression test in `tests/helpers.test.mjs` that `git()` throws with git's text.
+- Taken from Copilot: the list of calls that stay, each with its reason.
+- Plan review: 1 round, Codex `needs-attention`, Copilot `approve`. Applied: `git()` also shows git's normal output or the start error when there is no error text; the calls that may fail by design get no check; the new test looks for the file name only; the search command; the calls with `shell: false`; both CI jobs as a check. Rejected: none.
+
+loop ended: no finding changed a requirement or a contract
