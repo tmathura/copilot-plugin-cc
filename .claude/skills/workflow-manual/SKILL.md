@@ -67,24 +67,32 @@ ask. With `--ask-merge`, the merge and release questions are still asked. Step 9
 gh api --paginate "repos/tmathura/copilot-plugin-cc/pulls?state=all&base=main&per_page=100" --jq '.[] | select(.head.repo.full_name == "tmathura/copilot-plugin-cc" and (.head.ref | test("^(feature|bugfix)/<n>-"))) | [.number, .state, .merged_at, .merge_commit_sha, .head.ref, .head.sha] | @tsv'
 ```
 
-A PR with a `merged_at` time is merged. A ticket with a merged PR has **open work** when one of these is true:
+A PR with a `merged_at` time is merged. When there is one, first get the commits: `git fetch origin`, and
+`git fetch origin refs/pull/<PR number>/head` for each merged PR. A merged head holds a branch when
+`git merge-base --is-ancestor <branch tip> <head sha>` exits with 0 (1 means no). The branches of the ticket are
+`feature/<n>-*` and `bugfix/<n>-*`, local and on `origin` (`git ls-remote --heads origin`).
+
+A ticket with a merged PR has **open work** when one of these is true:
 
 - the issue was opened again after the last merge:
   `gh api --paginate "repos/tmathura/copilot-plugin-cc/issues/<n>/events" --jq '.[] | select(.event == "reopened") | .created_at'`;
+- the last merged PR did not say that it closes the issue. This prints `false` then:
+  `gh api repos/tmathura/copilot-plugin-cc/pulls/<PR number> --jq '(.body // "") | test("(?i)closes #<n>\\b")'`;
 - it has an open PR;
-- a branch `feature/<n>-*` or `bugfix/<n>-*`, local or on `origin` (`git ls-remote --heads origin`), has a
-  commit that no merged head holds. Get each merged head with `git fetch origin refs/pull/<PR number>/head`,
-  then `git merge-base --is-ancestor <branch tip> <head sha>` exits with 0 when that head holds the branch.
+- no merged head holds one of its branches.
 
-If one of these commands fails twice, stop and report (for `merge-base`, 1 is an answer). Then take the first
-case that fits:
+If one of these commands fails twice, stop and report. Then take the first case that fits:
 
 - **Closed, and no merged PR:** say so and stop. Change nothing.
 - **Closed, with a merged PR:** do "A merged ticket" in `resume.md`. Name an open PR of the ticket in the report,
   and do not work on it.
+- **Open, with a merged PR, and changes that are not committed in the worktree of a branch that a merged head
+  holds:** stop, and ask what happens to them.
 - **Open, with a merged PR and no open work:** do "A merged ticket" too.
 - **Open, with a merged PR and open work:** name the open work, and ask: **Go on with the open work
-  (Recommended)** (below) / **Finish the merged part** ("A merged ticket") / **Stop**.
+  (Recommended)** / **Finish the merged part** ("A merged ticket") / **Stop**. To go on, leave out each branch
+  that a merged head holds. One branch is left: resume it. None is left: the ticket counts as one with no
+  branch, and its new branch gets a slug that no old one has. More are left: stop and ask.
 - **No merged PR:** go on below.
 
 Then:

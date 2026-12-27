@@ -273,7 +273,8 @@ the file test in "Is this ticket a release?" below.
   `--ask-merge` gives permission to merge each PR that Step 9 finds ready, and to publish each
   release whose release run allows publishing.
 - The permission for a ticket covers its export PR too (`EXPORT.md`): its commit, push and PR,
-  and its merge once the owner answered **Merge now** for the ticket's own PR (or
+  and its merge once the owner answered **Merge now** for the ticket's own PR, or allowed it in "A merged
+  ticket" in `resume.md` (or
   `workflow-auto` runs without `--ask-merge`). There is no second merge question.
 - Never commit or push on `main`.
 - Never `git add .` or `git add -A`. Stage files by name, or use `git add -u`.

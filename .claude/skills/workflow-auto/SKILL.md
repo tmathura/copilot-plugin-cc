@@ -236,7 +236,8 @@ takes again after each merge. In a one-ticket run, new tickets are created but n
 - the CI run on `main` for the merge commit ended with `success`, and so did the run for the
   merge commit of the export PR when one merged. For a release, step 9 of its release run
   (`RELEASE-RECORD.md`) already says so. Otherwise check it as that step does, with its one rerun. A
-  run that is missing or did not finish cannot be fixed here;
+  run that is missing or did not finish cannot be fixed here. For a ticket that "A merged ticket" in
+  `resume.md` finished, check the newest commit on `main` in place of the old merge commit;
 - no review thread is open.
 
 Fix what is missing before the next ticket. Then:
