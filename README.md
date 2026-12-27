@@ -306,8 +306,8 @@ A row is short. The section behind its link has the details and all the limits.
 | The diff and the text of new files are in the prompt up to a limit on their size together, not on the number of files | Copilot: a review has no shell to run `git` | [Large changes](docs/architecture.md#large-changes) |
 | Above that limit, both go to a folder of patches that Copilot reads | Copilot: a review has no shell to run `git` | [Large changes](docs/architecture.md#large-changes) |
 | There, the text of new files is in parts that Copilot can read in one step, unless one file is too large for that | Copilot: it cuts or refuses a read of a large file | [Large changes](docs/architecture.md#large-changes) |
-| Cancel also tries to delete that folder, once the job's processes have stopped | Security: it holds the diff | [Large changes](docs/architecture.md#large-changes) |
-| A review keeps its result when that folder cannot be deleted | Correctness | [Large changes](docs/architecture.md#large-changes) |
+| Cancel also tries to delete that folder, once the job's processes have stopped | Security: it holds the diff | [Logs and state](docs/operations.md#logs-and-state) |
+| A review keeps its result when that folder cannot be deleted | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
 | `/copilot:review` sends the diff with Copilot's `/review` | Copilot: a review has no shell to run `git` | [The answer](docs/architecture.md#the-answer) |
 | A job's summary skips headings, labels and rules | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | A `\` before a `\|` stays right in the table of active jobs | Correctness | [Status and result](docs/operations.md#status-and-result) |
@@ -322,7 +322,7 @@ A row is short. The section behind its link has the details and all the limits.
 | With no plugin data folder, the state is in your home folder, not in the shared temp folder | Security: another user could make that folder first | [Folders](docs/configuration.md#folders) |
 | A folder has one job list, whatever name you open it by | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
 | Two processes can save the job state at the same time | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
-| The state needs a volume with hard links, and on Windows a save on another volume ends with a clear error | Correctness, platform | [Logs and state](docs/operations.md#logs-and-state) |
+| The state needs a volume with hard links, and on Windows a save on a volume without them ends with a clear error | Correctness, platform | [Logs and state](docs/operations.md#logs-and-state) |
 | Files of a removed job that cannot be deleted are tried again later | Security: they can hold prompts, answers and code | [Logs and state](docs/operations.md#logs-and-state) |
 | Cancel ends a process that ignores the stop signal | Correctness | [Cancel](docs/operations.md#cancel) |
 | Cancel ends a process that leads no process group | Correctness, platform | [Cancel](docs/operations.md#cancel) |

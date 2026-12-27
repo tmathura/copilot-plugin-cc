@@ -219,10 +219,12 @@ flowchart TD
 ### Large changes
 
 - A review puts the whole diff and the text of new (untracked) files in the prompt when both are at most 256
-  KB together, whatever the number of changed files. Codex counts only the diff, not the text of new files.
-  It puts the diff in the prompt only up to 2 files and runs read-only `git` commands itself above that.
-  Copilot's reviews have no shell, and its `view` tool cuts each read of a large file at about 40 KB, so a
-  review of one large patch file depended on Copilot asking again after each cut. Copilot CLI 1.0.129 also
+  KB together, whatever the number of changed files. For a new file above the size limit in
+  [What a review reads](#what-a-review-reads), the review gets a note with its size in place of its text, here
+  and in the patch folder below. With the patch folder, Copilot may open that file itself. Codex counts only
+  the diff, not the text of new files. It puts the diff in the prompt only up to 2 files and runs
+  read-only `git` commands itself above that. Copilot's reviews have no shell, and its `view` tool cuts each
+  read of a large file at about 40 KB, so a review of one large patch file depended on Copilot asking again after each cut. Copilot CLI 1.0.129 also
   refuses to open a file of more than about 20 KB when the read names no line range.
 - When the diff and the text of new files are above 256 KB together, the plugin writes the exact patches to
   a folder in its own job storage, one file per changed file (split at each file, submodule or merge
@@ -230,9 +232,9 @@ flowchart TD
   read that folder (`--add-dir`), and deletes the folder after the review. The text of the new files is
   there in parts of at most 20 KB, `untracked.md`, `untracked-002.md` and so on, so that Copilot can read
   each part in one step. The text of one new file is never divided, so a file with more text than that has a
-  larger part of its own. The prompt only names the new files. `/copilot:cancel` also deletes the folder,
-  once the job's processes have stopped. If the folder cannot be deleted, the review keeps its result and
-  names the folder ([Logs and state](operations.md#logs-and-state)).
+  larger part of its own. The prompt only names the new files.
+  [Logs and state](operations.md#logs-and-state) says what happens to the folder after a cancel or a failed
+  delete.
 
 ### The answer
 
