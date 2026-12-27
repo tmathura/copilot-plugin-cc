@@ -282,6 +282,7 @@ The link leads to the details.
 | A review's `git` commands write no index and start no program from the repo's git config | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A review fetches no object that a partial clone lacks, and stops with an error | Security: the fetch can start a program from the repo's git config | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A review shows the commits of a changed submodule, not the file changes in it | Security: those can start a program from the submodule's git config | [What a review reads](docs/architecture.md#what-a-review-reads) |
+| The size of a review is estimated with `git` options that start no such program and fetch no object | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A file with only a new timestamp is not listed | Correctness: a review does not refresh the index | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A default branch with no local copy is compared through `origin/<name>` | Correctness | [Review target](docs/architecture.md#review-target) |
 | A tag with the name of the default branch is not taken for the branch | Correctness | [Review target](docs/architecture.md#review-target) |
