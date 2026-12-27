@@ -491,6 +491,33 @@ test("a cancel succeeds when the patch folder cannot be removed", async (t) => {
   });
 });
 
+test("a cancel of a job whose id is a path deletes no folder outside the jobs folder", async () => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+    const { resolveStateDir, updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    // One level up is still inside the data folder of this test.
+    const jobId = "../other";
+    updateState(tasks.cwd, (state) => {
+      state.jobs.unshift({ id: jobId, status: "running", jobClass: "review", pid: 111111, copilotPid: 222222 });
+    });
+    const outside = await makePatchDir(tasks.cwd, jobId);
+    assert.equal(outside, path.join(resolveStateDir(tasks.cwd), "other.patches"));
+    const stopped = [];
+
+    await cancelJob(tasks.cwd, jobId, {
+      terminateImpl: async (pid) => {
+        stopped.push(pid);
+        return { attempted: true, delivered: true, method: "taskkill" };
+      }
+    });
+
+    assert.deepEqual(stopped.sort(), [111111, 222222]);
+    const job = findJob(tasks.dataDir, jobId);
+    assert.deepEqual([job.status, job.pid, job.copilotPid], ["cancelled", null, null]);
+    assert.equal(fs.existsSync(path.join(outside, "0001.patch")), true);
+  });
+});
+
 test("a cancel whose signal fails keeps that pid and blocks a resume, and a second cancel stops the process", async () => {
   const tasks = setUpTasks();
   await withCompanionEnv(tasks.env, async ({ cancelJob }) => {

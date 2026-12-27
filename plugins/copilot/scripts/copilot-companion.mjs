@@ -51,6 +51,7 @@ import {
   generateJobId,
   getConfig,
   hasPendingStop,
+  isPlainId,
   listJobs,
   resolveJobFile,
   resolveJobLogFile,
@@ -1341,7 +1342,10 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
   // exited is out of a new cancel's reach.
   const stored = [cancelled.pid, cancelled.copilotPid];
   const untracked = (reason) => (reason?.orphans ? reason.stillRunning.filter((pid) => !stored.includes(pid)) : []);
-  if (outcomes.every(({ status, reason }) => status === "fulfilled" || (reason?.orphans && untracked(reason).length === 0))) {
+  const allStopped = outcomes.every(
+    ({ status, reason }) => status === "fulfilled" || (reason?.orphans && untracked(reason).length === 0)
+  );
+  if (allStopped && isPlainId(jobId)) {
     try {
       fs.rmSync(resolveJobPatchDir(workspaceRoot, jobId), { recursive: true, force: true });
     } catch {

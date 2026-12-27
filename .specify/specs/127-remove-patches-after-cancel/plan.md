@@ -8,8 +8,8 @@
 
 `cancelJob` removes the folder that `resolveJobPatchDir` names, right after the stops, when each of them succeeded (FR-001, FR-002). An error of
 the removal is ignored (FR-003). Both blind plans put it after the check for failures. The plan review showed that this check also
-holds a failed save of the record, so the stops alone decide. A stop that left only the job's other process counts as a success when
-that process has a stop of its own that worked.
+holds a failed save of the record, so the stops alone decide. The clarifications of 2026-12-25 in the spec say which stop counts as
+failed. The id is checked first (FR-006), with the check that `state.mjs` has.
 
 ## Technical Context
 
@@ -23,7 +23,7 @@ that process has a stop of its own that worked.
 
 **Constraints**: no change of the output (SC-002)
 
-**Scale/Scope**: 1 plugin code file, 2 test files, README, CHANGELOG and version files
+**Scale/Scope**: 2 plugin code files, 2 test files, README, `docs/operations.md`, CHANGELOG and version files
 
 ## Constitution Check
 
@@ -34,7 +34,7 @@ that process has a stop of its own that worked.
 | I. Upstream parity | Met | Upstream has no patch folder. The README section "Differences from the Codex plugin" loses one exception (T004). |
 | II. Only reviewed code | Met | Code written in this repo. |
 | III. Copilot CLI through documented interfaces | Not relevant | The Copilot call does not change. |
-| IV. Safe by default | Met | The code of the user stays on the disk for a shorter time. The path comes from the job id through `resolveJobPatchDir`. |
+| IV. Safe by default | Met | The code of the user stays on the disk for a shorter time. The path comes from the job id through `resolveJobPatchDir`, and only for an id that passes FR-006. |
 | V. Cross-platform | Met | The same call on each system. `rmSync` removes a link and does not follow it. |
 | VI. Tested, including failure paths | Met | T001, T002. macOS is not tested: its CI job is paused by an earlier decision. |
 
@@ -49,9 +49,10 @@ that process has a stop of its own that worked.
 
 ```text
 plugins/copilot/scripts/copilot-companion.mjs   # cancelJob
+plugins/copilot/scripts/lib/state.mjs           # the id check, shared with cancelJob
 tests/runtime-task.test.mjs                     # the cancel of a real review
 tests/runtime-jobs.test.mjs                     # a failed stop, then a second cancel; a removal that fails
-README.md, plugins/copilot/CHANGELOG.md, version files
+README.md, docs/operations.md, plugins/copilot/CHANGELOG.md, version files
 ```
 
 ## Complexity Tracking
