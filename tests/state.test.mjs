@@ -1540,10 +1540,23 @@ function failLinks(t, fail) {
   return targets;
 }
 
+function assertNoHardLinkError(action, stateFile, code) {
+  assert.throws(action, (error) => {
+    assert.match(
+      String(error),
+      new RegExp(
+        `^Error: No hard link could be made in the state folder ${escapeRegExp(path.dirname(stateFile))}: ` +
+          `${code}: link failed\\. The state was not changed\\. ` +
+          "Move the state to a folder on a volume that allows hard links \\(docs/configuration\\.md\\)\\.$"
+      )
+    );
+    assert.equal(error.cause?.code, code);
+    return true;
+  });
+}
+
 for (const [name, lockCode, testLinkCode] of [
   ["refuses every hard link", "EPERM", "EPERM"],
-  ["refuses every hard link with EISDIR", "EISDIR", "EISDIR"],
-  ["refuses every hard link with ENOTSUP", "ENOTSUP", "ENOTSUP"],
   ["fails the test link with another error", "EPERM", "EIO"]
 ]) {
   test(`a volume that ${name} ends the update after one pause, and the error names the cause`, WINDOWS_ONLY, (t) => {
@@ -1555,14 +1568,7 @@ for (const [name, lockCode, testLinkCode] of [
     const targets = failLinks(t, (target) => (target === lockFile ? lockCode : testLinkCode));
     const clock = useWaitClock(t);
 
-    assert.throws(
-      () => setGate(workspace, true),
-      new RegExp(
-        `^Error: No hard link could be made in the state folder ${escapeRegExp(path.dirname(stateFile))}: ` +
-          `${testLinkCode}: link failed\\. The state was not changed\\. ` +
-          "Move the state to a folder on a volume that allows hard links \\(docs/configuration\\.md\\)\\.$"
-      )
-    );
+    assertNoHardLinkError(() => setGate(workspace, true), stateFile, testLinkCode);
 
     assert.equal(clock.waited, 25);
     assert.equal(targets.length, 3);
@@ -1570,6 +1576,49 @@ for (const [name, lockCode, testLinkCode] of [
     assert.notEqual(targets[2], lockFile);
     assert.equal(fs.readFileSync(stateFile, "utf8"), before);
     assert.deepEqual(lockFiles(lockFile), []);
+  });
+}
+
+for (const [code, when, options] of [
+  ["EISDIR", "", undefined],
+  ["ENOTSUP", "", undefined],
+  ["EISDIR", " when the time limit is already over", { lockTimeoutMs: 0 }]
+]) {
+  test(`a volume that refuses every hard link with ${code} ends the update at once${when}, and the error names the cause`, WINDOWS_ONLY, (t) => {
+    const workspace = makeTempDir();
+    const stateFile = resolveStateFile(workspace);
+    const lockFile = `${stateFile}.lock`;
+    setGate(workspace, false);
+    const before = fs.readFileSync(stateFile, "utf8");
+    const targets = failLinks(t, () => code);
+    const clock = useWaitClock(t);
+
+    assertNoHardLinkError(() => setGate(workspace, true, options), stateFile, code);
+
+    assert.equal(clock.waited, 0);
+    assert.deepEqual(targets, [lockFile]);
+    assert.equal(fs.readFileSync(stateFile, "utf8"), before);
+    assert.deepEqual(lockFiles(lockFile), []);
+  });
+}
+
+for (const refused of ["every link", "the link of the reclaim file"]) {
+  test(`a dead lock on a volume that refuses ${refused} with EISDIR ends the update at once and stays`, WINDOWS_ONLY, (t) => {
+    const workspace = makeTempDir();
+    const stateFile = resolveStateFile(workspace);
+    const lockFile = `${stateFile}.lock`;
+    writeLock(lockFile, { pid: deadPid(), token: "dead-owner" });
+    const before = fs.readFileSync(lockFile, "utf8");
+    // The lock name itself gives EEXIST when its link is not refused.
+    const targets = failLinks(t, (target) => (refused === "every link" || target !== lockFile) && "EISDIR");
+    const clock = useWaitClock(t);
+
+    assertNoHardLinkError(() => setGate(workspace, true), stateFile, "EISDIR");
+
+    assert.equal(clock.waited, 0);
+    assert.deepEqual(targets, refused === "every link" ? [lockFile] : [lockFile, `${lockFile}.reclaim`]);
+    assert.equal(fs.readFileSync(lockFile, "utf8"), before);
+    assert.deepEqual(lockFiles(lockFile), [path.basename(lockFile)]);
   });
 }
 

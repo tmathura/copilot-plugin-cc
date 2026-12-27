@@ -338,6 +338,14 @@ function removeOwnerFile(ownerFile) {
   }
 }
 
+function noHardLinkError(ownerFile, cause) {
+  return new Error(
+    `No hard link could be made in the state folder ${path.dirname(ownerFile)}: ${cause.message}. The state was not changed. ` +
+      "Move the state to a folder on a volume that allows hard links (docs/configuration.md).",
+    { cause }
+  );
+}
+
 function tryLinkLock(ownerFile, lockFile, onRefused) {
   try {
     fs.linkSync(ownerFile, lockFile);
@@ -346,11 +354,14 @@ function tryLinkLock(ownerFile, lockFile, onRefused) {
     if (error?.code === "EEXIST") {
       return false;
     }
-    // Windows reports EPERM while another process is still deleting the old lock file. A volume that
-    // has no hard links gives EPERM, EISDIR (exFAT and FAT32) or ENOTSUP.
-    if (["EPERM", "EISDIR", "ENOTSUP"].includes(error?.code) && process.platform === "win32") {
+    // Windows reports EPERM while another process is still deleting the old lock file, but a volume that
+    // has no hard links can give it too. EISDIR (exFAT and FAT32) and ENOTSUP come only from such a volume.
+    if (error?.code === "EPERM" && process.platform === "win32") {
       onRefused?.();
       return false;
+    }
+    if (["EISDIR", "ENOTSUP"].includes(error?.code) && process.platform === "win32") {
+      throw noHardLinkError(ownerFile, error);
     }
     throw error;
   }
@@ -514,11 +525,7 @@ function acquireStateLock(cwd, options) {
         try {
           fs.linkSync(ownerFile, testLink);
         } catch (error) {
-          throw new Error(
-            `No hard link could be made in the state folder ${path.dirname(lockFile)}: ${error.message}. The state was not changed. ` +
-              "Move the state to a folder on a volume that allows hard links (docs/configuration.md).",
-            { cause: error }
-          );
+          throw noHardLinkError(ownerFile, error);
         }
         removeOwnerFile(testLink);
       }

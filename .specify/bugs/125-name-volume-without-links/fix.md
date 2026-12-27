@@ -7,17 +7,17 @@
 
 ## Summary
 
-On Windows, when the lock link fails with `EPERM`, `EISDIR` or `ENOTSUP` two times in a row and no lock file is there, the
-update now makes one test link to a name that nobody else uses. When that link works, the wait goes on as before. When it
-fails, the update ends at once, and the error names the folder, the error of the system and what to do. Patch release
-1.0.56.
+On Windows, when the lock link fails with `EPERM` two times in a row and no lock file is there, the update now makes one
+test link to a name that nobody else uses. When that link works, the wait goes on as before. When it fails, the update ends
+at once, and the error names the folder, the error of the system and what to do. A lock link that fails with `EISDIR` or
+`ENOTSUP` gives the same error at once, with no wait and no test link. Patch release 1.0.56.
 
 ## Changes
 
 | File | Change | Notes |
 |------|--------|-------|
-| `plugins/copilot/scripts/lib/state.mjs` | modified | `tryLinkLock` tells its caller about an `EPERM`, `EISDIR` or `ENOTSUP`; `acquireStateLock` makes the test link; the notice at the top |
-| `tests/state.test.mjs` | tests added | nine tests, see below |
+| `plugins/copilot/scripts/lib/state.mjs` | modified | `tryLinkLock` tells its caller about an `EPERM`, and ends the update on `EISDIR` and `ENOTSUP`; `acquireStateLock` makes the test link; `noHardLinkError` holds the one error text; the notice at the top |
+| `tests/state.test.mjs` | tests added | twelve tests, see below |
 | `docs/operations.md` | modified | the lock needs hard links, and what to move |
 | `README.md` | modified | the difference from the Codex plugin |
 | `plugins/copilot/CHANGELOG.md` | modified | 1.0.56 |
@@ -28,7 +28,10 @@ fails, the update ends at once, and the error names the folder, the error of the
 All are in `tests/state.test.mjs` and run on Windows only. No existing test changed.
 
 - "a volume that refuses every hard link ends the update after one pause, and the error names the cause".
-- The same test "with EISDIR" and "with ENOTSUP" in its name.
+- "a volume that refuses every hard link with EISDIR ends the update at once, and the error names the cause", the same test
+  with `ENOTSUP`, and with `EISDIR` "when the time limit is already over".
+- "a dead lock on a volume that refuses every link with EISDIR ends the update at once and stays", and the same test for
+  "the link of the reclaim file".
 - "a volume that fails the test link with another error ends the update after one pause, and the error names the cause".
 - "a lock name that Windows still deletes is waited for after one test link whose removal works", and the same test with
   a removal that fails.
@@ -36,13 +39,12 @@ All are in `tests/state.test.mjs` and run on Windows only. No existing test chan
 - "a dead lock whose name first gives EPERM is taken over with no test link".
 - "EPERM while a live process holds the lock keeps the wait and its error".
 
-The tests were written first, but the `EISDIR` and `ENOTSUP` tests came with the early review. Those two failed on the
-first fix. The other two volume tests and the two tests of a name that Windows still deletes failed on the old code. The
-last three pass before and after the fix: they hold what must not change.
+The tests were written first. The `EISDIR` and `ENOTSUP` tests came with the reviews, and each of them failed on the code
+that the review read. The last three tests of the list pass before and after the fix: they hold what must not change.
 
 ## Local Verification
 
-- `node --test tests/state.test.mjs` → 78 pass, 0 fail, 4 skipped (not for Windows)
+- `node --test tests/state.test.mjs` → 81 pass, 0 fail, 4 skipped (not for Windows)
 - `npm run build` → exit 0
 - `npm run check-version` → exit 0, "All version metadata matches 1.0.56."
 - `git diff --check` → exit 0
@@ -61,6 +63,12 @@ last three pass before and after the fix: they hold what must not change.
   Code that does not work: the session start hook sets that variable to its own folder. `docs/operations.md` now says to
   move the plugin data folder of Claude Code, or the home folder when Claude Code gives none. That corrects the hooks and
   the commands.
+
+- 2026-12-27, review round 1: the early review handled `EISDIR` and `ENOTSUP` like `EPERM`. That was wrong in three cases.
+  With the lock file of an ended process on such a volume, for example in a copied state folder, each update waited 5
+  seconds and said to try again. At the last try after the time limit, the old advice came back. When only the lock name
+  gave the code, the update waited too. A file that is still being deleted gives only `EPERM`, so `tryLinkLock` now ends the
+  update at once on the other two codes, also for the reclaim file.
 
 ## Follow-ups
 
