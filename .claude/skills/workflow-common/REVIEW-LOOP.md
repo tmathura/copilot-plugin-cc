@@ -102,7 +102,7 @@ rejected: <name>: <finding>: <class>: <evidence>
 
 repeat: <name>: <finding>: same reason as round <n>: <class>: <reason>
 
-not applied: <name>: <finding>: <the owner's choice | the owner stopped the loop | unclear: <why>>
+not applied: <name>: <finding>: <the owner's choice | the owner stopped the loop | waits for the owner | unclear: <why>>
 ```
 
 - **The first line.** `<date>` is `YYYY-MM-DD`. The head is the one that the reviewers read, noted with
@@ -118,15 +118,16 @@ not applied: <name>: <finding>: <the owner's choice | the owner stopped the loop
 - **The class** is one of `wrong`, `out of scope`, `by design`, `rare case`, `wording only`, `other`.
 - **The lines** start at column 0 and are never wrapped. A blank line follows each one. The text of a finding holds
   no `: `. A finding that two reviewers raise gets one line for each. When parts of a finding end differently, each
-  part gets a line, the later ones with `(part of the finding above)`, and it counts once.
+  part gets a line, the later ones with `(part of the finding above)` at the end of `<finding>`, and it counts once.
 - **A repeat** is a finding that an earlier round rejected, or that the owner chose not to apply, and that comes
   back with no new evidence. It is not checked or asked again, and it does not stop the end of a loop.
 - **Every round commits,** with `--allow-empty` when nothing changed. Only a clean online review that ends the loop
   makes no commit: it gets a closing record in the PR body ("PR body" in `REFERENCE.md`).
 - **Stop the loop:** when the owner stops a loop, first write and commit the record, with a `not applied:` line
   for each finding that is still open.
-- **The head counts.** A round can end the loop only when the head in its first line is the parent of its commit.
-  When it is not, or when the record has a `not applied:` line, the next round reviews the whole branch.
+- **The head counts,** in a code review round and in step 5 of the PR review loop. A round can end the loop only when the head in its first line is the parent of its commit.
+  When it is not, or when the record has a `not applied:` line, the next round reviews the whole branch. For a round
+  of the online reviewers, only the end rule in `PR-REVIEW-LOOP.md` counts.
 
 The plan review has no commit. Its record is in the plan comparison ("The end line", below).
 
@@ -170,8 +171,9 @@ no test failed. `workflow-auto` takes its row "A test would need changing".
 
 **A finding that is not applied.** A confirmed or unclear finding that is skipped, or whose fix the
 owner does not allow, gets the line `not applied:` in the round's record. It is still open, until the owner's
-choice makes it a repeat in a later round. A change of the scope that the owner leaves out is rejected instead, and
-is not open.
+choice makes it a repeat in a later round. From then on it counts as rejected with a reason, also for the merge, and
+the PR body lists it with the rejected findings: `<reviewer>: <finding>: the owner's choice`. A change of the scope
+that the owner leaves out is rejected instead, and is not open.
 
 **The end line.** The record of a round that ends the loop by this rule ends with this line, after
 a blank line: `loop ended: no finding changed a requirement or a contract`. In a commit, the
@@ -196,8 +198,8 @@ code review round, first make the two tests above. The resume still goes on from
   Step 8b. A merge commit or a new Step 4 change after the round commit, also one that is not
   committed, starts a new loop. The commit of the spec review page and the commits of the PR review
   loop do not;
-- PR review loop step 5: when no commit but one of the spec review page is after the last commit of step 6,
-  that commit has no finding that is fixed or open, and the working tree is clean but for that page and for untracked files that are not the ticket's,
+- PR review loop step 5: when no commit but one of the spec review page is after the last commit of step 6
+  (its verdict list has a `code-review` item), that commit has no finding that is fixed or open, and the working tree is clean but for that page and for untracked files that are not the ticket's,
   steps 5 and 6 are done: go on at step 7 of that loop.
   (Other changes that are not committed belong to a later round.) When the commit is pushed already, do
   what is left of steps 7 to 9.

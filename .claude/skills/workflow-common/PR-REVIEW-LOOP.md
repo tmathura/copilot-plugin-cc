@@ -20,9 +20,14 @@ the finds list. A reply or comment never quotes sensitive text from a finding. A
 `$WT_ROOT/history-acknowledged.json` is listed and holds nothing. A value still in a live title or body
 that would enter a squash commit is never merged: the owner removes it first.
 
+**The PR head** is the newest commit of the branch on GitHub: `git fetch origin`, then
+`git rev-parse origin/<branch>`. Local commits of this loop can come after it: the fixes of a round before their push,
+and records of rounds that changed nothing. `HEAD` is **level with the PR head** when
+`git merge-base --is-ancestor origin/<branch> HEAD` exits with 0 and `git log --format=%s origin/<branch>..HEAD` prints
+nothing, or only lines `[#<n>] Record PR review round <k>`. Those commits are empty, and nobody pushes them alone.
 Each round:
 
-1. **Request.** Get the head SHA (`git rev-parse HEAD`) and the PR number. For each online reviewer,
+1. **Request.** Get the SHA of the PR head (above) and the PR number. For each online reviewer,
    read its file in `reviewers/` (the second table in "Reviewers" in `REFERENCE.md`), and do what
    "Request a review" there says for this head. A `--requested-at` time from an earlier head is not used
    for a new one.
@@ -81,35 +86,36 @@ Each round:
    A finding that lives only in a review body gets one PR comment (`gh pr comment <pr> --body-file
    "<file>"`) that says what happened to it.
 4. **Check the findings** ("Checking review findings" in `REFERENCE.md`). Fix the confirmed ones, here
-   and in steps 5 and 6, as "Subagents" in `REFERENCE.md` says. Run the commands from "Commands" there.
-   If nothing was changed (every finding was rejected, or there were none), skip steps 5 to 7. When there were
-   findings, commit the record of the round ("The record of a round" in `REVIEW-LOOP.md`) with `--allow-empty` and
-   the description `Record PR review round <k>`. Do not push it alone, because a push starts new reviews for no
-   change; a later push takes it along. A clean review gets the closing record in the PR body. Then reply and
-   resolve (step 8), update the PR body, which also gets the record, with `gh pr edit <n> --body-file "<file>"` (nothing to push), and
+   and in steps 5 and 6, as "Subagents" in `REFERENCE.md` says. Run the commands from "Commands" there. Then:
+   - **Something was changed:** commit the fixes with the record of the round ("The record of a round" in
+     `REVIEW-LOOP.md`) and the description `Address PR review round <k>`. Do not push yet. Go on with step 5.
+   - **Nothing was changed, and there were findings:** commit the record with `--allow-empty` and the description
+     `Record PR review round <k>`. Do not push it alone, because a push starts new reviews for no change; a later push
+     takes it along. The record also goes into the PR body.
+   - **No finding:** no commit. The PR body gets the closing record.
+
+   When nothing was changed, skip steps 5 to 7: reply and
+   resolve (step 8), update the PR body with `gh pr edit <n> --body-file "<file>"`, and
    check the loop's end rule below. The body keeps every rejected finding ("PR body" in
    `REFERENCE.md`, also its check that the PR is still open). Check it for sensitive text and skip words
    before the edit, and check the live title and body first too ("Sensitive text" in `EXPORT.md`): a new
    find in them stops the edit.
-5. **Run a local review round on the fixes** (`REVIEW-LOOP.md`). An untracked file that is not the
-   ticket's must be gone first, because the reviewers would get its text: stop and ask. Then: each ready
-   local reviewer, with the
-   working-tree call of its file and the findings as the focus. Check its findings too. If you fix any
+5. **Run a local review round on the fixes** (`REVIEW-LOOP.md`): each ready local reviewer, with the branch review
+   call of its file, with `--base <PR head>` in place of `--base origin/main`, and the findings as the focus. So each
+   pass reads all fixes since the last push. Check its findings too. If you fix any
    of them, run the commands again. Repeat this step until the loop ends by the end conditions of
-   `REVIEW-LOOP.md`. Each pass commits its fixes and its record at once, with the description
-   `Address PR review round <k>`, and is not pushed. The record of the first pass also has the findings of the
-   online reviewers. When condition 3 ends the loop, its end line goes in the commit of the last pass. When a change of
-   the scope holds the ticket ("Checking review findings" in `REFERENCE.md`), steps 5 and 6 run no more reviews:
-   commit the pass, then go on at step 7.
+   `REVIEW-LOOP.md`. Each pass commits its fixes and its record as in step 4, with `Address PR review round <k>`,
+   also a pass that changed nothing. When condition 3 ends the loop, its end line goes in the commit of the last pass.
+   When a change of the scope holds the ticket ("Checking review findings" in `REFERENCE.md`), steps 5 and 6 run no
+   more reviews: commit the pass, then go on at step 7.
 6. **Review the diff.** Read "Code review round" in `REVIEW-LOOP.md` before this step. Run `code-review`
-   on the range from the head that the online reviewers saw to `HEAD`, with the list of rejected findings, then the docs check of `workflow-manual` Step
+   on `<PR head>..HEAD`, with the list of rejected findings, then the docs check of `workflow-manual` Step
    7 and, with Spec Kit feature planning, its `/speckit-analyze`. All skip the spec review page ("The spec
    review page is not reviewed" in `REVIEW-LOOP.md`). Check the findings, fix the confirmed ones, run the
    commands again, and repeat until no confirmed finding is left. A finding with a `not applied:` line
    from step 5 is not applied here either, and this step does not repeat because of it. If it comes back
    with new evidence, handle it as a new finding, but a fix that the owner refused still needs the owner's
-   answer. Each pass **commits** its fixes and its record as in step 5, also a pass with no finding.
-
+   answer. Each pass commits as in step 5, also a pass with no finding.
    When step 7 stops on a change that is not committed, do what `workflow-manual` Step 8 says for it, with
    the commands and steps 5 and 6 here in place of its Steps 5 to 7.
 7. **Push and rewrite the PR body.** Do "Spec review page" in `REFERENCE.md`, then invoke
@@ -132,8 +138,7 @@ says, and poll again. For Copilot, its file says which polls take the
 unavailable** / **Stop**. An unavailable reviewer counts as done for this head. Name it, as not
 available, in the PR body's **Review rounds** right away (step 2): the merge needs it.
 
-The loop ends only when every reviewer is done with the current head, which is the head of the PR on GitHub and not
-a local record commit (the poll exits 0, or the
+The loop ends only when every reviewer is done with the PR head (the poll exits 0, or the
 reviewer was marked unavailable for that head, as above or by "Wait and retry" in its file), all its
 reviews have been read, and one of these is true:
 
@@ -143,9 +148,9 @@ reviews have been read, and one of these is true:
   each thread got a reply and is resolved, and nothing was pushed after that head.
 
 After an empty commit that starts the CodeQL scan ("Code review round" in `REVIEW-LOOP.md` has the check), the
-reviews of its parent hold for the new head, and so does a not-run record of the parent: do not wait for the reviewers
-again. ("Wait for CI" waits for the `CodeRabbit` check of the new head, as for each other check.) When that check shows
-its limit, write the not-run record for the new head with no poll. The readiness checks in
+reviews of the PR head before it hold for the new head, and so does a not-run record of that head: do not wait for the
+reviewers again. ("Wait for CI" waits for the `CodeRabbit` check of the new head, as for each other check.) When that check
+shows its limit, write the not-run record for the new head with no poll. The readiness checks in
 `workflow-manual/pr-and-merge.md` read the reviews once more.
 
 Keep going without asking while every finding is confirmed and fixed. Ask only for an unclear finding, for a change
