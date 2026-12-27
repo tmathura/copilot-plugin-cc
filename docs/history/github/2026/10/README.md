@@ -73,7 +73,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #121: Skip the symlink tests when the OS refuses to create a symlink](issue-121.md), open
 - [Issue #122: Handle a review or comment with no user in poll-reviews](issue-122.md), closed
 - [Issue #123: List every accepted flag in the command hints and the companion usage text](issue-123.md), closed
-- [Issue #124: Decide what to do with code that has no caller or runs twice](issue-124.md), open
+- [Issue #124: Decide what to do with code that has no caller or runs twice](issue-124.md), closed
 - [Issue #125: Treat EPERM from linkSync as a busy lock only when a lock file exists](issue-125.md), closed
 - [Issue #126: Create the state folder with mode 0700 under CLAUDE_PLUGIN_DATA too](issue-126.md), closed
 - [Issue #127: Remove the patch folder when cancel stops a job on Windows](issue-127.md), closed

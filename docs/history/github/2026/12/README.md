@@ -137,6 +137,7 @@ Built by `npm run history`. Do not edit.
 - [PR #363: \[#119\] Remove the files of a background launch that fails](pull-363.md), merged
 - [PR #365: \[#226\] Delete the files of a removed job later when they are in use](pull-365.md), merged
 - [PR #367: \[#127\] Remove the patch folder when a review is cancelled](pull-367.md), merged
+- [PR #369: \[#124\] Remove code that has no caller or runs twice](pull-369.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -171,3 +172,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.58](release-v1.0.58.md), published
 - [Release v1.0.59](release-v1.0.59.md), published
 - [Release v1.0.60](release-v1.0.60.md), published
+- [Release v1.0.61](release-v1.0.61.md), published
