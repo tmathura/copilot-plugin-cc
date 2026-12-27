@@ -182,28 +182,27 @@ for (const [name, body, expected] of [
     ["rejected: Codex: a: b", ""]
   ],
   [
-    "the next item of its list, but not its own nested list",
+    "its own nested list",
     [
       "- rejected: Codex: a: not a bug, because",
       "  - finally frees it",
       "  - the test covers it",
       "- fixed: c"
     ],
-    ["rejected: Codex: a: not a bug, because", "  - finally frees it", "  - the test covers it", ""]
+    ["rejected: Codex: a: not a bug, because", ""]
   ],
   [
-    "the item after a correct entry that follows it, but not the nested list of that entry",
+    "a deeper item after a correct entry that follows it",
     [
       "  rejected: Codex: a: b",
       "rejected: Copilot: c: not a bug, because",
-      "  - finally frees it",
-      "- fixed: d"
+      "  - still open: Codex: the lock leaks"
     ],
-    ["rejected: Codex: a: b", "rejected: Copilot: c: not a bug, because", "  - finally frees it", ""]
+    ["rejected: Codex: a: b", "rejected: Copilot: c: not a bug, because", ""]
   ],
   [
-    "an item that is only one space deeper",
-    ["- rejected: Codex: a: b", " - still open: Copilot: c"],
+    "a deeper item after a numbered entry",
+    ["1. rejected: Codex: a: b", "  - still open: Copilot: c"],
     ["rejected: Codex: a: b", ""]
   ]
 ]) {
