@@ -81,7 +81,7 @@ How work moves from an idea to `main`. The rules behind these steps are in the
 
     The macOS job is paused, because GitHub often gave it no machine (#244). To turn it on again, add
     `macos-latest` to the matrix in `.github/workflows/pull-request-ci.yml`, and correct this step, the
-    constitution (Principle VI), `README.md` and "Repo" in
+    constitution (Principle VI) and "Repo" in
     `.claude/skills/workflow-common/REFERENCE.md`. Merge that PR first. When the job then
     passes on `main`, add `CI (macos-latest)` to the required checks of the ruleset. An earlier add
     blocks each PR that does not have the job yet.
@@ -567,7 +567,7 @@ SHA-256 hash of each file's exact bytes. With CRLF, files nobody changed look ch
 ## CI
 
 - CI runs the tests on Ubuntu and Windows, not only Ubuntu, because the plugin must work the same on Linux,
-  macOS and Windows. The macOS job is paused, because GitHub often gave it no machine. CI also runs on each
+  macOS and Windows. The macOS job is paused ([Ticket workflow](#ticket-workflow), step 10). CI also runs on each
   push to `main`, not only on pull requests, so the merge commit that a release tag points to is tested. CI
   does not install a real CLI. The tests use a fake `copilot`. The checkout does not keep the GitHub token,
   so code under test cannot read it.

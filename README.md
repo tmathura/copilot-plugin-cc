@@ -269,23 +269,24 @@ The link leads to the details.
 | Difference | Reason | Details |
 | --- | --- | --- |
 | There is no `/copilot:transfer` | Copilot: it cannot import a Claude Code session | [Hooks](docs/architecture.md#hooks) |
-| Copilot's own controls keep a review read-only: only its read tools, in a folder of the plugin | Copilot: it has no read-only mode for a whole run | [Permission profiles](docs/configuration.md#permission-profiles) |
+| Copilot's own controls keep a review read-only: only its read tools, in a folder of the plugin | Copilot: these take the place of the read-only sandbox mode of Codex | [Permission profiles](docs/configuration.md#permission-profiles) |
 | Node.js 22 is needed, not 18.18 | Copilot: its CLI needs it | [Install](docs/configuration.md#install) |
 | `copilot` runs once for each job, with no long-lived server | Security: Copilot's other interface runs the hooks of the repo | [One Copilot run](docs/architecture.md#one-copilot-run) |
 | The types of Copilot's output are written by hand | Copilot: it publishes no schema | [One Copilot run](docs/architecture.md#one-copilot-run) |
 | Copilot's output is split into events only at a line feed | Correctness | [One Copilot run](docs/architecture.md#one-copilot-run) |
-| Copilot starts no subagents | Security: that tool is in no permission profile | [Permission profiles](docs/configuration.md#permission-profiles) |
+| Copilot starts no subagents | Copilot: its `task` tool is in no permission profile | [Permission profiles](docs/configuration.md#permission-profiles) |
 | There is no shared broker process | Copilot: each run stands alone | [One Copilot run](docs/architecture.md#one-copilot-run) |
 | CI also runs on Windows and on each push to `main`, and keeps no GitHub token | Platform, security | [CI](docs/development.md#ci) |
 | No command starts through a shell | Security | [Starting and stopping programs](docs/architecture.md#starting-and-stopping-programs) |
 | On Windows, `git` and `taskkill` never come from the working folder | Security | [Starting and stopping programs](docs/architecture.md#starting-and-stopping-programs) |
-| A review's `git` commands write no index and start no program from the repo's git config | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
-| A review fetches no object that a partial clone lacks, and stops with an error | Security: the fetch can start a program from the repo's git config | [What a review reads](docs/architecture.md#what-a-review-reads) |
+| A review's `git` commands write no index | Security: a review must leave the repo as it was | [What a review reads](docs/architecture.md#what-a-review-reads) |
+| A review's `git` commands start no hook, `textconv`, signature or diff program from the repo's git config. Clean filters, such as Git LFS, still run | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
+| A review fetches no object that a partial clone lacks, and stops with an error. Use a full clone, or the other steps behind the link | Security: the fetch can start a program from the repo's git config | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A review shows the commits of a changed submodule, not the file changes in it | Security: those can start a program from the submodule's git config | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | The size of a review is estimated with `git` options that start no such program and fetch no object | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A file with only a new timestamp is not listed | Correctness: a review does not refresh the index | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A default branch with no local copy is compared through `origin/<name>` | Correctness | [Review target](docs/architecture.md#review-target) |
-| A tag with the name of the default branch is not taken for the branch | Correctness | [Review target](docs/architecture.md#review-target) |
+| A tag with the name of the default branch is not taken for the branch, but with `--base main` git still takes the tag | Correctness | [Review target](docs/architecture.md#review-target) |
 | A review from a subfolder sees new files of the whole repo | Correctness | [Review target](docs/architecture.md#review-target) |
 | An untracked git repo inside the repo is no change | Correctness | [Review target](docs/architecture.md#review-target) |
 | `--base` and `--scope branch` do not read the working tree first | Correctness | [Review target](docs/architecture.md#review-target) |
@@ -312,20 +313,20 @@ The link leads to the details.
 | Files of a removed job that cannot be deleted are tried again later | Security: they can hold prompts, answers and code | [Logs and state](docs/operations.md#logs-and-state) |
 | Cancel ends a process that ignores the stop signal, also one with no process group | Correctness, platform | [Cancel](docs/operations.md#cancel) |
 | A cancelled job, or one of a closed session, never starts again | Correctness | [Job states](docs/operations.md#job-states) |
-| Only a `--write` task shows a `copilot --resume` command | Security: read-only sessions are in the plugin's own Copilot folder | [Resume a task](docs/operations.md#resume-a-task) |
+| Only a `--write` task shows a `copilot --resume` command | Copilot: read-only sessions are in the plugin's own Copilot folder | [Resume a task](docs/operations.md#resume-a-task) |
 | Setup refuses a Copilot CLI that is too old | Copilot: with no schema, only tested versions are safe | [Supported Copilot versions](docs/configuration.md#supported-copilot-versions) |
-| Your own model provider comes from environment variables | Copilot: it has no config file for that | [Your own model provider (BYOK)](docs/configuration.md#your-own-model-provider-byok) |
+| Your own model provider comes from environment variables | Copilot: it reads its provider from there | [Your own model provider (BYOK)](docs/configuration.md#your-own-model-provider-byok) |
 | Setup also gives the login steps for a blocked browser and for a system with no credential store | Platform | [Log in](docs/configuration.md#log-in) |
 | Setup checks the login with one small prompt | Copilot: it has no other way to report a login | [Log in](docs/configuration.md#log-in) |
 | Read-only runs use the plugin's own Copilot folder, with no hooks, MCP servers or approvals of yours or of the repo | Security | [Permission profiles](docs/configuration.md#permission-profiles) |
-| Read-only runs cannot open `.git` | Security: `.git/config` can hold a token | [Permission profiles](docs/configuration.md#permission-profiles) |
+| Read-only runs cannot open a folder named `.git`. A git folder with another name is not covered | Security: `.git/config` can hold a token | [Permission profiles](docs/configuration.md#permission-profiles) |
 | A helper command that a signal stops counts as failed | Correctness | [Starting and stopping programs](docs/architecture.md#starting-and-stopping-programs) |
 | A companion that is stopped first stops its Copilot | Correctness | [Starting and stopping programs](docs/architecture.md#starting-and-stopping-programs) |
 | There is no `spark` model name | Copilot: it has no such model | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
 | The argument hints name every option that you can use | Correctness | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
 | `--resume` continues only a task of the same mode | Copilot: each mode has its sessions in another folder | [Resume a task](docs/operations.md#resume-a-task) |
 | `--resume` looks in the plugin's own job records | Copilot: it has no list of sessions to ask for | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
-| A `--write` task runs in Copilot's sandbox, which is wider than that of Codex | Copilot | [Permission profiles](docs/configuration.md#permission-profiles) |
+| A `--write` task runs in Copilot's sandbox, which is wider than that of Codex. **Where your system cannot run the sandbox, its shell commands can run with your full rights** | Copilot | [Permission profiles](docs/configuration.md#permission-profiles) |
 | Cancel cannot interrupt a turn, so it stops the processes | Copilot: it has no interrupt for another process | [Cancel](docs/operations.md#cancel) |
 | `--timeout-ms 0` looks once and does not wait | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | Cancel marks the job first and then stops its processes | Correctness | [Cancel](docs/operations.md#cancel) |
@@ -340,15 +341,19 @@ The link leads to the details.
 | A review, a diagnosis or research runs read-only in every rule of the rescue skill | Correctness | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
 | The rescue subagent returns the error of a failed call | Correctness | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
 | A run that fails for a missing login names `/copilot:setup` | Correctness | [Status and result](docs/operations.md#status-and-result) |
-| State and job files are replaced in one step, and a failed write does not lose the result | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
+| State and job files are replaced in one step | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
+| A finished job gets its final status, also when its job file cannot be written | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
 | The review gate's prompt holds the diff | Copilot: a review has no shell to run `git` | [Hooks](docs/architecture.md#hooks) |
 | The review gate sends its prompt on stdin | Platform: a Windows command line has a length limit | [Hooks](docs/architecture.md#hooks) |
 | The review gate stops its review before the hook's own time limit, and the job is marked cancelled | Correctness | [Review gate](docs/operations.md#review-gate) |
-| A gate review that cannot run blocks the stop | Correctness | [Hooks](docs/architecture.md#hooks) |
+| A gate review that cannot run blocks the stop. A Copilot that is missing, too old or cannot be checked gives only a note, as in Codex | Correctness | [Hooks](docs/architecture.md#hooks) |
 | When `git` fails, the nearest folder with `.git` is the workspace | Correctness | [Hooks](docs/architecture.md#hooks) |
 | `--resume` never continues the review gate's session | Correctness | [Job states](docs/operations.md#job-states) |
 | A later gate tries to delete the patch folder that a killed gate left | Security: it holds the diff | [Review gate](docs/operations.md#review-gate) |
-| The end of a Claude session closes the session first, then stops its jobs inside the hook's time limit | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
+| The end of a Claude session first closes the session, so no job starts for it later | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
+| The stops of all its jobs share one time limit, and on Windows they run at the same time | Correctness, platform | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
+| A job that starts in the meantime stays, and so does a job that could not be stopped | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
+| A `git` that does not answer does not stop the end of a session | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
 | Stdin is read in a way that waits for more data | Correctness, platform | [Starting and stopping programs](docs/architecture.md#starting-and-stopping-programs) |
 | A job state that cannot be read gives a note at the stop | Correctness | [Hooks](docs/architecture.md#hooks) |
 | The session start hook exports no transcript path | Copilot: there is no `/copilot:transfer` | [Hooks](docs/architecture.md#hooks) |

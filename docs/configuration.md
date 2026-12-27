@@ -43,7 +43,8 @@ Copilot finds a login in one of these places:
 
 Setup checks the login with one small read-only prompt. Each `/copilot:setup` therefore counts as
 one request toward your Copilot usage, unless you use your own model provider (see below), which
-skips the check. The check stops after 60 seconds. When a token variable is set, the report names
+skips the check. Copilot has no other way to report a login. Codex reads the account from its app server.
+The check stops after 60 seconds. When a token variable is set, the report names
 the variable, never its value. It cannot tell you that Copilot used the token: Copilot uses a stored
 login instead when the token is not valid.
 
@@ -65,7 +66,7 @@ every "not logged in".
 When `COPILOT_PROVIDER_BASE_URL` is set, Copilot uses that provider and needs no GitHub login.
 `COPILOT_PROVIDER_TYPE` names the provider type: `openai` (the default), `azure` or `anthropic`.
 Setup then counts Copilot as ready without a login check. See `copilot help providers` for the
-other `COPILOT_PROVIDER_*` variables.
+other `COPILOT_PROVIDER_*` variables. Codex reads its provider from its config file.
 
 ## Permission profiles
 
@@ -82,7 +83,8 @@ can make a text search run a program.
 | Write | tasks with `--write` | the read-only tools, `create`, `edit`, `apply_patch` and the shell (`bash`, or `powershell` on Windows); `--allow-tool=write,shell`, `--deny-tool=shell(git push)` and `--sandbox` | your own folder |
 
 - The plugin's own Copilot folder has no trusted folders, hooks, saved approvals or MCP servers of
-  yours. So the hooks and MCP servers of the repo under review do not start.
+  yours. So the hooks and MCP servers of the repo under review do not start. Codex uses its read-only
+  sandbox mode for a review.
 - From your own Copilot folder, the plugin copies only the names of the logged-in accounts into
   its `config.json` (see "Log in"), and keeps the other keys that Copilot wrote there. On macOS and
   Linux the plugin writes that file readable only by you. A write run does not change it.
@@ -92,7 +94,8 @@ can make a text search run a program.
 - The two `read` rules keep Copilot's read tools out of each folder or file named `.git`, because
   `.git/config` can hold a token in a remote URL. The brackets cover other spellings, such as `.GIT`,
   which open the same folder on a disk that ignores case. Copilot refuses the call and the run goes on.
-  That was checked with the real Copilot CLI on Windows only. These limits stay:
+  That was checked with the real Copilot CLI on Windows only. Codex has no such rule in its plugin, because
+  its reviews run in Codex's own sandbox. These limits stay:
   - A `--write` task can still read `.git`. It has a shell, so the rules would not stop it.
   - The rules go by the name `.git`. They do not cover a bare repo, or a git folder with another name
     (`git init --separate-git-dir`).
@@ -120,7 +123,8 @@ can make a text search run a program.
 read it from there. The plugin's session start hook passes it to the commands as
 `COPILOT_COMPANION_PLUGIN_DATA`, which the commands read first, because other plugins, such as the
 Codex plugin, export their own `CLAUDE_PLUGIN_DATA` to the same shell. So in a shell inside Claude
-Code, `$CLAUDE_PLUGIN_DATA` can name another plugin's folder.
+Code, `$CLAUDE_PLUGIN_DATA` can name another plugin's folder. Without a name of its own, one plugin's
+commands would use the other plugin's jobs and review gate setting.
 
 The fallback folders are in your home folder, never in the shared temp folder. On macOS and Linux,
 `~/.copilot-companion` is readable only by you.
@@ -132,7 +136,8 @@ files are too. The `state` folder above them is readable
 only by you when the plugin creates it; the plugin does not change an existing one, nor
 `<plugin data>` itself. A folder or log that the plugin cannot change, or that is a link, stays as
 it is. When the workspace's state folder is a link or cannot be checked, its `jobs` folder stays as
-it is too.
+it is too. The job files hold your prompts and Copilot's answers. Codex makes them with the default mode, so
+other users on a shared computer may read them, depending on the data folder.
 
 ## Model and effort
 

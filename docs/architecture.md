@@ -348,11 +348,11 @@ sequenceDiagram
   same way. The typed text hook refuses text that would end the heredoc or the shell block early, and
   text that it cannot check ([Command text](#command-text)).
 - The gate's run has a time limit ([Review gate](operations.md#review-gate)).
-
-- There is no `/copilot:transfer`. Copilot cannot import a Claude Code session.
+- There is no `/copilot:transfer`. Copilot cannot import a Claude Code session. So the session start hook
+  does not export a transcript path, as Codex's hook does.
 - The review gate puts the working-tree diff and the text of new files in its prompt, because Copilot's
-  reviews have no shell to run `git`. Above the limit of a review it writes them to a
-  patch folder in the same way ([Large changes](#large-changes)), and deletes it when the hook ends. Codex runs `git` itself.
+  reviews have no shell to run `git`. Above the limit of a review it writes them to a patch folder in the
+  same way ([Large changes](#large-changes)), and deletes it when the hook ends. Codex runs `git` itself.
 - The review gate sends its prompt to the companion on stdin. Claude's last message can be longer than the
   Windows command-line limit. Codex passes the prompt as an argument.
 - When the review gate is on and its review cannot run, for example because `git` fails, the gate blocks the
@@ -363,8 +363,7 @@ sequenceDiagram
   current folder. So the hooks still find the plugin's state for that repository when Claude works in a
   subfolder. Codex uses the current folder.
 - When the review gate cannot read the plugin's job state, it says so and lets Claude stop, because
-  whether the gate is on is unknown. Codex treats an
-  unreadable state as "gate off" and says nothing.
+  whether the gate is on is unknown. Codex treats an unreadable state as "gate off" and says nothing.
 
 ## Job state
 
