@@ -92,8 +92,9 @@ decisions and the round record ("Subagents" in `.claude/skills/workflow-common/R
   again, and when a check counts as run.
 - `permissions` has two lists. `deny` refuses a push to `main`, a force push, and an edit or `rm -r` of the Spec Kit
   files (`.specify/templates`, `.specify/scripts`, `.specify/extensions`, `.claude/skills/speckit-*`). `allow` lets
-  three `gh` calls run that only read. The rules look at the text of a command, so they are a help and not a
-  safe wall: a plain `git push` on `main` passes them, and the ruleset on GitHub stops it.
+  four fixed `gh` calls run that only read. The rules look at the text of a command and know only the usual
+  spellings, so they are a help and not a safe wall. For example, a plain `git push` on `main` and `git push -uf`
+  pass them. The ruleset on GitHub is the guard of `main`. The `rm` rules hold for the Bash tool only.
 
 The hook text is inline in the settings file, not in a script. A hook runs in the session's
 current folder, so after `EnterWorktree` a relative path can run a PR worktree's copy of a
