@@ -470,7 +470,25 @@ test("a clean CodeRabbit review with only a check run ends the wait", async () =
   assert.equal(copilotPending.message, "timed out; still pending: copilot");
 });
 
+const CARRIED = "Result: Success - Prior review carried forward";
+const carriedRun = (overrides = {}) => rabbitRun({ output: { title: "Finished", summary: CARRIED }, ...overrides });
+
+test("a CodeRabbit review that is carried forward to the head ends the wait", async () => {
+  const withMore = { title: "Finished", summary: `${CARRIED}\nRun ID: \`d71b15b7\`` };
+  for (const runOfHead of [carriedRun(), carriedRun({ output: withMore })]) {
+    const result = await run({ "check-runs": [runOfHead] }, { skipCopilot: true, tries: 2 });
+    assert.equal(result.code, 0, result.message);
+  }
+});
+
 for (const [name, runOfHead] of [
+  ["carried-forward words and a failure", carriedRun({ conclusion: "failure" })],
+  ["carried-forward words and a neutral conclusion", carriedRun({ conclusion: "neutral" })],
+  ["carried-forward words after other text", carriedRun({ output: { title: "Finished", summary: `Skipped. ${CARRIED}` } })],
+  ["carried-forward words that end in a longer word", carriedRun({ output: { title: "Finished", summary: `${CARRIED}ed` } })],
+  ["carried-forward words on a run in progress", carriedRun({ status: "in_progress" })],
+  ["carried-forward words and a limit in the title", carriedRun({ output: { title: "Review limit reached", summary: CARRIED } })],
+  ["carried-forward words and a limit in the summary", carriedRun({ output: { title: "Finished", summary: `${CARRIED}. Review rate limited` } })],
   // Each pause or limit text comes with the clean summary start, so NOT_REVIEWED decides.
   ["a paused title", rabbitRun({ output: { title: "Review paused", summary: `${CLEAN}` } })],
   ["a paused summary", rabbitRun({ output: { title: "Finished", summary: `${CLEAN}. Reviews paused` } })],

@@ -19,8 +19,9 @@
 // - coderabbit: done when it has a review on the head SHA, or, when its reviews are paused, when it
 //   posted "Review finished" after this script started and is no longer "Currently processing", or when
 //   its commit status on the head SHA is "success", or its "CodeRabbit" check run on the head SHA is
-//   "success" with a summary that starts "Result: Success - Review completed" (a review with no
-//   findings posts no review). A review with no body counts only when it has a new comment: GitHub
+//   "success" with a summary that starts "Result: Success - Review completed" or
+//   "Result: Success - Prior review carried forward" (a review with no findings, or with nothing new
+//   on this head, posts no review). A review with no body counts only when it has a new comment: GitHub
 //   also makes one when CodeRabbit only answers in a thread. No path counts while a CodeRabbit
 //   comment says "Currently processing". A paused or limited status or run never counts. A "Review finished"
 //   from before this poll started does not count, also when an earlier poll for the same head saw
@@ -124,13 +125,13 @@ export async function pollReviews({
         (s) => isCodeRabbit(s.creator?.login) && s.state === "success" && !NOT_REVIEWED.test(s.description ?? "")
       );
       // A run also ends with success when it skipped the review, so only the summary text of a real
-      // clean review counts.
+      // clean review, or of an earlier one that still holds, counts.
       const headRunDone = runs.some(
         (run) =>
           isRabbitRun(run) &&
           run.status === "completed" &&
           run.conclusion === "success" &&
-          /^Result: Success - Review completed\b/.test(run.output?.summary ?? "") &&
+          /^Result: Success - (Review completed|Prior review carried forward)\b/.test(run.output?.summary ?? "") &&
           !NOT_REVIEWED.test(`${run.output?.title ?? ""} ${run.output?.summary ?? ""}`)
       );
       return (
