@@ -76,6 +76,7 @@ is a result:
     again. When `attempt` is above 1 already, the failure is real: the PR is not ready.
 - **Not finished:** the timer ended, and no check failed. The PR is not ready. Ask: **Wait again (Recommended)** /
   **Stop**. To wait again, start this part again.
+
 **Bring the branch up to date.** The ruleset on `main` merges a PR only when its branch has the latest
 `main` and its CI passed on that code. When `mergeStateStatus` is `BEHIND`, or `mergeable` is
 `CONFLICTING`, "Fix first" is:
