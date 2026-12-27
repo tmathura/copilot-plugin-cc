@@ -14,7 +14,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #187: Keep polling for reviews through a short gh outage](issue-187.md), open
 - [Issue #188: Keep the reviewers in one list, with one file per reviewer and a way to add or remove one](issue-188.md), closed
 - [Issue #189: Stop workflow-pr from committing changes that no review round saw](issue-189.md), closed
-- [Issue #190: Make workflow-pr look only for an open PR on the branch](issue-190.md), open
+- [Issue #190: Make workflow-pr look only for an open PR on the branch](issue-190.md), closed
 - [Issue #191: Resume a ticket whose PR has merged, and stop on a closed issue](issue-191.md), open
 - [Issue #192: Find a ticket's remote branch on resume and catch up with it first](issue-192.md), open
 - [Issue #193: Give workflow-manual resume a table of where each ticket state resumes](issue-193.md), open
@@ -143,6 +143,7 @@ Built by `npm run history`. Do not edit.
 - [PR #375: \[#317\] Review the right folder with a relative GIT_WORK_TREE](pull-375.md), merged
 - [PR #377: \[#327\] Stop when the --cwd folder does not exist](pull-377.md), merged
 - [PR #379: \[#354\] Stop a test when a git command of its setup fails](pull-379.md), merged
+- [PR #381: \[#190\] Edit only an open PR in workflow-pr](pull-381.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

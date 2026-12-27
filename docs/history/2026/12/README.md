@@ -103,5 +103,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [#327 Stop with a clear error when the --cwd folder does not exist](ticket-327.md). Commit `3996036`, PR #377, released as v1.0.63 (release, release run).
 - 2026-12-27: [Release run v1.0.63](release-run-v1.0.63.md), PR #377.
 - 2026-12-27: [#354 Stop a test when a git command of its setup fails](ticket-354.md). Commit `17bf73c`, PR #379, merged, not a release.
+- 2026-12-27: [#190 Make workflow-pr look only for an open PR on the branch](ticket-190.md). Commit `841b450`, PR #381, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
