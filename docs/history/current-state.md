@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-27T16:39:47Z
+- Newest event in the raw copies: 2026-12-27T17:15:28Z
 - Last release: [v1.0.63](github/2026/12/release-v1.0.63.md), published 2026-12-27
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-27: [#187 Keep polling for reviews through a short gh outage](2026/12/ticket-187.md), merged, not a release
 - 2026-12-27: [#255 Count a CodeRabbit review that is carried forward in the review poll](2026/12/ticket-255.md), merged, not a release
 - 2026-12-27: [#280 Do not count a CodeRabbit thread reply as a review in the poll](2026/12/ticket-280.md), merged, not a release
 - 2026-12-27: [#190 Make workflow-pr look only for an open PR on the branch](2026/12/ticket-190.md), merged, not a release
 - 2026-12-27: [#354 Stop a test when a git command of its setup fails](2026/12/ticket-354.md), merged, not a release
-- 2026-12-27: [#327 Stop with a clear error when the --cwd folder does not exist](2026/12/ticket-327.md), released as v1.0.63 (release, release run)
 
-## Open (43 issues, 4 PRs)
+## Open (42 issues, 4 PRs)
 
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
 - [#254 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-254.md) (`enhancement`)
@@ -29,4 +29,4 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#208 Add the reproducing test, the move to the spec flow and the test.md order to bug triage](github/2026/12/issue-208.md) (`enhancement`)
 - [#207 Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto](github/2026/12/issue-207.md) (`enhancement`)
 
-The newest 10 of 47. All of them: [open issues and PRs](open.md).
+The newest 10 of 46. All of them: [open issues and PRs](open.md).
