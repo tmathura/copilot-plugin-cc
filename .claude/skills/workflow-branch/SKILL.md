@@ -67,16 +67,19 @@ Do not push. `workflow-pr` pushes.
 ## Catch up with the remote
 
 For a branch that was here before this run. A branch that was just made, from `main` or from the one on
-GitHub, needs it not. After a fetch, and only when `ls-remote` shows the branch on GitHub, run
+GitHub, needs it not. `<worktree path>` is the one that `git -C "$MAIN" worktree list --porcelain` prints for the
+branch. After a fetch, and only when `ls-remote` shows the branch on GitHub, run
 `git -C "<worktree path>" rev-list --left-right --count "<branch>...origin/<branch>"`. It prints the number of
 commits that only this checkout has, then the number that only GitHub has:
 
 - the second number is `0`: nothing to do. Commits that are only here stay;
 - the first is `0` and the second is not: `git -C "<worktree path>" status --porcelain` must print nothing. If
-  it prints something, stop and ask. Then run `git -C "<worktree path>" merge --ff-only "origin/<branch>"`;
+  it prints something, stop and ask. Then run
+  `git -C "<worktree path>" merge --ff-only --no-overwrite-ignore "origin/<branch>"`. It stops when it would replace
+  an ignored file, such as `.env`;
 - both are above `0`: stop and ask. Merge, rebase and reset nothing.
 
-If a command fails, stop and report.
+If a command fails twice, stop and report.
 
 ## Cleanup
 

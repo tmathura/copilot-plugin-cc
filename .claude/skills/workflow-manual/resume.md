@@ -7,7 +7,7 @@ First check the issue against "Tickets" and fix it, as for a ticket id with no b
 the folder line is the last line and the scope lines are above it. A fix does not rename the branch or
 the planning folder.
 
-1. Find the branch by the number, whatever its slug. If a command fails, stop and report:
+1. Find the branch by the number, whatever its slug. If a command fails twice, stop and report:
 
    ```bash
    git -C "$MAIN" fetch origin
@@ -47,7 +47,7 @@ that is done already:
    than `0` then, or fails:
    `gh pr list -R tmathura/copilot-plugin-cc --state open --head <branch> --json isCrossRepository --jq '[.[] | select(.isCrossRepository | not)] | length'`.
    Get the merged head with `git -C "$MAIN" fetch origin refs/pull/<PR number>/head`. Only when it holds the local
-   branch ("Input"), remove first the worktree, if `git -C "<worktree>" status --porcelain` is empty, and then the
+   tip of the branch ("Input"), remove first the worktree, if `git -C "<worktree>" status --porcelain` is empty, and then the
    local branch, if no worktree has it any more. Delete the remote branch only when
    `git -C "$MAIN" ls-remote origin "refs/heads/<branch>"` shows the head sha. Leave the rest as it is, and
    name it in the report.
