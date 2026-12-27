@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { parseArgs, pollReviews } from "../.claude/skills/workflow-common/poll-reviews.mjs";
+import { parseArgs, pollReviews, runGh } from "../.claude/skills/workflow-common/poll-reviews.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = path.join(ROOT, ".claude", "skills", "workflow-common", "poll-reviews.mjs");
@@ -534,19 +534,120 @@ test("a CodeRabbit check run that shows on the second try ends the wait then", a
 });
 
 for (const name of ["reviews", "comments", "statuses", "check-runs"]) {
-  test(`a failed ${name} read exits 2`, async () => {
+  test(`a ${name} read that fails for 10 minutes exits 2`, async () => {
     const result = await run({ statuses: RABBIT_DONE, reviews: [copilotReview()], [name]: new Error("HTTP 502") });
     assert.equal(result.code, 2);
-    assert.equal(result.message, "gh failed: HTTP 502");
+    assert.equal(result.message, "gh failed for 10 minutes: HTTP 502");
+    assert.equal(result.waited, 600_000);
   });
 }
 
-test("a failed timeline or check-suites read exits 2", async () => {
+test("a timeline or check-suites read that fails for 10 minutes exits 2", async () => {
   const timeline = await run({ statuses: RABBIT_DONE, timeline: new Error("HTTP 502") });
   assert.equal(timeline.code, 2);
-  assert.equal(timeline.message, "gh failed: HTTP 502");
+  assert.equal(timeline.message, "gh failed for 10 minutes: HTTP 502");
+  // The first read of the timeline comes 2 minutes after the start.
+  assert.equal(timeline.waited, 720_000);
   const suites = await run({ statuses: RABBIT_DONE, "check-suites": new Error("HTTP 403") });
   assert.equal(suites.code, 2);
+});
+
+test("one failed read is tried again at the next interval and uses up no try", async () => {
+  const result = await run(
+    { statuses: (now) => (now === START ? new Error("HTTP 502") : RABBIT_DONE) },
+    { skipCopilot: true, tries: 1 }
+  );
+  assert.equal(result.code, 0, result.message);
+  assert.equal(result.waited, 30_000);
+});
+
+test("one failed timeline read is tried again, and the drop is then reported", async () => {
+  const result = await run({
+    statuses: RABBIT_DONE,
+    timeline: (now) => (now === START + 120_000 ? new Error("HTTP 502") : [request(PUSH + 5000)]),
+    "check-suites": [suite(PUSH)]
+  });
+  assert.equal(result.code, 4, result.message);
+  assert.equal(result.waited, 150_000);
+});
+
+test("an outage that starts at the last try still gets its 10 minutes", async () => {
+  const outage = (end) => ({
+    statuses: (now) => {
+      if (now === START) {
+        return [];
+      }
+      return now < end ? new Error("HTTP 502") : RABBIT_DONE;
+    }
+  });
+  const long = await run(outage(Infinity), { skipCopilot: true, tries: 2 });
+  assert.equal(long.code, 2, long.message);
+  assert.equal(long.waited, 630_000);
+  const short = await run(outage(START + 600_000), { skipCopilot: true, tries: 2 });
+  assert.equal(short.code, 0, short.message);
+});
+
+test("a check with no failure between two outages starts the 10 minutes again", async () => {
+  const statuses = (now) => (now === START + 570_000 ? [] : new Error("HTTP 502"));
+  const result = await run({ statuses }, { skipCopilot: true });
+  assert.equal(result.code, 2, result.message);
+  assert.equal(result.waited, 1_200_000);
+});
+
+test("the last wait of an outage ends at 10 minutes, also with a long interval", async () => {
+  const result = await run({ reviews: new Error("HTTP 502") }, { intervalMs: 420_000 });
+  assert.equal(result.code, 2, result.message);
+  assert.equal(result.waited, 600_000);
+});
+
+test("calls that hang until they are cut off end the poll within 12 minutes of the first failure", async () => {
+  const clock = { now: START };
+  const result = await pollReviews({
+    sha: SHA,
+    pr: "56",
+    tries: 60,
+    intervalMs: 45_000,
+    ghPages: () => {
+      clock.now += 120_000;
+      throw new Error("spawnSync gh ETIMEDOUT");
+    },
+    now: () => clock.now,
+    sleep: async (ms) => {
+      clock.now += ms;
+    }
+  });
+  assert.equal(result.code, 2, result.message);
+  // The first failure comes at 2 minutes. The last check starts 9 minutes after it and takes 2 minutes.
+  assert.equal(clock.now - START, 780_000);
+});
+
+for (const [name, fields, end] of [
+  ["exit status", { status: 1, signal: null }, "(exit status 1)"],
+  ["signal", { status: null, signal: "SIGKILL", code: "ETIMEDOUT" }, "(signal SIGKILL)"],
+  ["error code when it never started", { status: null, signal: null, code: "ENOENT" }, "(ENOENT)"]
+]) {
+  test(`exit 2 prints the last error of gh and its ${name}`, async () => {
+    const reviews = (now) => (now < START + 600_000 ? new Error("HTTP 502") : Object.assign(new Error("last\n"), fields));
+    const result = await run({ reviews });
+    assert.equal(result.code, 2);
+    assert.equal(result.message, `gh failed for 10 minutes: last ${end}`);
+  });
+}
+
+test("a gh call that hangs is cut off", () => {
+  assert.throws(
+    () => runGh(["-e", "setTimeout(() => {}, 60_000)"], { command: process.execPath, timeout: 500 }),
+    { code: "ETIMEDOUT", signal: "SIGKILL" }
+  );
+});
+
+test("a limited CodeRabbit is reported although the timeline cannot be read", async () => {
+  const result = await run({
+    timeline: new Error("HTTP 502"),
+    "check-runs": (now) => (now >= START + 120_000 ? [limitedRun()] : [])
+  });
+  assert.equal(result.code, 5, result.message);
+  assert.equal(result.waited, 120_000);
 });
 
 test("finished reviewers skip the timeline and check-suites reads", async () => {
@@ -816,11 +917,11 @@ test("of two CodeRabbit reviews with no body, the second one with a new comment 
   assert.ok(result.calls.some((call) => call.endsWith("/reviews/8/comments")), result.calls.join(" "));
 });
 
-test("a failed read of the comments of a CodeRabbit review exits 2", async () => {
+test("a read of the comments of a CodeRabbit review that fails for 10 minutes exits 2", async () => {
   const result = await run(
     { reviews: [rabbitReview({ body: "" })], "reviews/7/comments": new Error("HTTP 502") },
     { skipCopilot: true }
   );
   assert.equal(result.code, 2, result.message);
-  assert.equal(result.message, "gh failed: HTTP 502");
+  assert.equal(result.message, "gh failed for 10 minutes: HTTP 502");
 });

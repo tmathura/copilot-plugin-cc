@@ -1,7 +1,10 @@
 // Wait until every online reviewer has finished with one PR head.
 // Usage: node poll-reviews.mjs <head sha> <pr> [tries=60] [intervalSec=30] [--no-copilot | --no-coderabbit]
 // Exit 0: all reviewers done. Exit 1: timed out (prints who is still pending).
-// Exit 2: bad arguments (prints the usage line) or gh failed (prints "gh failed").
+// Exit 2: bad arguments (prints the usage line, at once) or gh failed for 10 minutes in a row (prints
+//   "gh failed for 10 minutes" and the last error). A check with a failed read is tried again at the next
+//   interval and uses up no try. Each gh call is cut off after 2 minutes, which is a failed read too. An
+//   error that cannot go away, such as a wrong PR number or a missing login, also takes the 10 minutes.
 // Exit 4: Copilot dropped its request (prints the request time): 2 minutes after this poll started,
 //   the PR timeline has no copilot_work_started event since the request. Ends the poll at once.
 // Exit 5: CodeRabbit reached its review limit on this head and has no review at work. Ends the poll at
@@ -34,6 +37,8 @@ import { fileURLToPath } from "node:url";
 
 const repo = "repos/tmathura/copilot-plugin-cc";
 const DROP_GRACE_MS = 120_000;
+const GH_TIMEOUT_MS = 120_000;
+const OUTAGE_MS = 600_000;
 const USAGE =
   "usage: node poll-reviews.mjs <40-character head sha> <pr number> [tries] [intervalSec] [--no-copilot | --no-coderabbit]";
 
@@ -89,6 +94,21 @@ export function parseArgs(argv) {
     skipCopilot: noCopilot !== -1,
     ...(noCodeRabbit !== -1 && { skipCodeRabbit: true })
   };
+}
+
+export function runGh(args, { command = "gh", timeout = GH_TIMEOUT_MS } = {}) {
+  return JSON.parse(
+    execFileSync(command, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout, killSignal: "SIGKILL" })
+  );
+}
+
+function describeFailure(error) {
+  const how = error.signal
+    ? `signal ${error.signal}`
+    : Number.isInteger(error.status)
+      ? `exit status ${error.status}`
+      : error.code;
+  return `${error.message.trim()}${how ? ` (${how})` : ""}`;
 }
 
 export async function pollReviews({
@@ -152,26 +172,21 @@ export async function pollReviews({
   }
 
   let pending = Object.keys(reviewers);
-  for (let attempt = 1; attempt <= tries; attempt += 1) {
-    let reviews;
+  // Returns the result that ends the poll, or nothing. Throws when a read fails.
+  const check = (attempt) => {
+    const reviews = read(`pulls/${pr}/reviews`);
     let comments;
     let statuses;
     let runs;
-    try {
-      reviews = read(`pulls/${pr}/reviews`);
-      // Only CodeRabbit's rules use these, so without it a failed read of them must not end the poll.
-      if (!skipCodeRabbit) {
-        comments = read(`issues/${pr}/comments`);
-        statuses = read(`commits/${sha}/statuses`);
-        runs = read(`commits/${sha}/check-runs`);
-      }
-      // In the try, because CodeRabbit's rule can read the comments of a review.
-      pending = Object.entries(reviewers)
-        .filter(([, done]) => !done(reviews, comments, statuses, runs))
-        .map(([name]) => name);
-    } catch (error) {
-      return { code: 2, message: `gh failed: ${error.message}` };
+    // Only CodeRabbit's rules use these, so without it a failed read of them must not fail the check.
+    if (!skipCodeRabbit) {
+      comments = read(`issues/${pr}/comments`);
+      statuses = read(`commits/${sha}/statuses`);
+      runs = read(`commits/${sha}/check-runs`);
     }
+    pending = Object.entries(reviewers)
+      .filter(([, done]) => !done(reviews, comments, statuses, runs))
+      .map(([name]) => name);
     if (pending.length === 0) {
       return { code: 0, message: `all reviewers done after ${attempt} check(s)` };
     }
@@ -180,18 +195,13 @@ export async function pollReviews({
     }
     // The timeline is long and paged; read it only when a drop could be reported, until a start shows.
     if (pending.includes("copilot") && !copilotStarted && now() - startedAt >= dropGraceMs) {
-      let timeline;
-      try {
-        timeline = read(`issues/${pr}/timeline`);
-        // Suites do not change once made; an empty read is asked again on the next check.
-        if (pushedAt === undefined) {
-          const suiteTimes = read(`commits/${sha}/check-suites`)
-            .map((s) => time(s.created_at))
-            .filter(Number.isFinite);
-          pushedAt = suiteTimes.length > 0 ? Math.min(...suiteTimes) : undefined;
-        }
-      } catch (error) {
-        return { code: 2, message: `gh failed: ${error.message}` };
+      const timeline = read(`issues/${pr}/timeline`);
+      // Suites do not change once made; an empty read is asked again on the next check.
+      if (pushedAt === undefined) {
+        const suiteTimes = read(`commits/${sha}/check-suites`)
+          .map((s) => time(s.created_at))
+          .filter(Number.isFinite);
+        pushedAt = suiteTimes.length > 0 ? Math.min(...suiteTimes) : undefined;
       }
       const requestTimes = timeline
         .filter((e) => e.event === "review_requested" && e.requested_reviewer?.login === "Copilot")
@@ -206,11 +216,33 @@ export async function pollReviews({
       // Without the push time, the start may be an earlier push's; read again until a suite shows.
       copilotStarted = pushedAt !== undefined;
     }
-    if (attempt < tries) {
-      await sleep(intervalMs);
+  };
+
+  let failingSince;
+  let attempt = 1;
+  while (true) {
+    let wait = intervalMs;
+    try {
+      const result = check(attempt);
+      if (result) {
+        return result;
+      }
+      failingSince = undefined;
+      if (attempt === tries) {
+        return { code: 1, message: `timed out; still pending: ${pending.join(", ")}` };
+      }
+      attempt += 1;
+    } catch (error) {
+      const failedAt = now();
+      failingSince ??= failedAt;
+      const left = failingSince + OUTAGE_MS - failedAt;
+      if (left <= 0) {
+        return { code: 2, message: `gh failed for 10 minutes: ${describeFailure(error)}` };
+      }
+      wait = Math.min(wait, left);
     }
+    await sleep(wait);
   }
-  return { code: 1, message: `timed out; still pending: ${pending.join(", ")}` };
 }
 
 const entry = process.argv[1];
@@ -222,10 +254,7 @@ if (entry && fs.realpathSync(entry) === fs.realpathSync(fileURLToPath(import.met
   }
   const result = await pollReviews({
     ...options,
-    ghPages: (path) =>
-      JSON.parse(
-        execFileSync("gh", ["api", path, "--paginate", "--slurp"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
-      ),
+    ghPages: (path) => runGh(["api", path, "--paginate", "--slurp"]),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms))
   });
   (result.code === 2 ? console.error : console.log)(result.message);

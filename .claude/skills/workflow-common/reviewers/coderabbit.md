@@ -13,9 +13,10 @@ Pushes start it, until it pauses itself ("Reviews paused" in its summary comment
 The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it.
 
 - **Limited** means: CodeRabbit has used up its free reviews, so it has not reviewed the head. Exit 5 of the
-  poll says so. Where a rule below says to check for the limit, first run one try of the poll. Exit 0:
-  CodeRabbit has reviewed the head, and a limit that still shows there is old. Exit 1: read the check
-  runs, the commit status and the summary comment of the head:
+  poll says so. Where a rule below says to check for the limit, first run one try of the poll, in the
+  background too, because it waits through an outage of `gh`. Exit 0: CodeRabbit has reviewed the head, and
+  a limit that still shows there is old. Exit 1: read the check runs, the commit status and the summary
+  comment of the head:
 
   ```bash
   node .claude/skills/workflow-common/poll-reviews.mjs <head sha> <pr number> 1 --no-copilot
