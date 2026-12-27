@@ -141,19 +141,24 @@ once. So does each stop of "Publishing" that makes the release wait for the owne
   publishing, when **Tag check** in "Publishing" allows it too. Do that check now, before the owner is
   asked, and again right before the create. (Cleanup that is not `closed` makes the run `unsure`.)
 - A step failed: do not publish. The fix is a new ticket and a new patch release (Principle VI).
+  When step 9 failed, take the case of "A red CI run on `main`" in `RELEASE-RECORD.md` first. In its case 1, add to
+  the open ticket what this item gives a new one (the `Release fix:` line, the note, and the `question` label when
+  it is due), write its number to the record, and create none. In its case 2, create none, also when
+  another step failed: the record then names no ticket, so it is not finished, and the owner makes the ticket.
+  Otherwise:
   Write `fix ticket: creating` to the record, then create that ticket with `workflow-ticket`. The
   draft is approved by this rule, so pass it as approved: the `bug` type label (plus `question` in
   the case at the end of this item); the title
   `Fix release run step <n> of vX.Y.Z`; the four sections of "Tickets" in `docs/development.md`,
   filled from the checked run table, with the draft checked too ("Sensitive text" in `EXPORT.md`) (Problem: the failed step and what it showed); the line
-  `Release fix: vX.Y.Z, step <n>` (`step 9` for a red CI run); and a note that its `CHANGELOG.md`
+  `Release fix: vX.Y.Z, step <n>` (`step 9` for a red CI run, which also gets the line `CI fix: <run id>`); and a note that its `CHANGELOG.md`
   entry must also say what vX.Y.Z changed ("Release" in `docs/development.md`). Write its number
   to the record. If it cannot be created, or a record
   still says `creating` with no number (a crash), the record is not finished: the owner looks for
   the ticket with
   `gh issue list --state all --author @me --search '"Release fix: vX.Y.Z" in:body'`, creates it if
   there is none, and writes its number to the record. When the PR's own ticket already has a
-  `Release fix:` line (a fix that failed again, maybe because of the environment), still create the
+  `Release fix:` or `CI fix:` line (a fix that failed again, maybe because of the environment), still create the
   ticket, but add the `question` label to it: no run takes it until the owner has looked, and the
   record also needs `checked by owner` ("Record" in `RELEASE-RECORD.md`).
   This rule wins over the one for a table that is not on the PR: a failed post alone does not

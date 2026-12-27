@@ -158,7 +158,7 @@ of that run. Run every command from the main checkout unless a step names the ex
     export worktree and branch (its worktree may be removed with `--force`), then
     `git -C "$MAIN" pull --ff-only origin main`. Check that the CI run on `main` for the export's
     merge commit ended with `success`, as "Step 9 of the release run" in `RELEASE-RECORD.md` does, with its
-    one rerun.
+    one rerun. For a red run, `workflow-auto` takes "A red CI run on `main`" there.
 
 From the merge on, the export PR is a merged change like any other. A failed pull or a red CI
 run on `main` follows the after-merge rules of `workflow-manual` and `workflow-auto`, not the
