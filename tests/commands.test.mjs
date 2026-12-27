@@ -255,6 +255,18 @@ test("the command texts fit --cwd and --json", () => {
     read("commands/setup.md"),
     /Output rules:\n(?:- .+\n)*- With `--json` in the raw arguments, show the final setup output as it is\./
   );
+  assert.match(
+    read("commands/cancel.md"),
+    /\n```\n\nWith `--cwd` or `-C`, add the same option to each follow-up command that you show, for example `\/copilot:status --cwd <folder>`, because the job belongs to that folder\. With `--json`, show the command output as it is\.\n$/
+  );
+  assert.match(
+    read("commands/result.md"),
+    /\n- Follow-up commands such as `\/copilot:status <id>` and `\/copilot:review`\. With `--cwd` or `-C`, and no `--json`, add the same option to each of them, because the job belongs to that folder\.\n$/
+  );
+  assert.match(
+    read("commands/setup.md"),
+    /show the final setup output as it is\.\n- With `--cwd` or `-C`, and no `--json`, add the same option to each `\/copilot:setup` command that you show, because the review gate setting belongs to that folder\.\n/
+  );
 });
 
 test("typed option values go on a command line only in single quotes", () => {
