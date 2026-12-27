@@ -190,6 +190,21 @@ for (const [name, body, expected] of [
       "- fixed: c"
     ],
     ["rejected: Codex: a: not a bug, because", "  - finally frees it", "  - the test covers it", ""]
+  ],
+  [
+    "the item after a correct entry that follows it, but not the nested list of that entry",
+    [
+      "  rejected: Codex: a: b",
+      "rejected: Copilot: c: not a bug, because",
+      "  - finally frees it",
+      "- fixed: d"
+    ],
+    ["rejected: Codex: a: b", "rejected: Copilot: c: not a bug, because", "  - finally frees it", ""]
+  ],
+  [
+    "an item that is only one space deeper",
+    ["- rejected: Codex: a: b", " - still open: Copilot: c"],
+    ["rejected: Codex: a: b", ""]
   ]
 ]) {
   test(`collect-rejected leaves out of a wrong-form entry ${name}`, () => {
