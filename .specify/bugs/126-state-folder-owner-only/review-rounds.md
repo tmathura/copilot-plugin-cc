@@ -83,3 +83,19 @@ Copilot: approve, no findings.
 code-review: the failFor comment said it returns the number of failed
 calls, but it returns a function that gives it: fixed.
 ```
+
+### * [#126] Record the CI run of the mode tests
+
+```text
+* [#126] Record the CI run of the mode tests
+
+PR review round 1: Copilot and CodeRabbit found nothing. CI run
+40563294064 ran the 18 mode tests on Ubuntu and macOS, and all passed,
+so test.md records the run and sets the result to verified, as Copilot
+asked in code review round 5.
+
+Codex and Copilot (working tree): approve, no findings.
+
+code-review: review.html still showed the old result: refreshed in
+the next commit.
+```

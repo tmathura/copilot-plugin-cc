@@ -66,3 +66,27 @@ rejected: code-review: the fallback uses os.homedir(), not HOME or USERPROFILE f
 
 rejected: code-review: a COPILOT_HOME of spaces counts as set: Copilot gets the same value in a write run and its behaviour with it is not known; trimming could make the plugin read another folder than Copilot does
 ```
+
+### * [#156] Fix the review page citations from PR review round 1
+
+```text
+* [#156] Fix the review page citations from PR review round 1
+
+CodeRabbit: the page cited assessment.md:69, which describes
+runCopilotTurn before the fix, for the claim that the copy runs before
+Copilot starts: fixed, the claim cites fix.md:10 and fix.md:19.
+assessment.md stays as the record of the code before the fix.
+CodeRabbit: docstring coverage: rejected, docs/conventions.md asks for
+comments only where the code cannot show the why.
+Copilot: not available for this head (request dropped twice).
+
+Codex and Copilot on the fix: approve. code-review on the page, over
+several passes: fixed citation lines, an unsupported sentence, the
+stat strip markup, a failed-write path in the second diagram, a card
+for the reported case, a check item for the docs deviation, and claims
+narrowed to what the sources show. Rejected: the delta table keeps the
+round-2 rows (no Markdown changed); the pill colour, wording and terms
+(wording only); the skill's snapshot command (outside this ticket); a
+guess about Copilot with names but no token; the Linux "Before" state
+(the issue reports it) and a missing space (style only).
+```

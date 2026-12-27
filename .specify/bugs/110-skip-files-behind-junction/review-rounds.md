@@ -56,6 +56,15 @@ Fixed:
 rejected: code-review: a junction to a git-ignored folder inside the repo lets ignored files reach the prompt: main's behaviour, and the issue is about files outside the repo; it joins the names and Copilot-file-tools point in one new ticket after the merge (read no untracked file reached through a link)
 ```
 
+### * [#110] Show the current check in the fix.md diff highlight
+
+```text
+* [#110] Show the current check in the fix.md diff highlight
+
+The highlight still showed the first-part .git test of round 1; round 2
+tests every path part without case.
+```
+
 ### * [#110] Address review round 3
 
 ```text
@@ -105,4 +114,27 @@ Codex: approve. Copilot: approve. code-review: 1 finding, rejected.
 Docs check: no deviations found.
 
 rejected: code-review: the test command in test.md has "\|" in its pattern, so a copy from the raw file runs no test: a Markdown table needs the pipe escaped, and the rendered page shows the command right
+```
+
+### * [#110] Show the .git skip on the review page and test the inner link
+
+```text
+* [#110] Show the .git skip on the review page and test the inner link
+
+PR review round 1. Copilot: no open issues. CodeRabbit: 1 finding,
+fixed. Codex and Copilot on the fix: approve. code-review on the fix
+(several passes): findings about the page's facts and citations,
+fixed; one rejected.
+
+Fixed:
+- CodeRabbit: the review page's diagrams sent every inside path to
+  "read" and did not show the .git skip; both diagrams, the summary,
+  the cards and the "What breaks" rows now show it, with the
+  realpath-failure outcome and corrected citations.
+- code-review: the POSIX branch of the real-link test now also checks
+  the innerlink note; fix.md and test.md record it.
+
+Rejected:
+- code-review: diagram 2 leaves out the relative === "" branch: a
+  file's real path cannot be the repo root, which is a folder.
 ```

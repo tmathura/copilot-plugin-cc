@@ -106,3 +106,39 @@ Fixed:
   is for the working tree and the gate, as data-model.md does. No other
   file in the spec folder names untracked.md for a branch review.
 ```
+
+### * [#108] Split conflicted files into their own patches
+
+```text
+* [#108] Split conflicted files into their own patches
+
+PR review round 1.
+
+Fixed:
+- Copilot (PR thread): an unresolved merge gives "diff --cc" headers,
+  and the split did not know them, so conflicted files shared a patch.
+  The split now also starts a patch at "diff --cc " and at git's
+  "* Unmerged path " note, in the staged and the unstaged diff. A test
+  covers a merge with both-changed files and an edited file that the
+  other side deleted (a note patch, then a diff patch).
+- code-review: the guidance said each patch holds a diff; it now also
+  names git's one-line note on a merge conflict (code, contract, data
+  model, FR-002).
+- code-review: the conflict rule is stated once, in research section 2,
+  in general terms; the spec edge case links to it. The comment in
+  git.mjs, SC-002, the data model rows, the rationale, the plan row VI,
+  the quickstart and tasks T004e follow it.
+- code-review: the merge test passes --no-ff, so a global merge.ff=only
+  cannot stop it, and checks git ls-files -u, not git's translated
+  "CONFLICT" text.
+
+Codex and Copilot on the fix (working tree): approve, approve.
+
+Rejected:
+- code-review: a file that our side deleted shows only git's note, with
+  no diff of the user's edit: main's behaviour; git prints the same
+  inline.
+- code-review: git prints the name in the note unquoted, so a name with
+  a new line can add a split with a wrong label: the joined bytes stay
+  exact; accepted in research section 2.
+```
