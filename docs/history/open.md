@@ -8,7 +8,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#109 Tick the acceptance criteria when a ticket is done](github/2026/10/issue-109.md) (`enhancement`)
 - [#121 Skip the symlink tests when the OS refuses to create a symlink](github/2026/10/issue-121.md) (`enhancement`)
 - [#129 Correct the small mistakes the documentation review found](github/2026/10/issue-129.md) (`documentation`)
-- [#130 Add the docs a new contributor and a user need](github/2026/10/issue-130.md) (`documentation`)
 - [#131 Run claude plugin validate in CI](github/2026/10/issue-131.md) (`enhancement`)
 - [#132 Say which scripts Principle V covers](github/2026/10/issue-132.md) (`documentation`)
 - [#133 Add a whole-repo audit to the workflow at a fixed interval](github/2026/10/issue-133.md) (`enhancement`, `question`): waits for the owner
