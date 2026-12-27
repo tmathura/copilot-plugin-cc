@@ -185,7 +185,9 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
 ## Step 4. Implement
 
 - For an existing issue that has not been planned yet, plan it first (see "Input", a ticket id with
-  no branch), and add the comparison to the issue (REFERENCE.md "Blind plan").
+  no branch), and add the comparison to the issue (REFERENCE.md "Blind plan"). When the plan review has ended,
+  compare the issue with the reviewed plan. Where the plan changed what the issue asks for or decides, edit its text and
+  its acceptance criteria, and add the dated scope line ("Tickets").
 - Before you write code, say in a few lines which files you will change and why.
 - The implementation (`tasks.md`, `/speckit-bug-fix` or the edits of a plan-mode plan) runs in a
   subagent with its model: read "Subagents" in REFERENCE.md. The decisions below stay in the main

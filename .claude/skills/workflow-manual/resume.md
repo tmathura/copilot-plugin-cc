@@ -90,8 +90,7 @@ part of the work after the merge can be missing. Work from the main checkout. Ma
 ticket worktree. Read `pr-and-merge.md` first. Then do this for each merged PR, the oldest first. Skip a part
 that is done already:
 
-1. The check of the issue and its ticks: Step 9, point 4. With no `criteria-<n>.json`, judge each open criterion
-   from the merged PR (its body, its diff and its tests). An issue with open work ("Input") stays open.
+1. The check of the issue: Step 9, point 4. An issue with open work ("Input") stays open.
 2. Cleanup. Touch nothing when an open PR, into any base, has the branch as its head: this prints another number
    than `0` then, or fails:
    `gh pr list -R tmathura/copilot-plugin-cc --state open --head <branch> --json isCrossRepository --jq '[.[] | select(.isCrossRepository | not)] | length'`.
@@ -107,7 +106,8 @@ that is done already:
    version ran in another checkout: claim nothing, run nothing, and report it. Do the same when there is no
    table and the PR was merged less than 2 hours ago, because another checkout can still be at work on it. A
    stop in this part ends only this part, but a public secret stops the run at once.
-5. The history export: Step 9, point 9. Skip it when
+5. The ticks and the history export: Step 9, point 9. Tick once for the issue, from all its merged PRs together, and
+   only when the issue has no open work. Skip the export when
    `git -C "$MAIN" grep -lF -e "- PR: [#<PR number>]" origin/main -- docs/history` prints a file. Step 1 of
    `EXPORT.md` makes no second export. When this run has no answer yet that allows a merge for this ticket, ask
    before the export starts: **Make the export PR and merge it (Recommended)** / **Skip the export**. The first answer covers the
