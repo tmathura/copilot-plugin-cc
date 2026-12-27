@@ -86,5 +86,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [Release run v1.0.55](release-run-v1.0.55.md), PR #357.
 - 2026-12-27: [#125 Treat EPERM from linkSync as a busy lock only when a lock file exists](ticket-125.md). Commit `2f86f82`, PR #359, released as v1.0.56 (release, release run).
 - 2026-12-27: [Release run v1.0.56](release-run-v1.0.56.md), PR #359.
+- 2026-12-27: [#123 List every accepted flag in the command hints and the companion usage text](ticket-123.md). Commit `5ee9ddd`, PR #361, released as v1.0.57 (release, release run).
+- 2026-12-27: [Release run v1.0.57](release-run-v1.0.57.md), PR #361.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

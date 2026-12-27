@@ -2,12 +2,12 @@
 kind: "issue"
 number: 123
 title: "List every accepted flag in the command hints and the companion usage text"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:25Z"
-closed_at: null
+closed_at: "2026-12-27T02:50:16Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/123"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
