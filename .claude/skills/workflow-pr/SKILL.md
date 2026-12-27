@@ -80,9 +80,9 @@ edited. If the command fails twice, stop and report: never create a PR then. Tak
      cannot reopen it.
 
    For a new PR, read the body, the reviews, the threads and the comments of the old one (checked first, as
-   "Each read of GitHub text" in `EXPORT.md` says). Keep its rejected findings in **Review rounds**. Name each
-   finding that is still open in **State**, until the PR review loop has fixed or rejected it. That loop starts
-   at its step 1 for the new PR.
+   "Each read of GitHub text" in `EXPORT.md` says). Keep its rejected findings in **Review rounds**. Name in
+   **State** each finding of an online reviewer or the owner that is still open. The PR review loop starts at
+   its step 1 for the new PR, and step 4 of its first round also checks these findings.
 
 **No PR yet:**
 
