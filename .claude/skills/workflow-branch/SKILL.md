@@ -14,7 +14,8 @@ A case not covered here: stop and ask.
 ## Input
 
 `$ARGUMENTS`: the issue number `<n>`, the type (`feature` or `bugfix`), and the slug. If one is
-missing or breaks "Naming" in REFERENCE.md, stop and say so. Do not guess.
+missing or breaks "Naming" in REFERENCE.md, stop and say so. Do not guess. For a branch that a resume
+found, take its type and slug as they are: the rule on 3 to 5 words is for a new branch.
 
 The branch is `<type>/<n>-<slug>`. The worktree is `$WT_ROOT/<type>-<n>-<slug>`. Start each Bash call
 with the `MAIN=` and `WT_ROOT=` lines from REFERENCE.md, and run git as `git -C "$MAIN" ...`.
@@ -23,16 +24,16 @@ with the `MAIN=` and `WT_ROOT=` lines from REFERENCE.md, and run git as `git -C 
 
 1. **Check the remote.** `git -C "$MAIN" remote get-url origin` must be the remote in REFERENCE.md.
    If not, stop.
-2. **Check the main checkout.** It must be on `main`, and
+2. **Check the main checkout.** Skip this when the branch has a worktree already. It must be on `main`, and
    `git -C "$MAIN" status --porcelain --untracked-files=no` must be empty. If not, stop and report.
    Untracked `.specify/specs/NNN-<name>/` and `.specify/bugs/NNN-<slug>/` from Spec Kit planning are expected.
 3. **Fetch:** `git -C "$MAIN" fetch origin`.
 4. **Does the branch exist already?** Check `git -C "$MAIN" branch --list "<branch>"`,
    `git -C "$MAIN" ls-remote --heads origin "<branch>"` and `git -C "$MAIN" worktree list`. If it
    exists, say "Resuming existing branch <branch>." Then:
-   - it has a worktree: do step 7, then go to step 8;
-   - it is only local: `git -C "$MAIN" worktree add "$WT_ROOT/<type>-<n>-<slug>" "<branch>"`, then
-     go to step 6;
+   - it has a worktree: do "Catch up with the remote" (below), then go to step 6;
+   - it is here with no worktree, on GitHub or not: `git -C "$MAIN" worktree add "$WT_ROOT/<type>-<n>-<slug>" "<branch>"`, then
+     do "Catch up with the remote" and go to step 6;
    - it is only on the remote:
      `git -C "$MAIN" worktree add --track -b "<branch>" "$WT_ROOT/<type>-<n>-<slug>" "origin/<branch>"`,
      then go to step 6.
@@ -62,6 +63,23 @@ with the `MAIN=` and `WT_ROOT=` lines from REFERENCE.md, and run git as `git -C 
     and the dev dependencies installed.
 
 Do not push. `workflow-pr` pushes.
+
+## Catch up with the remote
+
+For a branch that was here before this run. A branch that was just made, from `main` or from the one on
+GitHub, needs it not. `<worktree path>` is the one that `git -C "$MAIN" worktree list --porcelain` prints for the
+branch. After a fetch, and only when `ls-remote` shows the branch on GitHub, run
+`git -C "<worktree path>" rev-list --left-right --count "<branch>...origin/<branch>"`. It prints the number of
+commits that only this checkout has, then the number that only GitHub has:
+
+- the second number is `0`: nothing to do. Commits that are only here stay;
+- the first is `0` and the second is not: `git -C "<worktree path>" status --porcelain` must print nothing. If
+  it prints something, stop and ask. Then run
+  `git -C "<worktree path>" merge --ff-only --no-overwrite-ignore "origin/<branch>"`. It stops when it would replace
+  an ignored file, such as `.env`;
+- both are above `0`: stop and ask. Merge, rebase and reset nothing.
+
+If a command fails twice, stop and report.
 
 ## Cleanup
 

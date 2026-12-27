@@ -69,7 +69,8 @@ gh api --paginate "repos/tmathura/copilot-plugin-cc/pulls?state=all&base=main&pe
 
 A PR with a `merged_at` time is merged. When there is one, first get the commits: `git fetch origin`, and
 `git fetch origin refs/pull/<PR number>/head` for each merged PR. A merged head holds a branch when
-`git merge-base --is-ancestor <branch tip> <head sha>` exits with 0 (1 means no). The branches of the ticket are
+`git merge-base --is-ancestor <branch tip> <head sha>` exits with 0 (1 means no). A branch that is here and on
+GitHub has two tips, and it is held only when both are. The branches of the ticket are
 `feature/<n>-*` and `bugfix/<n>-*`, local and on `origin` (`git ls-remote --heads origin`).
 
 A ticket with a merged PR has **open work** when one of these is true:
@@ -95,7 +96,7 @@ If one of these commands fails twice, stop and report. Then take the first case 
   branch, and its new branch gets a slug that no old one has. More are left: stop and ask.
 - **No merged PR:** go on below.
 
-Then:
+Then look for its branch, here and on GitHub, as point 1 of `resume.md` says:
 
 - **A ticket id with a branch:** resume it (see "Resume").
 - **A ticket id with no branch:**
