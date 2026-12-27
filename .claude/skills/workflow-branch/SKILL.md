@@ -24,7 +24,7 @@ with the `MAIN=` and `WT_ROOT=` lines from REFERENCE.md, and run git as `git -C 
 
 1. **Check the remote.** `git -C "$MAIN" remote get-url origin` must be the remote in REFERENCE.md.
    If not, stop.
-2. **Check the main checkout.** It must be on `main`, and
+2. **Check the main checkout.** Skip this when the branch has a worktree already. It must be on `main`, and
    `git -C "$MAIN" status --porcelain --untracked-files=no` must be empty. If not, stop and report.
    Untracked `.specify/specs/NNN-<name>/` and `.specify/bugs/NNN-<slug>/` from Spec Kit planning are expected.
 3. **Fetch:** `git -C "$MAIN" fetch origin`.
