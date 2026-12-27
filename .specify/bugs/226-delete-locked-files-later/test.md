@@ -22,7 +22,7 @@ update deletes it. The full checks ran and no test failed.
 | Type check | `npm run build` | pass | Exit 0. |
 | Version check | `npm run check-version` | pass | All version metadata matches 1.0.59. |
 | Plugin check | `claude plugin validate .` | pass | Validation passed. |
-| Whitespace check | `git diff --check` | pass | Exit 0. |
+| Whitespace check | `git diff --check` | pass | Exit 0. It covers the changes that are not committed yet. |
 
 The test files ran in parallel, not one by one. The SessionEnd test file ran first, in parts, at most 3 at once. Then the
 other files with a time limit ran, at most 5 at once. Then the rest ran, at most 10 at once.
@@ -48,8 +48,8 @@ Full run, 42 test runs:
 - The checks ran on Windows only. macOS and Linux were not tested here.
 - The reproduction makes the delete fail by a replaced `fs.unlinkSync`. No other program held a real lock on the file.
 - The reproduction covers a job file. A log and a patch folder are covered by the tests only.
-- Files that an older version left behind stay. They are not in the list (`assessment.md`).
-- An older version of the plugin drops the list when it saves (`assessment.md`).
+- Files stay when an older version already removed their job. They also stay when an older version saves the job list
+  after a failed delete.
 - 44 tests were skipped.
 
 ## Recommendation
