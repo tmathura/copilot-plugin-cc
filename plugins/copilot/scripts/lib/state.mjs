@@ -9,7 +9,8 @@
 // lock owner counts as dead when its pid now belongs to another process; a caller that already knows the
 // workspace root can store it, so that no lookup starts git; a lock file that another program holds is
 // tried again, and the next update frees one that could not be released; the name of the state folder comes
-// from the real path and is cut, and a folder that an older version named after a link stays in use.
+// from the real path and is cut, and a folder that an older version named after a link stays in use; on
+// Windows, a volume that allows no hard link ends an update with an error that names it.
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -337,14 +338,30 @@ function removeOwnerFile(ownerFile) {
   }
 }
 
-function tryLinkLock(ownerFile, lockFile) {
+function noHardLinkError(ownerFile, cause) {
+  return new Error(
+    `No hard link could be made in the state folder ${path.dirname(ownerFile)}: ${cause.message}. The state was not changed. ` +
+      "Move the state to a folder on a volume that allows hard links (docs/configuration.md).",
+    { cause }
+  );
+}
+
+function tryLinkLock(ownerFile, lockFile, onRefused) {
   try {
     fs.linkSync(ownerFile, lockFile);
     return true;
   } catch (error) {
-    // Windows reports EPERM while another process is still deleting the old lock file.
-    if (error?.code === "EEXIST" || (error?.code === "EPERM" && process.platform === "win32")) {
+    if (error?.code === "EEXIST") {
       return false;
+    }
+    // Windows reports EPERM while another process is still deleting the old lock file, but a volume that
+    // has no hard links can give it too. EISDIR (exFAT and FAT32) and ENOTSUP come only from such a volume.
+    if (error?.code === "EPERM" && process.platform === "win32") {
+      onRefused?.();
+      return false;
+    }
+    if (["EISDIR", "ENOTSUP"].includes(error?.code) && process.platform === "win32") {
+      throw noHardLinkError(ownerFile, error);
     }
     throw error;
   }
@@ -488,15 +505,31 @@ function acquireStateLock(cwd, options) {
   const isAlive = makeOwnerCheck(options, deadline);
   ensureStateDir(cwd);
   const ownerFile = writeOwnerFile(lockFile, owner);
+  let refusedBefore = false;
+  let volumeTested = false;
   try {
     for (;;) {
+      let refused = false;
       for (const [file, token] of unreleasedLocks) {
         // A deadline in the past gives one try.
         releaseLock(file, token, 0);
       }
-      if (tryLinkLock(ownerFile, lockFile)) {
+      if (tryLinkLock(ownerFile, lockFile, () => (refused = !fs.existsSync(lockFile)))) {
         return { lockFile, token: owner.token };
       }
+      if (refused && refusedBefore && !volumeTested) {
+        // A lock file that Windows still deletes also looks absent, so only a link to a name that
+        // nobody else uses shows whether the volume has hard links.
+        volumeTested = true;
+        const testLink = `${ownerFile}.link.tmp`;
+        try {
+          fs.linkSync(ownerFile, testLink);
+        } catch (error) {
+          throw noHardLinkError(ownerFile, error);
+        }
+        removeOwnerFile(testLink);
+      }
+      refusedBefore = refused;
       reclaimDeadLock(lockFile, isAlive, deadline, options.deadline);
       if (Date.now() >= deadline) {
         // The dead lock may be gone, although the release of the reclaim lock used up the time.

@@ -55,6 +55,13 @@ workspace:
   the lock of an ended process can leave `state.json.lock.reclaim` or
   `state.json.lock.reclaim.<id>`. These small files are not a stuck lock: the plugin goes past them.
 
+The lock is a hard link, so the state folder must be on a volume that allows hard links. An exFAT disk
+or a shared folder of a virtual machine may not. On Windows, the plugin then says `No hard link could
+be made in the state folder`. Move the plugin data folder of Claude Code, or your home folder when
+Claude Code gives none, to a volume that allows hard links. That corrects the hooks and the commands,
+because the session start hook passes its folder to the commands. [Folders](configuration.md#folders)
+says which folder is used.
+
 `/copilot:status <job id>` shows the last lines of the log. `/copilot:result <job id>` shows the
 stored result. The plugin keeps all queued and running jobs and the 50 newest finished jobs. It
 deletes the files of older jobs. It also keeps a cancelled or failed job whose processes could not
