@@ -29,9 +29,9 @@ Also stop and ask when:
 - a test failure needs a test changed, is an environment problem, or still fails after 3 fixes
   (Step 5);
 - the issue leaves a requirement open, or is too thin to plan. Check this before you fill its sections and
-  before `/speckit-specify`: ask about the gap, and never fill it with a guess;
+  before `/speckit-specify`. Ask about every gap at once, and write the answers in the issue before you plan;
 - the work must depart from the agreed plan: less scope, another approach, or an acceptance criterion that is
-  wrong (Step 4);
+  wrong (Step 4). A detail that the plan leaves open is no departure;
 - a review finding changes the scope (REFERENCE.md "Checking review findings");
 - a review finding is unclear, or the blind plans differ in a way that needs a decision;
 - a loop reaches its round limit, or can end because no finding changes a requirement or a contract,
@@ -190,7 +190,8 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
   the sweep in "Keeping the spec current" in `docs/development.md` before you commit. Spec files that
   change this way do not count toward the 3-file limit below.
 - When the work must depart from the plan (less scope, another approach, a wrong acceptance criterion), stop
-  before you do it, also when a subagent reports it. Ask the owner. After the answer, add the dated scope line
+  before you do it, also when a subagent reports it. Ask the owner. (The fix of a review finding follows "Checking
+  review findings" in REFERENCE.md instead.) After the answer, add the dated scope line
   to the issue ("Tickets"), then change the spec and the code.
 - When the session makes a decision that no ticket records, or drops an idea with no ticket, write a
   decision record in `docs/decisions/` and commit it with this ticket ("History" in

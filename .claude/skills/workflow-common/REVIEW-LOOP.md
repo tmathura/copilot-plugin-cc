@@ -71,14 +71,10 @@ When it is true, `workflow-manual` asks: **End the loop here (Recommended)** / *
 `workflow-auto` ends the loop, and lists the round's applied and rejected findings under "To
 verify".
 
-**A repair or a change of the scope.** A finding that changes one of these is one or the other:
-
-- **a repair:** the code breaks the issue or the agreed plan, and the fix brings it back. Apply it without a
-  question. For end condition 3 it still counts as a change;
-- **a change of the scope:** the fix goes past what the issue and the plan agreed. That is a new dependency, a
-  change of a published contract (a command, a flag, an output shape or a file format), a change of the
-  constitution, or work outside the requirements of the issue. The owner decides first ("Checking review
-  findings" in `REFERENCE.md`).
+**A change of the scope** is a fix that the issue and the agreed plan do not ask for, and that adds a dependency,
+changes a published contract (a command, a flag, an output shape or a file format) or the constitution, or does other
+work. "Checking review findings" in `REFERENCE.md` says who decides it. A fix that brings the code back to the issue
+or the plan is no change of the scope: apply it without a question.
 
 **An existing test.** In the reviews that end condition 3 covers, a fix that changes a test that
 `origin/main` has is never applied by this rule. Before such a fix, `workflow-manual` asks, also when

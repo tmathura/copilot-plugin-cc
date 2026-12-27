@@ -226,8 +226,9 @@ after a summary), do what "A lost or late report" in `RECOVERY.md` says.
 ## Spec Kit
 
 - Use Spec Kit only if `$MAIN/.specify/` exists and `command -v specify` finds the CLI.
-- A requirement that the issue leaves open is a question for the owner. Mark each one in the spec as
-  `[NEEDS CLARIFICATION: ...]`, also more than three, and never fill the gap with a guess. The questions of
+- A requirement that the issue leaves open is a question for the owner, never a guess. This wins over the text of
+  the skills. Ask before `/speckit-specify`, all questions at once, and write the answers in the issue. A gap that
+  shows only in the spec is marked `[NEEDS CLARIFICATION: ...]`, also when there are more than three. The questions of
   `/speckit-clarify` go to the owner too.
 - The order is `/speckit-specify`, then `/speckit-clarify` if the spec has open questions, then
   `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze` (in a subagent: "Subagents").
@@ -364,12 +365,15 @@ Mark each finding:
 - **unclear**: you cannot tell. Ask: **Apply the confirmed findings, skip the unclear (Recommended)** /
   **Choose which** / **Stop the loop**.
 
-**A change of the scope** ("No requirement or contract change" in `REVIEW-LOOP.md` says what it is) is never
-applied without the owner's answer. This also holds for a true finding that would change what `main` does and
-that the issue cannot do without: ask, and do not reject it. Fix the other confirmed findings of the round, and
-give this one a `not applied:` line. Then ask: **Leave it out (Recommended)** / **Add it to this ticket** / **Make
-a ticket for it**. When the ticket cannot be right without the change, **Add it to this ticket** is the
-recommended one. After an answer that changes the scope, add the dated scope line to the issue first.
+**A change of the scope** ("No requirement or contract change" in `REVIEW-LOOP.md` says what it is). When the issue
+can do without it, reject the finding, with the reason that it needs its own ticket. When the issue cannot be right
+without it, only the owner decides, also when it would change what `main` does. Fix and test the other findings of
+the round first, then ask before the round is committed:
+
+- **Add it to this ticket (Recommended):** add the dated scope line to the issue, then make the fix.
+- **Leave it out** / **Make a ticket for it:** the finding is rejected, with the owner's answer as the reason.
+
+`workflow-auto` commits the round with a `not applied:` line for the finding, and then holds the ticket.
 
 Print the marks as a short list.
 
