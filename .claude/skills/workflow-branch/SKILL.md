@@ -31,7 +31,7 @@ with the `MAIN=` and `WT_ROOT=` lines from REFERENCE.md, and run git as `git -C 
 4. **Does the branch exist already?** Check `git -C "$MAIN" branch --list "<branch>"`,
    `git -C "$MAIN" ls-remote --heads origin "<branch>"` and `git -C "$MAIN" worktree list`. If it
    exists, say "Resuming existing branch <branch>." Then:
-   - it has a worktree: do "Catch up with the remote" (below) and step 7, then go to step 8;
+   - it has a worktree: do "Catch up with the remote" (below), then go to step 6;
    - it is here with no worktree, on GitHub or not: `git -C "$MAIN" worktree add "$WT_ROOT/<type>-<n>-<slug>" "<branch>"`, then
      do "Catch up with the remote" and go to step 6;
    - it is only on the remote:

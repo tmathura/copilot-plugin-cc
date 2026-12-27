@@ -16,11 +16,10 @@ the planning folder.
    git -C "$MAIN" worktree list --porcelain
    ```
 
-   The same name here and on GitHub is one branch. More than one name: stop and ask (`workflow-auto`: Not
-   done).
-2. Enter its worktree (see "Worktrees" in REFERENCE.md), and do "Catch up with the remote" in
-   `workflow-branch` at once. If it has no worktree, invoke `workflow-branch` with the name that was found:
-   it adds one and catches up.
+   The same name here and on GitHub is one branch. Leave out a branch that a merged head holds ("Input" in
+   `SKILL.md`). More than one name is left: stop and ask (`workflow-auto`: Not done).
+2. Invoke `workflow-branch` with the name that was found, also when it has a worktree. It takes over the
+   commits that are only on GitHub, and installs and enters the worktree.
 3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and
    `gh pr view --json number,state,url,reviewDecision,isDraft`. Having no PR is fine. A review loop
    whose record has an end line that counts is not opened again ("Resume" under "No requirement or contract
