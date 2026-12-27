@@ -206,6 +206,95 @@ test("a worker that cannot start fails the job with the spawn error", async () =
   });
 });
 
+// Launches one job that works, then one that fails after breakLaunch(job, stateDir). Gives the jobs folder
+// before and after the failed launch, and its error.
+async function failLaunch(breakLaunch) {
+  const tasks = setUpTasks();
+  return withCompanionEnv(tasks.env, async ({ enqueueBackgroundTask }) => {
+    const { resolveStateDir } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    const first = makeQueuedTask(tasks.cwd);
+    await enqueueBackgroundTask(tasks.cwd, first.job, first.request, { spawnWorkerImpl: () => ({ pid: 424242 }) });
+    const stateDir = resolveStateDir(tasks.cwd);
+    const listFiles = () => fs.readdirSync(path.join(stateDir, "jobs")).sort();
+    const before = listFiles();
+    assert.deepEqual(before, [`${first.job.id}.json`, `${first.job.id}.log`]);
+    const { job, request } = makeQueuedTask(tasks.cwd);
+    await breakLaunch(job, stateDir);
+
+    let error = null;
+    await assert.rejects(
+      enqueueBackgroundTask(tasks.cwd, job, request, { spawnWorkerImpl: () => assert.fail("no worker may start") }),
+      (thrown) => {
+        error = thrown;
+        return true;
+      }
+    );
+    return { job, before, after: listFiles(), error };
+  });
+}
+
+function failFs(t, method, matches, message = "disk full") {
+  const original = fs[method];
+  t.mock.method(fs, method, (...args) => {
+    if (matches(...args)) {
+      throw new Error(message);
+    }
+    return original(...args);
+  });
+}
+
+test("a background launch that fails before its job is in the list leaves no files", async (t) => {
+  const standIn = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+  t.after(() => standIn.kill("SIGKILL"));
+  const cases = [
+    [
+      "closed session",
+      /Claude session closed-session has ended/,
+      async (_t, job) => {
+        job.sessionId = "closed-session";
+        await closeSession(job.workspaceRoot, job.sessionId, new Date().toISOString());
+      }
+    ],
+    [
+      "held lock",
+      /Timed out after 5000 ms/,
+      (_t, _job, stateDir) =>
+        fs.writeFileSync(path.join(stateDir, "state.json.lock"), JSON.stringify({ pid: standIn.pid, token: "held-by-test" }))
+    ],
+    [
+      "broken state",
+      /Cannot read the job state/,
+      (_t, _job, stateDir) => fs.writeFileSync(path.join(stateDir, "state.json"), "not json")
+    ],
+    ["first line of the new log", /disk full/, (t) => failFs(t, "appendFileSync", (_file, text) => text.includes("Starting "))],
+    ["queued line", /disk full/, (t) => failFs(t, "appendFileSync", (_file, text) => text.includes("Queued for"))],
+    ["job file", /disk full/, (t, job) => failFs(t, "renameSync", (_from, to) => path.basename(to) === `${job.id}.json`)],
+    ["save", /disk full/, (t) => failFs(t, "renameSync", (_from, to) => path.basename(to) === "state.json")]
+  ];
+  for (const [name, message, breakLaunch] of cases) {
+    await t.test(name, async (t) => {
+      const { before, after, error } = await failLaunch((job, stateDir) => breakLaunch(t, job, stateDir));
+
+      assert.match(error.message, message);
+      assert.deepEqual(after, before);
+    });
+  }
+});
+
+test("a file of a failed launch that cannot be removed does not keep the other file or hide the launch error", async (t) => {
+  for (const extension of ["json", "log"]) {
+    await t.test(extension, async (t) => {
+      const { job, before, after, error } = await failLaunch((job) => {
+        failFs(t, "renameSync", (_from, to) => path.basename(to) === "state.json");
+        failFs(t, "rmSync", (file) => path.basename(file) === `${job.id}.${extension}`, "file is busy");
+      });
+
+      assert.equal(error.message, "disk full");
+      assert.deepEqual(after, [...before, `${job.id}.${extension}`].sort());
+    });
+  }
+});
+
 test("a cancel that leaves a child whose parent exited names it and asks for a retry only when one can help", async () => {
   const tasks = setUpTasks();
   await withCompanionEnv(tasks.env, async ({ cancelJob }) => {

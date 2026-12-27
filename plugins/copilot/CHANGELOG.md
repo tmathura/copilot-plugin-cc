@@ -2,6 +2,12 @@
 
 ## Copilot plugin
 
+### 1.0.58
+
+- A background task that fails before it is in the job list, for example because its Claude session has closed,
+  no longer leaves its job file and its log behind. Before, they stayed for good, and the job file holds the
+  text of your request. A file that cannot be deleted at that moment still stays.
+
 ### 1.0.57
 
 - The hint that you see when you type a command now shows all the options that you can use. Before, some were

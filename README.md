@@ -525,7 +525,10 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   correctness.
 - A background task's record is written before its worker starts. Codex starts the worker first, and
   a worker that finds no record leaves the job queued forever. If the worker cannot start, or stops
-  with an error before its run ends, the job is marked failed.
+  with an error before its run ends, the job is marked failed. When the launch fails before the job is in the
+  list, for example because its Claude session has closed, the plugin removes the job file and the log that it
+  made. A file that cannot be deleted then stays. Codex leaves both files, and the job file holds the text of the
+  request.
 - A task that fails after Copilot has answered, for example when a read-only task starts a write
   tool, shows the answer and then why the run failed, also in `/copilot:result`. Codex shows only
   the answer, which reads like a success.

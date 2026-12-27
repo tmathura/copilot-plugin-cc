@@ -15,6 +15,7 @@
 // A finished run whose Copilot cannot be stopped shows its answer, and its job keeps the Copilot pid.
 // A worker does not claim a queued job whose Claude session closed after the job was made.
 // One table holds the options of each command, and a test compares it with the hints and the usage text.
+// A background launch that fails before its job is in the list removes the job file and the log that it made.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -50,6 +51,8 @@ import {
   getConfig,
   hasPendingStop,
   listJobs,
+  resolveJobFile,
+  resolveJobLogFile,
   resolveJobPatchDir,
   setConfig,
   updateState,
@@ -869,19 +872,33 @@ function spawnDetachedTaskWorker(cwd, jobId) {
 // the pid is saved only while the job is still queued.
 export async function enqueueBackgroundTask(cwd, job, request, options = {}) {
   const spawnWorker = options.spawnWorkerImpl ?? spawnDetachedTaskWorker;
-  const { logFile } = createTrackedProgress(job);
-  appendLogLine(logFile, "Queued for background execution.");
+  let logFile;
+  let queuedRecord;
+  try {
+    ({ logFile } = createTrackedProgress(job));
+    appendLogLine(logFile, "Queued for background execution.");
 
-  const queuedRecord = {
-    ...job,
-    status: "queued",
-    phase: "queued",
-    pid: null,
-    logFile,
-    request
-  };
-  writeJobFile(job.workspaceRoot, job.id, queuedRecord);
-  upsertJob(job.workspaceRoot, queuedRecord);
+    queuedRecord = {
+      ...job,
+      status: "queued",
+      phase: "queued",
+      pid: null,
+      logFile,
+      request
+    };
+    writeJobFile(job.workspaceRoot, job.id, queuedRecord);
+    upsertJob(job.workspaceRoot, queuedRecord);
+  } catch (error) {
+    // No list names this job, so nothing else would ever remove its files.
+    for (const resolveFile of [resolveJobFile, resolveJobLogFile]) {
+      try {
+        fs.rmSync(resolveFile(job.workspaceRoot, job.id), { force: true });
+      } catch {
+        // The launch error is the one the user needs.
+      }
+    }
+    throw error;
+  }
 
   let startError = null;
   let child = null;
