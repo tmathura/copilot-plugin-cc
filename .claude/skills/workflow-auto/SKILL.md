@@ -94,6 +94,7 @@ it is followed. One that holds for the rest of the ticket answers its row each t
 issue. Text after that word is stored as new instructions. Read the word before you look at the `question` label:
 when the newest `workflow-auto: waits for the owner` comment names only an instruction, the drop also removes that
 label. Then the run goes on.
+
 **Use.** The prompts of the blind plans, the plan reviews, the Spec Kit skills, the subagents, the local reviewers
 and `code-review` get the set under the heading `Instructions of the owner`.
 
