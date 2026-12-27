@@ -76,9 +76,9 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
 - The plugin MUST work the same on macOS, Linux and Windows.
 - The runtime is Node ESM, version 22 or later, because the Copilot CLI needs Node 22. Paths go through `node:path`. The runtime has no
   shell-specific syntax.
-- Repo tooling is each script outside `plugins/copilot/`, and the shell commands of the workflow and of CI. It
-  MUST use bash for shell commands (Git Bash on Windows) and Node for programs. Python is allowed for a tool that
-  builds on Python's own libraries, as the builder of the spec review page does, and it runs with `uv`. Repo
+- Repo tooling is each script that this repo writes outside `plugins/copilot/`, and the shell commands of the
+  workflow and of CI. It MUST use bash for shell commands (Git Bash on Windows) and Node for programs. Python is
+  allowed for a tool that builds on Python's own libraries, as the builder of the spec review page does. Repo
   tooling MUST NOT use PowerShell or fixed paths.
 
 ### VI. Tested, including failure paths
