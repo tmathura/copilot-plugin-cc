@@ -2,12 +2,12 @@
 kind: "issue"
 number: 298
 title: "Split the text of new files into parts that Copilot can read whole"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-25T22:09:49Z"
-closed_at: null
+closed_at: "2026-12-27T01:08:24Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/298"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true

@@ -65,7 +65,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #283: Stop the processes of a job when its job file cannot be written](issue-283.md), closed
 - [Issue #286: Skip a rate-limited CodeRabbit in the review poll](issue-286.md), closed
 - [Issue #297: Keep a new file with a code block inside its own block in a review](issue-297.md), closed
-- [Issue #298: Split the text of new files into parts that Copilot can read whole](issue-298.md), open
+- [Issue #298: Split the text of new files into parts that Copilot can read whole](issue-298.md), closed
 - [Issue #305: End a run when a child of Copilot keeps its output open](issue-305.md), closed
 - [Issue #314: Read the release again when GitHub's list does not show it yet](issue-314.md), open
 - [Issue #317: Collect the right changes with a relative GIT_WORK_TREE](issue-317.md), open
@@ -131,6 +131,7 @@ Built by `npm run history`. Do not edit.
 - [PR #349: \[#220\] Accept an ended process in any Windows language](pull-349.md), merged
 - [PR #352: \[#297\] Keep a new file with a code block inside its own block](pull-352.md), merged
 - [PR #355: \[#351\] Ask Node, not a process number, if a program has ended](pull-355.md), merged
+- [PR #357: \[#298\] Split the text of new files into parts Copilot can read](pull-357.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -159,3 +160,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.52](release-v1.0.52.md), published
 - [Release v1.0.53](release-v1.0.53.md), published
 - [Release v1.0.54](release-v1.0.54.md), published
+- [Release v1.0.55](release-v1.0.55.md), published

@@ -82,5 +82,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [#297 Keep a new file with a code block inside its own block in a review](ticket-297.md). Commit `3989024`, PR #352, released as v1.0.54 (release, release run).
 - 2026-12-26: [Release run v1.0.54](release-run-v1.0.54.md), PR #352.
 - 2026-12-27: [#351 Do not ask by process number whether a stopped program has ended](ticket-351.md). Commit `25ef031`, PR #355, merged, not a release.
+- 2026-12-27: [#298 Split the text of new files into parts that Copilot can read whole](ticket-298.md). Commit `cec1f87`, PR #357, released as v1.0.55 (release, release run).
+- 2026-12-27: [Release run v1.0.55](release-run-v1.0.55.md), PR #357.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
