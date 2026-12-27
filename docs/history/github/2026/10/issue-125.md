@@ -2,12 +2,12 @@
 kind: "issue"
 number: 125
 title: "Treat EPERM from linkSync as a busy lock only when a lock file exists"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:31Z"
-closed_at: null
+closed_at: "2026-12-27T01:51:49Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/125"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
