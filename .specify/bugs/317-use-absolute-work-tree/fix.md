@@ -60,6 +60,11 @@ These passed on the old code too. They only pin behaviour that must stay:
 
 - The comment in `resolveReviewTarget` gave a relative `GIT_WORK_TREE` as the reason to run git in the folder of the
   command. That is no longer the reason, so the comment now names a relative `GIT_DIR`. The code there did not change.
+- 2026-12-27, review round 1: "Not covered" in the assessment says that git always fails with a relative `GIT_DIR` and that no
+  review is wrong because of it. That is not so in a repo that lies directly inside another one. There `../.git` can name the
+  outer repo, and the review reads that one, as on `main`. With `GIT_WORK_TREE=..` as well, the review now shows the files of
+  the outer repo as deleted. Before, it showed the whole folder as one new entry. Neither has the real change. The code stays
+  as it is, because the issue is about `GIT_WORK_TREE` only.
 
 ## Follow-ups
 
