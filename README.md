@@ -35,8 +35,7 @@ claude plugin install copilot@tmathura-copilot
 
 Inside Claude Code you can use `/plugin marketplace add tmathura/copilot-plugin-cc` and
 `/plugin install copilot@tmathura-copilot` instead, then `/reload-plugins`. Then start a new
-session before you run any `/copilot:*` command: the plugin's session start hook tells the commands
-where the plugin keeps its state, and it runs only when a session starts.
+session before you run any `/copilot:*` command ([why](docs/operations.md#a-command-does-not-see-the-jobs-or-uses-another-folder)).
 
 Then run:
 
@@ -242,6 +241,7 @@ never through a shell. It uses the `copilot` that is installed on your machine.
 [docs/configuration.md](docs/configuration.md) gives the exact flags, the folders and the login
 options. [docs/operations.md](docs/operations.md) says how to look after jobs.
 [docs/architecture.md](docs/architecture.md) describes the code.
+[docs/companion-cli.md](docs/companion-cli.md) gives the flags and the `--json` output for scripts.
 
 ## FAQ
 
@@ -395,7 +395,7 @@ A row is short. The section behind its link has the details and all the limits.
 
 ## Development
 
-See [docs/development.md](docs/development.md) for the workflow,
+Start with [CONTRIBUTING.md](CONTRIBUTING.md). See [docs/development.md](docs/development.md) for the workflow,
 [docs/conventions.md](docs/conventions.md) for the rules and
 [docs/architecture.md](docs/architecture.md) for the code. The project rules are in the
 [constitution](.specify/memory/constitution.md).

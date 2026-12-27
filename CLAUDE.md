@@ -36,7 +36,9 @@ scripts/bump-version.mjs          sets and checks the version in every manifest
 scripts/history.mjs               exports GitHub to docs/history, builds its pages, checks them
 tests/                            node --test suites, helpers and the fake copilot CLI
 UPSTREAM.md                       last upstream commit checked, and the status of later changes
-docs/                             architecture, configuration, operations, conventions, workflow
+CONTRIBUTING.md                   where a contributor starts
+docs/                             architecture, companion CLI, configuration, operations,
+                                  conventions, workflow
 docs/history/                     the history of each change: entries by month, raw copies of
                                   GitHub under github/, built pages (do not edit by hand)
 docs/decisions/                   decision records, one file each
