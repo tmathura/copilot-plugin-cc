@@ -391,9 +391,8 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
   review. The text of the new files is there in parts of at most 20 KB, `untracked.md`,
   `untracked-002.md` and so on, so that Copilot can read each part in one step. The text of one new
   file is never divided, so a file with more text than that has a larger part of its own. The prompt
-  only names the new files. If the review is killed outright
-  (`SIGKILL`, or `taskkill /F` on Windows), the folder stays until its job record is removed. If the
-  folder cannot be deleted, the review keeps its result and names the folder
+  only names the new files. `/copilot:cancel` also deletes the folder, once the job's processes have
+  stopped. If the folder cannot be deleted, the review keeps its result and names the folder
   ([Logs and state](docs/operations.md#logs-and-state)).
 - `/copilot:review` sends Copilot's `/review` command with the diff in the prompt. Codex uses its
   built-in reviewer, which collects the diff itself. Copilot's `/review` collects the diff with

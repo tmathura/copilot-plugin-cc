@@ -12,7 +12,9 @@ import {
   SCRIPT,
   assertReadOnlyRun,
   findJob,
+  findPatchDirs,
   isAlive,
+  makeLargeRepo,
   makeRepo,
   readJobs,
   runReview,
@@ -372,7 +374,7 @@ test("a task that fails after Copilot answered says so, in its output and in its
 
 test("cancel stops a review whose companion leads no process group, also after that companion was killed", async () => {
   for (const killFirst of [false, true]) {
-    const repo = makeRepo();
+    const repo = makeLargeRepo();
     const { binDir, dataDir, env, companion } = setUpTasks("hang", { cwd: repo });
     // Like a review that Claude's Bash tool starts: the companion leads no process group.
     const review = spawn(process.execPath, [SCRIPT, "review"], { cwd: repo, env, stdio: "ignore" });
@@ -391,12 +393,14 @@ test("cancel stops a review whose companion leads no process group, also after t
       review.kill("SIGKILL");
       await exited;
     }
+    assert.deepEqual(findPatchDirs(dataDir).map((dir) => path.basename(dir)), [`${job.id}.patches`]);
 
     const cancel = companion(["cancel", job.id]);
 
     assert.equal(cancel.status, 0, cancel.stderr);
     await waitFor(() => [review.pid, copilotPid, childPid].every((pid) => !isAlive(pid)), 10000);
     await exited;
+    assert.deepEqual(findPatchDirs(dataDir), []);
   }
 });
 

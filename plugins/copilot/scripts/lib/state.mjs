@@ -639,14 +639,15 @@ function removeFilesOfJob(cwd, id) {
   ignoreError(() => fs.rmSync(patchDir, { recursive: true, force: true }));
 }
 
+// An id becomes part of the paths that are deleted, so it must not lead to another folder.
+export const isPlainId = (id) => typeof id === "string" && /^[\w.-]+$/.test(id);
+
 // options.deadline, an absolute time in ms, also limits the Windows retries of the read and the save.
 export function updateState(cwd, mutate, options = {}) {
   const lock = acquireStateLock(cwd, options);
   try {
     const state = loadState(cwd, { strict: true, deadline: options.deadline });
     const previousJobs = state.jobs.map((job) => ({ id: job.id, logFile: job.logFile }));
-    // An id becomes part of the paths that are deleted, so it must not lead to another folder.
-    const isPlainId = (id) => typeof id === "string" && /^[\w.-]+$/.test(id);
     // A caller with a deadline (the SessionEnd hook) needs its time to stop Copilot, so old ids wait.
     const hasDeadline = Number.isFinite(options.deadline);
     // Before mutate, which can start Copilot: its process number must be saved with no delay.

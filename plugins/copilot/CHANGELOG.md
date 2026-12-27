@@ -2,6 +2,16 @@
 
 ## Copilot plugin
 
+### 1.0.60
+
+- When you cancel a review of a large change, the plugin now deletes the folder with the diff as soon as the
+  job's processes have stopped. Before, the folder could stay on Windows until 50 newer jobs had finished, and
+  it holds your code.
+- When a process cannot be stopped, the folder stays, because the review may still use it. If
+  the cancel tells you to run it again, the next cancel that stops the process deletes the folder.
+- When another program has the folder open, the cancel still succeeds. The plugin deletes the folder later, with
+  the job's other files.
+
 ### 1.0.59
 
 - When a file of an old job cannot be deleted, for example because another program has it open on Windows,
