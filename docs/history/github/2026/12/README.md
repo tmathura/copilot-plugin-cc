@@ -3,7 +3,7 @@
 Built by `npm run history`. Do not edit.
 
 - [Issue #177: Read only the changed items in a history export](issue-177.md), open
-- [Issue #179: Do not stop every later round on one malformed rejected entry](issue-179.md), open
+- [Issue #179: Do not stop every later round on one malformed rejected entry](issue-179.md), closed
 - [Issue #180: Record the reviewer and the outcome of every review finding in the round commits](issue-180.md), open
 - [Issue #181: Keep every review record of a spec or bug folder in a review-rounds.md file](issue-181.md), open
 - [Issue #182: Add a command that counts review rounds and findings per reviewer](issue-182.md), open
@@ -149,6 +149,7 @@ Built by `npm run history`. Do not edit.
 - [PR #387: \[#187\] Keep polling for reviews through a short gh outage](pull-387.md), merged
 - [PR #389: \[#185\] Read every review thread and every finding in a Copilot review body](pull-389.md), merged
 - [PR #391: \[#186\] Time the Copilot drop check of a re-trigger from the re-trigger itself](pull-391.md), merged
+- [PR #393: \[#179\] Do not stop every later round on one malformed rejected entry](pull-393.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

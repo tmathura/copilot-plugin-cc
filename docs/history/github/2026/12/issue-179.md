@@ -2,12 +2,12 @@
 kind: "issue"
 number: 179
 title: "Do not stop every later round on one malformed rejected entry"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:22Z"
-closed_at: null
+closed_at: "2026-12-27T20:35:24Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/179"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
