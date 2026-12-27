@@ -14,6 +14,8 @@ COPILOT_ARGUMENTS
 
 With `--json`, show the command output as it is, with no table and no other text, and skip the rules below.
 
+With `--cwd` or `-C`, add the same option to each follow-up command that you show, for example `/copilot:cancel <job-id> --cwd <folder>`, because the job belongs to that folder.
+
 If the user did not pass a job ID:
 - Render the command output as a single Markdown table for the current and past runs in this session.
 - Keep it compact. Do not include progress blocks or extra prose outside the table.

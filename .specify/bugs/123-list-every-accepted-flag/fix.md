@@ -15,7 +15,7 @@ options. A test compares the table with both texts. The parsing does not change.
 | File | Change | Notes |
 |------|--------|-------|
 | `plugins/copilot/scripts/copilot-companion.mjs` | modified | the new table `COMMAND_FLAGS`, which each handler passes to the parser; the usage text |
-| `plugins/copilot/commands/review.md`, `adversarial-review.md`, `status.md`, `result.md`, `cancel.md`, `setup.md` | modified | the hint; the two reviews also skip the size check with `--cwd` and name that folder for `/copilot:status`; `status.md` and `setup.md` show the output as it is with `--json` |
+| `plugins/copilot/commands/review.md`, `adversarial-review.md`, `status.md`, `result.md`, `cancel.md`, `setup.md` | modified | the hint; the two reviews also skip the size check with `--cwd` and name that folder for `/copilot:status`; `status.md` and `setup.md` show the output as it is with `--json`, and `status.md` names the folder of `--cwd` in its follow-up commands |
 | `tests/commands.test.mjs` | tests added | six tests, see below |
 | `README.md` | modified | `--json`, `--cwd` and `--poll-interval-ms`, the folder that a job belongs to, and the difference from the Codex plugin |
 | `plugins/copilot/CHANGELOG.md` | modified | 1.0.57 |
@@ -37,11 +37,11 @@ All are in `tests/commands.test.mjs`. No existing test changed.
 The first four tests were written first. On the old code the whole file failed, because the table did not exist. With the table and
 the old texts, the first two failed. The other two passed then: they hold behaviour that was already right.
 The fifth came with a review of the fix. It failed on the old text of the two commands.
-The sixth came with a second review. It failed on the old texts too.
+The sixth came with a second review. It failed on the old texts too. Review round 1 added one check to it, which failed first.
 
 ## Local Verification
 
-- `node --test tests/commands.test.mjs` → 19 pass, 0 fail
+- `node --test tests/commands.test.mjs` → 20 pass, 0 fail
 - `node --test tests/runtime-typed-arguments.test.mjs tests/args.test.mjs` → 20 pass, 0 fail
 - `npm run build` → exit 0
 - `npm run check-version` → exit 0, "All version metadata matches 1.0.57."
@@ -63,6 +63,8 @@ The sixth came with a second review. It failed on the old texts too.
     a job belongs to the folder that its command worked on.
   - With `--json`, `/copilot:status` still became a table, and Claude gave the output of `/copilot:setup` in its own
     words. Now both show the output as it is.
+- 2026-12-27, review round 1: `/copilot:status --cwd <folder>` showed follow-up commands such as `/copilot:cancel <id>` with no folder,
+  so they did not find the job from the current folder. `status.md` now tells Claude to add the same option to them.
 
 ## Follow-ups
 

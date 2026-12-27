@@ -248,6 +248,10 @@ test("the command texts fit --cwd and --json", () => {
   const rule = status.search(/With `--json`, show the command output as it is, with no table and no other text/);
   assert.ok(rule > 0 && rule < status.indexOf("If the user did not pass a job ID:"));
   assert.match(
+    status,
+    /\n\nWith `--cwd` or `-C`, add the same option to each follow-up command that you show, for example `\/copilot:cancel <job-id> --cwd <folder>`, because the job belongs to that folder\.\n\nIf the user did not pass a job ID:/
+  );
+  assert.match(
     read("commands/setup.md"),
     /Output rules:\n(?:- .+\n)*- With `--json` in the raw arguments, show the final setup output as it is\./
   );
