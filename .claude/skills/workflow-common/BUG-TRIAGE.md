@@ -14,7 +14,8 @@ fix and test only for a ticket that used bug triage.
 - **A failing test first:** for a bug in code that a test can show, the fix starts with a test that reproduces
   it. Run it before the code changes, and see it fail for the reason that `assessment.md` gives.
   `/speckit-bug-fix` changes the code first, so the prompt of the implementation ("Subagents" in `REFERENCE.md`)
-  gives this order, and it wins over the skill. `fix.md` names the test and how it failed. When no test can
+  gives this order, and it wins over the skill. When the test passes, or fails for another reason, change no code
+  and ask (`workflow-auto`: Not done): the cause is not shown. `fix.md` names the test and how it failed. When no test can
   show the bug, for example a wrong text, `fix.md` says why.
 - **Slug:** `NNN-<slug>` when the issue exists; in Step 1, before the issue exists, `<slug>` alone
   (`workflow-ticket` adds the number and the `Bug notes:` line). Keep the slug for the whole ticket; do
@@ -42,11 +43,17 @@ fix and test only for a ticket that used bug triage.
   fix changes a published contract (a command, a flag, an output shape or a file format) in a way that a user
   sees, or needs a choice between approaches that the issue leaves open. A fix that gives an output its
   documented shape back, or a new text in a message for people, is no contract change.
-- **Mode: spec flow:** stop before the fix and ask: **Plan again in the spec flow (Recommended)** / **Another
-  fix that needs no such change** / **Stop**. Do the same when the need shows only after the fix began, also
-  through a review finding. In the spec flow ("Planning mode" in `REFERENCE.md`), the bug notes stay and are
-  committed with the spec, which names them. When both folders are in the main checkout, `workflow-branch`
-  moves both. The folder line of the issue changes to the `Spec:` line. The issue keeps its `bug` label.
+- **Mode: spec flow:** ask as soon as this line is written, before the plan review: **Plan again in the spec flow
+  (Recommended)** / **Another fix that needs no such change** / **Stop**. Ask too when the need shows after the fix
+  began. When a review finding shows it, "Checking review findings" in `REFERENCE.md` comes first, and this question
+  only when the finding stays in the ticket.
+  - **Plan again:** from here on, the ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no bug
+    skill runs. The spec takes over the cause and the approaches from `assessment.md`, and its plan says what happens
+    to a code change that already began. Then delete the bug folder, so the ticket has one planning folder. In an
+    issue that exists, the folder line becomes the `Spec:` line, and a `loop ended:` line of the old plan review goes
+    away, because the spec gets its own review. The issue keeps its `bug` label.
+  - **Another fix:** before the fix, write it into `assessment.md` by hand, with `Mode: bug triage`. After the fix
+    began, it is a later fix ("Edits", below).
 - **Upstream port:**
   - Input to assess is plain text, no URL: the upstream commit SHA, the pasted upstream diff, and
     the upstream-to-local file map from `UPSTREAM.md`. The proposed fix must be the upstream change.
@@ -60,9 +67,10 @@ fix and test only for a ticket that used bug triage.
     commit, and says they were read line by line.
 - **Edits:** review-loop changes to `assessment.md` are made by hand, before the first fix. Never run
   assess again over an existing `assessment.md`, and never run fix again when `fix.md` exists (also on
-  resume). A later fix (in a code review round or in the PR review loop) has this order: delete `test.md`,
-  change the code, add a dated entry under "Deviations from Assessment" in `fix.md`, run test again. So a
-  `test.md` that exists always tests the fix next to it, and one that is missing means: run test. When test
+  resume). Each later change of the fix has this order: delete `test.md`, change
+  the code, add a dated entry under "Deviations from Assessment" in `fix.md`, run test again. So a `test.md` that
+  exists always tests the fix next to it. When it is missing and the fix status is `applied`, a resume first
+  finishes the code change and its entry, then runs test. When test
   runs again with a `test.md` that is there, confirm its overwrite. When the test ran again only for the
   after-compaction hook or a merge of `main`, with the same result for each check, and `test.md` was committed and unchanged
   before that run, put it back with `git restore -- <folder>/test.md`. In any other case it goes into the next
