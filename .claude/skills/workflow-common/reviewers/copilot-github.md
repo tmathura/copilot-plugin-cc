@@ -39,7 +39,8 @@ Findings live in threads and in the review body. In the body, these are findings
 - a sentence under "Needs a closer look" that names a defect.
 
 These are not: a file that stands only in the table of what changed, or in the list of files that were not
-reviewed; and a sentence under "Needs a closer look" that only asks a person to look at the whole change.
+reviewed; and a sentence under "Needs a closer look" that only asks for a look or a check, of the whole
+change or of one part. Name a check that it asks for under "Not checked:" in the PR body, unless it ran.
 
 ## Nothing left
 
