@@ -104,7 +104,7 @@ function fakeGh(data, clock) {
 
 async function run(
   data,
-  { start = START, tries = 60, intervalMs = 30_000, skipCopilot = false, skipCodeRabbit = false, ghPages } = {}
+  { start = START, tries = 60, intervalMs = 30_000, skipCopilot = false, skipCodeRabbit = false, requestedAt, ghPages } = {}
 ) {
   const clock = { now: start };
   const fake = fakeGh(data, clock);
@@ -115,6 +115,7 @@ async function run(
     intervalMs,
     skipCopilot,
     skipCodeRabbit,
+    requestedAt,
     ghPages: ghPages ?? fake.ghPages,
     now: () => clock.now,
     sleep: async (ms) => {
@@ -925,3 +926,74 @@ test("a read of the comments of a CodeRabbit review that fails for 10 minutes ex
   assert.equal(result.code, 2, result.message);
   assert.equal(result.message, "gh failed for 10 minutes: HTTP 502");
 });
+
+// A second request, after the first one timed out; its poll starts 90 seconds later.
+const RETRIGGER = PUSH + 1_900_000;
+const AFTER_RETRIGGER = { start: RETRIGGER + 90_000, requestedAt: RETRIGGER };
+const FIRST_REQUEST = {
+  statuses: RABBIT_DONE,
+  timeline: [request(PUSH + 5000), started(PUSH + 35_000)],
+  "check-suites": [suite(PUSH)]
+};
+
+test("--requested-at: a dropped re-trigger is reported 2 minutes after it, not after the poll start", async () => {
+  const result = await run(FIRST_REQUEST, AFTER_RETRIGGER);
+  assert.equal(result.code, 4, result.message);
+  assert.equal(result.waited, 30_000);
+  assert.equal(
+    result.message,
+    `copilot dropped the request made at ${at(RETRIGGER)}: no copilot_work_started since then`
+  );
+  assert.ok(!result.calls.some((call) => call.endsWith("/check-suites")), result.calls.join(" "));
+});
+
+test("--requested-at: a review of the head from between the two requests ends the wait", async () => {
+  const review = { ...copilotReview(), submitted_at: at(RETRIGGER - 10_000) };
+  const result = await run({ ...FIRST_REQUEST, reviews: [review] }, AFTER_RETRIGGER);
+  assert.equal(result.code, 0, result.message);
+  assert.equal(result.waited, 0);
+});
+
+test("--requested-at: a start from the re-trigger on counts, and the timeline is then read no more", async () => {
+  for (const startedAt of [RETRIGGER, RETRIGGER + 30_000]) {
+    // The later request event is not used: only the given time counts.
+    const timeline = [...FIRST_REQUEST.timeline, started(startedAt), request(RETRIGGER + 60_000)];
+    const result = await run({ ...FIRST_REQUEST, timeline }, { ...AFTER_RETRIGGER, tries: 10 });
+    assert.equal(result.code, 1, result.message);
+    assert.equal(result.calls.filter((call) => call.endsWith("/timeline")).length, 1);
+  }
+});
+
+test("poll-reviews takes --requested-at after the pr, also between tries and interval and with --no-coderabbit", () => {
+  const value = "2026-10-26T18:00:00Z";
+  const expected = { sha: SHA, pr: "56", tries: 3, intervalMs: 5000, skipCopilot: false, requestedAt: PUSH };
+  assert.deepEqual(parseArgs([SHA, "56", "3", "5", "--requested-at", value]), expected);
+  assert.deepEqual(parseArgs([SHA, "56", "3", "--requested-at", value, "5"]), expected);
+  assert.deepEqual(parseArgs([SHA, "56", "--requested-at", value, "3", "--no-coderabbit", "5"]), {
+    ...expected,
+    skipCodeRabbit: true
+  });
+});
+
+const REQUESTED = ["--requested-at", "2026-10-26T18:00:00Z"];
+for (const [name, args] of [
+  ["--requested-at with no value", [SHA, "56", "--requested-at"]],
+  ["--requested-at with a flag as its value", [SHA, "56", "--requested-at", "--no-coderabbit"]],
+  ["--requested-at with a date only", [SHA, "56", "--requested-at", "2026-10-26"]],
+  ["--requested-at with no Z", [SHA, "56", "--requested-at", "2026-10-26T18:00:00"]],
+  ["--requested-at with an offset", [SHA, "56", "--requested-at", "2026-10-26T18:00:00+00:00"]],
+  ["--requested-at with milliseconds", [SHA, "56", "--requested-at", "2026-10-26T18:00:00.000Z"]],
+  ["--requested-at with a date that does not exist", [SHA, "56", "--requested-at", "2026-02-30T18:00:00Z"]],
+  ["--requested-at with an hour that does not exist", [SHA, "56", "--requested-at", "2026-10-26T25:00:00Z"]],
+  ["--requested-at with a year of more than four digits", [SHA, "56", "--requested-at", "-000001-01-01T00:00:00Z"]],
+  ["--requested-at before the sha", [...REQUESTED, SHA, "56"]],
+  ["--requested-at before the pr", [SHA, ...REQUESTED, "56"]],
+  ["--requested-at twice", [SHA, "56", ...REQUESTED, ...REQUESTED]],
+  ["--requested-at with --no-copilot", [SHA, "56", ...REQUESTED, "--no-copilot"]]
+]) {
+  test(`poll-reviews rejects ${name} and names the option in the usage line`, () => {
+    const result = poll(args);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /^usage: .*\[--requested-at <yyyy-mm-ddThh:mm:ssZ>\]/);
+  });
+}

@@ -24,12 +24,13 @@ Each round:
 
 1. **Request.** Get the head SHA (`git rev-parse HEAD`) and the PR number. For each online reviewer,
    read its file in `reviewers/` (the second table in "Reviewers" in `REFERENCE.md`), and do what
-   "Request a review" there says for this head.
+   "Request a review" there says for this head. A `--requested-at` time from an earlier head is not used
+   for a new one.
 2. **Wait for every online reviewer on the current head.** One poll waits for all of them, in the background
    (`run_in_background: true`). You are called again when it ends:
 
    ```bash
-   node .claude/skills/workflow-common/poll-reviews.mjs <head sha> <pr number> [<flag from a reviewer's file>]   # 60 tries, 30 s apart
+   node .claude/skills/workflow-common/poll-reviews.mjs <head sha> <pr number> [<flags from a reviewer's file>]   # 60 tries, 30 s apart
    ```
 
    Exit 0: every reviewer is done. Exit 1: timed out; it prints which reviewer is still pending.
@@ -118,7 +119,8 @@ Each round:
 9. If you pushed, the push starts new reviews: go back to step 1.
 
 If the poll times out (exit 1), trigger the pending reviewer again once, as "Wait and retry" in its file
-says, and poll again. If it still times out, ask: **Wait longer (Recommended)** / **Treat <reviewer> as
+says, and poll again. For Copilot, its file says which polls take the
+`--requested-at` time. If it still times out, ask: **Wait longer (Recommended)** / **Treat <reviewer> as
 unavailable** / **Stop**. An unavailable reviewer counts as done for this head. Name it, as not
 available, in the PR body's **Review rounds** right away (step 2): the merge needs it.
 
