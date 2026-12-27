@@ -16,7 +16,7 @@
 
 - [X] T004 Update the bullet on large diffs in the README section "Differences from the Codex plugin" (FR-004)
 - [X] T005 Run `npm run bump-version` for the next patch and add its entry to `plugins/copilot/CHANGELOG.md` (FR-005)
-- [ ] T006 Run `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .`, each to exit 0; the CI job on Windows passes before the merge
+- [X] T006 Run `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .`, each to exit 0; the CI job on Windows passes before the merge
 
 ## Dependencies
 
