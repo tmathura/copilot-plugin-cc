@@ -61,7 +61,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #268: Keep the review result when its patch folder cannot be removed](issue-268.md), closed
 - [Issue #271: Make the fix in release run step 7 visible to the Stop hook](issue-271.md), closed
 - [Issue #277: Stop a state lock test from failing on a slow computer](issue-277.md), closed
-- [Issue #280: Do not count a CodeRabbit thread reply as a review in the poll](issue-280.md), open
+- [Issue #280: Do not count a CodeRabbit thread reply as a review in the poll](issue-280.md), closed
 - [Issue #283: Stop the processes of a job when its job file cannot be written](issue-283.md), closed
 - [Issue #286: Skip a rate-limited CodeRabbit in the review poll](issue-286.md), closed
 - [Issue #297: Keep a new file with a code block inside its own block in a review](issue-297.md), closed
@@ -144,6 +144,7 @@ Built by `npm run history`. Do not edit.
 - [PR #377: \[#327\] Stop when the --cwd folder does not exist](pull-377.md), merged
 - [PR #379: \[#354\] Stop a test when a git command of its setup fails](pull-379.md), merged
 - [PR #381: \[#190\] Edit only an open PR in workflow-pr](pull-381.md), merged
+- [PR #383: \[#280\] Do not count a CodeRabbit thread reply as a review in the poll](pull-383.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

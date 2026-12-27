@@ -2,12 +2,12 @@
 kind: "issue"
 number: 280
 title: "Do not count a CodeRabbit thread reply as a review in the poll"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-25T13:28:24Z"
-closed_at: null
+closed_at: "2026-12-27T16:04:01Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/280"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
