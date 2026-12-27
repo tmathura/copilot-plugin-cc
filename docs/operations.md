@@ -93,9 +93,9 @@ because the session start hook passes its folder to the commands. [Folders](conf
 says which folder is used.
 
 `/copilot:status` shows the queued and running jobs of the session, its last finished job, and the other
-finished ones among its 8 newest jobs. `--all` lists them all. For a queued, running or failed job, it also shows
-up to 4 of the last progress lines of the log, here and in `/copilot:status <job id>`. `/copilot:result <job id>`
-shows the stored result. The plugin keeps all queued and running jobs and the 50 newest finished jobs. It
+finished ones among its 8 newest jobs. `--all` lists them all. `/copilot:status <job id>` also
+shows up to 4 of the last progress lines of the log, for a queued, running or failed job.
+`/copilot:result <job id>` shows the stored result. The plugin keeps all queued and running jobs and the 50 newest finished jobs. It
 deletes the files of older jobs. It also keeps a cancelled or failed job whose processes could not
 all be stopped, until a cancel stops them.
 
