@@ -61,10 +61,17 @@ Each round:
 
    The answer holds the newest 100 threads and reviews. While `hasPreviousPage` of the threads is true, run
    the query again with `-f t=<startCursor>`. For the reviews, use `-f r=<startCursor>` until a page holds a
-   review that the last round has read, or none is left. When a thread has more than 50 comments, read its
-   older ones with `node(id:"<thread id>"){ ... on PullRequestReviewThread{ comments(last:50, before:"<startCursor>") } }`
-   and the same fields. Then count the different ids: there must be `totalCount` threads, and `totalCount`
-   comments in each thread. If not, read them all once more. If the count is still wrong, stop and report.
+   review that the last round has read, or none is left. While `hasPreviousPage` of a thread's comments is true,
+   read the older ones of that thread:
+
+   ```bash
+   gh api graphql -F id=<thread id> -f c=<startCursor> -f query='
+     query($id:ID!,$c:String){ node(id:$id){ ... on PullRequestReviewThread{
+       comments(last:50, before:$c){ totalCount pageInfo{ hasPreviousPage startCursor } nodes{ databaseId author{login} url } } } } }'
+   ```
+
+   Then count the different ids: there must be `totalCount` threads, and `totalCount` comments in each thread.
+   If not, read them all once more. If the count is still wrong, stop and report.
 
    When **State** in the PR body has a line `Replaces #<old PR>` ("PR body" in `REFERENCE.md`), read that PR too,
    with all pages and with the comments of the owner, and check its open findings in step 4. A finding there is
