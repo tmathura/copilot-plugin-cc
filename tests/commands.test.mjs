@@ -2,12 +2,17 @@
 // spark and no README checks yet; the review commands' git commands must write no index and start no
 // repository programs, a size check that fails leaves the size unclear, their size estimate looks at the
 // branch too when only a nested repo is new, rescue keeps a continued task in its mode, and typed text
-// stays off the shell's command line.
+// stays off the shell's command line. The hints and the usage text must name every option that the
+// companion takes.
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
+
+import { COMMAND_FLAGS } from "../plugins/copilot/scripts/copilot-companion.mjs";
+import { run } from "./helpers.mjs";
+import { makeRepo, runReview, SCRIPT, setUpTasks } from "./runtime-helpers.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PLUGIN_ROOT = path.join(ROOT, "plugins", "copilot");
@@ -223,6 +228,47 @@ test("the commands that Claude runs take another end word when the text holds it
   }
 });
 
+test("a review of another folder skips the size check, which looks only at the current one", () => {
+  for (const file of ["commands/review.md", "commands/adversarial-review.md"]) {
+    const source = read(file);
+    const rule = source.search(/With `--cwd` or `-C`, run none of the git commands below.*take the size as unclear/);
+    assert.ok(rule > 0 && rule < source.indexOf("--shortstat"), file);
+  }
+});
+
+test("the command texts fit --cwd and --json", () => {
+  for (const file of ["commands/review.md", "commands/adversarial-review.md"]) {
+    assert.match(
+      read(file),
+      /Check `\/copilot:status` for progress\."\n- With `--cwd` or `-C`, name the same folder in that message, for example `\/copilot:status --cwd <folder>`/,
+      file
+    );
+  }
+  const status = read("commands/status.md");
+  const rule = status.search(/With `--json`, show the command output as it is, with no table and no other text/);
+  assert.ok(rule > 0 && rule < status.indexOf("If the user did not pass a job ID:"));
+  assert.match(
+    status,
+    /\n\nWith `--cwd` or `-C`, add the same option to each `\/copilot:` command that you show, for example `\/copilot:cancel <job-id> --cwd <folder>`, because the job belongs to that folder\.\n\nIf the user did not pass a job ID:/
+  );
+  assert.match(
+    read("commands/setup.md"),
+    /Output rules:\n(?:- .+\n)*- With `--json` in the raw arguments, show the final setup output as it is\./
+  );
+  assert.match(
+    read("commands/cancel.md"),
+    /\n```\n\nWith `--cwd` or `-C`, add the same option to each `\/copilot:` command that you show, for example `\/copilot:status --cwd <folder>`, because the job belongs to that folder\. With `--json`, show the command output as it is\.\n$/
+  );
+  assert.match(
+    read("commands/result.md"),
+    /\n- Follow-up commands such as `\/copilot:status <id>` and `\/copilot:review`\. With `--cwd` or `-C`, and no `--json`, add the same option to each `\/copilot:` command, because the job belongs to that folder\.\n$/
+  );
+  assert.match(
+    read("commands/setup.md"),
+    /show the final setup output as it is\.\n- With `--cwd` or `-C`, and no `--json`, add the same option to each `\/copilot:setup` command that you show, because the review gate setting belongs to that folder\.\n/
+  );
+});
+
 test("typed option values go on a command line only in single quotes", () => {
   for (const file of ["commands/review.md", "commands/adversarial-review.md"]) {
     const source = read(file);
@@ -284,4 +330,61 @@ test("the result handling skill keeps Copilot failures from becoming Claude-side
 
   assert.match(resultHandling, /do not turn a failed or incomplete Copilot run into a Claude-side implementation attempt/i);
   assert.match(resultHandling, /if Copilot was never successfully invoked, do not generate a substitute answer at all/i);
+});
+
+// The command files pass --args-stdin themselves, and only the review gate passes --context-dir.
+const INTERNAL_FLAGS = ["--args-stdin", "--context-dir"];
+// The rescue agent sets --write and --resume-last. Its rules do not name the others.
+const NOT_IN_RESCUE_HINT = ["-m", "--write", "--resume-last", "--prompt-file", "--json", "--cwd", "-C"];
+
+function acceptedFlags(command, leftOut = []) {
+  const { argsStdin, valueOptions, booleanOptions, aliasMap } = COMMAND_FLAGS[command];
+  return [
+    ...(argsStdin ? ["--args-stdin"] : []),
+    ...[...valueOptions, ...booleanOptions].map((name) => `--${name}`),
+    ...Object.keys(aliasMap).map((name) => `-${name}`)
+  ]
+    .filter((flag) => !INTERNAL_FLAGS.includes(flag) && !leftOut.includes(flag))
+    .sort();
+}
+
+function namedFlags(text) {
+  return (text.match(/(?<![\w-])--?[a-z][\w-]*/gi) ?? []).sort();
+}
+
+test("each command hint names every option that the command takes, and no other", () => {
+  const commands = fs.readdirSync(path.join(PLUGIN_ROOT, "commands")).map((file) => {
+    const name = path.basename(file, ".md");
+    const hint = /^argument-hint: (.+)$/m.exec(read(`commands/${file}`))[1];
+    if (name === "rescue") {
+      // The rescue command itself reads --wait; the companion's task does not take it.
+      assert.deepEqual(namedFlags(hint), [...acceptedFlags("task", NOT_IN_RESCUE_HINT), "--wait"].sort(), name);
+      return "task";
+    }
+    assert.deepEqual(namedFlags(hint), acceptedFlags(name), name);
+    return name;
+  });
+  assert.deepEqual(commands.sort(), Object.keys(COMMAND_FLAGS).sort());
+});
+
+test("the usage text names every option that each command takes, and no other", () => {
+  const help = run(process.execPath, [SCRIPT, "--help"]);
+  assert.equal(help.status, 0, help.stderr);
+  const lines = [...help.stdout.matchAll(/copilot-companion\.mjs (\S+) (.+)/g)];
+  for (const [, command, usage] of lines) {
+    assert.deepEqual(namedFlags(usage), acceptedFlags(command), command);
+  }
+  assert.deepEqual(lines.map(([, command]) => command).sort(), Object.keys(COMMAND_FLAGS).sort());
+});
+
+test("review -m gives Copilot the model", () => {
+  const { result, runs } = runReview("review", makeRepo(), { args: ["-m", "test-model"] });
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(runs[0].args.includes("--model=test-model"), runs[0].args.join(" "));
+});
+
+test("status --wait with no job id says that it needs one", () => {
+  const result = setUpTasks().companion(["status", "--wait"]);
+  assert.equal(result.status, 1);
+  assert.equal(result.stderr, "`status --wait` requires a job id.\n");
 });

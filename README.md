@@ -71,6 +71,11 @@ A simple first run:
 
 ## Usage
 
+Each command except `/copilot:rescue` also takes `--json`, which gives the result as JSON, and
+`--cwd <folder>` (or `-C <folder>`), which works on that folder and not on the current one.
+A job belongs to the folder that its command worked on, so `/copilot:status`, `/copilot:result` and
+`/copilot:cancel` need the same `--cwd` for it.
+
 ### `/copilot:review`
 
 Runs a normal Copilot review of your current work. It reviews your uncommitted changes, or your
@@ -153,7 +158,7 @@ Shows the running and recent Copilot jobs of this Claude session.
 ```
 
 `--all` lists every job of the session, not only the newest ones. With a job id, `--wait` waits for the job to finish, up to
-`--timeout-ms <ms>` (4 minutes by default).
+`--timeout-ms <ms>` (4 minutes by default). It looks at the job every `--poll-interval-ms <ms>` (2 seconds by default).
 
 ### `/copilot:result`
 
@@ -464,6 +469,9 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
 - When the companion is stopped with `SIGTERM` or `SIGINT`, it first stops its Copilot process and
   that process's children.
 - `/copilot:rescue` has no `spark` model name. Copilot has no such model.
+- The argument hints and the usage text name every option that you can use, such as `--model` for a review.
+  The hint of `/copilot:rescue` leaves out the options that its subagent sets or does not know. Codex leaves
+  out more options.
 - `/copilot:rescue --resume` continues only a task of the same mode: a read-only task continues a
   read-only task, and a `--write` task a `--write` task. Each mode keeps its sessions in a different
   Copilot folder. If there is no such task, the error says to use `--fresh`. The rescue command tells

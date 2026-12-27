@@ -14,6 +14,7 @@
 // A patch folder that cannot be removed is reported and does not replace the result of the run.
 // A finished run whose Copilot cannot be stopped shows its answer, and its job keeps the Copilot pid.
 // A worker does not claim a queued job whose Claude session closed after the job was made.
+// One table holds the options of each command, and a test compares it with the hints and the usage text.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -104,18 +105,56 @@ const SECOND_TRY_PROMPT = [
   "Do not call a tool to return it."
 ].join(" ");
 const STOP_REVIEW_TASK_MARKER = "Run a stop-gate review of the previous Claude turn.";
+const REVIEW_FLAGS = {
+  argsStdin: true,
+  freeText: true,
+  valueOptions: ["base", "scope", "model", "cwd"],
+  booleanOptions: ["json", "background", "wait"],
+  aliasMap: { C: "cwd", m: "model" }
+};
+const JOB_FLAGS = {
+  argsStdin: true,
+  valueOptions: ["cwd"],
+  booleanOptions: ["json"],
+  aliasMap: { C: "cwd" }
+};
+export const COMMAND_FLAGS = {
+  setup: {
+    argsStdin: true,
+    valueOptions: ["cwd"],
+    booleanOptions: ["json", "enable-review-gate", "disable-review-gate"],
+    aliasMap: { C: "cwd" }
+  },
+  review: REVIEW_FLAGS,
+  "adversarial-review": REVIEW_FLAGS,
+  task: {
+    freeText: true,
+    // --context-dir is internal: the review gate passes its patch folder, which Copilot may then read.
+    valueOptions: ["model", "effort", "cwd", "prompt-file", "context-dir"],
+    booleanOptions: ["json", "write", "resume-last", "resume", "fresh", "background"],
+    aliasMap: { C: "cwd", m: "model" }
+  },
+  status: {
+    argsStdin: true,
+    valueOptions: ["cwd", "timeout-ms", "poll-interval-ms"],
+    booleanOptions: ["json", "all", "wait"],
+    aliasMap: { C: "cwd" }
+  },
+  result: JOB_FLAGS,
+  cancel: JOB_FLAGS
+};
 
 function printUsage() {
   console.log(
     [
       "Usage:",
-      "  node scripts/copilot-companion.mjs setup [--enable-review-gate|--disable-review-gate] [--json]",
-      "  node scripts/copilot-companion.mjs review [--wait|--background] [--base <ref>] [--scope <auto|working-tree|branch>]",
-      "  node scripts/copilot-companion.mjs adversarial-review [--wait|--background] [--base <ref>] [--scope <auto|working-tree|branch>] [focus text]",
-      "  node scripts/copilot-companion.mjs task [--background] [--write] [--resume-last|--resume|--fresh] [--model <model>] [--effort <none|minimal|low|medium|high|xhigh>] [prompt]",
-      "  node scripts/copilot-companion.mjs status [job-id] [--all] [--json]",
-      "  node scripts/copilot-companion.mjs result [job-id] [--json]",
-      "  node scripts/copilot-companion.mjs cancel [job-id] [--json]"
+      "  node scripts/copilot-companion.mjs setup [--enable-review-gate|--disable-review-gate] [--json] [--cwd|-C <folder>]",
+      "  node scripts/copilot-companion.mjs review [--wait|--background] [--json] [--model|-m <model>] [--cwd|-C <folder>] [--base <ref>] [--scope <auto|working-tree|branch>]",
+      "  node scripts/copilot-companion.mjs adversarial-review [--wait|--background] [--json] [--model|-m <model>] [--cwd|-C <folder>] [--base <ref>] [--scope <auto|working-tree|branch>] [focus text]",
+      "  node scripts/copilot-companion.mjs task [--background] [--write] [--resume-last|--resume|--fresh] [--model|-m <model>] [--effort <none|minimal|low|medium|high|xhigh>] [--prompt-file <file>] [--json] [--cwd|-C <folder>] [prompt]",
+      "  node scripts/copilot-companion.mjs status [job-id [--wait [--timeout-ms <ms>] [--poll-interval-ms <ms>]]] [--all] [--json] [--cwd|-C <folder>]",
+      "  node scripts/copilot-companion.mjs result [job-id] [--json] [--cwd|-C <folder>]",
+      "  node scripts/copilot-companion.mjs cancel [job-id] [--json] [--cwd|-C <folder>]"
     ].join("\n")
   );
 }
@@ -272,11 +311,7 @@ async function buildSetupReport(cwd, actionsTaken = []) {
 }
 
 async function handleSetup(argv) {
-  const { options } = parseCommandInput(argv, {
-    argsStdin: true,
-    valueOptions: ["cwd"],
-    booleanOptions: ["json", "enable-review-gate", "disable-review-gate"]
-  });
+  const { options } = parseCommandInput(argv, COMMAND_FLAGS.setup);
 
   if (options["enable-review-gate"] && options["disable-review-gate"]) {
     throw new Error("Choose either --enable-review-gate or --disable-review-gate.");
@@ -918,15 +953,7 @@ async function runForegroundCommand(job, runner, options = {}) {
 }
 
 async function handleReviewCommand(argv, config) {
-  const { options, positionals } = parseCommandInput(argv, {
-    argsStdin: true,
-    freeText: true,
-    valueOptions: ["base", "scope", "model", "cwd"],
-    booleanOptions: ["json", "background", "wait"],
-    aliasMap: {
-      m: "model"
-    }
-  });
+  const { options, positionals } = parseCommandInput(argv, config.flags);
 
   const cwd = resolveCommandCwd(options);
   const workspaceRoot = resolveCommandWorkspace(options);
@@ -967,20 +994,13 @@ async function handleReviewCommand(argv, config) {
 async function handleReview(argv) {
   return handleReviewCommand(argv, {
     reviewName: "Review",
+    flags: COMMAND_FLAGS.review,
     validateRequest: validateNativeReviewRequest
   });
 }
 
 async function handleTask(argv) {
-  const { options, positionals } = parseCommandInput(argv, {
-    freeText: true,
-    // --context-dir is internal: the review gate passes its patch folder, which Copilot may then read.
-    valueOptions: ["model", "effort", "cwd", "prompt-file", "context-dir"],
-    booleanOptions: ["json", "write", "resume-last", "resume", "fresh", "background"],
-    aliasMap: {
-      m: "model"
-    }
-  });
+  const { options, positionals } = parseCommandInput(argv, COMMAND_FLAGS.task);
 
   const cwd = resolveCommandCwd(options);
   const workspaceRoot = resolveCommandWorkspace(options);
@@ -1158,11 +1178,7 @@ function failWorkerJob(workspaceRoot, jobId, error, summary = null) {
 }
 
 async function handleStatus(argv) {
-  const { options, positionals } = parseCommandInput(argv, {
-    argsStdin: true,
-    valueOptions: ["cwd", "timeout-ms", "poll-interval-ms"],
-    booleanOptions: ["json", "all", "wait"]
-  });
+  const { options, positionals } = parseCommandInput(argv, COMMAND_FLAGS.status);
 
   const cwd = resolveCommandCwd(options);
   const reference = positionals[0] ?? "";
@@ -1186,11 +1202,7 @@ async function handleStatus(argv) {
 }
 
 function handleResult(argv) {
-  const { options, positionals } = parseCommandInput(argv, {
-    argsStdin: true,
-    valueOptions: ["cwd"],
-    booleanOptions: ["json"]
-  });
+  const { options, positionals } = parseCommandInput(argv, COMMAND_FLAGS.result);
 
   const cwd = resolveCommandCwd(options);
   const reference = positionals[0] ?? "";
@@ -1387,11 +1399,7 @@ export async function cancelJob(workspaceRoot, jobId, options = {}) {
 }
 
 async function handleCancel(argv) {
-  const { options, positionals } = parseCommandInput(argv, {
-    argsStdin: true,
-    valueOptions: ["cwd"],
-    booleanOptions: ["json"]
-  });
+  const { options, positionals } = parseCommandInput(argv, COMMAND_FLAGS.cancel);
 
   const cwd = resolveCommandCwd(options);
   const reference = positionals[0] ?? "";
@@ -1425,7 +1433,8 @@ async function main() {
       break;
     case "adversarial-review":
       await handleReviewCommand(argv, {
-        reviewName: "Adversarial Review"
+        reviewName: "Adversarial Review",
+        flags: COMMAND_FLAGS["adversarial-review"]
       });
       break;
     case "task":

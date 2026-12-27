@@ -2,6 +2,17 @@
 
 ## Copilot plugin
 
+### 1.0.57
+
+- The hint that you see when you type a command now shows all the options that you can use. Before, some were
+  missing, such as `--model` for the two reviews and `--poll-interval-ms` for `/copilot:status`.
+- The options themselves work as before.
+- When you review another folder with `--cwd`, Claude no longer estimates the size from the current folder. It could
+  say that there is nothing to review.
+- After a background review with `--cwd`, Claude now names that folder in the `/copilot:status` command to use. The other
+  commands also name the folder of `--cwd` in the commands that they show.
+- With `--json`, Claude shows the output of `/copilot:status`, `/copilot:cancel` and `/copilot:setup` as it is.
+
 ### 1.0.56
 
 - On Windows, when the state folder is on a volume without hard links, such as an exFAT disk, the error now

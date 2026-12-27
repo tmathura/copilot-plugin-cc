@@ -1,6 +1,6 @@
 ---
 description: Run a Copilot review that challenges the implementation approach and design choices
-argument-hint: '[--wait|--background] [--base <ref>] [--scope auto|working-tree|branch] [focus ...]'
+argument-hint: '[--wait|--background] [--json] [--model|-m <model>] [--cwd|-C <folder>] [--base <ref>] [--scope auto|working-tree|branch] [focus ...]'
 disable-model-invocation: true
 allowed-tools: Read, Glob, Grep, Bash(node:*), Bash(git:*), AskUserQuestion
 ---
@@ -23,6 +23,7 @@ Execution mode rules:
 - If the raw arguments include `--wait`, do not ask. Run in the foreground.
 - If the raw arguments include `--background`, do not ask. Run in a Claude background task.
 - Otherwise, estimate the review size before asking:
+  - With `--cwd` or `-C`, run none of the git commands below: they look only at the current folder. Skip the size check and take the size as unclear.
   - For working-tree review, start with `git --no-optional-locks --no-lazy-fetch -c core.fsmonitor=false -c diff.autoRefreshIndex=false status --short --untracked-files=all`.
   - For working-tree review, also inspect both `git --no-optional-locks --no-lazy-fetch -c core.fsmonitor=false -c diff.autoRefreshIndex=false diff --shortstat --no-textconv --cached` and `git --no-optional-locks --no-lazy-fetch -c core.fsmonitor=false -c diff.autoRefreshIndex=false diff --shortstat --no-textconv`.
   - For base-branch review, use `git --no-optional-locks --no-lazy-fetch -c core.fsmonitor=false -c diff.autoRefreshIndex=false diff --shortstat --no-textconv '<base>...HEAD'`. With no `--base`, use the full name of the default branch as the base: `refs/heads/<name>`, or `refs/remotes/origin/<name>` when there is no local branch of that name. A tag can have the same short name, and git takes the tag first. Keep the single quotes. If the base holds a single quote or starts with `-`, do not run this command: skip the size check and take the size as unclear. The review itself still gets the base.
@@ -70,3 +71,4 @@ Bash({
 ```
 - Do not call `BashOutput` or wait for completion in this turn.
 - After launching the command, tell the user: "Copilot adversarial review started in the background. Check `/copilot:status` for progress."
+- With `--cwd` or `-C`, name the same folder in that message, for example `/copilot:status --cwd <folder>`, because the job belongs to that folder.
