@@ -53,9 +53,12 @@ const USAGE =
 const isCopilot = (login) => /^copilot-pull-request-reviewer(\[bot\])?$/.test(login);
 const isCodeRabbit = (login) => /^coderabbitai(\[bot\])?$/.test(login);
 const time = (value) => Date.parse(value ?? "");
-// Date.parse also takes other forms, and moves a day such as February 30 into the next month.
+// Date.parse also takes other forms, such as a year of six digits with a sign, and moves a day such
+// as February 30 into the next month.
 const isUtcSecond = (value) =>
-  Number.isFinite(time(value)) && new Date(time(value)).toISOString() === value.replace(/Z$/, ".000Z");
+  /^\d{4}-/.test(value) &&
+  Number.isFinite(time(value)) &&
+  new Date(time(value)).toISOString() === value.replace(/Z$/, ".000Z");
 // A paused or limited CodeRabbit also reports success; that is not a review of the head. Its status
 // says "rate limited" and its comment "Review limit reached". A limited check run is completed and
 // neutral, with the title "Review rate limited".

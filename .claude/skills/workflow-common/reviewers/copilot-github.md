@@ -14,10 +14,10 @@ The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it. Its own exit code an
 
 - Exit 4: Copilot dropped its request (2 minutes after the poll started, or after the time of
   `--requested-at`, the PR timeline has no `copilot_work_started` event since the request). Trigger
-  Copilot again (below) and poll again. A second exit 4 for the same head: Copilot is not available for
-  this head. Write its not-run record (below) right away, as that step 2 says, then poll again with `--no-copilot` (no
-  longer with `--no-coderabbit`) until the other online reviewers are done. Before that poll, do the check
-  for a limited CodeRabbit in "Wait and retry" in `coderabbit.md`. A new head starts with Copilot again.
+  Copilot again (below) and poll again. A second exit 4 for the same head with no exit 1 between them:
+  Copilot is not available for this head. Write its not-run record (below) right away, as that step 2 says,
+  then poll again with `--no-copilot` (no longer with `--no-coderabbit`) until the other online reviewers
+  are done. Before that poll, do the check for a limited CodeRabbit in "Wait and retry" in `coderabbit.md`. A new head starts with Copilot again.
   Exit 4 is not a timeout, never asks, and is counted apart from the timeout re-trigger.
 - `--no-copilot` waits for the other online reviewers only.
 - Exit 1 with `copilot` pending: the shared timeout rule at the end of the steps. Trigger it again
@@ -32,7 +32,7 @@ The shared poll of `PR-REVIEW-LOOP.md` step 2 waits for it. Its own exit code an
   After a timeout, pass the time that it prints to each poll that waits for this request, as
   `--requested-at <time>`, also together with `--no-coderabbit`. Without it, the start of the first request
   hides that the second one was dropped. Leave it out of a poll with `--no-copilot`, which refuses it. The
-  next trigger for this head gives a new time. Drop the time at a new push.
+  next trigger after a timeout gives a new time. Drop the time at a new push.
 
   After an exit 4, pass no time. Copilot also drops a request while it still reviews this head. Its start
   from before the trigger then counts, and the poll waits for that review.

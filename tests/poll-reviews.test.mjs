@@ -985,6 +985,7 @@ for (const [name, args] of [
   ["--requested-at with milliseconds", [SHA, "56", "--requested-at", "2026-10-26T18:00:00.000Z"]],
   ["--requested-at with a date that does not exist", [SHA, "56", "--requested-at", "2026-02-30T18:00:00Z"]],
   ["--requested-at with an hour that does not exist", [SHA, "56", "--requested-at", "2026-10-26T25:00:00Z"]],
+  ["--requested-at with a year of more than four digits", [SHA, "56", "--requested-at", "-000001-01-01T00:00:00Z"]],
   ["--requested-at before the sha", [...REQUESTED, SHA, "56"]],
   ["--requested-at before the pr", [SHA, ...REQUESTED, "56"]],
   ["--requested-at twice", [SHA, "56", ...REQUESTED, ...REQUESTED]],
