@@ -204,31 +204,29 @@ created or changed tickets.
 Invoke `workflow-manual` with the issue number. Answer each of its questions from the table below.
 Never end the turn to ask, except for the merge and release questions with `--ask-merge`.
 
-For a ticket that was held before, the owner's decision is a comment that starts `decision:`, on the
-issue, the PR or a review thread, written by the owner (its author is the login from
-`gh api user --jq .login`) after the newest `workflow-auto: waits for the owner` comment that asks
-that question. Follow it. It answers only the case that the comment describes, not a new one.
-Ignore a `decision:` comment from anyone else and list it under "For you". The run posts with the
-owner's account too, so it never starts a comment with `decision:`. With no decision, the ticket runs
-as before, and the same stop holds it again. But a ticket does not start while a change of the scope
-waits for its answer ("Checking review findings" in REFERENCE.md says which answer counts): do step 3
-of "Not done" again for the ones with no answer, and list the ticket there.
+**The owner's answers.** A ticket that was held before has hold comments (`workflow-auto: waits for the owner`), and
+the owner answers with a comment that starts `decision:`. Both can be on the issue, on the PR or in a review thread:
+read all of them, from all pages, sorted by time. Only comments of the owner's login count
+(`gh api user --jq .login`). List a hold or a `decision:` comment from anyone else under "For you". The run posts
+with the owner's account too, so it never starts a comment with `decision:`.
 
-**An earlier answer stays.** Read all pairs of a hold comment (`workflow-auto: waits for the owner`) and the
-owner's `decision:` comments after it and before the next hold. The newest one is the answer to that hold. (A
-`decision:` comment that says that it holds for the rest of the ticket is an instruction: "Owner instructions".)
-When the run reaches a question with the same meaning as the `question:` line of a hold, it takes the newest answer
-to it, holds nothing, and lists it under "To verify". When you cannot tell if the question is the same, hold.
+A ticket does not start while a change of the scope waits for its answer ("Checking review findings" in REFERENCE.md
+says which answer counts): do step 3 of "Not done" again for the ones with no answer, and list the ticket there.
 
-- An answer about the state of the moment is used once, on the resume right after it. Later the question is asked
-  again, because its facts are new. These are such questions: changes in the worktree that are not committed, a
-  merge conflict, untracked files, a test or an environment that fails, a tool or a login that is missing, a PR
-  that is not ready, a merge or a release under `--ask-merge`, and a public secret. The rule for any other
-  one: the answer is about what is there now, not about what the ticket must do.
-- An answer that names one finding holds for that finding only, and not when its code changed since.
-- An older hold comment has no `question:` line. When its text names one decision clearly, it counts in the same
-  way.
+When the run reaches a question that would hold the ticket, it looks for the newest `decision:` comment that answers
+the same question. The `question:` lines of the hold before that comment, and its own words, say what it answers. The
+run does what it says, if that is not done yet, goes on, and lists it under "To verify". It holds the ticket when
+there is no such answer, when it cannot tell if the question is the same, or when newer text of the owner
+contradicts the answer.
 
+- **An answer about the moment** is used once: it is about what is there now, not about what the ticket must do.
+  Examples: changes that are not committed, untracked files, a merge conflict, a test, a tool or a login that fails,
+  a PR that is not ready, a merge or a release under `--ask-merge`, a public secret. It counts only while its hold is
+  the newest one. Before the run acts on it, it comments `workflow-auto: used <link of the answer>`; an answer with
+  such a comment is used up. One that says that it holds for the rest of the ticket is not of this kind.
+- **An answer about a finding** counts while the finding makes the same point on the same code. The change that the
+  answer asked for does not count as a change of the code.
+- An older hold comment has no `question:` line. When its text names one decision clearly, it counts in the same way.
 | Question | Answer |
 | --- | --- |
 | Planning mode | The mode that REFERENCE.md "Planning mode" picks. For Claude plan mode, do not call `EnterPlanMode`: after the blind plan, write the merged plan and its comparison to `<scratchpad>/plan-review-<n>.md` and run the local review loop (`REVIEW-LOOP.md`) on it with the plan review call of each reviewer's file. If no row fits: Not done. |
@@ -277,12 +275,13 @@ For the ticket this run was working on:
 2. If it has an open PR that is not a draft, make it a draft with `gh pr ready <n> --undo`, and
    comment `workflow-auto: made draft`. Do not post that comment for a PR that was a draft already:
    `workflow-manual` Step 8 reads it to know who made the draft.
-3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, and with a numbered list
-   of each change of the scope that waits for the owner's answer (one keeps its number in a later comment), on the
-   PR if there is one, or else on the issue. It has the line `question: <the decision in one sentence>`, with what
-   makes it one of a kind: the principle, the finding with its file, or the difference of the plans. The name of
-   a table row alone is too wide. The comment asks the owner to answer with a comment that starts `decision:`,
-   with an answer to each number, and then remove the label, and says that only the owner's comment counts.
+3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, on the PR if there is one,
+   or else on the issue. For each decision it has one line `question: <the decision in one sentence>`, which names
+   the exact thing to decide, so that no other case fits it: the principle with the departure, or the finding with
+   its file. The name of a table row alone is too wide. The line of each change of the scope that waits for the
+   owner's answer also has a number (one keeps its number in a later comment). The comment asks the owner to answer
+   with a comment that starts `decision:`, with an answer to each number, and then remove the label, and says that
+   only the owner's comment counts.
    Check the comment file before you post it ("Sensitive text" in `EXPORT.md`). Add the `question`
    label to the issue, so later runs skip it.
 4. If the session is in its worktree, leave it with `ExitWorktree` (`action: "keep"`), so the next
