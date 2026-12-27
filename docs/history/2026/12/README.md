@@ -104,5 +104,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [Release run v1.0.63](release-run-v1.0.63.md), PR #377.
 - 2026-12-27: [#354 Stop a test when a git command of its setup fails](ticket-354.md). Commit `17bf73c`, PR #379, merged, not a release.
 - 2026-12-27: [#190 Make workflow-pr look only for an open PR on the branch](ticket-190.md). Commit `841b450`, PR #381, merged, not a release.
+- 2026-12-27: [#280 Do not count a CodeRabbit thread reply as a review in the poll](ticket-280.md). Commit `a88922c`, PR #383, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
