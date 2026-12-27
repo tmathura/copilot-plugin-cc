@@ -2,12 +2,12 @@
 kind: "issue"
 number: 127
 title: "Remove the patch folder when cancel stops a job on Windows"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:36Z"
-closed_at: null
+closed_at: "2026-12-27T06:03:48Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/127"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
