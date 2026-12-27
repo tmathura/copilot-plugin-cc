@@ -79,5 +79,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [#345 Do not wait in the SessionEnd tests for a program that the hook kept](ticket-345.md). Commit `3eef829`, PR #347, merged, not a release.
 - 2026-12-26: [#220 Accept a taskkill failure for an ended process on Windows in any language](ticket-220.md). Commit `c8ed243`, PR #349, released as v1.0.53 (release, release run).
 - 2026-12-26: [Release run v1.0.53](release-run-v1.0.53.md), PR #349.
+- 2026-12-26: [#297 Keep a new file with a code block inside its own block in a review](ticket-297.md). Commit `3989024`, PR #352, released as v1.0.54 (release, release run).
+- 2026-12-26: [Release run v1.0.54](release-run-v1.0.54.md), PR #352.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

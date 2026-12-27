@@ -64,7 +64,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #280: Do not count a CodeRabbit thread reply as a review in the poll](issue-280.md), open
 - [Issue #283: Stop the processes of a job when its job file cannot be written](issue-283.md), closed
 - [Issue #286: Skip a rate-limited CodeRabbit in the review poll](issue-286.md), closed
-- [Issue #297: Keep a new file with a code block inside its own block in a review](issue-297.md), open
+- [Issue #297: Keep a new file with a code block inside its own block in a review](issue-297.md), closed
 - [Issue #298: Split the text of new files into parts that Copilot can read whole](issue-298.md), open
 - [Issue #305: End a run when a child of Copilot keeps its output open](issue-305.md), closed
 - [Issue #314: Read the release again when GitHub's list does not show it yet](issue-314.md), open
@@ -74,6 +74,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #337: Fix the problems in the third draft security advisory](issue-337.md), closed
 - [Issue #340: Accept a kept job in the SessionEnd tests on a slow computer](issue-340.md), closed
 - [Issue #345: Do not wait in the SessionEnd tests for a program that the hook kept](issue-345.md), closed
+- [Issue #351: Do not ask by process number whether a stopped program has ended](issue-351.md), open
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: Bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -127,6 +128,7 @@ Built by `npm run history`. Do not edit.
 - [PR #344: \[#305\] End a run when Copilot is gone but its output is open](pull-344.md), merged
 - [PR #347: \[#345\] Accept a program that the hook kept in SessionEnd tests](pull-347.md), merged
 - [PR #349: \[#220\] Accept an ended process in any Windows language](pull-349.md), merged
+- [PR #352: \[#297\] Keep a new file with a code block inside its own block](pull-352.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -154,3 +156,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.51](release-v1.0.51.md), published
 - [Release v1.0.52](release-v1.0.52.md), published
 - [Release v1.0.53](release-v1.0.53.md), published
+- [Release v1.0.54](release-v1.0.54.md), published
