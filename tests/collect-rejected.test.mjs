@@ -149,6 +149,38 @@ for (const [name, body] of [
   });
 }
 
+for (const [name, body, expected] of [
+  [
+    "the other items of its list",
+    ["- rejected: Codex: a: b", "- not applied: Copilot: the lock leaks: owner said no", "- fixed: c"],
+    ["rejected: Codex: a: b", ""]
+  ],
+  [
+    "the items between two rejected ones",
+    [
+      "- rejected: Codex: a: b",
+      "  on two lines.",
+      "- not applied: Copilot: the lock leaks: owner said no",
+      "- fixed: c",
+      "- rejected: Copilot: d: e"
+    ],
+    ["rejected: Codex: a: b", "  on two lines.", "", "rejected: Copilot: d: e", ""]
+  ],
+  [
+    "a record line right after it",
+    ["- rejected: Codex: a: b", "not applied: Copilot: the lock leaks: owner said no"],
+    ["rejected: Codex: a: b", ""]
+  ]
+]) {
+  test(`collect-rejected leaves out of a wrong-form entry ${name}`, () => {
+    const repo = makeRepo();
+    commit(repo, `[#7] Address review round 1\n\n${body.join("\n")}\n`);
+    const result = collect(repo);
+    assert.equal(result.status, 3, result.stderr);
+    assert.equal(result.stdout, `${expected.join("\n")}\n`);
+  });
+}
+
 test("collect-rejected leaves out the other lines of the round record", () => {
   const repo = makeRepo();
   commit(

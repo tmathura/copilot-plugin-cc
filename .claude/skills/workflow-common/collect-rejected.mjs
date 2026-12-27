@@ -3,7 +3,8 @@
 // Exit 0: the entries, as `rejected: <reviewer>: <finding>: <reason>` lines up to the next blank line
 // (nothing when there are none). Exit 2: bad arguments (prints the usage line) or git failed (prints
 // "git failed"). Exit 3, not a failure: the same list, with each entry that was in another form set
-// into the right one; stderr names the commit and the line of each.
+// into the right one; stderr names the commit and the line of each. From such an entry to the next blank
+// line, an entry also ends at another list item or at a record line, and a blank line is printed there.
 //
 // Reads the same commits as REVIEW-LOOP.md "Code review round": the first-parent commits in
 // origin/main..HEAD whose message matches `^\[#<n>\] Address review round [0-9]`.
@@ -62,11 +63,16 @@ if (problems.length > 0) {
 }
 
 // `git log --format=%b` ends each body with a blank line, which ends its last entry.
+// A list often has no blank lines, so after a wrong-form entry its other items must end the entry too.
+const otherItem = /^(?:\s*(?:[-*+]|\d+[.)])\s|(?:not applied|head moved|reviewed head|loop ended):)/;
 const printed = [];
 for (const commit of commits) {
   let inEntry = false;
+  let setRight = false;
   for (const raw of [...commit.lines, ""]) {
-    const line = raw.replace(wrongForm, "rejected:");
+    setRight = raw !== "" && (setRight || wrongForm.test(raw));
+    const entryLine = raw.replace(wrongForm, "rejected:");
+    const line = setRight && otherItem.test(entryLine) ? "" : entryLine;
     if (line.startsWith("rejected:")) {
       inEntry = true;
     }
