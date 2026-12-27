@@ -61,7 +61,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
 - [#317 Collect the right changes with a relative GIT_WORK_TREE](github/2026/12/issue-317.md) (`bug`)
 - [#327 Stop with a clear error when the --cwd folder does not exist](github/2026/12/issue-327.md) (`bug`)
-- [#351 Do not ask by process number whether a stopped program has ended](github/2026/12/issue-351.md) (`bug`)
+- [#354 Stop a test when a git command of its setup fails](github/2026/12/issue-354.md) (`bug`)
 
 ## PRs
 
