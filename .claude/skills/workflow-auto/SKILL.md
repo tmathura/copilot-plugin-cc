@@ -227,6 +227,7 @@ contradicts the answer.
 - **An answer about a finding** counts while the finding makes the same point on the same code. The change that the
   answer asked for does not count as a change of the code.
 - An older hold comment has no `question:` line. When its text names one decision clearly, it counts in the same way.
+
 | Question | Answer |
 | --- | --- |
 | Planning mode | The mode that REFERENCE.md "Planning mode" picks. For Claude plan mode, do not call `EnterPlanMode`: after the blind plan, write the merged plan and its comparison to `<scratchpad>/plan-review-<n>.md` and run the local review loop (`REVIEW-LOOP.md`) on it with the plan review call of each reviewer's file. If no row fits: Not done. |
