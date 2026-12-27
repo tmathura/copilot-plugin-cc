@@ -23,6 +23,11 @@ function isAlive(pid) {
   }
 }
 
+// The number of an ended program can belong to another program by now, so Node is asked instead.
+function hasEnded(child) {
+  return child.exitCode !== null || child.signalCode !== null;
+}
+
 async function waitFor(predicate, timeoutMs = 10000) {
   const deadline = Date.now() + timeoutMs;
   while (!predicate()) {
@@ -112,7 +117,7 @@ test("close kills a running process tree", async () => {
 
   await client.close();
 
-  assert.equal(isAlive(client.proc.pid), false);
+  assert.equal(hasEnded(client.proc), true);
   await waitFor(() => !isAlive(grandchildPid));
 });
 
@@ -138,7 +143,7 @@ test("a run that passes its time limit is stopped with an error", async () => {
   await client.exitPromise;
 
   assert.match(client.protocolError.message, /did not finish within 0\.3 seconds/);
-  assert.equal(isAlive(client.proc.pid), false);
+  assert.equal(hasEnded(client.proc), true);
 });
 
 test("a run whose process cannot be stopped still ends, and the companion can exit", async () => {
@@ -288,7 +293,7 @@ function startWriter(writes, { hang = false, ...options } = {}) {
 
 // Only a stand-in that still runs is stopped: an exited pid may belong to another program by now.
 function stopIfRunning(child) {
-  return child.exitCode === null && child.signalCode === null ? terminateProcessTree(child.pid) : undefined;
+  return hasEnded(child) ? undefined : terminateProcessTree(child.pid);
 }
 
 // The chunks are given to handleChunk directly, because a pipe may join writes that come close together.
@@ -607,6 +612,6 @@ test("a hanging Copilot that is stopped at its time limit ends the run while its
   });
 
   assert.match(client.protocolError.message, /did not finish within 8 seconds/);
-  assert.equal(isAlive(client.proc.pid), false);
+  assert.equal(hasEnded(client.proc), true);
   assert.equal(stops, 1);
 });
