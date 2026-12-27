@@ -226,6 +226,8 @@ takes again after each merge. In a one-ticket run, new tickets are created but n
 
 - the PR is merged and the issue is closed;
 - the worktree is removed, and so is the export worktree that this run made;
+- a worktree or branch that "A merged ticket" in `resume.md` keeps is not removed and does not fail this
+  check: list it under "For you";
 - the branch is deleted locally and on the remote, and so is the export branch that this run
   made. An export worktree or branch that another run owns (`EXPORT.md` step 1) is not removed
   and does not fail this check: list it under "For you". An export leftover that cannot be

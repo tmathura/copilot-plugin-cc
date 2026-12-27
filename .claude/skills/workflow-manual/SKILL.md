@@ -67,15 +67,24 @@ ask. With `--ask-merge`, the merge and release questions are still asked. Step 9
 gh api --paginate "repos/tmathura/copilot-plugin-cc/pulls?state=all&base=main&per_page=100" --jq '.[] | select(.head.repo.full_name == "tmathura/copilot-plugin-cc" and (.head.ref | test("^(feature|bugfix)/<n>-"))) | [.number, .state, .merged_at, .merge_commit_sha, .head.ref, .head.sha] | @tsv'
 ```
 
-A PR with a `merged_at` time is merged. If one of these commands fails twice, stop and report. Then take the
-first case that fits:
+A PR with a `merged_at` time is merged. A ticket with a merged PR has **open work** when one of these is true:
+
+- the issue was opened again after the last merge:
+  `gh api --paginate "repos/tmathura/copilot-plugin-cc/issues/<n>/events" --jq '.[] | select(.event == "reopened") | .created_at'`;
+- it has an open PR;
+- a branch `feature/<n>-*` or `bugfix/<n>-*`, local or on `origin` (`git ls-remote --heads origin`), has a
+  commit that no merged head holds. Get each merged head with `git fetch origin refs/pull/<PR number>/head`,
+  then `git merge-base --is-ancestor <branch tip> <head sha>` exits with 0 when that head holds the branch.
+
+If one of these commands fails twice, stop and report (for `merge-base`, 1 is an answer). Then take the first
+case that fits:
 
 - **Closed, and no merged PR:** say so and stop. Change nothing.
 - **Closed, with a merged PR:** do "A merged ticket" in `resume.md`. Name an open PR of the ticket in the report,
   and do not work on it.
-- **Open, with a merged PR, and no other branch or open PR of the ticket:** do "A merged ticket" too.
-- **Open, with a merged PR and another branch or open PR:** ask: **Finish the merged part (Recommended)** /
-  **Go on with <that branch>** / **Stop**.
+- **Open, with a merged PR and no open work:** do "A merged ticket" too.
+- **Open, with a merged PR and open work:** name the open work, and ask: **Go on with the open work
+  (Recommended)** (below) / **Finish the merged part** ("A merged ticket") / **Stop**.
 - **No merged PR:** go on below.
 
 Then:

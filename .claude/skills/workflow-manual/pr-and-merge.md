@@ -116,11 +116,11 @@ To merge:
    shows `MERGED` with the base `main`. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date
    and ask again. Otherwise, if it is not `MERGED`, or it was merged into another base, stop and
    report: the change is not on `main`.
-4. Not for an export PR: check that the merge closed the issue
-   (`gh issue view <n> -R tmathura/copilot-plugin-cc --json state --jq .state`). When it is `OPEN`, wait with a
-   background `exec sleep 10` and read it once more. Still `OPEN`: run
-   `gh issue close <n> -R tmathura/copilot-plugin-cc --comment 'Closed by hand: PR #<pr> is merged.'`. When that
-   fails, say in the report that the issue is still open.
+4. Not for an export PR: check that the merge closed the ticket's issue (its number, not the one of the PR)
+   (`gh issue view <issue number> -R tmathura/copilot-plugin-cc --json state --jq .state`). When it is `OPEN`,
+   wait with a background `exec sleep 10` and read it once more. Still `OPEN`: run
+   `gh issue close <issue number> -R tmathura/copilot-plugin-cc --comment 'Closed by hand: PR #<PR number> is merged.'`.
+   When that fails, say in the report that the issue is still open.
 5. `ExitWorktree` with `action: "keep"`.
 6. Run the "Cleanup" commands in `workflow-branch`. `git branch -D` is safe only after the check
    in point 3. A squash merge makes the branch look unmerged to `git branch -d`.
