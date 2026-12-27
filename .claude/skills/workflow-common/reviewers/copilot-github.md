@@ -36,8 +36,8 @@ Findings live in threads and in the review body. In the body, these are findings
 - each item in a list of previously missed issues;
 - each item in a list of open issues;
 - a sentence under "Needs a closer look" that names a defect;
-- a request there to look at one part or to check it: do that. When it cannot be done here, reject the finding with
-  the reason "cannot be checked here", and name it under "Not checked:" in the PR body too.
+- a request there to look at one part or to check it: do that. When it cannot be done here, reject only the
+  request, with the reason "cannot be checked here", and name it under "Not checked:" in the PR body too.
 
 A body finding that repeats an open thread is one finding with that thread. When that thread is resolved, it is a
 new claim: check it.
