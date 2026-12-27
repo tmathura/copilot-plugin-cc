@@ -45,7 +45,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #223: Limit how much text of new files a review reads into memory](issue-223.md), closed
 - [Issue #224: Free a state lock that another program holds for a moment on Windows](issue-224.md), closed
 - [Issue #225: Use one job list for a workspace that is opened by another name](issue-225.md), closed
-- [Issue #226: Delete the files of a removed job that were locked](issue-226.md), open
+- [Issue #226: Delete the files of a removed job that were locked](issue-226.md), closed
 - [Issue #227: Fix the problem in the open draft security advisory](issue-227.md), closed
 - [Issue #244: Pause the macOS job in CI](issue-244.md), closed
 - [Issue #247: Check the release tag again just before each publish](issue-247.md), closed
@@ -135,6 +135,7 @@ Built by `npm run history`. Do not edit.
 - [PR #359: \[#125\] Name a volume without hard links in the lock error](pull-359.md), merged
 - [PR #361: \[#123\] Name every accepted option in hints and usage](pull-361.md), merged
 - [PR #363: \[#119\] Remove the files of a background launch that fails](pull-363.md), merged
+- [PR #365: \[#226\] Delete the files of a removed job later when they are in use](pull-365.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -167,3 +168,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.56](release-v1.0.56.md), published
 - [Release v1.0.57](release-v1.0.57.md), published
 - [Release v1.0.58](release-v1.0.58.md), published
+- [Release v1.0.59](release-v1.0.59.md), published

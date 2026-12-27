@@ -90,5 +90,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [Release run v1.0.57](release-run-v1.0.57.md), PR #361.
 - 2026-12-27: [#119 Remove the job and log files of a background launch that fails](ticket-119.md). Commit `383d63b`, PR #363, released as v1.0.58 (release, release run).
 - 2026-12-27: [Release run v1.0.58](release-run-v1.0.58.md), PR #363.
+- 2026-12-27: [#226 Delete the files of a removed job that were locked](ticket-226.md). Commit `804f4ea`, PR #365, released as v1.0.59 (release, release run).
+- 2026-12-27: [Release run v1.0.59](release-run-v1.0.59.md), PR #365.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
