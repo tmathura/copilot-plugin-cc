@@ -225,7 +225,8 @@ is not stopped.
 - Finished jobs are removed by the plugin, as above. You do not need to delete them.
 - Copilot keeps a session for every review and every task. Codex can run a review in a thread that it does
   not keep. Reviews and read-only tasks keep their
-  sessions in the plugin's own Copilot folder (`copilot-home`). When no job runs, you can delete
+  sessions in the plugin's own Copilot folder (`copilot-home`), so they are not in your own session
+  list. When no job runs, you can delete
   that whole folder. It holds no token: only the names of your logged-in accounts, which the
   plugin copies from your own Copilot folder again at the next run. Copilot reads the token from
   the credential store, the GitHub CLI or a token variable.

@@ -126,7 +126,8 @@ Codex plugin, export their own `CLAUDE_PLUGIN_DATA` to the same shell. So in a s
 Code, `$CLAUDE_PLUGIN_DATA` can name another plugin's folder. Without a name of its own, one plugin's
 commands would use the other plugin's jobs and review gate setting.
 
-The fallback folders are in your home folder, never in the shared temp folder. On macOS and Linux,
+The fallback folders are in your home folder, never in the shared temp folder. Codex uses that one, where
+another user on the same computer could create the folder first and plant job records. On macOS and Linux,
 `~/.copilot-companion` is readable only by you.
 
 On macOS and Linux, with or without `CLAUDE_PLUGIN_DATA`, each workspace's state folder

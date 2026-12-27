@@ -80,7 +80,7 @@ How work moves from an idea to `main`. The rules behind these steps are in the
     merge `origin/main` into the branch, test, review, push, and wait for the reviews and CI again.
 
     The macOS job is paused, because GitHub often gave it no machine (#244). To turn it on again, add
-    `macos-latest` to the matrix in `.github/workflows/pull-request-ci.yml`, and correct this step, the
+    `macos-latest` to the matrix in `.github/workflows/pull-request-ci.yml`, and correct this step, "CI" below, the
     constitution (Principle VI) and "Repo" in
     `.claude/skills/workflow-common/REFERENCE.md`. Merge that PR first. When the job then
     passes on `main`, add `CI (macos-latest)` to the required checks of the ruleset. An earlier add

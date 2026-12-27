@@ -264,7 +264,7 @@ environment that starts Claude Code. See [docs/configuration.md](docs/configurat
 ## Differences from the Codex plugin
 
 Each row is one difference. The reason "Copilot" means that the Copilot CLI cannot do it in the way of Codex.
-The link leads to the details.
+A row is short. The section behind its link has the details and all the limits.
 
 | Difference | Reason | Details |
 | --- | --- | --- |
@@ -283,17 +283,17 @@ The link leads to the details.
 | A review's `git` commands start no hook, `textconv`, signature or diff program from the repo's git config. Clean filters, such as Git LFS, still run | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A review fetches no object that a partial clone lacks, and stops with an error. Use a full clone, or the other steps behind the link | Security: the fetch can start a program from the repo's git config | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A review shows the commits of a changed submodule, not the file changes in it | Security: those can start a program from the submodule's git config | [What a review reads](docs/architecture.md#what-a-review-reads) |
-| The size of a review is estimated with `git` options that start no such program and fetch no object | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
+| The size of a review is estimated with `git` options that start no such program and ask for no fetch. Git 2.45.0 can still fetch there | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A file with only a new timestamp is not listed | Correctness: a review does not refresh the index | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A default branch with no local copy is compared through `origin/<name>` | Correctness | [Review target](docs/architecture.md#review-target) |
 | A tag with the name of the default branch is not taken for the branch, but with `--base main` git still takes the tag | Correctness | [Review target](docs/architecture.md#review-target) |
 | A review from a subfolder sees new files of the whole repo | Correctness | [Review target](docs/architecture.md#review-target) |
 | An untracked git repo inside the repo is no change | Correctness | [Review target](docs/architecture.md#review-target) |
 | `--base` and `--scope branch` do not read the working tree first | Correctness | [Review target](docs/architecture.md#review-target) |
-| State folders and job files are readable only by you on macOS and Linux | Security: they hold prompts and answers | [Folders](docs/configuration.md#folders) |
+| On macOS and Linux, a workspace's state folder and new job files are readable only by you. Links, and what the plugin cannot change, stay as they are | Security: they hold prompts and answers | [Folders](docs/configuration.md#folders) |
 | A task's session name has no double quotes or control characters | Copilot: it refuses such a name | [One Copilot run](docs/architecture.md#one-copilot-run) |
 | A review reads no untracked file that is really outside the repo or in `.git` | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
-| An untracked folder link or junction is shown once, with no files behind it | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
+| An untracked folder link or junction is shown once, with no files behind it. Copilot's own `view` tool can still open a file through it | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | File names with non-ASCII letters, a tab or a newline are shown and read | Correctness | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | The status lines keep their leading and trailing white space | Correctness | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | The text of a new file keeps the white space at its end | Correctness | [What a review reads](docs/architecture.md#what-a-review-reads) |
@@ -334,7 +334,8 @@ The link leads to the details.
 | After a failed `taskkill`, only a process that still runs counts as a failed stop | Correctness, platform | [Cancel](docs/operations.md#cancel) |
 | Cancel works on a Windows in any language | Correctness, platform | [Cancel](docs/operations.md#cancel) |
 | Each `taskkill` has a time limit | Correctness, platform | [Cancel](docs/operations.md#cancel) |
-| A background job is recorded before its worker starts, and a failed launch leaves no files | Correctness | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
+| A background job is recorded before its worker starts | Correctness | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
+| A launch that fails before the job is in the list removes its files, except one that cannot be deleted | Security: the job file holds the request | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
 | A task that fails after its answer shows the answer and the reason | Correctness | [Job states](docs/operations.md#job-states) |
 | `/copilot:cancel` with the id of a finished job says so | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | `/copilot:result` matches an id against every job | Correctness | [Status and result](docs/operations.md#status-and-result) |
@@ -342,6 +343,8 @@ The link leads to the details.
 | The rescue subagent returns the error of a failed call | Correctness | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
 | A run that fails for a missing login names `/copilot:setup` | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | State and job files are replaced in one step | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
+| A rename or read of these files that fails on Windows is tried again | Correctness, platform | [Logs and state](docs/operations.md#logs-and-state) |
+| A run goes on when its progress cannot be written to the log | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
 | A finished job gets its final status, also when its job file cannot be written | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
 | The review gate's prompt holds the diff | Copilot: a review has no shell to run `git` | [Hooks](docs/architecture.md#hooks) |
 | The review gate sends its prompt on stdin | Platform: a Windows command line has a length limit | [Hooks](docs/architecture.md#hooks) |
@@ -353,14 +356,14 @@ The link leads to the details.
 | The end of a Claude session first closes the session, so no job starts for it later | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
 | The stops of all its jobs share one time limit, and on Windows they run at the same time | Correctness, platform | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
 | A job that starts in the meantime stays, and so does a job that could not be stopped | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
-| A `git` that does not answer does not stop the end of a session | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
+| A `git` that does not answer does not stop the end of a session. With `core.worktree` or `GIT_DIR`, the jobs can then be missed | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
 | Stdin is read in a way that waits for more data | Correctness, platform | [Starting and stopping programs](docs/architecture.md#starting-and-stopping-programs) |
 | A job state that cannot be read gives a note at the stop | Correctness | [Hooks](docs/architecture.md#hooks) |
 | The session start hook exports no transcript path | Copilot: there is no `/copilot:transfer` | [Hooks](docs/architecture.md#hooks) |
 | The plugin data folder is exported under a name of its own | Correctness: both plugins can be installed | [Folders](docs/configuration.md#folders) |
 | `--name=value` keeps every `=` in the value | Correctness | [Command text](docs/architecture.md#command-text) |
 | The request keeps its backslashes and quotes, and options count only before it | Correctness | [Command text](docs/architecture.md#command-text) |
-| The typed text goes to the plugin on stdin, and a hook refuses text that would end it early | Security | [Command text](docs/architecture.md#command-text) |
+| The typed text goes to the plugin on stdin, and a hook refuses text that would end it early. When the hook does not run, only the permission check of Claude Code is left | Security | [Command text](docs/architecture.md#command-text) |
 
 ## Development
 
