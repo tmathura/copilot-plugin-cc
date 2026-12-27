@@ -50,7 +50,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#255 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-255.md) (`bug`)
 - [#280 Do not count a CodeRabbit thread reply as a review in the poll](github/2026/12/issue-280.md) (`bug`)
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
-- [#327 Stop with a clear error when the --cwd folder does not exist](github/2026/12/issue-327.md) (`bug`)
 - [#354 Stop a test when a git command of its setup fails](github/2026/12/issue-354.md) (`bug`)
 
 ## PRs
