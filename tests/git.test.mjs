@@ -52,8 +52,8 @@ test("resolveReviewTarget prefers working tree when repo is dirty", () => {
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v2');\n");
 
   const target = resolveReviewTarget(cwd, {});
@@ -244,12 +244,12 @@ test("resolveReviewTarget falls back to branch diff when repo is clean", () => {
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
-  run("git", ["checkout", "-b", "feature/test"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
+  git(cwd, "checkout", "-b", "feature/test");
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v2');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "change"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "change");
 
   const target = resolveReviewTarget(cwd, {});
   const context = collectReviewContext(cwd, target);
@@ -266,18 +266,15 @@ test("default branch names with special characters are passed to git literally",
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "branch-helper.cmd"), "@echo branch-helper>branch-helper-output\r\n");
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('base');\n");
-  run("git", ["add", "app.js", "branch-helper.cmd"], { cwd });
-  run("git", ["commit", "-m", "base"], { cwd });
-  run("git", ["branch", "-m", branchName], { cwd, shell: false });
-  run("git", ["update-ref", `refs/remotes/origin/${branchName}`, branchName], { cwd, shell: false });
-  run("git", ["symbolic-ref", "refs/remotes/origin/HEAD", `refs/remotes/origin/${branchName}`], {
-    cwd,
-    shell: false
-  });
-  run("git", ["checkout", "-b", "feature/test"], { cwd });
+  git(cwd, "add", "app.js", "branch-helper.cmd");
+  git(cwd, "commit", "-m", "base");
+  git(cwd, "branch", "-m", branchName);
+  git(cwd, "update-ref", `refs/remotes/origin/${branchName}`, branchName);
+  git(cwd, "symbolic-ref", "refs/remotes/origin/HEAD", `refs/remotes/origin/${branchName}`);
+  git(cwd, "checkout", "-b", "feature/test");
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('feature');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "feature"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "feature");
 
   const target = resolveReviewTarget(cwd, {});
   const context = collectReviewContext(cwd, target);
@@ -295,16 +292,16 @@ test("a default branch name with special characters is passed to git literally w
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "branch-helper.cmd"), "@echo branch-helper>branch-helper-output\r\n");
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('base');\n");
-  run("git", ["add", "app.js", "branch-helper.cmd"], { cwd });
-  run("git", ["commit", "-m", "base"], { cwd });
-  run("git", ["branch", "-m", branchName], { cwd });
-  run("git", ["update-ref", `refs/remotes/origin/${branchName}`, branchName], { cwd });
-  run("git", ["symbolic-ref", "refs/remotes/origin/HEAD", `refs/remotes/origin/${branchName}`], { cwd });
-  run("git", ["checkout", "-b", "feature/test"], { cwd });
+  git(cwd, "add", "app.js", "branch-helper.cmd");
+  git(cwd, "commit", "-m", "base");
+  git(cwd, "branch", "-m", branchName);
+  git(cwd, "update-ref", `refs/remotes/origin/${branchName}`, branchName);
+  git(cwd, "symbolic-ref", "refs/remotes/origin/HEAD", `refs/remotes/origin/${branchName}`);
+  git(cwd, "checkout", "-b", "feature/test");
   git(cwd, "branch", "-D", branchName);
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('feature');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "feature"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "feature");
 
   const target = resolveReviewTarget(cwd, {});
   const context = collectReviewContext(cwd, target);
@@ -459,12 +456,12 @@ test("resolveReviewTarget honors explicit base overrides", () => {
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
-  run("git", ["checkout", "-b", "feature/test"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
+  git(cwd, "checkout", "-b", "feature/test");
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v2');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "change"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "change");
 
   const target = resolveReviewTarget(cwd, { base: "main" });
 
@@ -476,9 +473,9 @@ test("resolveReviewTarget requires an explicit base when no default branch can b
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
-  run("git", ["branch", "-m", "feature-only"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
+  git(cwd, "branch", "-m", "feature-only");
 
   assert.throws(
     () => resolveReviewTarget(cwd, {}),
@@ -490,8 +487,8 @@ test("collectReviewContext keeps inline diffs for tiny adversarial reviews", () 
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('INLINE_MARKER');\n");
 
   const target = resolveReviewTarget(cwd, {});
@@ -507,8 +504,8 @@ test("collectReviewContext skips untracked directories in working tree review", 
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
 
   const nestedRepoDir = path.join(cwd, ".claude", "worktrees", "agent-test");
   fs.mkdirSync(nestedRepoDir, { recursive: true });
@@ -524,8 +521,8 @@ test("collectReviewContext skips broken untracked symlinks instead of crashing",
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
   fs.symlinkSync("missing-target", path.join(cwd, "broken-link"));
 
   const target = resolveReviewTarget(cwd, {});
@@ -540,12 +537,12 @@ function makeThreeFileRepo() {
   const cwd = makeTempDir();
   initGitRepo(cwd);
   // A line-ending warning on stderr would count toward a small byte limit.
-  run("git", ["config", "core.autocrlf", "false"], { cwd });
+  git(cwd, "config", "core.autocrlf", "false");
   for (const name of ["a.js", "b.js", "c.js"]) {
     fs.writeFileSync(path.join(cwd, name), `export const value = "${name}-v1";\n`);
   }
-  run("git", ["add", "a.js", "b.js", "c.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "a.js", "b.js", "c.js");
+  git(cwd, "commit", "-m", "init");
   return cwd;
 }
 
@@ -560,8 +557,8 @@ test("collectReviewContext puts the whole diff of 3 changed files inline, in the
   writeMarkers(cwd);
   const workingTree = collectReviewContext(cwd, resolveReviewTarget(cwd, {}));
 
-  run("git", ["checkout", "-q", "-b", "feature"], { cwd });
-  run("git", ["commit", "-qam", "change"], { cwd });
+  git(cwd, "checkout", "-q", "-b", "feature");
+  git(cwd, "commit", "-qam", "change");
   const branch = collectReviewContext(cwd, resolveReviewTarget(cwd, { base: "main" }));
 
   for (const context of [workingTree, branch]) {
@@ -603,8 +600,8 @@ test("collectReviewContext falls back to lightweight context for oversized singl
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "app.js"), "export const value = 'v1';\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
   fs.writeFileSync(path.join(cwd, "app.js"), `export const value = '${"x".repeat(512)}';\n`);
 
   const target = resolveReviewTarget(cwd, {});
@@ -623,11 +620,11 @@ test("collectReviewContext keeps the leading status column of an unstaged first 
   for (const name of ["a.js", "b.js"]) {
     fs.writeFileSync(path.join(cwd, name), `export const value = "${name}-v1";\n`);
   }
-  run("git", ["add", "a.js", "b.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "a.js", "b.js");
+  git(cwd, "commit", "-m", "init");
   fs.writeFileSync(path.join(cwd, "a.js"), 'export const value = "unstaged";\n');
   fs.writeFileSync(path.join(cwd, "b.js"), 'export const value = "staged";\n');
-  run("git", ["add", "b.js"], { cwd });
+  git(cwd, "add", "b.js");
 
   const target = resolveReviewTarget(cwd, {});
   for (const includeDiff of [true, false]) {
@@ -642,8 +639,8 @@ test("collectReviewContext keeps trailing white space of the last name in the st
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "a.js"), "export const value = 1;\n");
-  run("git", ["add", "a.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "a.js");
+  git(cwd, "commit", "-m", "init");
   fs.writeFileSync(path.join(cwd, "z.js "), "export const value = 2;\n");
 
   const { content } = collectReviewContext(cwd, resolveReviewTarget(cwd, {}), { includeDiff: false });
@@ -658,8 +655,8 @@ test("collectReviewContext keeps untracked file content in lightweight working t
   for (const name of ["a.js", "b.js"]) {
     fs.writeFileSync(path.join(cwd, name), `export const value = "${name}-v1";\n`);
   }
-  run("git", ["add", "a.js", "b.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "a.js", "b.js");
+  git(cwd, "commit", "-m", "init");
   fs.writeFileSync(path.join(cwd, "a.js"), 'export const value = "TRACKED_MARKER_A";\n');
   fs.writeFileSync(path.join(cwd, "b.js"), 'export const value = "TRACKED_MARKER_B";\n');
   fs.writeFileSync(path.join(cwd, "new-risk.js"), 'export const value = "UNTRACKED_RISK_MARKER";\n');
@@ -678,8 +675,8 @@ test("collectReviewContext reads an untracked file whose name git would quote", 
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "a.js"), "export const value = 1;\n");
-  run("git", ["add", "a.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "a.js");
+  git(cwd, "commit", "-m", "init");
   fs.writeFileSync(path.join(cwd, "naïve café.js"), 'export const value = "QUOTED_NAME_MARKER";\n');
 
   const state = getWorkingTreeState(cwd);
@@ -693,8 +690,8 @@ test("collectReviewContext reads an untracked file whose name git would quote in
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "a.js"), "export const value = 1;\n");
-  run("git", ["add", "a.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "a.js");
+  git(cwd, "commit", "-m", "init");
   fs.writeFileSync(path.join(cwd, "café.js"), 'export const value = "LIGHTWEIGHT_QUOTED_MARKER";\n');
 
   const context = collectReviewContext(cwd, resolveReviewTarget(cwd, {}), { maxInlineFiles: 0 });
@@ -713,12 +710,12 @@ test("collectReviewContext lists a staged and unstaged file whose name git would
   for (const name of QUOTED_NAMES) {
     fs.writeFileSync(path.join(cwd, name), "export const value = 1;\n");
   }
-  run("git", ["add", ...QUOTED_NAMES], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", ...QUOTED_NAMES);
+  git(cwd, "commit", "-m", "init");
   for (const name of QUOTED_NAMES) {
     fs.writeFileSync(path.join(cwd, name), "export const value = 2;\n");
   }
-  run("git", ["add", ...QUOTED_NAMES], { cwd });
+  git(cwd, "add", ...QUOTED_NAMES);
   for (const name of QUOTED_NAMES) {
     fs.writeFileSync(path.join(cwd, name), "export const value = 3;\n");
   }
@@ -743,8 +740,8 @@ test("collectReviewContext reads an untracked file with a tab in its name", { sk
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "a.js"), "export const value = 1;\n");
-  run("git", ["add", "a.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "a.js");
+  git(cwd, "commit", "-m", "init");
   fs.writeFileSync(path.join(cwd, "tab\tname.js"), 'export const value = "TAB_NAME_MARKER";\n');
 
   const state = getWorkingTreeState(cwd);
@@ -758,14 +755,14 @@ test("collectReviewContext lists branch files whose names git would quote by the
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "a.js"), "export const value = 1;\n");
-  run("git", ["add", "a.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
-  run("git", ["checkout", "-b", "feature"], { cwd });
+  git(cwd, "add", "a.js");
+  git(cwd, "commit", "-m", "init");
+  git(cwd, "checkout", "-b", "feature");
   for (const name of QUOTED_NAMES) {
     fs.writeFileSync(path.join(cwd, name), "export const value = 2;\n");
   }
-  run("git", ["add", ...QUOTED_NAMES], { cwd });
-  run("git", ["commit", "-m", "add"], { cwd });
+  git(cwd, "add", ...QUOTED_NAMES);
+  git(cwd, "commit", "-m", "add");
 
   const context = collectReviewContext(cwd, resolveReviewTarget(cwd, { base: "main" }), { includeDiff: false });
 
@@ -783,8 +780,8 @@ test("collectReviewContext never reads the target of an untracked symlink", () =
     const cwd = makeTempDir();
     initGitRepo(cwd);
     fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
-    run("git", ["add", "app.js"], { cwd });
-    run("git", ["commit", "-m", "init"], { cwd });
+    git(cwd, "add", "app.js");
+    git(cwd, "commit", "-m", "init");
     for (const name of extraFiles) {
       fs.writeFileSync(path.join(cwd, name), "export {};\n");
     }
@@ -827,10 +824,10 @@ test("an untracked file behind a folder link or junction that leads outside the 
   fs.writeFileSync(path.join(sibling, "key.txt"), "SECRET_SIBLING_MARKER\n");
   initGitRepo(cwd);
   // The repo's .git/config can hold a token, as in a remote URL.
-  run("git", ["config", "review.marker", "SECRET_GIT_MARKER"], { cwd });
+  git(cwd, "config", "review.marker", "SECRET_GIT_MARKER");
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
   fs.writeFileSync(path.join(cwd, "sub", "plain.txt"), "PLAIN_INSIDE\n");
   fs.writeFileSync(path.join(cwd, "..notes.txt"), "DOTS_INSIDE\n");
   // Names that only start with ".git" are not the .git folder.
@@ -874,8 +871,8 @@ function makeRepoWithUntrackedFile() {
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
   fs.writeFileSync(path.join(cwd, "plain.txt"), "SECRET_MOCKED_MARKER\n");
   const root = git(cwd, "rev-parse", "--show-toplevel").trim();
   return { cwd, root, file: path.join(root, "plain.txt") };
@@ -937,8 +934,8 @@ test("collectReviewContext skips an untracked file that disappears while it is c
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
   fs.writeFileSync(path.join(cwd, "vanishing.js"), "export {};\n");
   const lstatSync = fs.lstatSync;
   t.mock.method(fs, "lstatSync", (filePath, ...rest) => {
@@ -957,8 +954,8 @@ test("collectReviewContext works in a repository path with spaces and shell char
   const cwd = makeTempDir("copilot plugin test & repo ");
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('SPACE_MARKER');\n");
 
   const target = resolveReviewTarget(cwd, {});
@@ -987,14 +984,14 @@ process.stdout.write(fs.readFileSync(process.argv[2]));\n`
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, ".gitattributes"), "*.txt diff=marker\n");
   fs.writeFileSync(path.join(cwd, "notes.txt"), "v1\n");
-  run("git", ["add", ".gitattributes", "notes.txt"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
-  run("git", ["checkout", "-b", "feature/test"], { cwd });
+  git(cwd, "add", ".gitattributes", "notes.txt");
+  git(cwd, "commit", "-m", "init");
+  git(cwd, "checkout", "-b", "feature/test");
   fs.writeFileSync(path.join(cwd, "notes.txt"), "v2\n");
-  run("git", ["commit", "-am", "change"], { cwd });
+  git(cwd, "commit", "-am", "change");
   fs.writeFileSync(path.join(cwd, "notes.txt"), "v3\n");
-  run("git", ["config", "core.fsmonitor", nodeCommand(fsmonitorHook)], { cwd });
-  run("git", ["config", "diff.marker.textconv", nodeCommand(textconv)], { cwd });
+  git(cwd, "config", "core.fsmonitor", nodeCommand(fsmonitorHook));
+  git(cwd, "config", "diff.marker.textconv", nodeCommand(textconv));
 
   const workingTree = collectReviewContext(cwd, resolveReviewTarget(cwd, { scope: "working-tree" }));
   const branch = collectReviewContext(cwd, resolveReviewTarget(cwd, { base: "main" }));
@@ -1319,10 +1316,10 @@ test("collectReviewContext leaves .git/index unchanged when cached file data is 
   initGitRepo(cwd);
   const filePath = path.join(cwd, "app.js");
   fs.writeFileSync(filePath, "console.log('v1');\n");
-  run("git", ["add", "app.js"], { cwd });
-  run("git", ["commit", "-m", "init"], { cwd });
+  git(cwd, "add", "app.js");
+  git(cwd, "commit", "-m", "init");
   fs.writeFileSync(filePath, "console.log('v2');\n");
-  run("git", ["add", "app.js"], { cwd });
+  git(cwd, "add", "app.js");
   const touchedAt = new Date(Date.now() - 3600 * 1000);
   fs.utimesSync(filePath, touchedAt, touchedAt);
   const indexFile = path.join(cwd, ".git", "index");
@@ -1332,7 +1329,7 @@ test("collectReviewContext leaves .git/index unchanged when cached file data is 
 
   assert.equal(sha256File(indexFile), before);
   assert.match(context.summary, /1 staged, 0 unstaged/);
-  run("git", ["status"], { cwd });
+  git(cwd, "status");
   assert.notEqual(sha256File(indexFile), before, "plain git status refreshes the stale index entry");
 });
 
@@ -1496,8 +1493,8 @@ function makeLinkRepo() {
   fs.mkdirSync(repo);
   initGitRepo(repo);
   fs.writeFileSync(path.join(repo, "app.js"), "console.log('v1');\n");
-  run("git", ["add", "app.js"], { cwd: repo });
-  run("git", ["commit", "-m", "init"], { cwd: repo });
+  git(repo, "add", "app.js");
+  git(repo, "commit", "-m", "init");
   const root = git(repo, "rev-parse", "--show-toplevel").trim();
   return { base, root };
 }
@@ -1510,8 +1507,8 @@ function untrackedNamesInStatus(content) {
 test("a junction or folder link to a git-ignored folder in the repo leaks no name or text", () => {
   const { root } = makeLinkRepo();
   fs.writeFileSync(path.join(root, ".gitignore"), "secrets/\n");
-  run("git", ["add", ".gitignore"], { cwd: root });
-  run("git", ["commit", "-m", "ignore"], { cwd: root });
+  git(root, "add", ".gitignore");
+  git(root, "commit", "-m", "ignore");
   fs.mkdirSync(path.join(root, "secrets"));
   fs.writeFileSync(path.join(root, "secrets", "key.txt"), "SECRET_IGNORED_MARKER\n");
   fs.symlinkSync(path.join(root, "secrets"), path.join(root, "seclink"), FOLDER_LINK);
@@ -1678,8 +1675,8 @@ test("a folder that cannot be checked counts as a link, and no name or text behi
 
 test("forced status colours do not let a name behind a link into Git Status", (t) => {
   const { root } = makeLinkRepo();
-  run("git", ["config", "color.status", "always"], { cwd: root });
-  run("git", ["config", "color.ui", "always"], { cwd: root });
+  git(root, "config", "color.status", "always");
+  git(root, "config", "color.ui", "always");
   const inner = path.join(root, "outer", "inner");
   fs.mkdirSync(inner, { recursive: true });
   fs.writeFileSync(path.join(inner, "secret.txt"), "x\n");
@@ -1773,8 +1770,8 @@ test(
     const { base, root } = makeLinkRepo();
     fs.mkdirSync(path.join(root, "tracked"));
     fs.writeFileSync(path.join(root, "tracked", "file.txt"), "v1\n");
-    run("git", ["add", "tracked/file.txt"], { cwd: root });
-    run("git", ["commit", "-m", "tracked"], { cwd: root });
+    git(root, "add", "tracked/file.txt");
+    git(root, "commit", "-m", "tracked");
     const copy = path.join(base, "copy");
     fs.cpSync(path.join(root, "tracked"), copy, { recursive: true });
     fs.writeFileSync(path.join(copy, "file.txt"), "v2\n");
