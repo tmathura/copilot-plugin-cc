@@ -12,11 +12,16 @@ Outside Claude Code, it keeps its jobs and the review gate setting in `~/.copilo
 the jobs of your Claude sessions, and a gate that you turn on there does not run. To use the same state, set
 `COPILOT_COMPANION_PLUGIN_DATA` to the plugin's data folder ([Folders](configuration.md#folders)).
 
-The exit code is 0 for a success and 1 for an error. An error text goes to stderr, and then there is no JSON,
-except where this page says so. When Copilot ran and reported a failure, `review`, `adversarial-review` and
-`task` still print their JSON, with exit code 1. An error can also stop a run after its start, for example a
-cancel between the first and the second try of an adversarial review. Then there is no JSON, so look at stdout
-before you parse it.
+The exit code is 0 for a success and 1 for an error. A run that is stopped from outside can end with 130 (SIGINT),
+143 (SIGTERM), another code or only a signal, with no JSON and often no error text. So take each end but exit
+code 0 as a failure. Such an end does not prove that the task has ended: it can still run, or can have changed
+files. So a script must not start a `--write` task again by itself. [A job stays queued or running](operations.md#a-job-stays-queued-or-running)
+says what to do first.
+
+An error text goes to stderr, and then there is no JSON, except where this page says so. When Copilot ran and
+reported a failure, `review`, `adversarial-review` and `task` still print their JSON, with exit code 1. An error
+can also stop a run after its start, for example a cancel between the first and the second try of an adversarial
+review. Then there is no JSON, so look at stdout before you parse it.
 
 ## Subcommands and flags
 

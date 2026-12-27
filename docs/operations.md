@@ -329,27 +329,31 @@ the reason. The state was not changed.
 
 | The message ends with | What to do |
 | --- | --- |
-| `Process <n> holds the lock; retry when it finishes.` | Run the command again. |
+| `Process <n> holds the lock; retry when it finishes.` | Run the command again. When the message stays, look at process `<n>`. A companion can keep the lock until its run ends: wait for that, and run the command again. Only when the run does not end, or `<n>` is another program, do the check below, and then delete the lock file that the message names. |
 | `Process <n> has ended; retry.` | Run the command again. |
-| `Process <n> is freeing the lock of ended process <m>; retry when it finishes.` | Run the command again. |
+| `Process <n> is freeing the lock of ended process <m>; retry when it finishes.` | As in the first row, but delete the files next to the lock whose names start with `state.json.lock.reclaim`, not the lock. |
 | `The lock has no readable owner; if no Copilot companion is running, delete it and retry.` | Do the check below. Then delete the lock file that the message names. |
 | `Process <n> has ended, but <file> blocks freeing its lock; if no Copilot companion is running, delete <file> and retry.` | Do the check below. Then delete the `.reclaim` file that the message names, not the lock. |
 
 **The check before you delete a file.** While the lock is stuck or the state file is damaged, the plugin cannot
 save the state. A job that ends can then still show `running`, and a session that closes does not stop its jobs.
-So look at the processes, not at the status:
+So look at the processes, not at the status. First copy the `jobs` folder, which is next to the state file: when the
+lock comes free, the end of a session can still remove its jobs. Then:
 
-1. Interrupt Claude in each Claude Code session of this repository, and give it no new work and no `/copilot:*`
-   command. With the review gate on, each stop of Claude can start a new hook.
+1. Let each `/copilot:*` command that Claude waits for come to its end, because an interrupt can stop it halfway.
+   When one does not end, go on. Then interrupt Claude in each Claude Code session of this repository, and give it
+   no new work and no `/copilot:*` command. With the review gate on, each stop of Claude can start a new hook. Do
+   the same with each script of yours that uses the same state: let its call end, then stop the script.
 2. Look for the processes of the jobs of this repository: `pid` (the companion) and `copilotPid` in
-   `jobs/<job id>.json`, and each process id that an `errorMessage` there, a job log or the message of the failed
-   command names. They can still change your files or the state. Wait until none runs. When one does not end, end it
-   yourself with its child processes, the companion before its Copilot (on Windows, "End process tree" in the
-   Details tab of Task Manager). First check that it is the right process: the system can use an id again, the name
-   of Copilot can be `node`, and a companion that is not in these files can belong to another repository.
+   `jobs/<job id>.json`, and each process id that an `errorMessage` there, an error of the plugin in a job log
+   or the message of the failed command names. (An answer of Copilot in the log can name any process: leave those.)
+   They can still change your files or the state. Wait until none runs. When one does not end, end it yourself with
+   its child processes, the companion before its Copilot (on Windows, "End process tree" in the Details tab of Task
+   Manager). First check that it is the right process: the system can use an id again, the name of Copilot can be
+   `node`, and a companion that is not in these files can belong to another repository. When you are not sure, wait.
    Also wait for each hook, a `node` process with `session-lifecycle-hook.mjs` or `stop-review-gate-hook.mjs`. Do
    not end a hook: it can belong to another repository. It ends by itself, after 15 minutes at most.
-3. Copy the `jobs` folder, which is next to the state file. It holds the jobs of all sessions. The text of a
+3. Copy the `jobs` folder once more, and keep both copies. It holds the jobs of all sessions. The text of a
    result is in the field `rendered` of `jobs/<job id>.json`. When that field is not there, look in
    `jobs/<job id>.log` for "Final output", or else for the last "Assistant message", which can be only a part.
 4. Close the Claude Code sessions of this repository, and do step 2 once more. When no process runs and the lock
@@ -374,14 +378,28 @@ you start a `--write` task again, check what the old one did, in your files and 
   review gate did not run." with the reason to stderr. When the file is good again, run `/copilot:review` for the
   changes that Claude made in that time.
 
-### A job stays `queued`
+### A job stays `queued` or `running`
 
-The status shows `queued` and never `running`. The worker was stopped before it took the job, or the Claude
-session of the job has ended. `/copilot:status <job id>` shows the log, which can say why. A worker that is only
-slow can still take the job. So run `/copilot:cancel <job id>`, and read its answer before you start the task
-again:
+A job stays `queued` when its worker was stopped before it took the job, or when its Claude session has ended. A
+worker that is only slow can still take the job. A job stays `running` when its companion was stopped from
+outside: its Copilot can still work. `/copilot:status <job id>` shows the log, which can say more. For the job of
+a script, use the subcommands `status`, `cancel` and `result` of the [companion](companion-cli.md) in place of the
+`/copilot:*` commands, with the same working folder and the same [data folder](configuration.md#folders) as the script.
+When the script got no job id, look in the `jobs` folder there ([Logs and state](#logs-and-state)): the id is the
+file name without `.json`. In the file, `createdAt` (in UTC) must fit the time of the call, and `summary` says in
+short what the job does. When no file fits, first check that it is the folder of the right repository. If it is, the
+call ended before it made a job, or the job was removed later. Then there is nothing to cancel, but a removed job can
+have changed files.
 
-- It says that the job is already `completed` or `failed`, or that it stays so: read `/copilot:result <job id>`.
+A run can also just take long, because a review and a task have no time limit. When you do not want to wait, run
+`/copilot:cancel <job id>`, and read its answer before you start the task again:
+
+- It says that the job is already `completed`, `failed` or `cancelled`, or that it stays so: read
+  `/copilot:result <job id>` and the log.
+- It finds no job: nothing was stopped, so the old task can still run. Check the job id, the working folder and the
+  data folder, and run cancel again. When it still finds no job, the state file can be damaged, or the job was
+  removed. Before you start the task again, look for the processes of this one job as step 2 of
+  [the check](#a-message-about-the-state-lock) says, and leave all others.
 - It says that a process could not be stopped: do what the message says, until none is left. The old task can
   still change files until then.
 - It cancelled the job: open the log file that `/copilot:status <job id>` names after `Log:`. A line
@@ -393,8 +411,9 @@ In each case, check what a `--write` task did before you start it again, and ask
 
 When cancel names a process id and says "a process could not be stopped", do what the message says. It asks
 you to run cancel again, or to look for the process in Task Manager and end it there when it is still a
-Copilot or `gh` process. System programs can use the same id again, so check the name of the process before
-you end it. [Cancel](#cancel) says which processes the plugin can reach.
+Copilot or `gh` process. Another program, or the Copilot of another job, can get the same id, so check the name
+of the process before you end it. When you are not sure that it is of this job, do not end it, and do not start the
+task again until it has ended. [Cancel](#cancel) says which processes the plugin can reach.
 
 ### "Windows sandboxing requires BaseContainer"
 
