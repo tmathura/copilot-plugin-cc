@@ -7,7 +7,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#94 Handle Dependabot PRs as normal tickets](github/2026/10/issue-094.md) (`enhancement`)
 - [#109 Tick the acceptance criteria when a ticket is done](github/2026/10/issue-109.md) (`enhancement`)
 - [#121 Skip the symlink tests when the OS refuses to create a symlink](github/2026/10/issue-121.md) (`enhancement`)
-- [#124 Decide what to do with code that has no caller or runs twice](github/2026/10/issue-124.md) (`enhancement`)
 - [#128 Keep each fact in one doc and shorten the README differences section](github/2026/10/issue-128.md) (`documentation`)
 - [#129 Correct the small mistakes the documentation review found](github/2026/10/issue-129.md) (`documentation`)
 - [#130 Add the docs a new contributor and a user need](github/2026/10/issue-130.md) (`documentation`)
