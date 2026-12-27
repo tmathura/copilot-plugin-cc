@@ -7,7 +7,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#94 Handle Dependabot PRs as normal tickets](github/2026/10/issue-094.md) (`enhancement`)
 - [#109 Tick the acceptance criteria when a ticket is done](github/2026/10/issue-109.md) (`enhancement`)
 - [#121 Skip the symlink tests when the OS refuses to create a symlink](github/2026/10/issue-121.md) (`enhancement`)
-- [#124 Decide what to do with code that has no caller or runs twice](github/2026/10/issue-124.md) (`enhancement`, `question`): waits for the owner
+- [#124 Decide what to do with code that has no caller or runs twice](github/2026/10/issue-124.md) (`enhancement`)
 - [#127 Remove the patch folder when cancel stops a job on Windows](github/2026/10/issue-127.md) (`enhancement`)
 - [#128 Keep each fact in one doc and shorten the README differences section](github/2026/10/issue-128.md) (`documentation`)
 - [#129 Correct the small mistakes the documentation review found](github/2026/10/issue-129.md) (`documentation`)
@@ -47,7 +47,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#208 Add the reproducing test, the move to the spec flow and the test.md order to bug triage](github/2026/12/issue-208.md) (`enhancement`)
 - [#209 Read the ticket's spec or bug notes at session start and after a summary](github/2026/12/issue-209.md) (`enhancement`)
 - [#210 Run speckit-analyze until it is clean, and stop to ask after three passes](github/2026/12/issue-210.md) (`enhancement`)
-- [#226 Delete the files of a removed job that were locked](github/2026/12/issue-226.md) (`bug`)
 - [#249 Resume a history export after a summary of the conversation](github/2026/12/issue-249.md) (`enhancement`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
 - [#253 Check every red CI run on main once, and make at most one fix ticket](github/2026/12/issue-253.md) (`enhancement`)

@@ -4,14 +4,14 @@ number: 124
 title: "Decide what to do with code that has no caller or runs twice"
 state: "open"
 state_reason: null
-labels: ["enhancement","question"]
+labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:28Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/124"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Decisions","Plan comparison"]
 body_text: true
-body_lines: [10,66]
+body_lines: [10,68]
 ---
 
 # Issue #124: Decide what to do with code that has no caller or runs twice
@@ -79,3 +79,5 @@ The owner gave the permission on 2026-12-25 to take the recommendations. The rul
 - Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
 
 loop ended: no finding changed a requirement or a contract
+
+Spec: .specify/specs/124-remove-unused-and-repeated-code/
