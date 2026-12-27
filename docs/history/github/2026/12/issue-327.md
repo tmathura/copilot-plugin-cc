@@ -2,12 +2,12 @@
 kind: "issue"
 number: 327
 title: "Stop with a clear error when the --cwd folder does not exist"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-26T11:11:18Z"
-closed_at: null
+closed_at: "2026-12-27T13:23:27Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/327"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
