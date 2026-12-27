@@ -10,7 +10,8 @@
 // workspace root can store it, so that no lookup starts git; a lock file that another program holds is
 // tried again, and the next update frees one that could not be released; the name of the state folder comes
 // from the real path and is cut, and a folder that an older version named after a link stays in use; on
-// Windows, a volume that allows no hard link ends an update with an error that names it.
+// Windows, a volume that allows no hard link ends an update with an error that names it; a file of a
+// removed job that cannot be deleted is tried again by each later update with no deadline.
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -47,7 +48,8 @@ function defaultState() {
       stopReviewGate: false
     },
     jobs: [],
-    closedSessions: []
+    closedSessions: [],
+    leftFiles: []
   };
 }
 
@@ -215,7 +217,8 @@ export function loadState(cwd, options = {}) {
         ...(parsed.config ?? {})
       },
       jobs: Array.isArray(parsed.jobs) ? parsed.jobs : [],
-      closedSessions: Array.isArray(parsed.closedSessions) ? parsed.closedSessions : []
+      closedSessions: Array.isArray(parsed.closedSessions) ? parsed.closedSessions : [],
+      leftFiles: Array.isArray(parsed.leftFiles) ? parsed.leftFiles : []
     };
   } catch (error) {
     if (error?.code === "ENOENT") {
@@ -253,8 +256,9 @@ function pruneClosedSessions(closedSessions) {
   return closedSessions.filter((entry) => Date.parse(entry?.closedAt ?? "") >= cutoff);
 }
 
+// existsSync follows a link, so it would miss one whose target is gone.
 function removeFileIfExists(filePath) {
-  if (filePath && fs.existsSync(filePath)) {
+  if (filePath && fs.lstatSync(filePath, { throwIfNoEntry: false })) {
     fs.unlinkSync(filePath);
   }
 }
@@ -606,15 +610,53 @@ function writeStateFile(cwd, state, deadline) {
   writeJsonAtomic(resolveStateFile(cwd), state, deadline);
 }
 
+function pathsOfJob(cwd, id) {
+  return [resolveJobFile(cwd, id), resolveJobLogFile(cwd, id), resolveJobPatchDir(cwd, id)];
+}
+
+function hasFilesOfJob(cwd, id) {
+  try {
+    return pathsOfJob(cwd, id).some((file) => fs.lstatSync(file, { throwIfNoEntry: false }));
+  } catch {
+    // Not known, so a later update looks again.
+    return true;
+  }
+}
+
+// One file that cannot be deleted must not fail the saved update or keep the other files from going.
+function ignoreError(remove) {
+  try {
+    remove();
+  } catch {
+    // Left behind.
+  }
+}
+
+function removeFilesOfJob(cwd, id) {
+  const [jobFile, logFile, patchDir] = pathsOfJob(cwd, id);
+  ignoreError(() => removeFileIfExists(jobFile));
+  ignoreError(() => removeFileIfExists(logFile));
+  ignoreError(() => fs.rmSync(patchDir, { recursive: true, force: true }));
+}
+
 // options.deadline, an absolute time in ms, also limits the Windows retries of the read and the save.
 export function updateState(cwd, mutate, options = {}) {
   const lock = acquireStateLock(cwd, options);
   try {
     const state = loadState(cwd, { strict: true, deadline: options.deadline });
     const previousJobs = state.jobs.map((job) => ({ id: job.id, logFile: job.logFile }));
+    // An id becomes part of the paths that are deleted, so it must not lead to another folder.
+    const isPlainId = (id) => typeof id === "string" && /^[\w.-]+$/.test(id);
+    // A caller with a deadline (the SessionEnd hook) needs its time to stop Copilot, so old ids wait.
+    const hasDeadline = Number.isFinite(options.deadline);
+    // Before mutate, which can start Copilot: its process number must be saved with no delay.
+    const oldIds = state.leftFiles.filter((id) => isPlainId(id) && (hasDeadline || hasFilesOfJob(cwd, id)));
     mutate(state);
 
     const nextJobs = pruneJobs(state.jobs ?? []);
+    const retainedIds = new Set(nextJobs.map((job) => job.id));
+    const removedJobs = [...previousJobs, ...(state.jobs ?? [])].filter((job) => !retainedIds.has(job.id));
+    const removedIds = removedJobs.map((job) => job.id).filter(isPlainId);
     const nextState = {
       version: STATE_VERSION,
       config: {
@@ -622,30 +664,20 @@ export function updateState(cwd, mutate, options = {}) {
         ...(state.config ?? {})
       },
       jobs: nextJobs,
-      closedSessions: pruneClosedSessions(state.closedSessions ?? [])
+      closedSessions: pruneClosedSessions(state.closedSessions ?? []),
+      // Saved before the deletes, so that a stop between the two loses no file.
+      leftFiles: [...new Set([...oldIds.filter((id) => !retainedIds.has(id)), ...removedIds])]
     };
 
     writeStateFile(cwd, nextState, options.deadline);
 
-    // Only after the save: a failed save must keep the files that the old state still names.
-    const retainedIds = new Set(nextJobs.map((job) => job.id));
-    for (const job of [...previousJobs, ...(state.jobs ?? [])]) {
-      if (retainedIds.has(job.id)) {
-        continue;
-      }
-      // The update is saved; a file that cannot be removed now is only left behind, and must not keep
-      // the job's other files from going.
-      for (const remove of [
-        () => removeJobFile(resolveJobFile(cwd, job.id)),
-        () => removeFileIfExists(job.logFile),
-        () => fs.rmSync(resolveJobPatchDir(cwd, job.id), { recursive: true, force: true })
-      ]) {
-        try {
-          remove();
-        } catch {
-          // Left behind.
-        }
-      }
+    // Nothing is deleted before the save: a failed save must keep the files that the old state names, and
+    // mutate can have started Copilot, whose process number is only in the save.
+    for (const job of removedJobs) {
+      ignoreError(() => removeFileIfExists(job.logFile));
+    }
+    for (const id of hasDeadline ? new Set(removedIds) : nextState.leftFiles) {
+      ignoreError(() => removeFilesOfJob(cwd, id));
     }
     return nextState;
   } finally {
@@ -733,12 +765,6 @@ export function writeJobFile(cwd, jobId, payload, options = {}) {
 export function readJobFile(jobFile, options = {}) {
   const lockFile = path.join(path.dirname(path.dirname(jobFile)), `${STATE_FILE_NAME}.lock`);
   return JSON.parse(readTextFile(jobFile, lockFile, options.deadline));
-}
-
-function removeJobFile(jobFile) {
-  if (fs.existsSync(jobFile)) {
-    fs.unlinkSync(jobFile);
-  }
 }
 
 export function resolveJobLogFile(cwd, jobId) {

@@ -2,6 +2,15 @@
 
 ## Copilot plugin
 
+### 1.0.59
+
+- When a file of an old job cannot be deleted, for example because another program has it open on Windows,
+  the plugin now tries again later until the file is gone. Before, the file stayed for good, and it can hold
+  your request, Copilot's answer or your code.
+- Files stay when an older version already removed their job. They also stay when an older version, for
+  example in a session that is still open, saves the job list after a failed delete. You can delete these files
+  by hand.
+
 ### 1.0.58
 
 - A background task that fails before it is in the job list, for example because its Claude session has closed,
