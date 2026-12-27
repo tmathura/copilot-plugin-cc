@@ -243,7 +243,7 @@ function failFs(t, method, matches, message = "disk full") {
   });
 }
 
-test("a background launch that fails before its worker starts leaves no files", async (t) => {
+test("a background launch that fails before its job is in the list leaves no files", async (t) => {
   const standIn = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
   t.after(() => standIn.kill("SIGKILL"));
   const cases = [

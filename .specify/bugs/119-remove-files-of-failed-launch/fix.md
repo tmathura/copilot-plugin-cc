@@ -7,14 +7,14 @@
 
 ## Summary
 
-When a background launch fails before its worker starts, the plugin now removes the job file and the log of that job.
+When a background launch fails before its job is in the job list, the plugin now removes the job file and the log of that job.
 Each file is removed on its own, and the user still sees the launch error. Patch release 1.0.58.
 
 ## Changes
 
 | File | Change | Notes |
 |------|--------|-------|
-| `plugins/copilot/scripts/copilot-companion.mjs` | modified | `enqueueBackgroundTask`: one `try` around the steps before the worker starts; the notice at the top |
+| `plugins/copilot/scripts/copilot-companion.mjs` | modified | `enqueueBackgroundTask`: one `try` around the steps up to the save of the job list; the notice at the top |
 | `tests/runtime-jobs.test.mjs` | tests added | two tests, see below |
 | `README.md` | modified | the difference from the Codex plugin, in the entry on background tasks |
 | `plugins/copilot/CHANGELOG.md` | modified | 1.0.58 |
@@ -24,7 +24,7 @@ Each file is removed on its own, and the user still sees the launch error. Patch
 
 Both are in `tests/runtime-jobs.test.mjs`. No existing test changed.
 
-- "a background launch that fails before its worker starts leaves no files". It has seven cases: a closed session, a held
+- "a background launch that fails before its job is in the list leaves no files". It has seven cases: a closed session, a held
   lock, a `state.json` that cannot be read, and a failure of the first line of the new log, the "Queued" line, the job
   file or the save. Each case checks the error, that no worker starts, and that `jobs/` is as it was.
 - "a file of a failed launch that cannot be removed does not keep the other file or hide the launch error". It has one
@@ -46,8 +46,11 @@ The tests were written first. All nine cases failed on the old code, because the
 
 ## Deviations from Assessment
 
-None. The assessment names `tests/runtime-background-cancel.test.mjs` or the file with the launch tests. The first one does
-not exist, so the tests are in `tests/runtime-jobs.test.mjs`.
+- The assessment names `tests/runtime-background-cancel.test.mjs` or the file with the launch tests. The first one does
+  not exist, so the tests are in `tests/runtime-jobs.test.mjs`.
+- 2026-12-27, PR review round 1: only texts changed. The README and the changelog say that a file that cannot be deleted stays.
+  The notice in the companion, the name of the first test and this file now say "before its job is in the list". A worker that
+  cannot start comes after that save, and its files stay.
 
 ## Follow-ups
 

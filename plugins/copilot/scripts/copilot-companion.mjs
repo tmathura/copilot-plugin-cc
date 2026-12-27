@@ -15,7 +15,7 @@
 // A finished run whose Copilot cannot be stopped shows its answer, and its job keeps the Copilot pid.
 // A worker does not claim a queued job whose Claude session closed after the job was made.
 // One table holds the options of each command, and a test compares it with the hints and the usage text.
-// A background launch that fails before its worker starts removes the job file and the log that it made.
+// A background launch that fails before its job is in the list removes the job file and the log that it made.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
