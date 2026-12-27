@@ -40,7 +40,7 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    `.specify/bugs/NNN-<slug>/`, into the worktree before its first commit. The main checkout must then
    be clean.
 4. Make the change, with its tests and docs. It holds one concern. A refactor that it needs is part of it when
-   the plan names it, with its callers and the reason. Look for code to reuse before you write new code
+   the planning notes name it, with its callers and the reason. Look for code to reuse before you write new code
    (constitution, "Development workflow"). If the work departs from the spec, update the spec in
    the same commit ("Keeping the spec current", below). If the change is a release, raise the
    version and add the `CHANGELOG.md` entry ("Release", below).

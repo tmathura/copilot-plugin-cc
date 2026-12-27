@@ -156,9 +156,6 @@ approval.
   plan, then `ExitPlanMode` for approval.
 - **Spec Kit spec flow** and **Spec Kit bug triage**: `plan.md` says how each one plans in Step 1.
 
-A plan names each refactor that the change needs: the callers that change or are new, and the reason. For a
-plan-mode plan, the comparison in the issue names it too.
-
 Run the local review loop on the approved plan (`REVIEW-LOOP.md`). Before each round, read
 REFERENCE.md "Checking review findings". A bug triage plan goes in a prompt file, as a plan-mode plan
 does. Apply confirmed findings to the plan. Correct Spec Kit files by hand.
@@ -205,8 +202,8 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
   `docs/development.md`). The record does not count toward the 3-file limit below.
 - A confirmed defect in the export command becomes a ticket draft that the owner approves.
 - Make one change per ticket. Do not change things nobody asked for. A refactor that the change needs is part of
-  it when the plan names it, with its callers and the reason. Reuse existing code before you write new code
-  (constitution, "Development workflow").
+  it when the planning notes name it, and it is no change of the scope. When the need shows later, add it there
+  before the code changes. Reuse existing code before you write new code (constitution, "Development workflow").
 - If more than 3 hand-written files must change, stop and suggest separate tickets. Generated files
   and lockfiles do not count.
 - When behaviour changes, update the docs in the same change.

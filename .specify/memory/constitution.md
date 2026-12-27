@@ -127,15 +127,15 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
   `export/<n>-history`, and one more PR. An export PR MUST hold only files that the history
   export command wrote (`docs/development.md`, "History"). A PR that holds a hand-written change
   is not an export PR and follows every rule of this section.
-- A change holds one concern: a feature, a fix, a refactor or a chore. A feature or a fix MAY also hold a
-  refactor that it needs: existing code moves or changes shape so that a new caller can use it, and each
-  present caller keeps its behaviour. The plan MUST name that refactor before its review: the callers that
-  change or are new, and the reason. The plan is the assessment, the spec, or the merged plan of a plan-mode
-  ticket, whose issue names it in `## Plan comparison`. Any other refactor is its own change.
+- A change holds one concern: a feature, a fix, a refactor or a chore. It MAY also hold a refactor that it
+  needs: existing code moves or changes shape so that a new caller can use it, and each present caller keeps
+  its behaviour. The planning notes MUST name that refactor: the callers that change or are new, and the
+  reason. The notes are the spec folder, the bug folder, or for a plan-mode ticket the `## Plan comparison` of
+  its issue. A need that shows later is added there before the code changes. Any other refactor is its own change.
 - Reuse comes first: before new code is written, the author looks for code that does the same thing and uses
-  it. A copy MUST NOT be written. Principle I wins: code that mirrors upstream keeps the module boundaries of
-  upstream, also when that means a copy. A copy that is already on `main`, and that the change does not need,
-  is out of scope.
+  it. A copy MUST NOT be written. The principles above win. For example, code that mirrors upstream keeps the
+  module boundaries of upstream (Principle I), also when that means a copy. A copy that is already on `main`,
+  and that the change does not need, is out of scope.
 - A plan's Constitution Check MUST mark each principle as met (with the planned proof), not relevant
   (with the reason), or not met. "Not met" is allowed only where a principle allows a change. It then
   needs the owner's approval and a line in Complexity Tracking. Anything else needs an amendment.
