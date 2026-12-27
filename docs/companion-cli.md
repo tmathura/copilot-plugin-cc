@@ -13,8 +13,10 @@ the jobs of your Claude sessions, and a gate that you turn on there does not run
 `COPILOT_COMPANION_PLUGIN_DATA` to the plugin's data folder ([Folders](configuration.md#folders)).
 
 The exit code is 0 for a success and 1 for an error. An error text goes to stderr, and then there is no JSON,
-except where this page says so. A `review`, `adversarial-review` or `task` that ran but failed still prints
-its JSON, with exit code 1.
+except where this page says so. When Copilot ran and reported a failure, `review`, `adversarial-review` and
+`task` still print their JSON, with exit code 1. An error can also stop a run after its start, for example a
+cancel between the first and the second try of an adversarial review. Then there is no JSON, so look at stdout
+before you parse it.
 
 ## Subcommands and flags
 
@@ -75,7 +77,7 @@ The exit code is 0 also when Copilot is not ready, so a script must look at `rea
 
 ### `adversarial-review`
 
-`review`, `target`, `threadId` and `copilot` as above, and:
+`target`, `threadId` and `copilot` as above, `review` with the name `Adversarial Review`, and:
 
 | Field | Content |
 | --- | --- |
@@ -122,16 +124,18 @@ Each job has the [fields of a job](operations.md#fields-of-a-job), and these:
 `job` is the entry of the job in `state.json`. `storedJob` is its job file, or `null` when there is none.
 `storedJob.result` holds the JSON output of the run: the one of `review`, `adversarial-review` or `task`,
 above. `storedJob.rendered` is the text that the run itself printed. `/copilot:result` prints that text for an
-adversarial review and for a failed job, and Copilot's own answer for every other one. A cancelled job, and a job
-that stopped with an error before it had a result, have neither field: `errorMessage` gives the reason. The exit
-code is 0 also for a job that failed.
+adversarial review and for a failed job, and Copilot's own answer for every other one. A job that was cancelled, or
+that stopped with an error, before it had a result has neither field: `errorMessage` gives the reason. A cancelled
+job can have both, when the review gate stopped it after it had saved a failed run. The exit code is 0 also for a
+job that failed.
 
 A job can also be `completed` with no saved result, when its job file could not be written. `storedJob` is then
 `null` or has no `result`, and `job.errorMessage` says so. The answer can still be in the log (`job.logFile`). So
 look for `storedJob.result` before you use it, and do not run a `--write` task again only because it is missing.
 
 When the job file is there but cannot be read, for example because its text is damaged, there is no JSON and the
-exit code is 1. `status <job id> --json` still gives the status, `errorMessage` and `logFile` of the job.
+exit code is 1; stderr has the reason. `status <job id> --json` still gives the status and `logFile` of the job, and
+`errorMessage` when the job has one.
 
 ### `cancel`
 

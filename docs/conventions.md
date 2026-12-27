@@ -72,8 +72,9 @@ first on the `PATH`. The program answers as the real CLI does, without a network
 - The second argument of `installFakeCopilot(binDir, behavior)` chooses what it does: `ok`, `fail`,
   `hang`, `not-logged-in` and others. `FAKE_COPILOT_BEHAVIOR` in the environment of one run wins over it. The
   comment in that file lists every behaviour and every `FAKE_COPILOT_*` variable.
-- It records each run: the arguments, the environment, the prompt and the files that Copilot could read.
-  `readFakeCopilotRuns` gives them to the test.
+- It records each run: the arguments, the environment, the prompt, the working folder and the files of each
+  `--add-dir` folder. It does not list the files of the working folder, which Copilot can read too.
+  `readFakeCopilotRuns` gives the records to the test.
 
 ### The helpers
 

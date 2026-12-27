@@ -307,7 +307,7 @@ The code is under `plugins/copilot/scripts/`. A limit that has its own text else
 | Tries on a busy file on Windows | see [Logs and state](#logs-and-state) | `WINDOWS_RETRY_MS` in `lib/state.mjs` |
 | Finished jobs that stay | see [Logs and state](#logs-and-state) | `MAX_JOBS` in `lib/state.mjs` |
 | `status --wait` | 4 minutes, with a look every 2 seconds | `DEFAULT_STATUS_WAIT_TIMEOUT_MS`, `DEFAULT_STATUS_POLL_INTERVAL_MS` in `copilot-companion.mjs` |
-| Jobs and log lines in the status | 8 jobs without `--all`, 4 log lines for each | `DEFAULT_MAX_STATUS_JOBS`, `DEFAULT_MAX_PROGRESS_LINES` in `lib/job-control.mjs` |
+| Jobs and log lines in the status | without `--all`, the finished jobs among the 8 newest jobs, with every active job and the last finished one; 4 log lines for each | `DEFAULT_MAX_STATUS_JOBS`, `DEFAULT_MAX_PROGRESS_LINES` in `lib/job-control.mjs` |
 | Clean-up at the end of a Claude session | 3.5 seconds in all: at most 1 for git and 2 for the stops, with 0.5 kept for the last save | `SESSION_END_BUDGET_MS`, `GIT_TIMEOUT_MS`, `STOP_WAIT_MS`, `FINAL_UPDATE_RESERVE_MS` in `session-lifecycle-hook.mjs` |
 | Wait before a process is killed, and one `taskkill` | see [Cancel](#cancel) | `DEFAULT_FORCE_KILL_AFTER_MS`, `TASKKILL_TIMEOUT_MS` in `lib/process.mjs` |
 | Wait for Copilot to exit after its result | see [Job states](#job-states) | `DEFAULT_RESULT_GRACE_MS` in `lib/prompt-mode.mjs` |
@@ -335,14 +335,29 @@ the reason. The state was not changed.
 | `The lock has no readable owner; if no Copilot companion is running, delete it and retry.` | Do the check below. Then delete the lock file that the message names. |
 | `Process <n> has ended, but <file> blocks freeing its lock; if no Copilot companion is running, delete <file> and retry.` | Do the check below. Then delete the `.reclaim` file that the message names, not the lock. |
 
-**The check before you delete a file.** First keep what you need, because a session that closes stops its jobs
-and removes their results ([End of a Claude session](#end-of-a-claude-session)). With a stuck lock,
-`/copilot:status` and `/copilot:result` still work: wait until no Copilot job works on your files, and copy each
-result that you want to keep. Then close the Claude Code sessions of this repository, and start no `/copilot:*`
-command until you are done. Look for `node` processes with `copilot-companion.mjs`, `session-lifecycle-hook.mjs`
-or `stop-review-gate-hook.mjs`: each of them can write the state. Wait until none runs. For a lock, then run the
-command that failed once more, in a new session. Delete the file only when the same message comes back, and look
-for these processes once more just before you do.
+**The check before you delete a file.** While the lock is stuck or the state file is damaged, the plugin cannot
+save the state. A job that ends can then still show `running`, and a session that closes does not stop its jobs.
+So look at the processes, not at the status:
+
+1. Interrupt Claude in each Claude Code session of this repository, and give it no new work and no `/copilot:*`
+   command. With the review gate on, each stop of Claude can start a new hook.
+2. Look for the processes of the jobs of this repository: `pid` (the companion) and `copilotPid` in
+   `jobs/<job id>.json`, and each process id that an `errorMessage` there, a job log or the message of the failed
+   command names. They can still change your files or the state. Wait until none runs. When one does not end, end it
+   yourself with its child processes, the companion before its Copilot (on Windows, "End process tree" in the
+   Details tab of Task Manager). First check that it is the right process: the system can use an id again, the name
+   of Copilot can be `node`, and a companion that is not in these files can belong to another repository.
+   Also wait for each hook, a `node` process with `session-lifecycle-hook.mjs` or `stop-review-gate-hook.mjs`. Do
+   not end a hook: it can belong to another repository. It ends by itself, after 15 minutes at most.
+3. Copy the `jobs` folder, which is next to the state file. It holds the jobs of all sessions. The text of a
+   result is in the field `rendered` of `jobs/<job id>.json`. When that field is not there, look in
+   `jobs/<job id>.log` for "Final output", or else for the last "Assistant message", which can be only a part.
+4. Close the Claude Code sessions of this repository, and do step 2 once more. When no process runs and the lock
+   or `.reclaim` file is still there, nothing uses it, so delete it.
+
+After that, open a new session. A job can still show `running` although its processes have ended. The new session
+does not list it: take its id from the file names in the `jobs` folder, and run `/copilot:cancel <job id>`. Before
+you start a `--write` task again, check what the old one did, in your files and with its shell commands.
 
 "No hard link could be made in the state folder" means that the volume has no hard links: see
 [Logs and state](#logs-and-state).
@@ -351,10 +366,10 @@ for these processes once more just before you do.
 
 - When the file could not be opened, for example because another program uses it, solve that and run the
   command again. The file is good, so do not delete it.
-- When its text is damaged (a JSON error, or "not a JSON object"), first do the check above, and check that no
-  Copilot of a job runs. Without the file, cancel cannot find them. Make a copy
-  of the file, then repair it. When you cannot repair it, delete it. The plugin then starts with an empty job
-  list, and the review gate is off: turn it on again with `/copilot:setup --enable-review-gate`.
+- When its text is damaged (a JSON error, or "not a JSON object"), `/copilot:status`, `/copilot:result` and
+  `/copilot:cancel` cannot find the jobs. Do the check above. Then make a copy of the file, and repair
+  it. When you cannot repair it, delete it. The plugin then starts with an empty job list, and the review gate is
+  off: turn it on again with `/copilot:setup --enable-review-gate`.
 - While the file cannot be read, the review gate reviews nothing and does not stop Claude. Its hook writes "The
   review gate did not run." with the reason to stderr. When the file is good again, run `/copilot:review` for the
   changes that Claude made in that time.
@@ -366,9 +381,13 @@ session of the job has ended. `/copilot:status <job id>` shows the log, which ca
 slow can still take the job. So run `/copilot:cancel <job id>`, and read its answer before you start the task
 again:
 
-- It says that the job is already `completed` or `failed`: read `/copilot:result <job id>`.
-- It cancelled the job: look at the log. When Copilot had started a `--write` task, it can have changed files, so
-  check them first.
+- It says that the job is already `completed` or `failed`, or that it stays so: read `/copilot:result <job id>`.
+- It says that a process could not be stopped: do what the message says, until none is left. The old task can
+  still change files until then.
+- It cancelled the job: open the log file that `/copilot:status <job id>` names after `Log:`. A line
+  "Session ready" there means that Copilot had started.
+
+In each case, check what a `--write` task did before you start it again, and ask only for the work that is left.
 
 ### Processes stay after a cancel
 
