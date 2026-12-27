@@ -528,9 +528,15 @@ The squash commit on `main` is this body, and the history entry of the ticket po
 - A ticket whose issue has no `## Plan comparison` still gets the section, with only the line about
   dropped options.
 - Leave out **Review rounds** until there is something to report.
+- A new PR for a branch that has closed or merged PRs has one line `Replaces #<old PR>` for each of them in
+  **State**. Each rewrite keeps these lines: the PR review loop reads the PRs that they name.
 - Do not add a "Generated with Claude Code" footer.
 - Each push to an open PR rewrites the body so it describes the branch as it is now. Never add a
   change log to it.
+- **Edit only an open PR.** Just before each `gh pr edit` of a ticket PR's title or body, read
+  `gh pr view <number> --json state,baseRefName`. If the read fails twice, stop and report. If it does not
+  show `OPEN` and `main`, do not edit the PR: `workflow-pr` does its lookup ("Create or update") again, and
+  any other step stops and reports the PR with its state.
 - **Check for sensitive text and skip words** before each `gh pr create` and each `gh pr edit` of a
   title or body, also the direct edits in "PR review loop". Run both checks of "Sensitive text" in
   `EXPORT.md` on the title and the body file, with `scan --merge-message`.

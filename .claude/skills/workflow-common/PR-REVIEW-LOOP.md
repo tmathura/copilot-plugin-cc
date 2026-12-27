@@ -56,6 +56,10 @@ Each round:
    gh api repos/tmathura/copilot-plugin-cc/issues/<pr>/comments --jq '.[] | select(.user.type == "Bot") | {id, login: .user.login, html_url}'
    ```
 
+   When **State** in the PR body has a line `Replaces #<old PR>` ("PR body" in `REFERENCE.md`), read that PR too,
+   with all pages and with the comments of the owner, and check its open findings in step 4. A finding there is
+   open until a commit of the branch or the PR body says that it was fixed or rejected. Its threads get no reply.
+
    A finding that lives only in a review body gets one PR comment (`gh pr comment <pr> --body-file
    "<file>"`) that says what happened to it.
 4. **Check the findings** ("Checking review findings" in `REFERENCE.md`). Fix the confirmed ones, here
@@ -63,8 +67,9 @@ Each round:
    If nothing was changed (every finding was rejected, or there were none), skip steps 5 to 7: reply and
    resolve (step 8), update the PR body with `gh pr edit <n> --body-file "<file>"` (nothing to push), and
    check the loop's end rule below. The body keeps every rejected finding ("PR body" in
-   `REFERENCE.md`). Check it for sensitive text and skip words before the edit, and check the live title
-   and body first too ("Sensitive text" in `EXPORT.md`): a new find in them stops the edit.
+   `REFERENCE.md`, also its check that the PR is still open). Check it for sensitive text and skip words
+   before the edit, and check the live title and body first too ("Sensitive text" in `EXPORT.md`): a new
+   find in them stops the edit.
 5. **Run a local review round on the fixes** (`REVIEW-LOOP.md`). An untracked file that is not the
    ticket's must be gone first, because the reviewers would get its text: stop and ask. Then: each ready
    local reviewer, with the
