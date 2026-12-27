@@ -15,9 +15,9 @@ This file holds what every step needs. The loops and long procedures are in the 
 | `REVIEW-LOOP.md` | "Local review loop", "Background calls", "Code review round" | The start of `workflow-auto`; the blind plan; the plan review; `workflow-manual` Step 7; the PR review loop (a wait in a reviewer's file, steps 5 and 6, the end rule); a release run ("Background calls") |
 | `PR-REVIEW-LOOP.md` | "PR review loop" | `workflow-manual` Step 8b; `EXPORT.md` step 9 |
 | `reviewers/<name>.md` | One reviewer: how to check, call, wait for and read it ("Reviewers", below) | A local reviewer: wherever `REVIEW-LOOP.md` is read to check or call it. An online reviewer: `PR-REVIEW-LOOP.md` steps 1 to 3 and its end rule |
-| `RELEASE.md` | "Release run", "Publishing" | `workflow-manual` Step 4 of a release ticket (the `CHANGELOG.md` entry) and Step 9 point 7 of a release; `workflow-auto` when it does a release run; a case in `RELEASE-RECORD.md` that names it |
-| `RELEASE-RECORD.md` | "Record", "Setup step 1" (with "Table as proof"), "Step 9 of the release run" and "A red CI run on `main`" | Before each release run, with `RELEASE.md`; `workflow-manual` Step 9 point 9 when a release run record exists; `workflow-auto` at its start, before each ticket, after each release run, merge and summary, and before the stop; `EXPORT.md` step 12 (the CI run on the export's merge commit) |
-| `EXPORT.md` | "History export", "Sensitive text", "A public secret" | The start of `workflow-manual` and `workflow-auto` and before each ticket (the hold file); before text is read from or written to GitHub, and before a commit or a reviewer call ("Sensitive text"); `workflow-manual` Step 9 (the checks before the merge, and point 8, the export); wherever another file names it |
+| `RELEASE.md` | "Release run", "Publishing" | `workflow-manual` Step 4 of a release ticket (the `CHANGELOG.md` entry) and Step 9 point 8 of a release; `workflow-auto` when it does a release run; a case in `RELEASE-RECORD.md` that names it |
+| `RELEASE-RECORD.md` | "Record", "Setup step 1" (with "Table as proof"), "Step 9 of the release run" and "A red CI run on `main`" | Before each release run, with `RELEASE.md`; `workflow-manual` Step 9 point 10 when a release run record exists; `workflow-auto` at its start, before each ticket, after each release run, merge and summary, and before the stop; `EXPORT.md` step 12 (the CI run on the export's merge commit) |
+| `EXPORT.md` | "History export", "Sensitive text", "A public secret" | The start of `workflow-manual` and `workflow-auto` and before each ticket (the hold file); before text is read from or written to GitHub, and before a commit or a reviewer call ("Sensitive text"); `workflow-manual` Step 9 (the checks before the merge, and point 9, the export); wherever another file names it |
 | `EXPORT-RECOVERY.md` | What to do when a step of the export goes wrong, "Title repair", "Behind main" and "Output of merge and close" | Only when `EXPORT.md`, `workflow-pr`, `workflow-auto` or `workflow-manual` Step 9 sends you there |
 | `RECOVERY.md` | "A lost or late report", "A failed page build" | Only when the case comes up: "Subagents" and "Spec review page" below |
 | `BUG-TRIAGE.md` | "Bug triage" | Before bug triage is offered or used: the planning mode question of a ticket that touches the plugin, and Steps 4, 5, 6, 7 and 8b of a bug triage ticket; `workflow-commit` when bug notes are committed; a bug check that the after-compaction hook runs again |
@@ -273,7 +273,8 @@ the file test in "Is this ticket a release?" below.
   `--ask-merge` gives permission to merge each PR that Step 9 finds ready, and to publish each
   release whose release run allows publishing.
 - The permission for a ticket covers its export PR too (`EXPORT.md`): its commit, push and PR,
-  and its merge once the owner answered **Merge now** for the ticket's own PR (or
+  and its merge once the owner answered **Merge now** for the ticket's own PR, or allowed it in "A merged
+  ticket" in `resume.md` (or
   `workflow-auto` runs without `--ask-merge`). There is no second merge question.
 - Never commit or push on `main`.
 - Never `git add .` or `git add -A`. Stage files by name, or use `git add -u`.

@@ -59,6 +59,44 @@ ask. With `--ask-merge`, the merge and release questions are still asked. Step 9
 
 `$ARGUMENTS` is a ticket id (`12` or `#12`), or empty, or `new`.
 
+**A ticket id: first read its state,** before any edit, branch or worktree: the issue's state
+(`gh issue view <n> -R tmathura/copilot-plugin-cc --json state --jq .state`), and the PRs of the ticket into
+`main`, from all pages:
+
+```bash
+gh api --paginate "repos/tmathura/copilot-plugin-cc/pulls?state=all&base=main&per_page=100" --jq '.[] | select(.head.repo.full_name == "tmathura/copilot-plugin-cc" and (.head.ref | test("^(feature|bugfix)/<n>-"))) | [.number, .state, .merged_at, .merge_commit_sha, .head.ref, .head.sha] | @tsv'
+```
+
+A PR with a `merged_at` time is merged. When there is one, first get the commits: `git fetch origin`, and
+`git fetch origin refs/pull/<PR number>/head` for each merged PR. A merged head holds a branch when
+`git merge-base --is-ancestor <branch tip> <head sha>` exits with 0 (1 means no). The branches of the ticket are
+`feature/<n>-*` and `bugfix/<n>-*`, local and on `origin` (`git ls-remote --heads origin`).
+
+A ticket with a merged PR has **open work** when one of these is true:
+
+- the issue was opened again after the last merge:
+  `gh api --paginate "repos/tmathura/copilot-plugin-cc/issues/<n>/events" --jq '.[] | select(.event == "reopened") | .created_at'`;
+- the last merged PR does not close the issue. This prints `false` then:
+  `gh pr view <PR number> -R tmathura/copilot-plugin-cc --json closingIssuesReferences --jq 'any(.closingIssuesReferences[]; .number == <n>)'`;
+- it has an open PR;
+- it has a branch that no merged head holds.
+
+If one of these commands fails twice, stop and report. Then take the first case that fits:
+
+- **Closed, and no merged PR:** say so and stop. Change nothing.
+- **Closed, with a merged PR:** do "A merged ticket" in `resume.md`. Name an open PR of the ticket in the report,
+  and do not work on it.
+- **Open, with a merged PR, and changes that are not committed in the worktree of a branch that a merged head
+  holds:** stop, and ask what happens to them.
+- **Open, with a merged PR and no open work:** do "A merged ticket" too.
+- **Open, with a merged PR and open work:** name the open work, and ask: **Go on with the open work
+  (Recommended)** / **Finish the merged part** ("A merged ticket") / **Stop**. To go on, leave out each branch
+  that a merged head holds. One branch is left: resume it. None is left: the ticket counts as one with no
+  branch, and its new branch gets a slug that no old one has. More are left: stop and ask.
+- **No merged PR:** go on below.
+
+Then:
+
 - **A ticket id with a branch:** resume it (see "Resume").
 - **A ticket id with no branch:**
   - Read the issue (write it to a file and check it first, as "Each read of GitHub text" in `EXPORT.md`

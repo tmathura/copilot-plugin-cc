@@ -110,34 +110,39 @@ To merge:
    A secret in it takes "A public secret" at once, and the run does not go on to point 3: read the
    state with `gh pr view <n> --json state` to pick the case of its step 3. For a ticket PR, `MERGED`
    is a merged ticket with no export PR yet: leave the worktree with `ExitWorktree` (`keep`), and
-   points 4 to 8 wait for the owner. For an export PR, "Output of merge and close" in
+   points 4 to 9 wait for the owner. For an export PR, "Output of merge and close" in
    `EXPORT-RECOVERY.md` says what its state takes.
 3. Whatever exit code point 2 gave, check that `gh pr view <n> --json state,mergeable,mergeStateStatus,baseRefName`
    shows `MERGED` with the base `main`. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date
    and ask again. Otherwise, if it is not `MERGED`, or it was merged into another base, stop and
    report: the change is not on `main`.
-4. `ExitWorktree` with `action: "keep"`.
-5. Run the "Cleanup" commands in `workflow-branch`. `git branch -D` is safe only after the check
+4. Not for an export PR: check that the merge closed the ticket's issue (its number, not the one of the PR)
+   (`gh issue view <issue number> -R tmathura/copilot-plugin-cc --json state --jq .state`). When it is `OPEN`,
+   wait with a background `exec sleep 10` and read it once more. Still `OPEN`: run
+   `gh issue close <issue number> -R tmathura/copilot-plugin-cc --comment 'Closed by hand: PR #<PR number> is merged.'`.
+   When that fails, say in the report that the issue is still open.
+5. `ExitWorktree` with `action: "keep"`.
+6. Run the "Cleanup" commands in `workflow-branch`. `git branch -D` is safe only after the check
    in point 3. A squash merge makes the branch look unmerged to `git branch -d`.
-6. Run `git -C "$MAIN" pull --ff-only origin main`.
-7. If the PR raised the plugin version, it is a release. Read `RELEASE.md` and `RELEASE-RECORD.md`
+7. Run `git -C "$MAIN" pull --ff-only origin main`.
+8. If the PR raised the plugin version, it is a release. Read `RELEASE.md` and `RELEASE-RECORD.md`
    before this step. Do the release run ("Release run" in `RELEASE.md`) on the merge commit, without
    asking. Only when its result allows publishing, show the checked notes file ("Publishing" in
    `RELEASE.md`) as the preview, and ask: **Publish (Recommended)** / **Not now**. On **Publish**,
    write the `publish answer` line to the record ("Record" in `RELEASE-RECORD.md`), and publish as "Publishing" says, with its **Tag check**
    after this answer. On **Not now**, set the record's result to `waits`. Otherwise follow "Result" in "Release run". A stop in
-   `RELEASE-RECORD.md` Setup step 1 or "Table as proof" returns here: do point 8, then stop. A public
+   `RELEASE-RECORD.md` Setup step 1 or "Table as proof" returns here: do point 9, then stop. A public
    secret still stops at once.
-8. Do the history export (`EXPORT.md`): the export PR for this ticket. Do it after point 7
+9. Do the history export (`EXPORT.md`): the export PR for this ticket. Do it after point 8
    whatever the release run gave. Do not ask before its merge: the answer to the merge question above
    covers it. If it fails, the ticket is still done; only a public secret holds it ("A public secret"
    in `EXPORT.md`).
-9. Report the PR URL, the merge commit on `main`, the rounds of each loop, any rejected findings, the
-   issue that `Closes #<n>` closed, the release URL if there is one, and the fix ticket for a failed
-   release. When a `release-run-*.md` record exists in `$WT_ROOT`, read `RELEASE-RECORD.md`, and report
-   each release run record that is not finished ("Record" there), with what it asks of the owner. Report
-   the export PR with its merge commit, or why there is none, a red CI run on the export's merge commit,
-   and each new sensitive find by its kind and place. If the defect also exists in codex-plugin-cc and
-   upstream has not fixed it ("Tickets", Upstream), say so. The owner reports it upstream, or finds the
-   upstream issue. Give the owner the command to run with that upstream issue number:
-   `gh issue comment <issue number> -R tmathura/copilot-plugin-cc --body 'Reported upstream: openai/codex-plugin-cc#<m>'` (the ticket's issue, not the PR).
+10. Report the PR URL, the merge commit on `main`, the rounds of each loop, any rejected findings, the
+    issue that `Closes #<n>` closed, the release URL if there is one, and the fix ticket for a failed
+    release. When a `release-run-*.md` record exists in `$WT_ROOT`, read `RELEASE-RECORD.md`, and report
+    each release run record that is not finished ("Record" there), with what it asks of the owner. Report
+    the export PR with its merge commit, or why there is none, a red CI run on the export's merge commit,
+    and each new sensitive find by its kind and place. If the defect also exists in codex-plugin-cc and
+    upstream has not fixed it ("Tickets", Upstream), say so. The owner reports it upstream, or finds the
+    upstream issue. Give the owner the command to run with that upstream issue number:
+    `gh issue comment <issue number> -R tmathura/copilot-plugin-cc --body 'Reported upstream: openai/codex-plugin-cc#<m>'` (the ticket's issue, not the PR).

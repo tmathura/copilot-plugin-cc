@@ -132,7 +132,7 @@ Skip a finished record, also this session's own. For the others:
    When the table is the proof, write no record, change no record and add no `hold:` line.
 
    When `workflow-manual` Step 9 called this step, a stop here returns there: Step 9 does its
-   point 8 (the history export) and then stops. At the start of `workflow-auto` it stops and
+   point 9 (the history export) and then stops. At the start of `workflow-auto` it stops and
    reports as above. A public secret still stops at once.
 
 ## Step 9 of the release run
