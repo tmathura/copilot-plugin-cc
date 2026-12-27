@@ -23,7 +23,7 @@
 
 - [X] T008 Update the README section "Differences from the Codex plugin" (FR-008)
 - [X] T009 Run `npm run bump-version` for the next patch and add its entry to `plugins/copilot/CHANGELOG.md` (FR-009)
-- [ ] T010 Run `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .`, each to exit 0
+- [X] T010 Run `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .`, each to exit 0
 
 ## Dependencies
 
