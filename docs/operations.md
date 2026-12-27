@@ -175,6 +175,7 @@ A lock file holds the `pid` of its owner, a `token` and a `mark` (`makeOwner`).
 | `id` | `review-…` or `task-…` |
 | `kind`, `kindLabel`, `jobClass` | the sort of job. `jobClass` is `review` or `task` |
 | `title`, `summary` | the texts that the status shows |
+| `runSummary` | the earlier `summary`, while `summary` names a process that could not be stopped |
 | `workspaceRoot` | the workspace of the job |
 | `write` | whether the task may change files |
 | `status`, `phase` | the [state](#job-states), and the step that Copilot is at |
@@ -184,12 +185,12 @@ A lock file holds the `pid` of its owner, a `token` and a `mark` (`makeOwner`).
 | `pid`, `copilotPid` | the companion and the Copilot process, while they can still run |
 | `pidMark`, `copilotPidMark` | how the plugin recognises these processes ([Cancel](#cancel)) |
 | `logFile` | the path of the log |
-| `errorMessage` | why the job failed or was cancelled |
+| `errorMessage` | why the job was cancelled, stopped with an error, or could not save its result, or which process could not be stopped. When Copilot itself reports a failure, the reason is in `result` and in `rendered` |
 | `request` | of a background task: what the worker runs, with the whole prompt |
 | `stopGateRunId` | set for a job of the review gate, so a resume does not take it |
 
 The job file `jobs/<job id>.json` also has `result` (the JSON output of the run) and `rendered` (the text that
-`/copilot:result` prints).
+the run printed). [companion-cli.md](companion-cli.md#result) says when a job has neither.
 
 ## Cancel
 
@@ -328,17 +329,23 @@ the reason. The state was not changed.
 
 | The message ends with | What to do |
 | --- | --- |
-| "Process <n> holds the lock; retry when it finishes." | Run the command again. |
-| "Process <n> has ended; retry." | Run the command again. |
-| "Process <n> is freeing the lock of ended process <m>; retry when it finishes." | Run the command again. |
-| "The lock has no readable owner; if no Copilot companion is running, delete it and retry." | Check that no `node` process with `copilot-companion.mjs` runs. Then delete the lock file that the message names. |
-| "Process <n> has ended, but <file> blocks freeing its lock; if no Copilot companion is running, delete <file> and retry." | The same check. Then delete the `.reclaim` file that the message names, not the lock. |
+| `Process <n> holds the lock; retry when it finishes.` | Run the command again. |
+| `Process <n> has ended; retry.` | Run the command again. |
+| `Process <n> is freeing the lock of ended process <m>; retry when it finishes.` | Run the command again. |
+| `The lock has no readable owner; if no Copilot companion is running, delete it and retry.` | Check that no `node` process with `copilot-companion.mjs` or `session-lifecycle-hook.mjs` runs: a session that ends uses the lock too. Then delete the lock file that the message names. |
+| `Process <n> has ended, but <file> blocks freeing its lock; if no Copilot companion is running, delete <file> and retry.` | The same check. Then delete the `.reclaim` file that the message names, not the lock. |
 
 "No hard link could be made in the state folder" means that the volume has no hard links: see
 [Logs and state](#logs-and-state).
 
-"Cannot read the job state <file>" means that `state.json` is damaged. Repair the file, or delete it. Without
-it, the plugin starts with an empty job list, and the review gate is off.
+`Cannot read the job state <file>` comes with the reason in brackets. The file was not changed.
+
+- When the file could not be opened, for example because another program uses it, solve that and run the
+  command again. The file is good, so do not delete it.
+- When its text is damaged (a JSON error, or "not a JSON object"), first check that no `node` process with
+  `copilot-companion.mjs` and no Copilot of a job runs. Without the file, cancel cannot find them. Make a copy
+  of the file, then repair it. When you cannot repair it, delete it. The plugin then starts with an empty job
+  list, and the review gate is off: turn it on again with `/copilot:setup --enable-review-gate`.
 
 ### A job stays `queued`
 

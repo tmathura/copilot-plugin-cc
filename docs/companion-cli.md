@@ -8,6 +8,10 @@ The [README](../README.md#usage) says how to use the commands in Claude Code.
 node plugins/copilot/scripts/copilot-companion.mjs <subcommand> [flags]
 ```
 
+Outside Claude Code, it keeps its jobs and the review gate setting in `~/.copilot-companion`, so it does not see
+the jobs of your Claude sessions, and a gate that you turn on there does not run. To use the same state, set
+`COPILOT_COMPANION_PLUGIN_DATA` to the plugin's data folder ([Folders](configuration.md#folders)).
+
 The exit code is 0 for a success and 1 for an error. An error text goes to stderr, and then there is no JSON,
 except where this page says so. A `review`, `adversarial-review` or `task` that ran but failed still prints
 its JSON, with exit code 1.
@@ -89,6 +93,8 @@ With no job id: `workspaceRoot`, `config` (`stopReviewGate`), `sessionRuntime`, 
 `latestFinished` (a job or `null`), `recent` (a list of jobs) and `needsReview`.
 
 With a job id: `workspaceRoot` and `job`. With `--wait` also `waitTimedOut` and `timeoutMs`.
+The exit code is 0 also when the wait ends and the job still runs. `waitTimedOut` is then `true`, so look at it
+and at `job.status`.
 
 Each job has the [fields of a job](operations.md#fields-of-a-job), and `progressPreview` (the last lines of its
 log), `elapsed` and `duration`.
@@ -97,7 +103,10 @@ log), `elapsed` and `duration`.
 
 `job` is the entry of the job in `state.json`. `storedJob` is its job file, or `null` when there is none.
 `storedJob.result` holds the JSON output of the run: the one of `review`, `adversarial-review` or `task`,
-above. `storedJob.rendered` is the text that the command prints. The exit code is 0 also for a job that failed.
+above. `storedJob.rendered` is the text that the run itself printed. `/copilot:result` prints that text for an
+adversarial review and for a failed job, and Copilot's own answer for every other one. A cancelled job, and a job
+that stopped with an error before it had a result, have neither field: `errorMessage` gives the reason. The exit
+code is 0 also for a job that failed.
 
 ### `cancel`
 

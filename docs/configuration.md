@@ -155,6 +155,10 @@ This is every variable that the plugin reads, sets or removes. The code is under
 | `COPILOT_COMPANION_STOP_GATE_RUN_ID` | the review gate hook sets it, to find the job of its own run | `runStopReview` in `stop-review-gate-hook.mjs`, `createJobRecord` in `lib/tracked-jobs.mjs` |
 | `CLAUDE_PROJECT_DIR` | the folder of the review gate when the hook input names none | `main` in `stop-review-gate-hook.mjs` |
 | `GIT_DIR`, `GIT_WORK_TREE` | git reads them. The plugin looks whether they are set, because the nearest `.git` folder can then be the wrong one | `resolveWorkspaceRootWithin` in `lib/workspace.mjs`; `isOutsideGit` in `stop-review-gate-hook.mjs` (`GIT_DIR` only) |
+| `GIT_NO_LAZY_FETCH`, `GIT_ALLOW_PROTOCOL` | sets them for git in a review, so that git fetches nothing ([What a review reads](architecture.md#what-a-review-reads)) | `gitEnv` in `lib/git.mjs` |
+| `GIT_LITERAL_PATHSPECS`, `GIT_GLOB_PATHSPECS`, `GIT_NOGLOB_PATHSPECS` | sets them to `0` for git when it lists the new files of the whole repo, because a value of yours can change what `:/` means | `getWorkingTreeState` in `lib/git.mjs` |
+| `NoDefaultCurrentDirectoryInExePath` | sets it on Windows, so that no program of the working folder starts in place of `git` or `taskkill` | `lib/process.mjs` |
+| `SystemRoot`, `PSModulePath`, `LC_ALL`, `TZ` | for the check of a process id. On Windows it finds PowerShell with `SystemRoot` and sets `PSModulePath` for it. On macOS it sets `LC_ALL` and `TZ` for `ps` | `startTimeCommand` in `lib/process.mjs` |
 | `PATH` | finds `copilot` | `resolveLauncher` in `lib/process.mjs` |
 | `COPILOT_HOME` | reads your own Copilot folder from it, and sets it to the plugin's folder for a read-only run ([Permission profiles](#permission-profiles)) | `buildCopilotEnv`, `copyLoggedInAccounts` in `lib/copilot.mjs` |
 | `COPILOT_GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_TOKEN` | Copilot reads them. Setup names the one that is set ([Log in](#log-in)) | `getCopilotAuthStatus` in `lib/copilot.mjs` |
