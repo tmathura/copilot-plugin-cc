@@ -24,7 +24,7 @@ with the folder of the check into the request (FR-005). `status --wait` keeps it
 
 **Constraints**: no change of the output but what SC-003 names
 
-**Scale/Scope**: the companion, the modules in `scripts/lib`, their tests, README, the port spec, CHANGELOG and version files
+**Scale/Scope**: the companion, the modules in `scripts/lib`, their tests, README, CHANGELOG and version files
 
 ## Constitution Check
 
