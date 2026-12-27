@@ -35,6 +35,9 @@ the flags of each one.
   reads them, and runs the command in the background itself.
 - `--args-stdin`, as the last argument, reads more arguments from stdin. The slash commands use it
   ([Command text](architecture.md#command-text)). `task` does not have it.
+- Give a prompt or a focus text as one quoted argument after `--`, for example `task --json -- "<text>"`. When
+  the text is several arguments with no `--` before them, a flag anywhere in it counts: a `--write` in the text
+  lets the task change files.
 - `help`, `--help` or no subcommand prints the usage text.
 
 These parts are for the plugin itself. They can change without notice:
@@ -59,6 +62,8 @@ These parts are for the plugin itself. They can change without notice:
 | `reviewGateEnabled` | whether the review gate is on for this workspace |
 | `actionsTaken`, `nextSteps` | lists of texts |
 
+The exit code is 0 also when Copilot is not ready, so a script must look at `ready`.
+
 ### `review`
 
 | Field | Content |
@@ -75,10 +80,14 @@ These parts are for the plugin itself. They can change without notice:
 | Field | Content |
 | --- | --- |
 | `context` | `repoRoot`, `branch`, `summary` |
-| `result` | the answer as [review-output.schema.json](../plugins/copilot/schemas/review-output.schema.json) gives it, or `null` when Copilot's answer does not fit the schema |
+| `result` | the answer as [review-output.schema.json](../plugins/copilot/schemas/review-output.schema.json) gives it, or `null` when the review has no verdict: the run failed, there is no answer, or the answer does not fit the schema |
 | `rawOutput` | Copilot's answer as text |
 | `parseError` | why there is no `result`, or `null` |
 | `reasoningSummary` | a list of texts |
+| `secondTry` | `true` when Copilot gave no answer and the review asked once more. Otherwise the field is not there |
+
+`copilot.status` is only about the Copilot run. It can be 0 when the review has no verdict; the exit code is then
+1. So a script must look at the exit code or at `parseError`.
 
 ### `task`
 
@@ -96,8 +105,12 @@ With a job id: `workspaceRoot` and `job`. With `--wait` also `waitTimedOut` and 
 The exit code is 0 also when the wait ends and the job still runs. `waitTimedOut` is then `true`, so look at it
 and at `job.status`.
 
-Each job has the [fields of a job](operations.md#fields-of-a-job), and `progressPreview` (the last lines of its
-log), `elapsed` and `duration`.
+Each job has the [fields of a job](operations.md#fields-of-a-job), and these:
+
+- `progressPreview`: the last lines of its log, for a `queued`, `running` or `failed` job. For any other job, the
+  list is empty.
+- `elapsed`: the time since its start, or from its start to its end.
+- `duration`: the time from its start to its end, or `null` while it is active.
 
 ### `result`
 
@@ -107,6 +120,10 @@ above. `storedJob.rendered` is the text that the run itself printed. `/copilot:r
 adversarial review and for a failed job, and Copilot's own answer for every other one. A cancelled job, and a job
 that stopped with an error before it had a result, have neither field: `errorMessage` gives the reason. The exit
 code is 0 also for a job that failed.
+
+A job can also be `completed` with no saved result, when its job file could not be written. `storedJob` is then
+`null` or has no `result`, and `job.errorMessage` says so. The answer can still be in the log (`job.logFile`). So
+look for `storedJob.result` before you use it, and do not run a `--write` task again only because it is missing.
 
 ### `cancel`
 

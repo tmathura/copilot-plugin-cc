@@ -332,8 +332,14 @@ the reason. The state was not changed.
 | `Process <n> holds the lock; retry when it finishes.` | Run the command again. |
 | `Process <n> has ended; retry.` | Run the command again. |
 | `Process <n> is freeing the lock of ended process <m>; retry when it finishes.` | Run the command again. |
-| `The lock has no readable owner; if no Copilot companion is running, delete it and retry.` | Check that no `node` process with `copilot-companion.mjs` or `session-lifecycle-hook.mjs` runs: a session that ends uses the lock too. Then delete the lock file that the message names. |
-| `Process <n> has ended, but <file> blocks freeing its lock; if no Copilot companion is running, delete <file> and retry.` | The same check. Then delete the `.reclaim` file that the message names, not the lock. |
+| `The lock has no readable owner; if no Copilot companion is running, delete it and retry.` | Do the check below. Then delete the lock file that the message names. |
+| `Process <n> has ended, but <file> blocks freeing its lock; if no Copilot companion is running, delete <file> and retry.` | Do the check below. Then delete the `.reclaim` file that the message names, not the lock. |
+
+**The check before you delete a file.** Close the Claude Code sessions of this repository, and start no
+`/copilot:*` command until you are done. Then look for `node` processes with `copilot-companion.mjs`,
+`session-lifecycle-hook.mjs` or `stop-review-gate-hook.mjs`: each of them can write the state. Wait until none
+runs. For a lock, then run the command that failed once more, in a new session. Delete the file only when the
+same message comes back, and look for these processes once more just before you do.
 
 "No hard link could be made in the state folder" means that the volume has no hard links: see
 [Logs and state](#logs-and-state).
@@ -342,10 +348,13 @@ the reason. The state was not changed.
 
 - When the file could not be opened, for example because another program uses it, solve that and run the
   command again. The file is good, so do not delete it.
-- When its text is damaged (a JSON error, or "not a JSON object"), first check that no `node` process with
-  `copilot-companion.mjs` and no Copilot of a job runs. Without the file, cancel cannot find them. Make a copy
+- When its text is damaged (a JSON error, or "not a JSON object"), first do the check above, and check that no
+  Copilot of a job runs. Without the file, cancel cannot find them. Make a copy
   of the file, then repair it. When you cannot repair it, delete it. The plugin then starts with an empty job
   list, and the review gate is off: turn it on again with `/copilot:setup --enable-review-gate`.
+- While the file cannot be read, the review gate reviews nothing and does not stop Claude. Its hook writes "The
+  review gate did not run." with the reason to stderr. When the file is good again, run `/copilot:review` for the
+  changes that Claude made in that time.
 
 ### A job stays `queued`
 
