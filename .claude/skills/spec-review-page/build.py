@@ -3,7 +3,7 @@
 Usage:
   python build.py '<spec dir>' '<content.md>' --ticket '#<n>' --title '<title>' --snapshot <hash> --date <yyyy-mm-dd>
 
-It needs Python 3.9 or later, and git, node and a signed-in gh on the PATH. The content file must lie
+It needs Python 3.9 or later, and node and a signed-in gh on the PATH. The content file must lie
 outside the spec folder.
 
 A citation is [[cite file:line]] or [[cite file:line label]]. It becomes a link that opens the line on
@@ -257,13 +257,20 @@ def run_tool(what: str, command: list[str], text: str = "") -> tuple[int, str, s
     return done.returncode, done.stdout.decode("utf-8", "replace"), done.stderr.decode("utf-8", "replace")
 
 
-def main_checkout(checkouts: list[pathlib.Path]) -> pathlib.Path:
-    git = find_program("git", checkouts)
-    command = [git, "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"]
-    status, answer, error = run_tool("git", command)
-    if status != 0:
-        sys.exit(f"not written: git cannot name the main checkout: {error.strip()}")
-    return pathlib.Path(answer.rstrip("\r\n")).parent
+def main_checkout() -> pathlib.Path:
+    """Read git's own files and start no git: until this folder is known, a git that lies in it could run."""
+    link = ROOT / ".git"
+    if link.is_dir():
+        return ROOT
+    try:
+        key, _, folder = link.read_text(encoding="utf-8").rstrip("\r\n").partition(": ")
+        if key != "gitdir":
+            raise ValueError(f"{link} has no gitdir line")
+        git_dir = ROOT / folder
+        common = git_dir / (git_dir / "commondir").read_text(encoding="utf-8").rstrip("\r\n")
+        return pathlib.Path(os.path.realpath(common)).parent
+    except (OSError, ValueError) as e:
+        sys.exit(f"not written: cannot find the main checkout: {e}")
 
 
 def check_sensitive(texts: dict[str, str], checkouts: list[pathlib.Path], main_root: pathlib.Path) -> None:
@@ -400,9 +407,8 @@ The files of this folder. Quote the file and the line when you comment on the PR
         return page, links
 
     page, _ = assemble()
-    checkouts = [ROOT, pathlib.Path.cwd()]
-    main_root = main_checkout(checkouts)
-    checkouts.append(main_root)
+    main_root = main_checkout()
+    checkouts = [ROOT, pathlib.Path.cwd(), main_root]
     gh = find_program("gh", checkouts)
     # An escape in the page can cut a value in two, so the texts are also checked as they were given.
     given = "\n".join([a.ticket, a.title, a.date, *sources])

@@ -44,11 +44,14 @@ function answer(args) {
   return 0;
 }
 
-// On Windows this file is loaded by every node process of the build; only gh.exe is the fake.
+// On Windows this file is loaded by every node process of the build; only gh.exe and git.exe are fakes.
 if (process.platform !== "win32") {
   process.exit(answer(process.argv.slice(2)));
 } else if (path.basename(process.execPath).toLowerCase() === "gh.exe") {
   process.exit(answer([process.argv[1] && path.basename(process.argv[1]), ...process.argv.slice(2)]));
+} else if (path.basename(process.execPath).toLowerCase() === "git.exe") {
+  fs.writeFileSync(path.join(path.dirname(process.execPath), "git-started"), "");
+  process.exit(1);
 }
 `;
 
@@ -78,15 +81,37 @@ export function installFakeGh(binDir) {
   };
 }
 
+// Writes a `git` into binDir that fails, and returns the file that it makes when it starts. On Windows it
+// needs the NODE_OPTIONS of installFakeGh.
+export function installFakeGit(binDir) {
+  const started = path.join(binDir, "git-started");
+  if (isWindows) {
+    linkOrCopy(process.execPath, path.join(binDir, "git.exe"));
+  } else {
+    writeExecutable(path.join(binDir, "git"), `#!/bin/sh\n: > '${started}'\nexit 1\n`);
+  }
+  return started;
+}
+
+// A PATH folder with node and nothing else.
+export function folderWithNode() {
+  const binDir = makeTempDir("path-with-node-");
+  if (isWindows) {
+    linkOrCopy(process.execPath, path.join(binDir, "node.exe"));
+  } else {
+    writeExecutable(path.join(binDir, "node"), `#!/bin/sh\nexec '${process.execPath}' "$@"\n`);
+  }
+  return binDir;
+}
+
 // PATH folders with git and node, and never with the real gh.
 export function foldersWithoutGh() {
   if (isWindows) {
     return folders.filter((folder) => !fs.existsSync(path.join(folder, "gh.exe")));
   }
-  const binDir = makeTempDir("path-without-gh-");
+  const binDir = folderWithNode();
   const git = folders.map((folder) => path.join(folder, "git")).find((file) => fs.existsSync(file));
   writeExecutable(path.join(binDir, "git"), `#!/bin/sh\nexec '${git}' "$@"\n`);
-  writeExecutable(path.join(binDir, "node"), `#!/bin/sh\nexec '${process.execPath}' "$@"\n`);
   return [binDir];
 }
 

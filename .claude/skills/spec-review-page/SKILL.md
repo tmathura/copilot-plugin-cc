@@ -36,7 +36,8 @@ until needed. Do not relax these rules:
 
 ## Step 1: Locate the spec and the previous page
 
-1. If a spec directory was given, use it. Otherwise `git rev-parse --abbrev-ref HEAD`, take `<n>`
+1. If a spec directory was given, use it, and write it from here on as its path from the root of the checkout.
+   Otherwise `git rev-parse --abbrev-ref HEAD`, take `<n>`
    from the branch `<type>/<n>-<slug>`, pad it to 3 digits (`printf '%03d' <n>`) and glob
    `.specify/specs/NNN-*` and `.specify/bugs/NNN-*` (no trailing `/`). If nothing matches, or more
    than one folder matches, ask for the path. The ticket number `<n>` for step 4 is the
@@ -158,7 +159,7 @@ wrote nothing, and it says why. It fails when:
 - the spec folder is or holds a link, or the content file is inside it;
 - a citation names a file or a line that does not exist;
 - the check for sensitive text finds something;
-- `git`, `node` or `gh` is not in an absolute `PATH` folder outside the checkout, or `gh` is not signed in;
+- `node` or `gh` is not in an absolute `PATH` folder outside the checkout, or `gh` is not signed in;
 - GitHub does not show a citation as a link, or does not show the list of sources as an open part;
 - there is a delta section, but no previous page, or one with an empty snapshot.
 

@@ -455,7 +455,7 @@ The page is `<folder>/review.md`. A folder can still hold the old form, `<folder
 skill's marker, step 2 removes it with the commit of the new page. One with no marker was written by hand: leave it.
 The page is Markdown itself, but it is no source: it never counts as a changed Markdown file of the folder.
 
-If no other change than one to these two paths is not committed, a page step was maybe cut off. First run
+If only these two paths have changes that are not committed, a page step was maybe cut off. First run
 `node .claude/skills/workflow-common/review-rounds.mjs current <folder> --disk`. Exit 0: the page on the disk is
 current. Commit it with step 2 below, with no new build. Exit 2: stop and report. Exit 1: look for the skill's
 marker in it (Step 1 of `spec-review-page`), or in its copy in HEAD when the file is deleted. With the marker, a page
@@ -501,8 +501,8 @@ change of that Markdown. `review-rounds.md` never counts as such a change. Exit 
        succeeds (nothing is staged).
    - Any other result is a failed build: read "A failed page build" in `RECOVERY.md`.
 2. Commit the page on its own: `workflow-commit` with the description `Refresh the spec review page`
-   and the file list `<folder>/review.md`. When the folder has a `review.html` with the skill's marker,
-   `git rm -q` it first and add its path to the list. This rule is the request to commit that
+   and as the file list each of the two paths that status lists. When the folder has a `review.html` with the
+   skill's marker, `git rm -q` it first. This rule is the request to commit that
    `spec-review-page` Step 5 waits for.
 
 ## Blind plan

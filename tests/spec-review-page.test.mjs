@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
-import { envWithPath, findPython, foldersWithoutGh, installFakeGh } from "./fake-gh-fixture.mjs";
+import { envWithPath, findPython, folderWithNode, foldersWithoutGh, installFakeGh, installFakeGit } from "./fake-gh-fixture.mjs";
 import { git, initGitRepo, makeTempDir, run } from "./helpers.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -638,6 +638,43 @@ test("a gh in the checkout, in its main checkout or in the current folder never 
   }
   refused([shortcut], { script });
   assert.ok(!fs.existsSync(inRepo.FAKE_GH_LOG));
+});
+
+test("a build from a worktree finds the main checkout with no git, and never runs one that lies there", { skip }, () => {
+  const { repo } = makeCheckout();
+  const ctx = makeSpec({ "spec.md": SPEC_MD });
+  git(repo, "add", "-A", "--", ".gitignore", ".claude", "scripts");
+  git(repo, "commit", "-q", "-m", "base");
+  const worktree = path.join(repo, ".claude", "worktrees", "one");
+  git(repo, "worktree", "add", "-q", "-b", "one", worktree);
+  fs.writeFileSync(path.join(repo, ".claude", "worktrees", "history-terms.txt"), "acme_corp\n");
+  const script = path.join(worktree, ".claude", "skills", "spec-review-page", "build.py");
+  const bin = path.join(repo, "bin");
+  fs.mkdirSync(bin);
+  const started = installFakeGit(bin);
+  const node = folderWithNode();
+  const dotGit = path.join(worktree, ".git");
+  const relative = "gitdir: ../../../.git/worktrees/one\n";
+  // Git hides this file on Windows, and a hidden file cannot be opened to write over it.
+  const setLink = (text) => {
+    fs.rmSync(dotGit);
+    fs.writeFileSync(dotGit, text);
+  };
+  for (const link of [fs.readFileSync(dotGit, "utf8"), relative]) {
+    setLink(link);
+    for (const entries of [[bin, GH_DIR, node], [GH_DIR, node]]) {
+      const options = { script, env: envWithPath(entries, GH_ENV) };
+      const result = build(ctx, GOOD, options);
+      assert.ok(!fs.existsSync(started), "the git of the main checkout ran");
+      assert.equal(result.status, 0, result.stderr);
+      // The word list lies in the main checkout, so this shows that the right folder was found.
+      assertRefused(build(ctx, GOOD, { ...options, title: "Work for acme_corp" }), /title-and-files\.md:2: private term/);
+    }
+  }
+  for (const link of ["no link\n", "gitdir: ../missing\n"]) {
+    setLink(link);
+    assertRefused(build(ctx, GOOD, { script }), /not written: cannot find the main checkout/);
+  }
 });
 
 // Made here, so that this file holds no text that looks like a token.
