@@ -72,16 +72,17 @@ edited. If the command fails twice, stop and report: never create a PR then. Tak
 3. **No PR:** create it ("No PR yet", below).
 4. **Only closed or merged PRs:** do not edit them. Take the newest one (the highest number), name the
    others in the report, and ask:
-   - closed and not merged: **Create a new PR (Recommended)** / **Reopen it** / **Stop**. Send the output of
-     `gh pr reopen <number>` to a file and check it before you show it, as `EXPORT.md` says for
-     `gh pr close`. When the reopen worked, edit the PR as an open one. When it failed, ask again without
-     **Reopen it**;
+   - closed and not merged: **Create a new PR (Recommended)** / **Reopen it** / **Stop**. The output of
+     `gh pr reopen <number>` holds the live title: send it to a file, and show it only after `scan` and a read
+     ("Sensitive text" in `EXPORT.md`). When the reopen worked, edit the PR as an open one. When it failed, ask
+     again without **Reopen it**;
    - merged: **Stop (Recommended)** / **Create a new PR**, because its change is on `main` already and GitHub
      cannot reopen it.
 
-   For a new PR, read the body, the reviews and the threads of the old one (checked first, as "Each read of
-   GitHub text" in `EXPORT.md` says). Keep its rejected findings in **Review rounds**, and handle each finding
-   that is still open as a finding on the new PR. The PR review loop starts at its step 1 for the new PR.
+   For a new PR, read the body, the reviews, the threads and the comments of the old one (checked first, as
+   "Each read of GitHub text" in `EXPORT.md` says). Keep its rejected findings in **Review rounds**. Name each
+   finding that is still open in **State**, until the PR review loop has fixed or rejected it. That loop starts
+   at its step 1 for the new PR.
 
 **No PR yet:**
 
