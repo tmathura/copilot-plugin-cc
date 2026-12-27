@@ -281,7 +281,7 @@ A row is short. The section behind its link has the details and all the limits.
 | On Windows, `git` and `taskkill` never come from the working folder | Security | [Starting and stopping programs](docs/architecture.md#starting-and-stopping-programs) |
 | A review's `git` commands write no index | Security: a review must leave the repo as it was | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A review's `git` commands start no hook, `textconv`, signature or diff program from the repo's git config. Clean filters, such as Git LFS, still run | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
-| A review fetches no object that a partial clone lacks, and stops with an error. Use a full clone, or the other steps behind the link | Security: the fetch can start a program from the repo's git config | [What a review reads](docs/architecture.md#what-a-review-reads) |
+| A review fetches no object that a partial clone lacks. When it needs one, it stops with an error. Use a full clone, or the other steps behind the link | Security: the fetch can start a program from the repo's git config | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A review shows the commits of a changed submodule, not the file changes in it | Security: those can start a program from the submodule's git config | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | The size of a review is estimated with `git` options that start no such program and ask for no fetch. Git 2.45.0 can still fetch there | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A file with only a new timestamp is not listed | Correctness: a review does not refresh the index | [What a review reads](docs/architecture.md#what-a-review-reads) |
@@ -296,20 +296,26 @@ A row is short. The section behind its link has the details and all the limits.
 | An untracked folder link or junction is shown once, with no files behind it. Copilot's own `view` tool can still open a file through it | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | File names with non-ASCII letters, a tab or a newline are shown and read | Correctness | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | The status lines keep their leading and trailing white space | Correctness | [What a review reads](docs/architecture.md#what-a-review-reads) |
-| The text of a new file keeps the white space at its end | Correctness | [What a review reads](docs/architecture.md#what-a-review-reads) |
+| The first line of the diff stat keeps its leading space | Correctness | [What a review reads](docs/architecture.md#what-a-review-reads) |
+| The text of a new file that a review shows keeps the white space at its end | Correctness | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A code block in a new file does not end the block around that file | Correctness | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | A review's `git` output has no colour codes | Correctness | [What a review reads](docs/architecture.md#what-a-review-reads) |
-| The diff is in the prompt up to a limit on its size, not on the number of files | Copilot: a review has no shell to run `git` | [Large changes](docs/architecture.md#large-changes) |
-| A larger diff goes to a folder of patches that Copilot reads | Copilot: a review has no shell to run `git` | [Large changes](docs/architecture.md#large-changes) |
+| The diff and the text of new files are in the prompt up to a limit on their size together, not on the number of files | Copilot: a review has no shell to run `git` | [Large changes](docs/architecture.md#large-changes) |
+| Above that limit, both go to a folder of patches that Copilot reads | Copilot: a review has no shell to run `git` | [Large changes](docs/architecture.md#large-changes) |
+| There, the text of new files is in parts that Copilot can read in one step | Copilot: it cuts or refuses a read of a large file | [Large changes](docs/architecture.md#large-changes) |
+| Cancel deletes that folder too, and a review keeps its result when the folder cannot be deleted | Security, correctness | [Large changes](docs/architecture.md#large-changes) |
 | `/copilot:review` sends the diff with Copilot's `/review` | Copilot: a review has no shell to run `git` | [The answer](docs/architecture.md#the-answer) |
 | A job's summary skips headings, labels and rules | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | A `\` before a `\|` stays right in the table of active jobs | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | One job log that cannot be read does not end `/copilot:status` | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | The answer schema is in the prompt, the answer is checked, and a missing answer is asked for once more | Copilot: it has no setting for an output schema | [The answer](docs/architecture.md#the-answer) |
+| The JSON of an answer can stand inside one code fence with text around it | Copilot: it has no setting for an output schema | [The answer](docs/architecture.md#the-answer) |
+| Only an answer in Copilot's last turn counts, and an earlier message is never shown as the result | Correctness | [The answer](docs/architecture.md#the-answer) |
 | Each review leaves a session, in the plugin's own Copilot folder | Copilot: it keeps every session | [Clean up](docs/operations.md#clean-up) |
 | With no plugin data folder, the state is in your home folder, not in the shared temp folder | Security: another user could make that folder first | [Folders](docs/configuration.md#folders) |
 | A folder has one job list, whatever name you open it by | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
 | Two processes can save the job state at the same time | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
+| The state needs a volume with hard links, and on Windows a save on another volume ends with a clear error | Correctness, platform | [Logs and state](docs/operations.md#logs-and-state) |
 | Files of a removed job that cannot be deleted are tried again later | Security: they can hold prompts, answers and code | [Logs and state](docs/operations.md#logs-and-state) |
 | Cancel ends a process that ignores the stop signal, also one with no process group | Correctness, platform | [Cancel](docs/operations.md#cancel) |
 | A cancelled job, or one of a closed session, never starts again | Correctness | [Job states](docs/operations.md#job-states) |
@@ -319,6 +325,9 @@ A row is short. The section behind its link has the details and all the limits.
 | Setup also gives the login steps for a blocked browser and for a system with no credential store | Platform | [Log in](docs/configuration.md#log-in) |
 | Setup checks the login with one small prompt | Copilot: it has no other way to report a login | [Log in](docs/configuration.md#log-in) |
 | Read-only runs use the plugin's own Copilot folder, with no hooks, MCP servers or approvals of yours or of the repo | Security | [Permission profiles](docs/configuration.md#permission-profiles) |
+| A read-only run that starts any other tool is stopped | Security | [Permission profiles](docs/configuration.md#permission-profiles) |
+| `COPILOT_ALLOW_ALL` never reaches Copilot, and `RIPGREP_CONFIG_PATH` does not reach a read-only run | Security | [Permission profiles](docs/configuration.md#permission-profiles) |
+| The names of your logged-in accounts, never a token, are copied into the plugin's own Copilot folder | Copilot: some versions find a login only through them | [Permission profiles](docs/configuration.md#permission-profiles) |
 | Read-only runs cannot open a folder named `.git`. A git folder with another name is not covered | Security: `.git/config` can hold a token | [Permission profiles](docs/configuration.md#permission-profiles) |
 | A helper command that a signal stops counts as failed | Correctness | [Starting and stopping programs](docs/architecture.md#starting-and-stopping-programs) |
 | A companion that is stopped first stops its Copilot | Correctness | [Starting and stopping programs](docs/architecture.md#starting-and-stopping-programs) |
@@ -328,25 +337,32 @@ A row is short. The section behind its link has the details and all the limits.
 | `--resume` looks in the plugin's own job records | Copilot: it has no list of sessions to ask for | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
 | A `--write` task runs in Copilot's sandbox, which is wider than that of Codex. **Where your system cannot run the sandbox, its shell commands can run with your full rights** | Copilot | [Permission profiles](docs/configuration.md#permission-profiles) |
 | Cancel cannot interrupt a turn, so it stops the processes | Copilot: it has no interrupt for another process | [Cancel](docs/operations.md#cancel) |
+| `turnInterruptAttempted` and `turnInterrupted` in the JSON output are always `false` | Copilot: it has no interrupt for another process | [Cancel](docs/operations.md#cancel) |
 | `--timeout-ms 0` looks once and does not wait | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | Cancel marks the job first and then stops its processes | Correctness | [Cancel](docs/operations.md#cancel) |
+| Cancel stops the companion and Copilot at the same time, so it also stops a Copilot whose companion was killed | Correctness | [Cancel](docs/operations.md#cancel) |
+| A job keeps the id of a process that could not be stopped, so you can cancel again | Correctness | [Cancel](docs/operations.md#cancel) |
+| Cancel names a child process that is left and that it cannot reach | Correctness, platform | [Cancel](docs/operations.md#cancel) |
+| Cancel stops the processes also when the job file cannot be written | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
 | A process id that now belongs to another program is not stopped | Correctness | [Cancel](docs/operations.md#cancel) |
 | After a failed `taskkill`, only a process that still runs counts as a failed stop | Correctness, platform | [Cancel](docs/operations.md#cancel) |
 | Cancel works on a Windows in any language | Correctness, platform | [Cancel](docs/operations.md#cancel) |
 | Each `taskkill` has a time limit | Correctness, platform | [Cancel](docs/operations.md#cancel) |
 | A background job is recorded before its worker starts | Correctness | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
+| A worker that cannot start, or that stops early, marks its job failed | Correctness | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
 | A launch that fails before the job is in the list removes its files, except one that cannot be deleted | Security: the job file holds the request | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
 | A task that fails after its answer shows the answer and the reason | Correctness | [Job states](docs/operations.md#job-states) |
 | `/copilot:cancel` with the id of a finished job says so | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | `/copilot:result` matches an id against every job | Correctness | [Status and result](docs/operations.md#status-and-result) |
-| A review, a diagnosis or research runs read-only in every rule of the rescue skill | Correctness | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
+| Every rule of the rescue skill runs a new review, diagnosis or research without edits read-only | Correctness | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
 | The rescue subagent returns the error of a failed call | Correctness | [Tasks and background jobs](docs/architecture.md#tasks-and-background-jobs) |
 | A run that fails for a missing login names `/copilot:setup` | Correctness | [Status and result](docs/operations.md#status-and-result) |
+| The review gate gives the reason of a failed run, from `failureMessage` in the JSON output of a task | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | State and job files are replaced in one step | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
 | A rename or read of these files that fails on Windows is tried again | Correctness, platform | [Logs and state](docs/operations.md#logs-and-state) |
 | A run goes on when its progress cannot be written to the log | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
 | A finished job gets its final status, also when its job file cannot be written | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
-| The review gate's prompt holds the diff | Copilot: a review has no shell to run `git` | [Hooks](docs/architecture.md#hooks) |
+| The review gate's prompt holds the diff, or names the folder of patches | Copilot: a review has no shell to run `git` | [Hooks](docs/architecture.md#hooks) |
 | The review gate sends its prompt on stdin | Platform: a Windows command line has a length limit | [Hooks](docs/architecture.md#hooks) |
 | The review gate stops its review before the hook's own time limit, and the job is marked cancelled | Correctness | [Review gate](docs/operations.md#review-gate) |
 | A gate review that cannot run blocks the stop. A Copilot that is missing, too old or cannot be checked gives only a note, as in Codex | Correctness | [Hooks](docs/architecture.md#hooks) |

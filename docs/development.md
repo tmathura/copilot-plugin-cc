@@ -595,9 +595,9 @@ Each port ticket is planned by the table in "Ticket workflow", step 1. Its PR ch
   Constitution Check in `assessment.md`. The PR holds only `assessment.md` and the `skipped` row.
   It is not a release.
 - **A feature:** the spec names the upstream commit and files.
-- A port may differ from upstream only where the constitution allows it (Principle I). List each
-  difference, with its reason, in the README section "Differences from the Codex plugin". The
-  "Deviations from Assessment" section in `fix.md` is only for departures from the assessment.
+- A port may differ from upstream only where the constitution allows it (Principle I). Give each
+  difference a row, with its reason, in the README section "Differences from the Codex plugin", and put the
+  details in the doc that the row links to. The "Deviations from Assessment" section in `fix.md` is only for departures from the assessment.
 - The PR lists the upstream files and commit, and says that someone read them line by line
   (Principle II).
 

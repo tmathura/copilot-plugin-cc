@@ -352,7 +352,8 @@ sequenceDiagram
   exports no transcript path. Codex's hook exports one.
 - The review gate puts the working-tree diff and the text of new files in its prompt, because Copilot's
   reviews have no shell to run `git`. Above the limit of a review it writes them to a patch folder in the
-  same way ([Large changes](#large-changes)), and deletes it when the hook ends. Codex runs `git` itself.
+  same way ([Large changes](#large-changes)), and tries to delete it when the hook ends
+  ([Review gate](operations.md#review-gate)). Codex runs `git` itself.
 - The review gate sends its prompt to the companion on stdin. Claude's last message can be longer than the
   Windows command-line limit. Codex passes the prompt as an argument.
 - When the review gate is on and its review cannot run, for example because `git` fails, the gate blocks the
