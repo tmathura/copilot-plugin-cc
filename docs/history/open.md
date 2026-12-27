@@ -24,7 +24,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#180 Record the reviewer and the outcome of every review finding in the round commits](github/2026/12/issue-180.md) (`enhancement`)
 - [#181 Keep every review record of a spec or bug folder in a review-rounds.md file](github/2026/12/issue-181.md) (`enhancement`)
 - [#182 Add a command that counts review rounds and findings per reviewer](github/2026/12/issue-182.md) (`enhancement`)
-- [#185 Read every review thread and every finding in a Copilot review body](github/2026/12/issue-185.md) (`enhancement`)
 - [#186 Time the Copilot drop check of a re-trigger from the re-trigger itself](github/2026/12/issue-186.md) (`bug`)
 - [#191 Resume a ticket whose PR has merged, and stop on a closed issue](github/2026/12/issue-191.md) (`enhancement`)
 - [#192 Find a ticket's remote branch on resume and catch up with it first](github/2026/12/issue-192.md) (`enhancement`)
