@@ -84,5 +84,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [#351 Do not ask by process number whether a stopped program has ended](ticket-351.md). Commit `25ef031`, PR #355, merged, not a release.
 - 2026-12-27: [#298 Split the text of new files into parts that Copilot can read whole](ticket-298.md). Commit `cec1f87`, PR #357, released as v1.0.55 (release, release run).
 - 2026-12-27: [Release run v1.0.55](release-run-v1.0.55.md), PR #357.
+- 2026-12-27: [#125 Treat EPERM from linkSync as a busy lock only when a lock file exists](ticket-125.md). Commit `2f86f82`, PR #359, released as v1.0.56 (release, release run).
+- 2026-12-27: [Release run v1.0.56](release-run-v1.0.56.md), PR #359.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

@@ -10,7 +10,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#121 Skip the symlink tests when the OS refuses to create a symlink](github/2026/10/issue-121.md) (`enhancement`)
 - [#123 List every accepted flag in the command hints and the companion usage text](github/2026/10/issue-123.md) (`bug`)
 - [#124 Decide what to do with code that has no caller or runs twice](github/2026/10/issue-124.md) (`enhancement`, `question`): waits for the owner
-- [#125 Treat EPERM from linkSync as a busy lock only when a lock file exists](github/2026/10/issue-125.md) (`bug`)
 - [#127 Remove the patch folder when cancel stops a job on Windows](github/2026/10/issue-127.md) (`enhancement`)
 - [#128 Keep each fact in one doc and shorten the README differences section](github/2026/10/issue-128.md) (`documentation`)
 - [#129 Correct the small mistakes the documentation review found](github/2026/10/issue-129.md) (`documentation`)

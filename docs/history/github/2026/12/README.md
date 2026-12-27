@@ -132,6 +132,7 @@ Built by `npm run history`. Do not edit.
 - [PR #352: \[#297\] Keep a new file with a code block inside its own block](pull-352.md), merged
 - [PR #355: \[#351\] Ask Node, not a process number, if a program has ended](pull-355.md), merged
 - [PR #357: \[#298\] Split the text of new files into parts Copilot can read](pull-357.md), merged
+- [PR #359: \[#125\] Name a volume without hard links in the lock error](pull-359.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -161,3 +162,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.53](release-v1.0.53.md), published
 - [Release v1.0.54](release-v1.0.54.md), published
 - [Release v1.0.55](release-v1.0.55.md), published
+- [Release v1.0.56](release-v1.0.56.md), published
