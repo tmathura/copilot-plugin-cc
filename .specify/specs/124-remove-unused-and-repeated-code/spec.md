@@ -30,6 +30,13 @@
   looked up from the folder of the process, and the worker starts in the folder of `--cwd`. So the launcher sets the mark only when it
   runs in that same folder.
 
+### Session 2026-12-27 (before the review)
+
+- Q: Do the rows of the call-site map in `005-copilot-plugin-port` that name the removed functions change? → A: no. That feature has
+  merged, so its folder is history. The first plan was to change five rows (rejected).
+- Q: Upstream has names like `MODEL_ALIASES` and `findLatestTaskThread`. Do these two go? → A: yes, although the first answer of
+  2026-12-25 keeps what upstream has. Copilot has no short model names and no list of threads, so nothing can use them.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The same work is done once (Priority: P1)
@@ -43,7 +50,7 @@ A user starts a review, a background task or `/copilot:status --wait`. The plugi
 **Acceptance Scenarios**:
 
 1. **Given** a repo, also from a subfolder, **When** the user starts a review, **Then** the command looks up the root and the target once.
-2. **Given** a background task that is started from the folder that it works on, **When** its worker runs, **Then** Copilot is asked for its version once.
+2. **Given** a background task whose worker starts in the launcher's own folder, **When** its worker runs, **Then** Copilot is asked for its version once.
 3. **Given** a running job, **When** the user waits for it, **Then** the command asks git for the root once, not at each look.
 
 ### User Story 2 - A wait of 0 does not wait (Priority: P2)
@@ -56,7 +63,7 @@ A script calls `status <job> --wait --timeout-ms 0` to look once.
 
 A person who reads the code finds no function of this plugin that nothing calls.
 
-**Independent Test**: search for each removed name. Only the history and the port notes hold it.
+**Independent Test**: search for each removed name. Only the history, the port notes, this folder and the README (FR-008) hold it.
 
 ### Edge Cases
 
@@ -71,11 +78,11 @@ A person who reads the code finds no function of this plugin that nothing calls.
   `turnInterrupted`, both `false`. The model name of a task MUST still be trimmed, and a review MUST read its model name as today.
 - **FR-002**: Functions that upstream has too, and that nothing calls or that only old or Codex data needs, MUST stay: `inferLegacyJobPhase`, `looksLikeVerificationCommand` and
   `isProgressBlockTitle` in `job-control.mjs`, and `createTempDir`, `writeJsonFile`, `safeReadFile` and `ensureAbsolutePath` in `fs.mjs`.
-- **FR-003**: A review MUST look up the repository root and the target once. The job state's own lookup stays (Clarifications).
+- **FR-003**: A review MUST look up the repository root and the target once, and MUST check the target once. The job state's own lookup stays (Clarifications).
 - **FR-004**: Resume MUST look at the jobs once, with and without a session id. `findLatestTaskThread` and its test MUST go.
-- **FR-005**: The launcher of a background task MUST check the Copilot version, and the worker MUST NOT repeat a check that was made for its
-  folder. The launcher MUST set the mark of its check only when the worker starts in the launcher's own folder. A request with no such
-  mark MUST be checked by the worker.
+- **FR-005**: The launcher of a background task MUST check the Copilot version in the folder in which the worker runs Copilot. It MUST mark
+  the request with that folder only when the worker starts in the launcher's own folder. The worker MUST NOT check again when the mark
+  names its folder, and MUST check in every other case.
 - **FR-006**: `status --wait` MUST ask git for the root once for each command. The job state's own lookup stays (Clarifications).
 - **FR-007**: `--timeout-ms 0` MUST mean one look with no wait.
 - **FR-008**: The README MUST name each removal of something that upstream has a like of, with its reason.

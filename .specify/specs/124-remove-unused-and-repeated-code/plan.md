@@ -6,11 +6,10 @@
 
 ## Summary
 
-Code with no caller goes when only this plugin has it (FR-001, FR-004) and stays when upstream has it (FR-002). `handleReviewCommand`
+Code with no caller goes (FR-001, FR-004) or stays with a comment (FR-002). `handleReviewCommand`
 gives its root and its target to the run, and `resolveReviewTarget` takes a root that was found already (FR-003). The launcher checks
-the version in the folder in which the worker runs Copilot. When the worker starts in the launcher's own folder, the launcher puts a mark
-with the folder of the check into the request (FR-005). `status --wait` keeps its root
-(FR-006), and a limit of 0 is one look (FR-007).
+the version and puts a mark into the request (FR-005). `status --wait` keeps its root (FR-006), and a limit of 0 gets its own meaning
+(FR-007).
 
 ## Technical Context
 
@@ -48,13 +47,13 @@ with the folder of the check into the request (FR-005). `status --wait` keeps it
 - **The fallback to `findLatestTaskThread`**: without a session id, both looks read the same jobs with the same filter. The one difference
   was a task that ended between the two. A look with a session id never had that second chance.
 - **The second call for the root**: the job state makes it itself, and it stays (spec, Clarifications).
-- **Dropped**: one shared job sort. It would make a circle between `state.mjs` and `job-control.mjs`.
+- **Dropped**: one shared job sort (spec, Assumptions).
 
 ## Project Structure
 
 ```text
 plugins/copilot/scripts/copilot-companion.mjs   # review, background task, status --wait, resume, model names
-plugins/copilot/scripts/lib/copilot.mjs         # interruptPromptModeTurn, findLatestTaskThread
+plugins/copilot/scripts/lib/copilot.mjs         # interruptPromptModeTurn, findLatestTaskThread; the version check that a caller can skip
 plugins/copilot/scripts/lib/git.mjs             # resolveReviewTarget, collectReviewContext
 plugins/copilot/scripts/lib/job-control.mjs     # buildSingleJobSnapshot takes a known root; comments
 plugins/copilot/scripts/lib/{fs,prompt-mode,state}.mjs   # one comment line each

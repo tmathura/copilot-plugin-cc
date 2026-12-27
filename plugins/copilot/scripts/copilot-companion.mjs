@@ -451,7 +451,6 @@ export async function executeReviewRun(request) {
   const focusText = request.focusText?.trim() ?? "";
   const reviewName = request.reviewName ?? "Review";
   if (reviewName === "Review") {
-    validateNativeReviewRequest(target, focusText);
     const context = collectReviewContext(request.cwd, target, { repoRoot });
     const result = await withReviewPatches(context, request, ({ reviewInput, addDirs }) =>
       runPromptModeReview(context.repoRoot, {
