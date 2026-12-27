@@ -244,8 +244,10 @@ Fix what is missing before the next ticket. Then:
 - Anything else that cannot be fixed goes under "Not done" as the blocking condition, and the run
   stops.
 
-Before any early stop, list every ticket left in the queue under "Not done", waiting for the blocker. When
-the CI run on `main` for the last merge commit is not checked yet, check it first, as above, but not when a public secret or the hold file stops the run. Do not change their branches, PRs, comments or labels.
+Before any early stop, list every ticket left in the queue under "Not done", waiting for the blocker. First
+check the CI runs on `main` that this run has not checked yet, as above: of each ticket PR and export PR that it
+merged, and of the newest commit. Do not check them when a public secret, the hold file, a wrong argument or a
+wrong login stops the run. Do not change the branches, PRs, comments or labels of those tickets.
 
 ## Stop
 
