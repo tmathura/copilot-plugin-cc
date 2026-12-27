@@ -85,8 +85,9 @@ lines, use `--ask-merge`.
 
 At the start, first check the CI run on `main`, so that a stop below does not hide a red one. Run
 `git fetch origin main`, and check the run of the commit that `git rev-parse origin/main` prints, as step 9
-of the release run does, with its one rerun. `fail`: do "A red CI run on `main`" in `RELEASE-RECORD.md`; its
-fix ticket comes first in the queue. `unsure`: list it under "For you" and stop the run early.
+of the release run does, with its one rerun. `fail`: do "A red CI run on `main`" in `RELEASE-RECORD.md`; in
+a backlog run its fix ticket comes first in the queue. `unsure`: list it under "For you" and stop the run
+early. A one-ticket run on an issue with a `CI fix:` line goes on in both cases.
 
 At the start, before each ticket, after each release run, after a summary, and before the stop,
 read `RELEASE-RECORD.md` (by the read-once rule) and handle the release run records as "Record" there
@@ -244,7 +245,7 @@ Fix what is missing before the next ticket. Then:
   stops.
 
 Before any early stop, list every ticket left in the queue under "Not done", waiting for the blocker. When
-the CI run on `main` for the last merge commit is not checked yet, check it first, as above. Do not change their branches, PRs, comments or labels.
+the CI run on `main` for the last merge commit is not checked yet, check it first, as above, but not when a public secret or the hold file stops the run. Do not change their branches, PRs, comments or labels.
 
 ## Stop
 
