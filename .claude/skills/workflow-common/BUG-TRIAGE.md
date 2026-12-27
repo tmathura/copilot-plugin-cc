@@ -62,8 +62,9 @@ fix and test only for a ticket that used bug triage.
   `REFERENCE.md`), and no bug skill runs. Do this in order. While the bug folder is there, a resume first does what
   is left of it:
   1. Write the spec. It takes over the cause and the approaches from `assessment.md`.
-  2. In an issue that exists, the folder line becomes the `Spec:` line. A `loop ended:` line of the old plan review
-     goes away, also in a ticket draft. The issue keeps its `bug` label.
+  2. In an issue that exists, the folder line becomes the `Spec:` line. The `Plan review:` line of the old plan
+     review (in an older issue its `loop ended:` line) goes away, also in a ticket draft. The issue keeps its `bug`
+     label.
   3. Run the plan review of the spec. The plan comparison comes first when the issue does not have it, and with no
      issue yet also the approval of Step 1.
   4. Delete the bug folder, so the ticket has one planning folder. Then go on as for any spec flow ticket.

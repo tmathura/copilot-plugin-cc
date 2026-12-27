@@ -93,7 +93,8 @@ Each round:
    and in steps 5 and 6, as "Subagents" in `REFERENCE.md` says. Run the commands from "Commands" there. Then:
    - **Something was changed:** commit the fixes with the record of the round ("The record of a round" and "The record
      file" in `REVIEW-LOOP.md`) and the description `Address PR review round <k>`. Do not push yet. Go on with step 5.
-   - **Nothing was changed, and there were findings:** commit the record in the same way (in plan mode with `--allow-empty`), with the description
+   - **Nothing was changed, and there were findings:** commit the record in the same way (with `--allow-empty` when
+     there is no record file: plan mode, or an export PR), with the description
      `Record PR review round <k>`. Do not push it alone, because a push starts new reviews for no change; a later push
      takes it along. The record also goes into the PR body.
    - **No finding:** no commit. The PR body gets the closing record.

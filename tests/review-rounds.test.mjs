@@ -159,8 +159,8 @@ test("check exits 0 with no round commit and no file", () => {
 });
 
 test("check accepts right entries next to the entry of an older ticket", () => {
-  const repo = makeRepo();
   const old = "Code review round 1 (2026-11-01, head aaaaaaa): Codex approve";
+  const repo = makeRepo({ files: { [ROUNDS]: fileOf(old) } });
   commit(repo, MESSAGE, { [ROUNDS]: fileOf(old, BODY, PR_BODY) });
   commit(repo, `[#7] Record PR review round 1\n\n${PR_BODY}\n`);
   expectExit(rounds(repo, "check", FOLDER), 0);
@@ -182,6 +182,19 @@ for (const [name, text, state] of [
     const repo = makeRepo();
     const sha = commit(repo, MESSAGE, { [ROUNDS]: text });
     expectExit(rounds(repo, "check", FOLDER), 1, `${sha} ${FIRST}: ${state}\n`);
+  });
+}
+
+const LEFTOVER = BODY.replace("0123abc", "4567def");
+const CHANGED = BODY.replace("1 findings", "2 findings");
+for (const [name, body, text] of [
+  ["a leftover entry with another first line", LEFTOVER, fileOf(LEFTOVER, BODY)],
+  ["an entry with a changed first line next to the right one", CHANGED, fileOf(BODY, CHANGED)]
+]) {
+  test(`check names ${name}`, () => {
+    const repo = makeRepo();
+    commit(repo, MESSAGE, { [ROUNDS]: text });
+    expectExit(rounds(repo, "check", FOLDER), 1, `${body.split("\n")[0]}: no round commit has it\n`);
   });
 }
 

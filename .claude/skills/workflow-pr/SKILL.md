@@ -29,7 +29,8 @@ Stop and report if one of these fails:
      When you cannot tell whose file it is, the check fails;
    - for an export branch, each line fails the check (`EXPORT.md`).
 5. After `git fetch origin`, `git log origin/main..HEAD` shows at least one commit.
-6. Not for an export branch. For each planning folder that the branch changed, these two exit with 0:
+6. Only when the issue has a `Spec:` or `Bug notes:` line, and not for an export branch. For the folder of that line,
+   and for no other folder that the branch changed, these two exit with 0:
    - `node .claude/skills/workflow-common/review-rounds.mjs current <folder>`: "Spec review page" in REFERENCE.md
      has nothing left to do. Only check it here. Do not build, remove or put back a page;
    - `node .claude/skills/workflow-common/review-rounds.mjs check <folder>`: each round commit has its entry. When it

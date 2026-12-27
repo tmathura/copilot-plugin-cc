@@ -1,7 +1,8 @@
 // Write and check `<folder>/review-rounds.md`, the records of a ticket's review rounds (REVIEW-LOOP.md
 // "The record file"). <folder> is a planning folder, relative to the root of the checkout.
 //   add <folder> <message file>  put the record of a round commit message in the file
-//   check <folder>               each round commit of the branch has its entry in the file of HEAD
+//   check <folder>               each round commit of the branch has its entry in the file of HEAD, and each
+//                                round entry there has its commit or is in the file of origin/main
 //   record-only <commit>         the commit adds only records to record files
 //   current <folder>             the step "Spec review page" of REFERENCE.md has nothing to do
 // Exit 0: done, or yes. Exit 1: no, with the reason. Exit 2: bad arguments (prints the usage lines), git
@@ -54,8 +55,8 @@ function readText(file) {
   }
 }
 
-function readHead(file) {
-  return git("ls-tree", "--name-only", "HEAD", "--", file) === "" ? null : git("cat-file", "blob", `HEAD:${file}`);
+function readHead(file, revision = "HEAD") {
+  return git("ls-tree", "--name-only", revision, "--", file) === "" ? null : git("cat-file", "blob", `${revision}:${file}`);
 }
 
 function toLines(text) {
@@ -168,8 +169,10 @@ function add(folder, message) {
 }
 
 function check(folder) {
-  const blocks = parse(readHead(`${folder}/review-rounds.md`) ?? "");
-  return roundCommits().flatMap(({ sha, record }) => {
+  const file = `${folder}/review-rounds.md`;
+  const blocks = parse(readHead(file) ?? "");
+  const commits = roundCommits();
+  const problems = commits.flatMap(({ sha, record }) => {
     const entries = entriesFor(blocks, record);
     if (entries.length === 1 && entries[0].record === record) {
       return [];
@@ -177,6 +180,15 @@ function check(folder) {
     const state = entries.length === 0 ? "missing" : entries.length > 1 ? "more than once" : "different";
     return [`${sha} ${firstLine(record)}: ${state}`];
   });
+  const known = new Set([...commits, ...parse(readHead(file, "origin/main") ?? "")].map(({ record }) => record));
+  // An entry under the first line of a round commit is right, or it is in `problems` already.
+  const rest = blocks.filter((block) => !commits.some(({ record }) => entriesFor([block], record).length > 0));
+  for (const { record } of rest) {
+    if (record !== undefined && ROUND.test(record) && !known.has(record)) {
+      problems.push(`${firstLine(record)}: no round commit has it`);
+    }
+  }
+  return problems;
 }
 
 function recordOnly(commit) {

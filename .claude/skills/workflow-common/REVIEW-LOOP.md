@@ -143,17 +143,19 @@ it: `node .claude/skills/workflow-common/review-rounds.mjs <command>`. Exit 2 of
 report it.
 
 - **A round that commits,** in the code review round and in the PR review loop: write the whole commit message
-  (subject, blank line, record) to a file, run `add <folder> <message file>`, and give `workflow-commit` the
+  (subject, blank line, record) to a file, and do both checks of "Sensitive text" in `EXPORT.md` on it now, with
+  `scan --merge-message`. Then run `add <folder> <message file>`, and give `workflow-commit` the
   record from that file, unchanged, and `<folder>/review-rounds.md` in its file list. So the entry and the commit
-  hold the same text. When a check changes the record, change the message file, take the entry out and add it
-  again before the commit.
-- **Before each push,** `workflow-pr` runs `check <folder>`. When an entry is missing, different or there more than
-  once, ask: **Restore the entries (Recommended)** / **Stop**. To restore, make the entries equal to their commit
+  hold the same text. When a later check has a find in the record, change the message file, take the entry out and
+  add it again before the commit.
+- **Before each push,** `workflow-pr` runs `check <folder>`. When an entry is missing, different, there more than
+  once, or belongs to no round commit, ask: **Restore the entries (Recommended)** / **Stop**. To restore, make the entries equal to their commit
   bodies (take a wrong one out, then run `add` with the message from `git log -1 --format=%B <sha>`), and commit
   with the description `Restore the review records`. That commit goes through the next round.
 - **A commit with records only** needs no round and starts no page step: `record-only <sha>` exits with 0 for it.
   The commit of a restore is the one exception, as above.
-- **Plan mode** has no planning folder and no record file. Its round commits stay as they are.
+- **Plan mode** and an export PR have no record file. Their round commits stay as they are, also when the branch
+  changes an old planning folder.
 - **Old records.** The rounds of a ticket from before this file stand under `## Rounds from the squash commit`, copied
   from its commit on `main`.
 
@@ -238,7 +240,8 @@ trailer comes after it. The record is:
 **Resume.** A resume does not reopen a loop whose newest record has an end line that counts. For a
 code review round, first make the two tests above. The resume still goes on from where the run stopped:
 
-- plan review: go on with the step after it;
+- plan review: go on with the step after it. With `exit: the owner stopped the loop`, the review did not end: go on
+  with its next round;
 - code review round: skip Step 7, and go on with the first step after it that is not done, with a
   PR or without one: the spec review page where it applies, the push and the PR body (Step 8), then
   Step 8b. A merge commit or a new Step 4 change after the round commit, also one that is not
