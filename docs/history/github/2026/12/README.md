@@ -134,6 +134,7 @@ Built by `npm run history`. Do not edit.
 - [PR #357: \[#298\] Split the text of new files into parts Copilot can read](pull-357.md), merged
 - [PR #359: \[#125\] Name a volume without hard links in the lock error](pull-359.md), merged
 - [PR #361: \[#123\] Name every accepted option in hints and usage](pull-361.md), merged
+- [PR #363: \[#119\] Remove the files of a background launch that fails](pull-363.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
@@ -165,3 +166,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.55](release-v1.0.55.md), published
 - [Release v1.0.56](release-v1.0.56.md), published
 - [Release v1.0.57](release-v1.0.57.md), published
+- [Release v1.0.58](release-v1.0.58.md), published
