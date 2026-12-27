@@ -21,7 +21,7 @@ user is told the fix that its file gives.
 - A plan-mode plan is outside the repo. Write the plan and the request into the prompt file.
 - The focus text names the agreed plan. It asks the reviewer to check that the work does what the
   plan says and nothing more, and to look for failure paths that have no test.
-- A spec and an assessment get their own focus text ("Focus text by kind of review", below).
+- For a spec and an assessment, a text of "Focus text by kind of review" (below) takes the place of this one.
 - **The spec review page is not reviewed.** It is a generated copy of the files in its folder. The
   skill built a page when every version of it that the branch has or had carries the skill's marker
   (Step 1 of `spec-review-page` gives the marker test; read an old version with `git show`). When the
@@ -51,7 +51,8 @@ with a reason.
 ### Focus text by kind of review
 
 A code review uses the focus text above. A spec (after `/speckit-analyze`, in Step 1 and in Step 4) and a bug
-assessment also get one of these texts, after the agreed plan and the line on `review.html`. The reviewers get the
+assessment use one of these texts in its place, with the line on `review.html` and the issue or the task
+description, which is what the plan must meet. The reviewers get the
 planning folder before it is committed, and the review context leaves out an untracked file over 24 KB. So the
 text gives the path of each file. `<files>` is every file below `<folder>`, but not a `review.html` that the skill
 built.
@@ -59,16 +60,19 @@ built.
 - **Spec:**
 
   > Read each of these files directly, from start to end: <files>. The review context can leave out a large
-  > file. When a read is cut off, read the rest by line ranges. Check for: a requirement with no task, or a
+  > file. When a read is refused or cut off, read the file by line ranges, to its last line. Check for: a requirement with no task, or a
   > task with no requirement; a contradiction between spec.md, plan.md and tasks.md; an acceptance criterion that
   > no test can prove; a change to a published contract (a command, a flag, an output shape or a file format)
   > that the spec does not name; scope that the spec accepts only because the code already works that way.
 
 - **Assessment** (in the prompt file):
 
-  > Read <folder>/assessment.md directly. Check that: the cause is the real one, shown in the code, and not
-  > the guess of the reporter; the fix is the smallest one that removes the cause; the listed tests would have
-  > failed before the fix; the Constitution Check is honest.
+  > Read <folder>/assessment.md directly. When a read is refused or cut off, read it by line ranges, to its
+  > last line. Check that: the cause is the real one, shown in the code, and not
+  > the guess of the reporter; the fix is the smallest one that removes the cause, or for an upstream port, the
+  > upstream change; the listed tests would have failed before the fix; the Constitution Check is honest. For the
+  > verdict `invalid`, check in place of the fix and the tests that the code shows why the bug does not apply. Give
+  > each finding with its file and line. End with `approve` or `needs-attention`.
 
 ### No requirement or contract change
 
