@@ -53,8 +53,8 @@ The first row that fits wins. `<folder>` is the planning folder of the ticket. A
 | 4 | One code or PR round entry that is not committed | That round: finish its fixes, run its checks, and commit it as round `<k>` with the description of its loop. An entry of a plan review or an analyze run is not meant here |
 | 5 | The planning is not complete | The first planning row of the mode that fits, below |
 | 6 | Other changes of the ticket that are not committed | Step 5, then Step 6 |
-| 7 | An open PR, and its `headRefOid` is not `HEAD` | What is left of the round (Steps 5 and 7, or steps 5 and 6 of the PR review loop), then the push, then Step 8b |
-| 8 | An open PR, and its `headRefOid` is `HEAD` | Step 8b. When the PR review loop has ended for this head: Step 9 |
+| 7 | An open PR, and `HEAD` is not level with the PR head ("The PR head" in `PR-REVIEW-LOOP.md`) | What is left of the round (Steps 5 and 7, or steps 5 and 6 of the PR review loop), then the push, then Step 8b |
+| 8 | An open PR, and `HEAD` is level with the PR head | Step 8b. When the PR review loop has ended for this head: Step 9 |
 | 9 | Commits of the ticket, no PR, and no code review loop that ended | Step 5 when the checks did not run on `HEAD`, then Step 7 |
 | 10 | Commits of the ticket, no PR, and the code review loop ended | Step 8 |
 | 11 | Anything else | Stop and ask |
