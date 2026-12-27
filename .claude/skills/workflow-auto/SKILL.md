@@ -148,7 +148,7 @@ as before, and the same stop holds it again.
 | A review loop reaches its round limit | One more round. There is no cap. |
 | Untracked files that this ticket did not create | Not done. In the page step ("Spec review page" in `REFERENCE.md`) and in `workflow-pr` they stop nothing: name them in the report. |
 | The page step or `workflow-pr` stops on a change that is not committed | Not done. The comment names each path. An export PR follows the failure rule of `EXPORT.md` instead. |
-| The PR of the ticket is closed, is in another base, or is merged without the newest commits of the branch ("Create or update" in `workflow-pr`, "PR body" in REFERENCE.md) | Not done. The comment, on the issue, names the PR and the choice. |
+| The ticket branch has only a closed or merged PR, or its PR is in another base ("Create or update" in `workflow-pr`, "PR body" in REFERENCE.md) | Not done. The comment, on the issue, names the PR and the choice. For a merged PR, only the report names them: a merged ticket gets no comment and no label. |
 | A step skill fails | Retry once, then Not done. `workflow-ticket` for the fix ticket of a release: no retry, the row "Publish the release" applies. |
 | A subagent returns a question or a failure ("Subagents" in REFERENCE.md) | The answer of the row for that question or failure. "Subagents" says which subagent goes on with it. One that changed what its task cannot change: Not done |
 | Bug triage stops (verdict `invalid`, open clarification items, fix `partial` or `not-applied`) | Not done, but an upstream port with verdict `invalid` follows `BUG-TRIAGE.md` "Upstream port". |

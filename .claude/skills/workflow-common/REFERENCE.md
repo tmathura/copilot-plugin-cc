@@ -532,10 +532,9 @@ The squash commit on `main` is this body, and the history entry of the ticket po
 - Each push to an open PR rewrites the body so it describes the branch as it is now. Never add a
   change log to it.
 - **Edit only an open PR.** Just before each `gh pr edit` of a ticket PR's title or body, read
-  `gh pr view <number> --json state,baseRefName,headRefOid`. It must show `OPEN` and `main`. If not, do not edit it.
-  `workflow-pr` does its lookup ("Create or update") again. In any other step, the PR review loop is over for
-  this PR: when it is merged into `main` and its `headRefOid` is the head of the branch, go on with
-  `workflow-manual` Step 9, point 4; otherwise stop and report.
+  `gh pr view <number> --json state,baseRefName`. It must show `OPEN` and `main`. If not, or if the read fails
+  twice, do not edit it: `workflow-pr` does its lookup ("Create or update") again, and any other step stops
+  and reports the PR with its state.
 - **Check for sensitive text and skip words** before each `gh pr create` and each `gh pr edit` of a
   title or body, also the direct edits in "PR review loop". Run both checks of "Sensitive text" in
   `EXPORT.md` on the title and the body file, with `scan --merge-message`.
