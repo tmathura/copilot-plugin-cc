@@ -349,8 +349,8 @@ A row is short. The section behind its link has the details and all the limits.
 | `--timeout-ms 0` looks once and does not wait | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | Cancel marks the job first and then stops its processes | Correctness | [Cancel](docs/operations.md#cancel) |
 | Cancel stops Copilot itself too, not only the companion, so it also stops a Copilot whose companion was killed | Correctness | [Cancel](docs/operations.md#cancel) |
-| A job keeps the id of a process that could not be stopped, so you can cancel again | Correctness | [Cancel](docs/operations.md#cancel) |
-| Cancel names a child process that is left and that it cannot reach | Correctness, platform | [Cancel](docs/operations.md#cancel) |
+| When a job's own companion or Copilot could not be stopped, the job keeps its process id, so you can cancel again | Correctness | [Cancel](docs/operations.md#cancel) |
+| On Windows, a child process can be left that no cancel can reach. Cancel names it, and you end it by hand | Correctness, platform | [Cancel](docs/operations.md#cancel) |
 | Cancel stops the processes also when the job file cannot be written | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
 | A process id that now belongs to another program is not stopped | Correctness | [Cancel](docs/operations.md#cancel) |
 | After a failed `taskkill`, only a process that still runs counts as a failed stop | Correctness, platform | [Cancel](docs/operations.md#cancel) |
