@@ -46,7 +46,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
 - [#253 Check every red CI run on main once, and make at most one fix ticket](github/2026/12/issue-253.md) (`enhancement`)
 - [#254 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-254.md) (`enhancement`)
-- [#255 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-255.md) (`bug`)
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
 
 ## PRs

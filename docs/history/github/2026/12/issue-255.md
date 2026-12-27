@@ -2,12 +2,12 @@
 kind: "issue"
 number: 255
 title: "Count a CodeRabbit review that is carried forward in the review poll"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:30Z"
-closed_at: null
+closed_at: "2026-12-27T16:39:47Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/255"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true

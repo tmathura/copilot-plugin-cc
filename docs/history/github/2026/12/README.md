@@ -56,7 +56,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #252: Read every release with the tag, drafts too, before a release run](issue-252.md), closed
 - [Issue #253: Check every red CI run on main once, and make at most one fix ticket](issue-253.md), open
 - [Issue #254: Start the CodeQL scan of a PR when GitHub does not start it](issue-254.md), open
-- [Issue #255: Count a CodeRabbit review that is carried forward in the review poll](issue-255.md), open
+- [Issue #255: Count a CodeRabbit review that is carried forward in the review poll](issue-255.md), closed
 - [Issue #258: Build the spec review page once, just before each push](issue-258.md), closed
 - [Issue #268: Keep the review result when its patch folder cannot be removed](issue-268.md), closed
 - [Issue #271: Make the fix in release run step 7 visible to the Stop hook](issue-271.md), closed
@@ -145,6 +145,7 @@ Built by `npm run history`. Do not edit.
 - [PR #379: \[#354\] Stop a test when a git command of its setup fails](pull-379.md), merged
 - [PR #381: \[#190\] Edit only an open PR in workflow-pr](pull-381.md), merged
 - [PR #383: \[#280\] Do not count a CodeRabbit thread reply as a review in the poll](pull-383.md), merged
+- [PR #385: \[#255\] Count a CodeRabbit review that is carried forward](pull-385.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
