@@ -201,13 +201,14 @@ wrote nothing, and it says why. It fails when:
 - the check for sensitive text finds something;
 - `node` or `gh` is not in an absolute `PATH` folder outside the checkout, or `gh` is not signed in;
 - GitHub does not show a citation as a link, or does not show the list of sources as an open part;
+- GitHub does not draw an alert box;
 - there is a delta section, but no previous page, or one with an empty snapshot.
 
 It prints every cited line, so read each one against the claim it supports. It also prints the word count
 and the diagram count of the sections outside `<details>`, so check the budget.
 
-The build cannot check alert boxes, colours or whether a diagram draws: the answer it gets from GitHub shows a
-box as a plain quote and a diagram as code. The owner looks at them in GitHub's view of the file.
+The build cannot check colours or whether a diagram draws: the answer it gets from GitHub shows a diagram as
+code. The owner looks at them in GitHub's view of the file.
 
 ## Step 5: Hand over
 

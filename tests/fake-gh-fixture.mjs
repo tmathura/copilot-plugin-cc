@@ -7,9 +7,9 @@ import { makeTempDir, run, writeExecutable } from "./helpers.mjs";
 const isWindows = process.platform === "win32";
 
 // Answers `gh api markdown` with the few parts of GitHub's Markdown that the review page needs: comments,
-// code, links, images and headings. Every other line stays as it is, so raw HTML such as <details> goes
-// through. Each request is added to FAKE_GH_LOG. FAKE_GH=logged-out fails as gh does with no login.
-// FAKE_GH_SAVES names a file that is written by hand while gh runs.
+// code, links, images, headings and alert boxes. Every other line stays as it is, so raw HTML such as
+// <details> goes through. Each request is added to FAKE_GH_LOG. FAKE_GH=logged-out fails as gh does with
+// no login. FAKE_GH_SAVES names a file that is written by hand while gh runs.
 const SOURCE = `"use strict";
 const fs = require("node:fs");
 const path = require("node:path");
@@ -40,6 +40,9 @@ function answer(args) {
     .replace(/(!?)\\[([^\\]\\n]*)\\]\\(([^)\\s]*)\\)/g, (_, image, label, href) =>
       image ? '<img src="' + escape(href) + '">' : '<a href="' + escape(href) + '">' + escape(label) + "</a>")
     .replace(/^(#{1,6}) (.*)$/gm, (_, level, text) => "<h" + level.length + ">" + text + "</h" + level.length + ">")
+    .replace(/^> \\[!(note|tip|important|warning|caution)\\]\\n((?:>.*\\n?)+)/gim, (_, kind, body) =>
+      '<div class="markdown-alert markdown-alert-' + kind.toLowerCase() + '"><p class="markdown-alert-title">' +
+      kind[0].toUpperCase() + kind.slice(1).toLowerCase() + "</p>" + body.replace(/^> ?/gm, "") + "</div>\\n")
     .replace(/\\0(\\d+)\\0/g, (_, index) => kept[index]);
   let output = Buffer.from(html);
   while (output.length > 0) {

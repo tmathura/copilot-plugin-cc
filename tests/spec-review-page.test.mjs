@@ -102,6 +102,16 @@ test("a citation in an alert box is a link", { skip }, () => {
   assert.ok(fs.readFileSync(ctx.page, "utf8").includes(`> [!NOTE]\n> Nothing changes ${LINK}.\n`));
 });
 
+test("an alert box that GitHub does not draw stops the build", { skip }, () => {
+  const ctx = makeSpec({ "spec.md": SPEC_MD });
+  assertRefused(build(ctx, `${GOOD}\n- One\n\n  > [!note]\n  > Text\n`), /GitHub does not draw this alert box: \[!note\]\r?\n/);
+  assert.ok(!fs.existsSync(ctx.page));
+});
+
+test("an alert marker in a code block or a code span is no box", { skip }, () => {
+  buildOk(makeSpec({ "spec.md": SPEC_MD }), `${GOOD}\n\`\`\`text\n> [!NOTE]\n> Text\n\`\`\`\n\nWrite \`[!TIP]\`.\n`);
+});
+
 test("a refresh reads the previous page's snapshot", { skip }, () => {
   const ctx = makeSpec({ "spec.md": SPEC_MD });
   assert.doesNotMatch(buildOk(ctx, GOOD).stdout, /previous page snapshot:/);
