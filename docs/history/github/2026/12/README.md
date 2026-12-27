@@ -75,7 +75,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #340: Accept a kept job in the SessionEnd tests on a slow computer](issue-340.md), closed
 - [Issue #345: Do not wait in the SessionEnd tests for a program that the hook kept](issue-345.md), closed
 - [Issue #351: Do not ask by process number whether a stopped program has ended](issue-351.md), closed
-- [Issue #354: Stop a test when a git command of its setup fails](issue-354.md), open
+- [Issue #354: Stop a test when a git command of its setup fails](issue-354.md), closed
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: Bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -142,6 +142,7 @@ Built by `npm run history`. Do not edit.
 - [PR #373: \[#130\] Add the docs a new contributor and a user need](pull-373.md), merged
 - [PR #375: \[#317\] Review the right folder with a relative GIT_WORK_TREE](pull-375.md), merged
 - [PR #377: \[#327\] Stop when the --cwd folder does not exist](pull-377.md), merged
+- [PR #379: \[#354\] Stop a test when a git command of its setup fails](pull-379.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

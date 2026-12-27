@@ -2,12 +2,12 @@
 kind: "issue"
 number: 354
 title: "Stop a test when a git command of its setup fails"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-27T00:29:04Z"
-closed_at: null
+closed_at: "2026-12-27T13:56:42Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/354"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
