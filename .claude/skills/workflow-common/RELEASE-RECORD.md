@@ -27,8 +27,8 @@ A record is finished when it has no `hold:` line (the owner removes it), its cle
 `closed`, its table is posted (a record with no paths needs none), and one of these is true:
 
 - its result is `published`;
-- its result is `failed` and it names a fix ticket. When the failed version was itself a release
-  fix ("Result" in `RELEASE.md`), it also needs the line `checked by owner`;
+- its result is `failed` and it names a fix ticket. When the ticket of the failed version has a
+  `Release fix:` or `CI fix:` line ("Result" in `RELEASE.md`), it also needs the line `checked by owner`;
 - it has the line `checked by owner`. The owner adds it when nothing more is to be done, for
   example for a version the owner decides not to publish;
 - it has no paths, its result is `waits`, and the "A release exists" case of Setup step 1 finds
@@ -139,7 +139,7 @@ Skip a finished record, also this session's own. For the others:
 
 | Step | Pass when |
 | --- | --- |
-| 9 The CI run on the merge commit ("CI" in "Repo" in `REFERENCE.md`). Run its commands from the main checkout, because the throwaway repo has no `origin` | Find the push run: `gh run list --workflow pull-request-ci.yml --branch main --event push --commit <merge commit> --json databaseId,status,conclusion,url` (the full 40-character SHA). If none is listed yet, wait with a background `exec sleep 30` (`run_in_background`) and look again, up to 20 times. Wait for the run with a background `exec gh run watch <run id> --exit-status`, with a background `exec sleep 1800` timer that is stopped when the watch ends. A watch that still runs when its timer ends is stopped (`TaskStop`). Then read `gh run view <run id> --json status,conclusion`, because the exit code does not say why the watch ended. `success`: pass. Any other conclusion, when `attempt` is 1 (a higher one had its rerun): note the `attempt` from `gh run view <run id> --json attempt`, rerun it once with `gh run rerun <run id> --failed`, wait until `attempt` is higher (as for a missing run), then watch and read it again. After the rerun, `success` is pass and `failure` is `fail` (a red CI run). Anything else (no run, a run that did not finish, another conclusion, a `gh` error) is `unsure`. The note gives the run link |
+| 9 The CI run on the merge commit ("CI" in "Repo" in `REFERENCE.md`). Run its commands from the main checkout, because the throwaway repo has no `origin` | Find the push run: `gh run list --workflow pull-request-ci.yml --branch main --event push --commit <merge commit> --json databaseId,status,conclusion,url` (the full 40-character SHA). If none is listed yet, wait with a background `exec sleep 30` (`run_in_background`) and look again, up to 20 times. Wait for the run with a background `exec gh run watch <run id> --exit-status`, with a background `exec sleep 1800` timer that is stopped when the watch ends. A watch that still runs when its timer ends is stopped (`TaskStop`). Then read `gh run view <run id> --json status,conclusion`, because the exit code does not say why the watch ended. `success`: pass. Any other conclusion: read `gh run view <run id> --json attempt`. An `attempt` above 1 had its rerun already. When it is 1, rerun the run once with `gh run rerun <run id> --failed`, wait until `attempt` is higher (as for a missing run), then watch and read it again. After the rerun, `success` is pass and `failure` is `fail` (a red CI run). Anything else (no run, a run that did not finish, another conclusion, a `gh` error) is `unsure`. The note gives the run link |
 
 ## A red CI run on `main`
 
@@ -156,10 +156,11 @@ rerun (step 9, above). Then take the first case that fits:
    ticket with the line `CI fix: <run id>`.
 3. **Neither.** Claim the run: `mkdir -p "$WT_ROOT"`, then
    `(set -o noclobber; echo '<merge commit>' > "$WT_ROOT/ci-run-<run id>.md")`. When this fails, do as in case 2.
-   Then create the fix ticket with `workflow-ticket`, once, with no retry, as "After each merge" in
-   `workflow-auto` says: the `bug` type label, the job and its first error under `## Problem`, and the line
-   `CI fix: <run id>`. When the ticket of the merge commit has a `CI fix:` line itself, the new one also gets the
-   `question` label. In a release run, "Result" in `RELEASE.md` makes the ticket.
+   Then create the fix ticket with `workflow-ticket`, once, with no retry. The draft is approved by this rule.
+   Create it also when a related ticket is open, and name that one in it. It has the `bug` type label, the job
+   and its first error under `## Problem`, and the line `CI fix: <run id>`. When the ticket of the merge commit
+   has a `CI fix:` line itself, the new one also gets the `question` label. In a release run, "Result" in `RELEASE.md` makes the ticket.
 
-An open ticket with a `CI fix:` line that cannot run (Not done, held, or skipped) stops a backlog run early,
-also at the start of a later run. A one-ticket run reports the ticket and stops, unless its issue is that ticket.
+While the newest run on `main` is red, an open ticket with a `CI fix:` line that cannot run (Not done, held, or
+skipped) stops a backlog run early, also at the start of a later run. A one-ticket run then reports the
+ticket and stops, unless its issue is that ticket.

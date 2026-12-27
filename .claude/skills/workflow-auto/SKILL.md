@@ -83,6 +83,11 @@ an old one) whose first lines give the argument and the mode from `$ARGUMENTS` (
 After a summary of the conversation, read the report again. If you cannot read the mode in its first
 lines, use `--ask-merge`.
 
+At the start, first check the CI run on `main`, so that a stop below does not hide a red one. Run
+`git fetch origin main`, and check the run of the commit that `git rev-parse origin/main` prints, as step 9
+of the release run does, with its one rerun. `fail`: do "A red CI run on `main`" in `RELEASE-RECORD.md`; its
+fix ticket comes first in the queue. `unsure`: list it under "For you" and stop the run early.
+
 At the start, before each ticket, after each release run, after a summary, and before the stop,
 read `RELEASE-RECORD.md` (by the read-once rule) and handle the release run records as "Record" there
 says. If a record is not finished (and is not this session's run that it goes on with), report it, and
@@ -107,12 +112,6 @@ At the start, also check the plugin version on `main`, so a release run that nev
      the release" row below applies, also its `--ask-merge` question before publishing). A newer one
      may still be claimed by another session: report it and stop.
    - No release but a record: the record rules above handle it.
-
-Then check the CI runs on `main`:
-`gh run list --workflow pull-request-ci.yml --branch main --event push --limit 20 --json databaseId,status,conclusion,headSha`.
-When the newest one is still at work, wait for it as step 9 of the release run does. The newest one decides:
-when it is red, do "A red CI run on `main`" in `RELEASE-RECORD.md`. Its fix ticket comes first in the
-queue. An older red run with a green one after it needs no ticket: name it in the report.
 
 ## Order
 
@@ -244,8 +243,8 @@ Fix what is missing before the next ticket. Then:
 - Anything else that cannot be fixed goes under "Not done" as the blocking condition, and the run
   stops.
 
-Before any early stop, list every ticket left in the queue under "Not done", waiting for the
-blocker. Do not change their branches, PRs, comments or labels.
+Before any early stop, list every ticket left in the queue under "Not done", waiting for the blocker. When
+the CI run on `main` for the last merge commit is not checked yet, check it first, as above. Do not change their branches, PRs, comments or labels.
 
 ## Stop
 

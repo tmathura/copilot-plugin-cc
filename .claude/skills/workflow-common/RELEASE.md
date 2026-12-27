@@ -143,7 +143,8 @@ once. So does each stop of "Publishing" that makes the release wait for the owne
 - A step failed: do not publish. The fix is a new ticket and a new patch release (Principle VI).
   When step 9 failed, take the case of "A red CI run on `main`" in `RELEASE-RECORD.md` first. In its case 1, add to
   the open ticket what this item gives a new one (the `Release fix:` line, the note, and the `question` label when
-  it is due), write its number to the record, and create none. In its case 2, create none. Otherwise:
+  it is due), write its number to the record, and create none. In its case 2, create none and set
+  the result to `waits`: the release waits for the owner. Otherwise:
   Write `fix ticket: creating` to the record, then create that ticket with `workflow-ticket`. The
   draft is approved by this rule, so pass it as approved: the `bug` type label (plus `question` in
   the case at the end of this item); the title
