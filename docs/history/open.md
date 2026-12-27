@@ -6,7 +6,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 
 - [#94 Handle Dependabot PRs as normal tickets](github/2026/10/issue-094.md) (`enhancement`)
 - [#109 Tick the acceptance criteria when a ticket is done](github/2026/10/issue-109.md) (`enhancement`)
-- [#119 Remove the job and log files of a background launch that fails](github/2026/10/issue-119.md) (`bug`)
 - [#121 Skip the symlink tests when the OS refuses to create a symlink](github/2026/10/issue-121.md) (`enhancement`)
 - [#124 Decide what to do with code that has no caller or runs twice](github/2026/10/issue-124.md) (`enhancement`, `question`): waits for the owner
 - [#127 Remove the patch folder when cancel stops a job on Windows](github/2026/10/issue-127.md) (`enhancement`)
