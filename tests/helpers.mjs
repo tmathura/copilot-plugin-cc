@@ -38,19 +38,20 @@ export function run(command, args, options = {}) {
 }
 
 export function initGitRepo(cwd) {
-  run("git", ["init", "-b", "main"], { cwd });
-  run("git", ["config", "user.name", "Copilot Plugin Tests"], { cwd });
-  run("git", ["config", "user.email", "tests@example.com"], { cwd });
-  run("git", ["config", "commit.gpgsign", "false"], { cwd });
-  run("git", ["config", "tag.gpgsign", "false"], { cwd });
+  git(cwd, "init", "-b", "main");
+  git(cwd, "config", "user.name", "Copilot Plugin Tests");
+  git(cwd, "config", "user.email", "tests@example.com");
+  git(cwd, "config", "commit.gpgsign", "false");
+  git(cwd, "config", "tag.gpgsign", "false");
   // A commit can start background maintenance, which writes in .git while a test reads it.
-  run("git", ["config", "maintenance.auto", "false"], { cwd });
-  run("git", ["config", "gc.auto", "0"], { cwd });
+  git(cwd, "config", "maintenance.auto", "false");
+  git(cwd, "config", "gc.auto", "0");
 }
 
 export function git(repo, ...args) {
   const result = run("git", args, { cwd: repo });
-  assert.equal(result.status, 0, result.stderr);
+  // A commit with nothing to commit gives its reason only on the normal output.
+  assert.equal(result.status, 0, result.stderr || result.stdout || result.error);
   return result.stdout;
 }
 
