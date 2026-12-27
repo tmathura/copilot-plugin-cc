@@ -557,6 +557,7 @@ for (const [index, kind, method] of [[0, "job file", "unlinkSync"], [1, "log", "
     hold.left = 0;
     setGate(workspace, false);
     assert.deepEqual(existing(paths), []);
+    setGate(workspace, false);
     assert.deepEqual(loadState(workspace).leftFiles, []);
   });
 }
@@ -579,6 +580,7 @@ test("the files of more than 50 removed jobs that were in use all go with a late
   }
   setGate(workspace, true);
   assert.deepEqual(existing(paths), []);
+  setGate(workspace, true);
   assert.deepEqual(loadState(workspace).leftFiles, []);
 });
 
@@ -595,6 +597,7 @@ test("the files of a listed job and of a job in no list stay when left files are
     fs.readdirSync(path.dirname(resolveJobFile(workspace, "job-new"))).sort(),
     ["job-listed.json", "job-listed.log", "job-new.json", "job-new.log"]
   );
+  setGate(workspace, true);
   assert.deepEqual(loadState(workspace).leftFiles, []);
 });
 
@@ -616,6 +619,7 @@ test("a link in the place of a left file is removed, and its target stays", () =
 
   assert.deepEqual(existing([...links, ...brokenLinks]), []);
   assert.deepEqual(fs.readdirSync(target), ["keep.txt"]);
+  setGate(workspace, true);
   assert.deepEqual(loadState(workspace).leftFiles, []);
 });
 
@@ -657,9 +661,10 @@ test("an update that removes a job saves once, and the next one empties the list
   assert.deepEqual(loadState(workspace).leftFiles, []);
 });
 
-test("a save that fails after old files were deleted keeps the old state, and the next update empties the list", (t) => {
+test("a save that fails deletes no file and keeps the old state, and the next updates delete the files and empty the list", (t) => {
   const workspace = makeTempDir();
   addJobsWithAllFiles(workspace, ["job-old", "job-listed"]);
+  const oldPaths = jobPaths(workspace, "job-old");
   const listedPaths = jobPaths(workspace, "job-listed");
   // The old state still names job-listed, so its files must outlive the failed save.
   writeLeftFiles(workspace, ["job-old", "job-listed"], [{ id: "job-listed", status: "completed" }]);
@@ -671,15 +676,41 @@ test("a save that fails after old files were deleted keeps the old state, and th
 
   assert.throws(() => removeAllJobs(workspace), /disk full/);
   assert.equal(fs.readFileSync(stateFile, "utf8"), before);
-  assert.deepEqual(existing(jobPaths(workspace, "job-old")), []);
+  assert.deepEqual(existing(oldPaths), oldPaths);
   assert.deepEqual(existing(listedPaths), listedPaths);
 
   rename.mock.restore();
   setGate(workspace, true);
   assert.equal(loadState(workspace).config.stopReviewGate, true);
   assert.deepEqual(jobIds(workspace), ["job-listed"]);
+  assert.deepEqual(existing(oldPaths), []);
   assert.deepEqual(existing(listedPaths), listedPaths);
+  setGate(workspace, true);
   assert.deepEqual(loadState(workspace).leftFiles, []);
+});
+
+// The update can have started Copilot, and only the save stores its process number.
+test("no file of an old id is deleted before the state is saved", (t) => {
+  const workspace = makeTempDir();
+  addJobsWithAllFiles(workspace, ["job-old"]);
+  const paths = jobPaths(workspace, "job-old");
+  writeLeftFiles(workspace, ["job-old"]);
+  const watched = [resolveStateFile(workspace), ...paths];
+  const changed = [];
+  for (const [method, index] of [["renameSync", 1], ["unlinkSync", 0], ["rmSync", 0]]) {
+    const original = fs[method];
+    t.mock.method(fs, method, (...args) => {
+      if (watched.includes(args[index])) {
+        changed.push(args[index]);
+      }
+      return original(...args);
+    });
+  }
+
+  setGate(workspace, true);
+
+  assert.deepEqual(changed, watched);
+  assert.deepEqual(existing(paths), []);
 });
 
 test("an update with a deadline saves once and leaves the files of an old id to the next update", (t) => {
@@ -704,6 +735,7 @@ test("an update with a deadline saves once and leaves the files of an old id to 
 
   setGate(workspace, true);
   assert.deepEqual(existing(oldPaths), []);
+  setGate(workspace, true);
   assert.deepEqual(loadState(workspace).leftFiles, []);
 });
 
@@ -730,6 +762,7 @@ updateState(process.argv[1], (state) => {
   setGate(workspace, true);
 
   assert.deepEqual(existing(jobPaths(workspace, "job-old")), []);
+  setGate(workspace, true);
   assert.deepEqual(loadState(workspace).leftFiles, []);
 });
 

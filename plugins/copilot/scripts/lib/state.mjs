@@ -610,21 +610,33 @@ function writeStateFile(cwd, state, deadline) {
   writeJsonAtomic(resolveStateFile(cwd), state, deadline);
 }
 
-// Returns false when a file is left. One that cannot be deleted must not keep the others from going.
-function removeFilesOfJob(cwd, id) {
-  let allGone = true;
-  for (const remove of [
-    () => removeFileIfExists(resolveJobFile(cwd, id)),
-    () => removeFileIfExists(resolveJobLogFile(cwd, id)),
-    () => fs.rmSync(resolveJobPatchDir(cwd, id), { recursive: true, force: true })
-  ]) {
-    try {
-      remove();
-    } catch {
-      allGone = false;
-    }
+function pathsOfJob(cwd, id) {
+  return [resolveJobFile(cwd, id), resolveJobLogFile(cwd, id), resolveJobPatchDir(cwd, id)];
+}
+
+function hasFilesOfJob(cwd, id) {
+  try {
+    return pathsOfJob(cwd, id).some((file) => fs.lstatSync(file, { throwIfNoEntry: false }));
+  } catch {
+    // Not known, so a later update looks again.
+    return true;
   }
-  return allGone;
+}
+
+// One file that cannot be deleted must not fail the saved update or keep the other files from going.
+function ignoreError(remove) {
+  try {
+    remove();
+  } catch {
+    // Left behind.
+  }
+}
+
+function removeFilesOfJob(cwd, id) {
+  const [jobFile, logFile, patchDir] = pathsOfJob(cwd, id);
+  ignoreError(() => removeFileIfExists(jobFile));
+  ignoreError(() => removeFileIfExists(logFile));
+  ignoreError(() => fs.rmSync(patchDir, { recursive: true, force: true }));
 }
 
 // options.deadline, an absolute time in ms, also limits the Windows retries of the read and the save.
@@ -641,12 +653,7 @@ export function updateState(cwd, mutate, options = {}) {
     // An id becomes part of the paths that are deleted, so it must not lead to another folder.
     const isRemovedId = (id) => typeof id === "string" && /^[\w.-]+$/.test(id) && !retainedIds.has(id);
     const removedIds = removedJobs.map((job) => job.id).filter(isRemovedId);
-    let oldIds = state.leftFiles.filter((id) => isRemovedId(id) && !previousJobs.some((job) => job.id === id));
-    // A caller with a deadline (the SessionEnd hook) needs its time to stop Copilot, so old files wait.
-    if (!Number.isFinite(options.deadline)) {
-      // Safe before the save: neither the saved state nor the new one names these jobs.
-      oldIds = oldIds.filter((id) => !removeFilesOfJob(cwd, id));
-    }
+    const oldIds = state.leftFiles.filter((id) => isRemovedId(id) && hasFilesOfJob(cwd, id));
     const nextState = {
       version: STATE_VERSION,
       config: {
@@ -655,24 +662,20 @@ export function updateState(cwd, mutate, options = {}) {
       },
       jobs: nextJobs,
       closedSessions: pruneClosedSessions(state.closedSessions ?? []),
-      // The new ids are saved before their files are deleted, so that a stop between the two loses no file.
+      // Saved before the deletes, so that a stop between the two loses no file.
       leftFiles: [...new Set([...oldIds, ...removedIds])]
     };
 
     writeStateFile(cwd, nextState, options.deadline);
 
-    // Only after the save: a failed save must keep the files that the old state still names.
-    // The update is saved, so a file that cannot be removed now must not fail it. The next update with no
-    // deadline tries these ids again and drops those whose files are gone.
+    // Nothing is deleted before the save: a failed save must keep the files that the old state names, and
+    // mutate can have started Copilot, whose process number is only in the save.
     for (const job of removedJobs) {
-      try {
-        removeFileIfExists(job.logFile);
-      } catch {
-        // Left behind.
-      }
+      ignoreError(() => removeFileIfExists(job.logFile));
     }
-    for (const id of new Set(removedIds)) {
-      removeFilesOfJob(cwd, id);
+    // A caller with a deadline (the SessionEnd hook) needs its time to stop Copilot, so old ids wait.
+    for (const id of Number.isFinite(options.deadline) ? new Set(removedIds) : nextState.leftFiles) {
+      ignoreError(() => removeFilesOfJob(cwd, id));
     }
     return nextState;
   } finally {
