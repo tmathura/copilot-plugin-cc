@@ -50,12 +50,28 @@ Each round:
 
    ```bash
    gh api graphql -F owner=tmathura -F repo=copilot-plugin-cc -F n=<pr> -f query='
-     query($owner:String!,$repo:String!,$n:Int!){ repository(owner:$owner,name:$repo){ pullRequest(number:$n){
-       reviews(last:20){ nodes{ databaseId author{login} commit{oid} state url } }
-       reviewThreads(first:100){ nodes{ id isResolved isOutdated line
-         comments(first:50){ nodes{ databaseId author{login} url } } } } } } }'
+     query($owner:String!,$repo:String!,$n:Int!,$r:String,$t:String){ repository(owner:$owner,name:$repo){ pullRequest(number:$n){
+       reviews(last:100, before:$r){ totalCount pageInfo{ hasPreviousPage startCursor }
+         nodes{ databaseId author{login} commit{oid} state url } }
+       reviewThreads(last:100, before:$t){ totalCount pageInfo{ hasPreviousPage startCursor }
+         nodes{ id isResolved isOutdated line
+           comments(last:50){ totalCount pageInfo{ hasPreviousPage startCursor } nodes{ databaseId author{login} url } } } } } } }'
    gh api repos/tmathura/copilot-plugin-cc/issues/<pr>/comments --jq '.[] | select(.user.type == "Bot") | {id, login: .user.login, html_url}'
    ```
+
+   The answer holds the newest 100 threads and reviews. While `hasPreviousPage` of the threads is true, run
+   the query again with `-f t=<startCursor>`. For the reviews, use `-f r=<startCursor>` until a page holds a
+   review that the last round has read, or none is left. While `hasPreviousPage` of a thread's comments is true,
+   read the older ones of that thread:
+
+   ```bash
+   gh api graphql -F id=<thread id> -f c=<startCursor> -f query='
+     query($id:ID!,$c:String){ node(id:$id){ ... on PullRequestReviewThread{
+       comments(last:50, before:$c){ totalCount pageInfo{ hasPreviousPage startCursor } nodes{ databaseId author{login} url } } } } }'
+   ```
+
+   Then count the different ids: there must be `totalCount` threads, and `totalCount` comments in each thread.
+   If not, read them all once more. If the count is still wrong, stop and report.
 
    When **State** in the PR body has a line `Replaces #<old PR>` ("PR body" in `REFERENCE.md`), read that PR too,
    with all pages and with the comments of the owner, and check its open findings in step 4. A finding there is

@@ -31,7 +31,20 @@ and does not fail for it; its timeouts follow `EXPORT.md` step 9.
 
 ## Read its review
 
-Findings live in threads, and in the "previously missed" list in the review body.
+Findings live in threads and in the review body. In the body, these are findings:
+
+- each item in a list of previously missed issues;
+- each item in a list of open issues;
+- a sentence under "Needs a closer look" that names a defect;
+- a request there to look at one part or to check it: do that. When it cannot be done here, reject only the
+  request, with the reason "cannot be checked here", and name it under "Not checked:" in the PR body too.
+
+A body finding that repeats an open thread is one finding with that thread. When that thread is resolved, it is a
+new claim: check it.
+
+These are not findings: a file that stands only in the table of what changed, or in the list of files that were not
+reviewed; and a sentence under "Needs a closer look" that only asks for a look at the change as a
+whole or for a check of it.
 
 ## Nothing left
 
