@@ -58,7 +58,7 @@ branch or a worktree of its merged PR that is still here, and a version of it wi
 `/workflow-manual <n>` finishes these. Check these rules again just before each ticket starts.
 
 In a backlog run, then do "Dependabot" in `docs/development.md`: make an issue for each open Dependabot PR that
-has none, and close a PR of Dependabot that is done (point 5 there). The new issues join the queue.
+has none, bring the open ones up to date, and close a PR of Dependabot that is done. The new issues join the queue.
 
 Before the queue, run the readiness check of each local reviewer ("Reviewers" in REFERENCE.md). If one
 that the table marks as needed is not installed or not ready, stop before any branch is made, and list
@@ -232,8 +232,8 @@ At the start, read every issue that "Input" takes, and rank them:
    messages, then cosmetic, then rare edge cases;
 3. then the smaller first.
 
-A security update of Dependabot ranks with "wrong results", any other update with "rare edge cases". Updates that
-change the same file run one after the other, the oldest PR first, whatever their size.
+A security update of Dependabot ranks with "wrong results", any other update with "rare edge cases". Within one
+rank, updates run the oldest PR first, whatever their size.
 
 Write the order to the report with one line of reason each. Rank again after each ticket that
 created or changed tickets.
