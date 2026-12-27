@@ -144,8 +144,8 @@ Steps 10 (after its git-only check) and 11, when the live title is not the expor
 1. Check the live title as "Each read of GitHub text" says, then set it back with
    `gh pr edit <pr> --title '<title>'`.
 2. An export that ran while the title was another copied the open export PR itself. Run the export
-   again (step 3): it removes that raw copy (`pull-<pr>.md` under `docs/history/github/`), also when
-   `main` holds it.
+   again with the command of step 10, which leaves a copy alone when only its time is older. It removes that
+   raw copy (`pull-<pr>.md` under `docs/history/github/`), also when `main` holds it.
 3. When `git status --porcelain` is empty after the export, no copy had been written: skip steps 4 to
    9 (step 4's empty-status rule is for the first export only). Otherwise commit as steps 5 to 9 say.
 4. Do step 10 again.

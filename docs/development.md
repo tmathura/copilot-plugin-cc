@@ -339,15 +339,17 @@ Things to know:
 
 - `export` reads the full lists of issues, PRs and releases each time, and checks their text. It
   reads the comments, reviews and review threads of an item only when the item has no raw copy, or
-  its "updated" time on GitHub is newer than the `updated_at` in the copy. It also does so when the
+  its "updated" time on GitHub is newer than the `updated_at` in the copy. It also does so when another
+  value of the list differs from the copy (GitHub gives no new time for a renamed label or user), when the
   PR was merged after its copy was written, the copy is marked `gone`, the copy holds a new find,
   or the copy cannot be used as it is (a broken top block, or a run table that is not clear). Any
   other raw copy stays as it is.
   An export PR has no raw copy, so its details are read each time.
-- `export --full` reads every item again. Run it after a change that GitHub does not count as an
-  update of the item, such as an edited review comment, and after a ticket that changes the form of
-  the raw copies. When GitHub did not change, both ways give the same files. `--export-base`, the
-  proof before the merge of an export PR, always reads every item, so it finds a raw copy that was
+- `export --full` reads every item again. Run it when a raw copy differs from GitHub and a normal export
+  does not change it, because GitHub does not count each change as an update of the item. Examples are an
+  edited review comment, a resolved thread, and a word that is no longer on the private list. Run it
+  also after a ticket that changes the form of the raw copies. When GitHub did not change, both ways give
+  the same files. `--export-base`, the proof before the merge of an export PR, always reads every item, so it finds a raw copy that was
   changed by hand. The export after a run that was cut off reads every item too.
 - With `--export-base`, a raw copy stays as it is when only its `updated_at` differs and is older
   than the time on GitHub. GitHub moves the time of an issue each time a commit or a PR names it, so

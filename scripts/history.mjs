@@ -908,6 +908,26 @@ function keptRuns(text, top) {
   return found.length === 1 ? found : null;
 }
 
+// The fields of the top block of an issue or a PR that come from GitHub's list, without the time.
+const listFields = (kind, item) => ({
+  title: item.title,
+  labels: item.labels.map((label) => label.name).sort(),
+  author: item.user?.login ?? "ghost",
+  created_at: item.created_at,
+  closed_at: item.closed_at,
+  url: item.html_url,
+  ...(kind === "issue"
+    ? { state: item.state, state_reason: item.state_reason ?? null }
+    : {
+        state: item.merged_at ? "merged" : item.state,
+        draft: item.draft,
+        merged_at: item.merged_at,
+        merge_commit: item.merged_at ? item.merge_commit_sha : null,
+        head: item.head.ref,
+        base: item.base.ref
+      })
+});
+
 // The raw copy on disk of an issue or a PR in GitHub's list: its top block, its release run table,
 // and its `text` when the item did not change, so that its details need no read (else null). Null
 // when there is no copy that this script can use; the export then writes it again.
@@ -925,11 +945,12 @@ function copyOnDisk(root, kind, item, terms) {
     return null;
   }
   const runs = kind === "pull" ? keptRuns(text, top) : [];
-  // A copy with no stored time is not `<=`, so it counts as changed.
+  // A copy with no stored time is not `<=`, so it counts as changed. GitHub gives no new time for
+  // a renamed label or user, so the values count too. A redacted value differs: one more read.
   const same =
     item.updated_at <= top.updated_at &&
     !top.gone &&
-    (kind === "issue" || (top.merged_at === item.merged_at && top.merge_commit === (item.merged_at ? item.merge_commit_sha : null)));
+    Object.entries(listFields(kind, item)).every(([key, value]) => JSON.stringify(top[key]) === JSON.stringify(value));
   return { top, runs, text: same && runs !== null && scanFile(text, terms).length === 0 ? text : null };
 }
 
@@ -1019,21 +1040,16 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text), copy
     }));
   // `kept` is the text of a copy that stays as it is. The time is that of the list, which is read
   // before the details: an item that changes in between is read again by the next export.
-  const common = (item, copy) => ({
+  const common = (kind, item, copy) => ({
     number: item.number,
-    title: item.title,
-    labels: item.labels.map((label) => label.name).sort(),
-    author: item.user?.login ?? "ghost",
-    created_at: item.created_at,
+    ...listFields(kind, item),
     updated_at: item.updated_at,
-    closed_at: item.closed_at,
-    url: item.html_url,
     body: lf(item.body),
     kept: copy?.text ?? null,
     comments: copy?.text ? copy.runs : commentsOf(item.number)
   });
 
-  const issues = listedIssues.map((item) => ({ ...common(item, copyOf?.("issue", item)), state: item.state, state_reason: item.state_reason ?? null }));
+  const issues = listedIssues.map((item) => common("issue", item, copyOf?.("issue", item)));
 
   // The early commits of this repo have no package.json: that is no version, not a failure.
   const version = (ref) => {
@@ -1053,14 +1069,8 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text), copy
   for (const item of listed) {
     const copy = copyOf?.("pull", item);
     const pull = {
-      ...common(item, copy),
-      state: item.merged_at ? "merged" : item.state,
-      draft: item.draft,
-      merged_at: item.merged_at,
-      merge_commit: item.merged_at ? item.merge_commit_sha : null,
-      head: item.head.ref,
+      ...common("pull", item, copy),
       head_repo: item.head.repo?.full_name ?? null,
-      base: item.base.ref,
       reviews: [],
       threads: [],
       version_set: null

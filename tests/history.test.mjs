@@ -4071,12 +4071,13 @@ test("a PR that is merged after its copy was written is read again, also with th
   assert.ok(exists(root, ENTRY) && exists(root, RUN_FILE));
 });
 
-test("the list text of an item that is not read again is still checked", () => {
-  for (const change of [
-    (state) => (state.issues[0].body = `Token ${TOKEN}.`),
-    (state) => (state.issues[0].labels = [{ name: TOKEN }]),
-    (state) => (state.pulls[0].title = `Token ${TOKEN}`),
-    (state) => (state.pulls[0].head.ref = TOKEN)
+test("the list text of an item is checked, also when the item is not read again", () => {
+  const readPull = ["comments 2", "reviews 2", "threads 2"];
+  for (const [change, calls] of [
+    [(state) => (state.issues[0].body = `Token ${TOKEN}.`), []],
+    [(state) => (state.issues[0].labels = [{ name: TOKEN }]), ["comments 1"]],
+    [(state) => (state.pulls[0].title = `Token ${TOKEN}`), readPull],
+    [(state) => (state.pulls[0].head.ref = TOKEN), readPull]
   ]) {
     const root = makeRoot();
     const state = TWO();
@@ -4085,7 +4086,7 @@ test("the list text of an item that is not read again is still checked", () => {
     change(state);
     const result = runExport(root, state);
     assert.equal(result.code, 4, result.log);
-    assert.deepEqual(detailCalls(result.calls), []);
+    assert.deepEqual(detailCalls(result.calls).sort(), calls);
     assert.deepEqual(snapshot(root), before);
   }
 });
@@ -4201,6 +4202,49 @@ test("--export-base keeps a copy when only GitHub's time is newer, and writes an
   const next = runExport(root, state);
   assert.deepEqual(detailCalls(next.calls).sort(), ["comments 2", "reviews 2", "threads 2"]);
   assert.equal(parseTop(read(root, RAW_PULL)).updated_at, LATER);
+});
+
+test("--export-base deletes the copy of an open export PR whose title is right again, and keeps a copy with only an older time", () => {
+  const root = makeRoot();
+  const state = TWO();
+  const open = { state: "open", closed_at: null, merged_at: null, merge_commit_sha: null };
+  state.pulls.push(pull(9, { ...open, title: "Changed title", head: { ref: "export/1-history", repo: { full_name: REPO } } }));
+  state.files = { 9: ["docs/history/README.md"] };
+  assert.equal(runExport(root, state).code, 0);
+  const before = snapshot(root);
+  const copy = "docs/history/github/2026/11/pull-009.md";
+  assert.ok(exists(root, copy));
+  state.pulls[2].title = "[#1] Export the history of #1";
+  state.issues[0].updated_at = LATER;
+  const proof = runExport(root, { ...state, base: before, changed: [copy] }, { exportBase: "origin/main" });
+  assert.equal(proof.code, 0, proof.log);
+  assert.ok(!exists(root, copy));
+  assert.equal(read(root, RAW_ISSUE), before[RAW_ISSUE]);
+});
+
+test("a label or a user that is renamed with no new time makes the export read the item again", () => {
+  const root = makeRoot();
+  const state = TWO();
+  assert.equal(runExport(root, state).code, 0);
+  state.issues[0].labels = [{ name: "renamed" }];
+  state.issues[1].user = { login: "renamed" };
+  assert.equal(runExport(root, state).code, 0);
+  assert.deepEqual(parseTop(read(root, RAW_ISSUE)).labels, ["renamed"]);
+  assert.equal(parseTop(read(root, "docs/history/github/2026/11/issue-003.md")).author, "renamed");
+});
+
+test("an item whose title holds a private term gives the same files at the second export", () => {
+  const root = makeRoot();
+  const out = makeTempDir();
+  const options = { terms: path.join(out, "terms.txt"), finds: path.join(out, "finds.json") };
+  fs.writeFileSync(options.terms, "acme\n");
+  const state = TWO();
+  state.issues[0].title = "About Acme";
+  assert.equal(runExport(root, state, options).code, 0);
+  const before = snapshot(root);
+  assert.equal(parseTop(before[RAW_ISSUE]).title, "About [removed: private term]");
+  assert.equal(runExport(root, state, options).code, 0);
+  assert.deepEqual(snapshot(root), before);
 });
 
 test("an export that finishes a cut-off run reads all items", () => {
