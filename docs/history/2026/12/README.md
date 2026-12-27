@@ -107,5 +107,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [#280 Do not count a CodeRabbit thread reply as a review in the poll](ticket-280.md). Commit `a88922c`, PR #383, merged, not a release.
 - 2026-12-27: [#255 Count a CodeRabbit review that is carried forward in the review poll](ticket-255.md). Commit `c8e2e6a`, PR #385, merged, not a release.
 - 2026-12-27: [#187 Keep polling for reviews through a short gh outage](ticket-187.md). Commit `abc0e83`, PR #387, merged, not a release.
+- 2026-12-27: [#185 Read every review thread and every finding in a Copilot review body](ticket-185.md). Commit `ee0f8e9`, PR #389, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
