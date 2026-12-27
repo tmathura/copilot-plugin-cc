@@ -76,10 +76,10 @@ A ticket with a merged PR has **open work** when one of these is true:
 
 - the issue was opened again after the last merge:
   `gh api --paginate "repos/tmathura/copilot-plugin-cc/issues/<n>/events" --jq '.[] | select(.event == "reopened") | .created_at'`;
-- the last merged PR did not say that it closes the issue. This prints `false` then:
-  `gh api repos/tmathura/copilot-plugin-cc/pulls/<PR number> --jq '(.body // "") | test("(?i)closes #<n>\\b")'`;
+- the last merged PR does not close the issue. This prints `false` then:
+  `gh pr view <PR number> -R tmathura/copilot-plugin-cc --json closingIssuesReferences --jq 'any(.closingIssuesReferences[]; .number == <n>)'`;
 - it has an open PR;
-- no merged head holds one of its branches.
+- it has a branch that no merged head holds.
 
 If one of these commands fails twice, stop and report. Then take the first case that fits:
 

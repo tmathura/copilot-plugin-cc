@@ -8,7 +8,8 @@ the folder line is the last line and the scope lines are above it. A fix does no
 the planning folder.
 
 1. Find the branch: `git -C "$MAIN" branch --list "feature/<n>-*" "bugfix/<n>-*"` and
-   `git -C "$MAIN" worktree list --porcelain`.
+   `git -C "$MAIN" worktree list --porcelain`. When "Input" left one branch for the open work, take that one, also
+   when it is only on `origin`.
 2. Enter its worktree (see "Worktrees" in REFERENCE.md). If it has no worktree, invoke
    `workflow-branch` to add one.
 3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and
