@@ -639,32 +639,48 @@ test("an entry of the left files that is not a plain id deletes nothing and is d
   }
 });
 
-for (const [code, skip] of [["ENOSPC", false], ["EPERM", process.platform !== "win32" && "only Windows tries a busy file again"]]) {
-  test(`an update succeeds when the save after the deletes fails with ${code}, and a later one empties the list`, { skip }, (t) => {
-    const workspace = makeTempDir();
-    addJobsWithAllFiles(workspace, ["job-old"]);
-    const original = fs.renameSync;
-    let saves = 0;
-    const rename = t.mock.method(fs, "renameSync", (...args) => {
-      saves += 1;
-      if (saves === 2) {
-        throw Object.assign(new Error("rename failed"), { code });
-      }
-      return original(...args);
-    });
+test("an update that removes a job saves once, and the next one empties the list", (t) => {
+  const workspace = makeTempDir();
+  addJobsWithAllFiles(workspace, ["job-old"]);
+  const stateFile = resolveStateFile(workspace);
+  const rename = t.mock.method(fs, "renameSync");
+  const saves = () => rename.mock.calls.filter((call) => call.arguments[1] === stateFile).length;
 
-    removeAllJobs(workspace);
-    // One try: the state lock is held.
-    assert.equal(saves, 2);
-    assert.deepEqual(listJobs(workspace), []);
-    assert.deepEqual(existing(jobPaths(workspace, "job-old")), []);
-    assert.deepEqual(loadState(workspace).leftFiles, ["job-old"]);
+  removeAllJobs(workspace);
+  assert.equal(saves(), 1);
+  assert.deepEqual(listJobs(workspace), []);
+  assert.deepEqual(existing(jobPaths(workspace, "job-old")), []);
+  assert.deepEqual(loadState(workspace).leftFiles, ["job-old"]);
 
-    rename.mock.restore();
-    setGate(workspace, true);
-    assert.deepEqual(loadState(workspace).leftFiles, []);
+  setGate(workspace, true);
+  assert.equal(saves(), 2);
+  assert.deepEqual(loadState(workspace).leftFiles, []);
+});
+
+test("a save that fails after old files were deleted keeps the old state, and the next update empties the list", (t) => {
+  const workspace = makeTempDir();
+  addJobsWithAllFiles(workspace, ["job-old", "job-listed"]);
+  const listedPaths = jobPaths(workspace, "job-listed");
+  // The old state still names job-listed, so its files must outlive the failed save.
+  writeLeftFiles(workspace, ["job-old", "job-listed"], [{ id: "job-listed", status: "completed" }]);
+  const stateFile = resolveStateFile(workspace);
+  const before = fs.readFileSync(stateFile, "utf8");
+  const rename = t.mock.method(fs, "renameSync", () => {
+    throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
   });
-}
+
+  assert.throws(() => removeAllJobs(workspace), /disk full/);
+  assert.equal(fs.readFileSync(stateFile, "utf8"), before);
+  assert.deepEqual(existing(jobPaths(workspace, "job-old")), []);
+  assert.deepEqual(existing(listedPaths), listedPaths);
+
+  rename.mock.restore();
+  setGate(workspace, true);
+  assert.equal(loadState(workspace).config.stopReviewGate, true);
+  assert.deepEqual(jobIds(workspace), ["job-listed"]);
+  assert.deepEqual(existing(listedPaths), listedPaths);
+  assert.deepEqual(loadState(workspace).leftFiles, []);
+});
 
 test("an update with a deadline saves once and leaves the files of an old id to the next update", (t) => {
   const workspace = makeTempDir();

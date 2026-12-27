@@ -22,6 +22,7 @@ update deletes it. The full checks ran and no test failed.
 | Type check | `npm run build` | pass | Exit 0. |
 | Version check | `npm run check-version` | pass | All version metadata matches 1.0.59. |
 | Plugin check | `claude plugin validate .` | pass | Validation passed. |
+| Whitespace check | `git diff --check` | pass | Exit 0. |
 
 The test files ran in parallel, not one by one. The SessionEnd test file ran first, in parts, at most 3 at once. Then the
 other files with a time limit ran, at most 5 at once. Then the rest ran, at most 10 at once.

@@ -610,6 +610,23 @@ function writeStateFile(cwd, state, deadline) {
   writeJsonAtomic(resolveStateFile(cwd), state, deadline);
 }
 
+// Returns false when a file is left. One that cannot be deleted must not keep the others from going.
+function removeFilesOfJob(cwd, id) {
+  let allGone = true;
+  for (const remove of [
+    () => removeFileIfExists(resolveJobFile(cwd, id)),
+    () => removeFileIfExists(resolveJobLogFile(cwd, id)),
+    () => fs.rmSync(resolveJobPatchDir(cwd, id), { recursive: true, force: true })
+  ]) {
+    try {
+      remove();
+    } catch {
+      allGone = false;
+    }
+  }
+  return allGone;
+}
+
 // options.deadline, an absolute time in ms, also limits the Windows retries of the read and the save.
 export function updateState(cwd, mutate, options = {}) {
   const lock = acquireStateLock(cwd, options);
@@ -621,6 +638,15 @@ export function updateState(cwd, mutate, options = {}) {
     const nextJobs = pruneJobs(state.jobs ?? []);
     const retainedIds = new Set(nextJobs.map((job) => job.id));
     const removedJobs = [...previousJobs, ...(state.jobs ?? [])].filter((job) => !retainedIds.has(job.id));
+    // An id becomes part of the paths that are deleted, so it must not lead to another folder.
+    const isRemovedId = (id) => typeof id === "string" && /^[\w.-]+$/.test(id) && !retainedIds.has(id);
+    const removedIds = removedJobs.map((job) => job.id).filter(isRemovedId);
+    let oldIds = state.leftFiles.filter((id) => isRemovedId(id) && !previousJobs.some((job) => job.id === id));
+    // A caller with a deadline (the SessionEnd hook) needs its time to stop Copilot, so old files wait.
+    if (!Number.isFinite(options.deadline)) {
+      // Safe before the save: neither the saved state nor the new one names these jobs.
+      oldIds = oldIds.filter((id) => !removeFilesOfJob(cwd, id));
+    }
     const nextState = {
       version: STATE_VERSION,
       config: {
@@ -629,44 +655,24 @@ export function updateState(cwd, mutate, options = {}) {
       },
       jobs: nextJobs,
       closedSessions: pruneClosedSessions(state.closedSessions ?? []),
-      // Saved before the deletes, so that a stop between the two loses no file. An id becomes part of the
-      // paths that are deleted, so it must not lead to another folder.
-      leftFiles: [...new Set([...state.leftFiles, ...removedJobs.map((job) => job.id)])].filter(
-        (id) => typeof id === "string" && /^[\w.-]+$/.test(id) && !retainedIds.has(id)
-      )
+      // The new ids are saved before their files are deleted, so that a stop between the two loses no file.
+      leftFiles: [...new Set([...oldIds, ...removedIds])]
     };
 
     writeStateFile(cwd, nextState, options.deadline);
 
     // Only after the save: a failed save must keep the files that the old state still names.
-    // The update is saved, so a file that cannot be removed now must not fail it, and must not keep the
-    // other files from going.
-    const stillLeft = new Set();
-    // A caller with a deadline (the SessionEnd hook) needs its time to stop Copilot, so older files wait.
-    const hasDeadline = Number.isFinite(options.deadline);
-    const triedIds = hasDeadline ? nextState.leftFiles.filter((id) => !state.leftFiles.includes(id)) : nextState.leftFiles;
-    for (const [id, remove] of [
-      ...removedJobs.map((job) => [job.id, () => removeFileIfExists(job.logFile)]),
-      ...triedIds.flatMap((id) => [
-        [id, () => removeFileIfExists(resolveJobFile(cwd, id))],
-        [id, () => removeFileIfExists(resolveJobLogFile(cwd, id))],
-        [id, () => fs.rmSync(resolveJobPatchDir(cwd, id), { recursive: true, force: true })]
-      ])
-    ]) {
+    // The update is saved, so a file that cannot be removed now must not fail it. The next update with no
+    // deadline tries these ids again and drops those whose files are gone.
+    for (const job of removedJobs) {
       try {
-        remove();
+        removeFileIfExists(job.logFile);
       } catch {
-        stillLeft.add(id);
+        // Left behind.
       }
     }
-    const leftFiles = nextState.leftFiles.filter((id) => stillLeft.has(id));
-    if (!hasDeadline && leftFiles.length < nextState.leftFiles.length) {
-      try {
-        // One try, because others wait for the lock and a later update finishes the work.
-        writeStateFile(cwd, { ...nextState, leftFiles }, 0);
-      } catch {
-        // The first save counts. A later update finds the files gone and shortens the list.
-      }
+    for (const id of new Set(removedIds)) {
+      removeFilesOfJob(cwd, id);
     }
     return nextState;
   } finally {
