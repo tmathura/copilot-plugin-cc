@@ -294,8 +294,9 @@ A row is short. The section behind its link has the details and all the limits.
 | `--base` and `--scope branch` do not read the working tree first | Correctness | [Review target](docs/architecture.md#review-target) |
 | On macOS and Linux, a workspace's state folder and new job files are readable only by you. Links, and what the plugin cannot change, stay as they are | Security: they hold prompts and answers | [Folders](docs/configuration.md#folders) |
 | A task's session name has no double quotes or control characters | Copilot: it refuses such a name | [One Copilot run](docs/architecture.md#one-copilot-run) |
-| A review reads no untracked file that is really outside the repo or in `.git` | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
+| The plugin puts no untracked file in a review that is really outside the repo or in `.git` | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | An untracked folder link or junction is shown once, with no files behind it. Copilot's own `view` tool can still open a file through it | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |
+| A review shows non-ASCII letters in file names as they are | Correctness | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | Non-ASCII letters, a tab or a newline in a name are no reason to skip an untracked file | Correctness | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | The status lines keep their leading and trailing white space | Correctness | [What a review reads](docs/architecture.md#what-a-review-reads) |
 | The first line of the diff stat keeps its leading space | Correctness | [What a review reads](docs/architecture.md#what-a-review-reads) |
@@ -316,6 +317,7 @@ A row is short. The section behind its link has the details and all the limits.
 | It asks once more when that answer is missing | Correctness | [The answer](docs/architecture.md#the-answer) |
 | The JSON of that answer can stand inside one code fence with text around it | Copilot: it has no setting for an output schema | [The answer](docs/architecture.md#the-answer) |
 | In `/copilot:adversarial-review`, only an answer in Copilot's last turn counts | Correctness | [The answer](docs/architecture.md#the-answer) |
+| Without such an answer, that review fails and shows no earlier message as the result | Correctness | [The answer](docs/architecture.md#the-answer) |
 | Each review leaves a session, in the plugin's own Copilot folder | Copilot: it keeps every session | [Clean up](docs/operations.md#clean-up) |
 | With no plugin data folder, the state is in your home folder, not in the shared temp folder | Security: another user could make that folder first | [Folders](docs/configuration.md#folders) |
 | A folder has one job list, whatever name you open it by | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
@@ -371,7 +373,7 @@ A row is short. The section behind its link has the details and all the limits.
 | The review gate's prompt holds the diff, or names the folder of patches | Copilot: a review has no shell to run `git` | [Hooks](docs/architecture.md#hooks) |
 | The review gate sends its prompt on stdin | Platform: a Windows command line has a length limit | [Hooks](docs/architecture.md#hooks) |
 | The review gate stops its review before the hook's own time limit, and the job is marked cancelled | Correctness | [Review gate](docs/operations.md#review-gate) |
-| A gate review that cannot run blocks the stop. A Copilot that is missing, too old or cannot be checked gives only a note, as in Codex | Correctness | [Hooks](docs/architecture.md#hooks) |
+| When the gate is on and its review cannot run, the stop is blocked. A Copilot that is missing, too old or cannot be checked gives only a note, as in Codex | Correctness | [Hooks](docs/architecture.md#hooks) |
 | When `git` fails, the nearest folder with `.git` is the workspace | Correctness | [Hooks](docs/architecture.md#hooks) |
 | `--resume` never continues the review gate's session | Correctness | [Job states](docs/operations.md#job-states) |
 | A later gate tries to delete the patch folder that a killed gate left | Security: it holds the diff | [Review gate](docs/operations.md#review-gate) |
@@ -379,10 +381,10 @@ A row is short. The section behind its link has the details and all the limits.
 | The stops of all its jobs share one time limit | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
 | On Windows, these stops run at the same time | Platform: each one takes about a second | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
 | A job that starts in the meantime stays | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
-| A job that could not be stopped stays, so you can cancel it again | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
+| A job that could not be stopped stays | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
 | A `git` that does not answer does not stop the end of a session. With `core.worktree` or `GIT_DIR`, the jobs can then be missed | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
 | Stdin is read in a way that waits for more data | Correctness, platform | [Starting and stopping programs](docs/architecture.md#starting-and-stopping-programs) |
-| A job state that cannot be read gives a note at the stop | Correctness | [Hooks](docs/architecture.md#hooks) |
+| When the job state cannot be read at a stop, the gate gives a note and lets Claude stop | Correctness | [Hooks](docs/architecture.md#hooks) |
 | The session start hook exports no transcript path | Copilot: there is no `/copilot:transfer` | [Hooks](docs/architecture.md#hooks) |
 | The plugin data folder is exported under a name of its own | Correctness: both plugins can be installed | [Folders](docs/configuration.md#folders) |
 | `--name=value` keeps every `=` in the value | Correctness | [Command text](docs/architecture.md#command-text) |

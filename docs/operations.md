@@ -109,8 +109,8 @@ The folder of a review gate is `jobs/stop-gate-<process id>-<id>.patches`. The g
 and a later gate tries again.
 
 - A folder has one job list, also when you open it by a link or by a short Windows name. The name of its
-  state folder comes from the real path, and its readable part has at most 64 characters. Codex takes the
-  readable part from the path as given, with no limit. So a folder outside git that is opened by a link gets
+  state folder comes from the real path and has a limit ([Folders](configuration.md#folders)). Codex takes the
+  readable part of the name from the path as given, with no limit. So a folder outside git that is opened by a link gets
   a second job list there, and a folder with a very long name cannot save a job. The plugin still uses a
   state folder that an older version named after a link, when there is none with the real name.
 - Two companion processes can save job state at the same time without losing a job. Each save holds a lock
