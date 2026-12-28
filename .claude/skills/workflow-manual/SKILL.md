@@ -186,9 +186,10 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
   subagent with its model: read "Subagents" in REFERENCE.md. The decisions below stay in the main
   session.
 - With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
-- With bug triage, read `BUG-TRIAGE.md` before this step. Run `/speckit-bug-fix slug=NNN-<slug>`,
-  then handle its result ("Bug triage" there). For an upstream port with verdict `invalid`, skip fix
-  and test, and update the `UPSTREAM.md` row instead.
+- With bug triage, read `BUG-TRIAGE.md` before this step. With `Mode: spec flow` in `assessment.md`, stop as it
+  says. With no `fix.md` yet, start with the failing test, then run `/speckit-bug-fix slug=NNN-<slug>`,
+  then handle its result ("Bug triage" there). With a `fix.md`, each change of the fix follows "Edits" there. For an
+  upstream port with verdict `invalid`, skip fix and test, and update the `UPSTREAM.md` row instead.
 - When a decision, a count, the scope, the approach or the shape of a test departs from the spec, do
   the sweep in "Keeping the spec current" in `docs/development.md` before you commit. Spec files that
   change this way do not count toward the 3-file limit below.
@@ -255,8 +256,8 @@ point 3). Note `git rev-parse HEAD` before the reviewers of a round start.
 3. Report the checks that ran and the findings, with `path:lines` and their source, or "No deviations
    found".
 4. Check the findings of all of them together (REFERENCE.md "Checking review findings" and "Subagents").
-   Fix the confirmed ones by the rules of Step 4, and run Step 5 again. With bug triage, a round that
-   changed the fix also updates `fix.md` (`BUG-TRIAGE.md`, Edits). Then test the end conditions of
+   Fix the confirmed ones by the rules of Step 4, and run Step 5 again. With bug triage, a change of
+   the fix follows the order in `BUG-TRIAGE.md`, Edits: `fix.md` before the test. Then test the end conditions of
    `REVIEW-LOOP.md`, before the commit. Commit with `workflow-commit`, the description
    `Address review round <k>`, the list of the files that the round changed, and a body that gives the
    outcome of each finding, with the record that `REVIEW-LOOP.md` "Code review round" describes. A
