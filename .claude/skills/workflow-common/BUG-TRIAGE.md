@@ -45,8 +45,10 @@ fix and test only for a ticket that used bug triage.
   fix changes a published contract (a command, a flag, an output shape or a file format) in a way that a user
   sees, or needs a choice between approaches that the issue leaves open. A fix that gives an output its
   documented shape back, or a new text in a message for people, is no contract change.
-- **Mode: spec flow:** only before the first fix. Ask as soon as this line is written, before the plan review, or when
-  a finding of the plan review shows the need: **Plan again in the spec flow (Recommended)** / **Stop**. Say with the
+- **Mode: spec flow:** only while no code but the first test has changed. Ask as soon as this line is written, before
+  the plan review: **Plan again in the spec flow (Recommended)** / **Stop**. When the need shows later, for example in
+  a finding of the plan review, first write the change that needs it in `assessment.md`, and change the line. This
+  question then takes the place of the rules on a change of the scope and on another approach. Say with the
   question, and in the comment of `workflow-auto` that holds the ticket: for another fix that needs no such change, the
   owner closes this ticket and makes a new one that names the wanted fix. With no issue yet, the owner deletes the bug
   folder and starts again with that fix in the task description. No fix starts while the line is there. For **Plan
@@ -59,9 +61,11 @@ fix and test only for a ticket that used bug triage.
   3. Run the plan review of the spec. The plan comparison comes first when the issue does not have it, and with no
      issue yet also the approval of Step 1.
   4. Delete the bug folder, so the ticket has one planning folder. Then go on as for any spec flow ticket.
-- **The need shows after the fix has begun:** the ticket stays in bug triage, and the `Mode:` line does not change. The
-  owner decides. A review finding is "A change of the scope" in `REVIEW-LOOP.md`. Anything else is a departure from the
-  plan (`workflow-manual` Step 4). `fix.md` records what the owner chose, and why.
+- **The need shows after other code has changed:** the ticket stays in bug triage, and the `Mode:` line does not
+  change. The owner decides. A review finding gets the question of "A change of the scope" in "Checking review findings"
+  in `REFERENCE.md`, also when the issue can do without it. Anything else is a departure from the plan
+  (`workflow-manual` Step 4). `fix.md` records what the owner chose, and why. When the fix is then complete, its status
+  becomes `applied`.
 - **Upstream port:**
   - Input to assess is plain text, no URL: the upstream commit SHA, the pasted upstream diff, and
     the upstream-to-local file map from `UPSTREAM.md`. The proposed fix must be the upstream change.
