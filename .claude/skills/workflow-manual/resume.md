@@ -64,10 +64,10 @@ fits no row: name it in the report. Never run `/speckit-specify` or `/speckit-bu
 
 | Mode | State | Go on with |
 | --- | --- | --- |
+| All | A bug folder with `Mode: spec flow` in its `assessment.md`, also next to a spec folder | What "Mode: spec flow" in `BUG-TRIAGE.md` says: the question, or what is left of the move. Never the fix |
 | Bug triage | No `assessment.md` | `/speckit-bug-assess` |
 | Bug triage | A result for which "Results" in `BUG-TRIAGE.md` says to stop | Stop and ask |
 | Bug triage | No Constitution Check in `assessment.md` | Write it |
-| Bug triage | The Constitution Check ends with `Mode: spec flow` | The question of `BUG-TRIAGE.md` for that mode. Never the fix |
 | Spec flow | No `spec.md` | `/speckit-specify` |
 | Spec flow | An open question in `spec.md`, no `plan.md` or no `tasks.md` | The next skill in the order of "Spec Kit" in REFERENCE.md |
 | Spec flow | No clean pass that counts ("Analyze until clean" in REFERENCE.md), and no commit of the ticket | `/speckit-analyze` |
