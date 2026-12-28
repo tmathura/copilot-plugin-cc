@@ -113,5 +113,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [#253 Check every red CI run on main once, and make at most one fix ticket](ticket-253.md). Commit `44f34ba`, PR #395, merged, not a release.
 - 2026-12-27: [#191 Resume a ticket whose PR has merged, and stop on a closed issue](ticket-191.md). Commit `fd18adb`, PR #397, merged, not a release.
 - 2026-12-27: [#192 Find a ticket's remote branch on resume and catch up with it first](ticket-192.md). Commit `0f8b29f`, PR #399, merged, not a release.
+- 2026-12-28: [#249 Resume a history export after a summary of the conversation](ticket-249.md). Commit `6c77c0a`, PR #401, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

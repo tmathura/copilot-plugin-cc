@@ -2,12 +2,12 @@
 kind: "issue"
 number: 249
 title: "Resume a history export after a summary of the conversation"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:13Z"
-closed_at: null
+closed_at: "2026-12-28T02:27:29Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/249"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
