@@ -48,18 +48,19 @@ fix and test only for a ticket that used bug triage.
   shape back, or a new text in a message for people, is no contract change.
 - **Mode: spec flow:** only while no file of the fix but the first test has changed. As soon as the line says this,
   ask, before the plan review and before any fix: **Plan again in the spec flow (Recommended)** / **Stop**. When the
-  need shows later, leave out a change that the issue can do without. For any other one, also when you cannot tell,
-  write the change in `assessment.md`, change the line, and ask. In a plan review, do this at the end of the round,
-  after its other findings are settled or held by their own rules. For this one change, this question takes the
-  place of the ones on "A change of the scope" ("Checking review findings" in `REFERENCE.md`) and on a departure
-  from the plan (`workflow-manual` Step 4), and it also comes when a rule applies the change with no question. The
-  question, and the comment of `workflow-auto` that holds the ticket, name the approaches. When the owner must
-  choose one, an option for each approach takes the place of the plain **Plan again**, and a **Plan again** without
-  an approach is not complete: ask which one. An answer that picks a fix counts as **Plan again** with that fix. For
-  **Plan again**, write the answer in the issue, with the fix and the contract change that it needs, as a dated
-  scope line above `## Plan comparison` (or in the ticket draft). A resume asks again when it is not there. From
-  this answer on, the ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no bug skill runs. Do
-  this in order. While the bug folder is there, a resume first does what is left of it:
+  need shows later, leave out a change that the agreed plan does not have and the issue can do without. For any
+  other one, also when you cannot tell, write the change in `assessment.md`, change the line, and ask. In a plan
+  review, do this at the end of the round, after its other findings are settled or held by their own rules. For this
+  one change, this question takes the place of the ones on "A change of the scope" ("Checking review findings" in
+  `REFERENCE.md`) and on a departure from the plan (`workflow-manual` Step 4), and it also comes when a rule applies
+  the change with no question. The question, and the comment of `workflow-auto` that holds the ticket, name the
+  approaches. When the owner must choose one, an option for each approach takes the place of the plain **Plan
+  again**, and a **Plan again** without an approach is not complete: ask which one. An answer that picks a fix
+  counts as **Plan again** with that fix. For **Plan again**, write the answer in the issue, with the fix and the
+  contract change that it needs, as a dated scope line above `## Plan comparison` (or in the ticket draft). A resume
+  asks again when it is not there. From this answer on, the ticket is a spec flow ticket ("Planning mode" in
+  `REFERENCE.md`), and no bug skill runs. Do this in order. While the bug folder is there, a resume first does what
+  is left of it:
   1. Write the spec. It takes over the cause and the approaches from `assessment.md`.
   2. In an issue that exists, the folder line becomes the `Spec:` line. A `loop ended:` line of the old plan review
      goes away, also in a ticket draft. The issue keeps its `bug` label.
