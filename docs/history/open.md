@@ -25,7 +25,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#193 Give workflow-manual resume a table of where each ticket state resumes](github/2026/12/issue-193.md) (`enhancement`)
 - [#195 Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings](github/2026/12/issue-195.md) (`enhancement`)
 - [#196 Let workflow-auto start from a new task text](github/2026/12/issue-196.md) (`enhancement`)
-- [#197 Keep the owner's answer to a hold when a later resume reaches the same question](github/2026/12/issue-197.md) (`enhancement`)
 - [#203 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-203.md) (`enhancement`)
 - [#204 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-204.md) (`enhancement`)
 - [#209 Read the ticket's spec or bug notes at session start and after a summary](github/2026/12/issue-209.md) (`enhancement`)

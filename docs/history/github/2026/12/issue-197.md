@@ -2,12 +2,12 @@
 kind: "issue"
 number: 197
 title: "Keep the owner's answer to a hold when a later resume reaches the same question"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:29Z"
-closed_at: null
+closed_at: "2026-12-28T18:15:50Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/197"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
