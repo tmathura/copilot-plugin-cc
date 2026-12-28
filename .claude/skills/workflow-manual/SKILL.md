@@ -108,8 +108,9 @@ If one of these commands fails twice, stop and report. Then take the first case 
 
 When `$WT_ROOT/plan-<n>/` holds a planning folder, `workflow-auto` put it there on a stop. Just before Step 2 (with a
 branch: before point 2 of `resume.md`), move the folder back to its path in the main checkout, and call
-`workflow-ticket` with `#<n>` and its name without the number. `workflow-branch` then moves it to the worktree. Its
-plan was reviewed: do not plan again in Step 4.
+`workflow-ticket` with `#<n>` and its name without the number. `workflow-branch` then moves it to the worktree. On a
+stop before that, move it to `$WT_ROOT/plan-<n>/` again. Its plan was reviewed: in Step 4, do not plan again. Only
+when the issue or an answer of the owner changed after the stop, make that change in the plan and review it.
 
 Then look for its branch, here and on GitHub, as point 1 of `resume.md` says:
 
