@@ -484,7 +484,8 @@ Things to know:
 - Tickets that use bug triage need no `.specify/specs/` folder and no `.specify/feature.json`.
 - Write the Constitution Check by hand as its own section at the end of `assessment.md`, before the
   first fix. It is then committed with the notes.
-- `assessment.md` does not change after the fix starts. If the fix departs from it, record why under
+- `assessment.md` does not change after the fix starts, but for the line on a refactor that the fix needs
+  ("Edits" in `BUG-TRIAGE.md`). If the fix departs from it, record why under
   "Deviations from Assessment" in `fix.md`, in the same commit.
 - The skills ask before they overwrite a report. Do not run `/speckit-bug-fix` again when `fix.md`
   exists.

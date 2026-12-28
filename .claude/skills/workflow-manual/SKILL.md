@@ -31,7 +31,8 @@ Also stop and ask when:
 - the issue leaves a requirement open, or is too thin to plan. Check this before you fill its sections and
   before `/speckit-specify`. Ask about every gap at once, and write the answers in the issue before you plan;
 - the work must depart from the agreed plan: less or more scope, another approach, or an acceptance criterion that is
-  wrong (Step 4). A detail that the plan leaves open is no departure, and neither is a refactor that the change needs;
+  wrong (Step 4). A detail that the plan leaves open is no departure, and neither is a refactor that the change
+  needs (Step 4);
 - a review finding changes the scope (REFERENCE.md "Checking review findings");
 - a review finding is unclear, or the blind plans differ in a way that needs a decision;
 - a loop reaches its round limit, or can end because no finding changes a requirement or a contract,
@@ -203,8 +204,9 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
 - A confirmed defect in the export command becomes a ticket draft that the owner approves.
 - Make one change per ticket. Do not change things nobody asked for. A refactor that the change needs is part of
   it when the planning notes name it. When the need shows later, also when a subagent or a review reports it, add it
-  there, then go on: it is no departure from the plan and no change of the scope. Reuse existing code before you
-  write new code (constitution, "Development workflow").
+  there, then go on: it is no departure from the plan. One that also adds a dependency or changes a contract or a
+  requirement still needs the owner. Reuse existing code before you write new code (constitution, "Development
+  workflow").
 - If more than 3 hand-written files must change, stop and suggest separate tickets. Generated files
   and lockfiles do not count.
 - When behaviour changes, update the docs in the same change.

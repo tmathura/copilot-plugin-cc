@@ -93,5 +93,6 @@ fix and test only for a ticket that used bug triage.
   with the same result for each check, and `test.md` was committed and unchanged before that run, put it back with
   `git restore -- <folder>/test.md`. In any other case it goes into the next commit. A changed `test.md` that is not
   committed stops the push. A refactor that the fix needs and that `assessment.md` does not name is added there as a
-  dated line before the code changes, also after the first fix.
+  dated line before the code changes, also after the first fix: then delete `test.md` first, and `fix.md` still gets
+  its entry.
 

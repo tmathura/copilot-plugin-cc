@@ -492,7 +492,8 @@ not see Claude's plan. Run it once per ticket, in every planning mode.
    and what Claude took from them. Claude's plan with those changes (the merged plan) is the plan
    for the review loop. Ask about a difference that needs the owner's decision as for an unclear
    finding. Name each refactor that the change needs, with the callers that change or are new, and the reason: in
-   the planning folder, or in the comparison of a plan-mode ticket. Do the same for one that the plan review adds.
+   the planning folder, or in the comparison of a plan-mode ticket (with no comparison, add the section for it). Do
+   the same for one that the plan review adds.
 4. The comparison goes in the issue body as a `## Plan comparison` section. In Step 1 it is part of
    the ticket draft, and `workflow-ticket` puts the folder line after it. For an issue that exists,
    edit the body as for the folder line ("Planning mode"), with its checks, but put the section above
