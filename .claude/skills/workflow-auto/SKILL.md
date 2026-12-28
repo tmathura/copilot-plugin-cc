@@ -84,10 +84,11 @@ checked text goes into the report, the blind plan and the issue. Until then the 
   higher number and exactly that title. No such issue, more than one, or a second failure: Not done.
 - **A stop with no issue number:** list the task, the question and the state under "Not done". The steps of "Not done"
   do not apply: there is no comment and no label.
-- **A stop before the branch exists,** or before its worktree has the planning folder: the next run plans again. Move
-  the untracked planning folder of this run from the main checkout to `$WT_ROOT/plan-<name>-<date and time>/`, which
-  git ignores, because it would stop later runs. It is only kept for the owner: name its path in the report. When the
-  issue exists, take its `## Plan comparison` section and its folder line out.
+- **A stop before the branch exists:** the next run of the ticket plans again. When the issue exists, first take its
+  `## Plan comparison` section and its folder line out. If that fails, leave the folder where it is too, and say so in
+  the report. Then move the untracked planning folder of this run from the main checkout to
+  `$WT_ROOT/plan-<name>-<date and time>/`, which git ignores, because it would stop later runs. It is only kept for
+  the owner: name its path in the report.
 
 ## Owner instructions
 
