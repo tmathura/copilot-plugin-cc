@@ -67,23 +67,23 @@ each file.
 
 > Read each of these files directly, from start to end: <files>. The review context can leave out a large file. When
 > a read is refused or cut off, read the file by line ranges, to its last line. List in your summary the files that you
-> read to their last line. The plan must meet this: <issue>. Check for: something that the issue asks for and the spec
-> leaves out, or the other way round; a requirement with no task, or a task with no requirement; a contradiction
-> between spec.md, plan.md and tasks.md; an acceptance criterion that no test can prove; a change to a published
-> contract (a command, a flag, an output shape or a file format) that the spec does not name; scope that the spec
-> accepts only because the code already works that way.
+> read in full, and each part that you could not read. The plan must meet this: <issue>. Check for: something that the
+> issue asks for and the spec leaves out, or the other way round; a requirement with no task, or a task with no
+> requirement; a contradiction between spec.md, plan.md and tasks.md; an acceptance criterion that no test can prove; a
+> change to a published contract (a command, a flag, an output shape or a file format) that the spec does not name;
+> scope that the spec accepts only because the code already works that way.
 
 **Assessment** (in the prompt file):
 
 > Read <folder>/assessment.md directly. When a read is refused or cut off, read it by line ranges, to its last line. Say
-> if you read it to its last line. The issue asks for this: <issue>. Check that: the cause is the real one, shown in
-> the code, and not the guess of the reporter; the fix is the smallest one that removes the cause, or for an upstream
-> port, the upstream change; the listed tests would have failed before the fix; the Constitution Check is honest. For
-> the verdict `invalid`, there is no fix: check in place of the fix and the tests that the code shows why the bug does
-> not apply. Give each finding with its file and line. End with `approve` or `needs-attention`.
+> in your summary if you read it in full. The issue asks for this: <issue>. Check that: the cause is the real one,
+> shown in the code, and not the guess of the reporter; the fix is the smallest one that removes the cause, or for an
+> upstream port, the upstream change; the listed tests would have failed before the fix; the Constitution Check is
+> honest. For the verdict `invalid`, there is no fix: check in place of the fix and the tests that the code shows why
+> the bug does not apply. Give each finding with its file and line. End with `approve` or `needs-attention`.
 
 **Files that nobody read.** The loop ends only on a round in which at least one reviewer says of each file that it read
-it to its last line. The next round asks again for a file that no reviewer read. When none reads it then either, ask
+it in full. The next round asks again for a file that no reviewer read. When none reads it then either, ask
 the owner: **Stop (Recommended)** / **Go on**, with the file under "Not checked:" in the PR. `workflow-auto`: Not done.
 
 ### No requirement or contract change
@@ -100,6 +100,7 @@ It is not true when:
 
 - a reviewer that was ready when the round started gave no report in it (its call failed, or it gave
   no verdict);
+- no reviewer read a file of the spec or the assessment ("Files that nobody read", above);
 - the round leaves a `not applied:` line (below);
 - the round reviews commits, and `HEAD` is not the head that `git rev-parse HEAD` gave before the
   reviewers started. Read it again just before you write the record, also after an answer of the
