@@ -187,9 +187,9 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
   session.
 - With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
 - With bug triage, read `BUG-TRIAGE.md` before this step. With `Mode: spec flow` in `assessment.md`, stop as it
-  says. Otherwise start with the failing test, then run `/speckit-bug-fix slug=NNN-<slug>`,
-  then handle its result ("Bug triage" there). For an upstream port with verdict `invalid`, skip fix
-  and test, and update the `UPSTREAM.md` row instead.
+  says. With no `fix.md` yet, start with the failing test, then run `/speckit-bug-fix slug=NNN-<slug>`,
+  then handle its result ("Bug triage" there). With a `fix.md`, each change of the fix follows "Edits" there. For an
+  upstream port with verdict `invalid`, skip fix and test, and update the `UPSTREAM.md` row instead.
 - When a decision, a count, the scope, the approach or the shape of a test departs from the spec, do
   the sweep in "Keeping the spec current" in `docs/development.md` before you commit. Spec files that
   change this way do not count toward the 3-file limit below.

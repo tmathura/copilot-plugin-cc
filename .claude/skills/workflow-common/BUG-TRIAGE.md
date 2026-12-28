@@ -15,8 +15,9 @@ fix and test only for a ticket that used bug triage.
   it. Run it before the code changes, and see it fail for the reason that `assessment.md` gives.
   `/speckit-bug-fix` changes the code first, so the prompt of the implementation ("Subagents" in `REFERENCE.md`)
   gives this order, and it wins over the skill. When the test passes, or fails for another reason, change no code
-  and ask (`workflow-auto`: Not done): the cause is not shown. `fix.md` names the test and how it failed. When no test can
-  show the bug, for example a wrong text, `fix.md` says why.
+  and ask (`workflow-auto`: Not done): the cause is not shown. When code of the fix has changed already (a retry or a
+  resume of a call that was cut off), leave this check out and go on with the fix. `fix.md` names the test and how it
+  failed, or that nobody saw it fail. When no test can show the bug, for example a wrong text, `fix.md` says why.
 - **Slug:** `NNN-<slug>` when the issue exists; in Step 1, before the issue exists, `<slug>` alone
   (`workflow-ticket` adds the number and the `Bug notes:` line). Keep the slug for the whole ticket; do
   not rename it to the branch slug. Before a Step 1 assess, check that no untracked folder in
@@ -45,15 +46,20 @@ fix and test only for a ticket that used bug triage.
   documented shape back, or a new text in a message for people, is no contract change.
 - **Mode: spec flow:** ask as soon as this line is written, before the plan review: **Plan again in the spec flow
   (Recommended)** / **Another fix that needs no such change** / **Stop**. Ask too when the need shows after the fix
-  began. When a review finding shows it, "Checking review findings" in `REFERENCE.md` comes first, and this question
-  only when the finding stays in the ticket.
+  began. When a review finding shows it, "Checking review findings" in `REFERENCE.md` comes first. When the finding
+  stays in the ticket, ask this question before you make its fix.
   - **Plan again:** from here on, the ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no bug
-    skill runs. The spec takes over the cause and the approaches from `assessment.md`, and its plan says what happens
-    to a code change that already began. Then delete the bug folder, so the ticket has one planning folder. In an
-    issue that exists, the folder line becomes the `Spec:` line, and a `loop ended:` line of the old plan review goes
-    away, because the spec gets its own review. The issue keeps its `bug` label.
+    skill runs. Do this in order, so that a resume can go on from it:
+    1. Set the line in `assessment.md` to `Mode: spec flow`, and write the owner's answer in the issue (or in the
+       ticket draft). With both, a resume does not ask again.
+    2. Write the spec. It takes over the cause and the approaches from `assessment.md`, and its plan says what happens
+       to a code change that already began.
+    3. In an issue that exists, the folder line becomes the `Spec:` line, and a `loop ended:` line of the old plan
+       review goes away, because the spec gets its own review. The issue keeps its `bug` label.
+    4. Delete the bug folder, so the ticket has one planning folder.
   - **Another fix:** before the fix, write it into `assessment.md` by hand, with `Mode: bug triage`. After the fix
-    began, it is a later fix ("Edits", below).
+    began, it is a later fix ("Edits", below). When `fix.md` is missing or its status is not `applied`, write it by hand
+    after the code change, with the status `applied`, before test runs.
 - **Upstream port:**
   - Input to assess is plain text, no URL: the upstream commit SHA, the pasted upstream diff, and
     the upstream-to-local file map from `UPSTREAM.md`. The proposed fix must be the upstream change.
