@@ -222,12 +222,13 @@ secret is no such question: no answer lets the run go on ("A public secret" in `
 
 - **An answer about the moment** is used once: it is about what is there now, not about what the ticket must do.
   Examples: changes that are not committed, untracked files, a merge conflict, a test, a tool or a login that fails,
-  a PR that is not ready, a merge or a release under `--ask-merge`. It counts until it is used or a newer hold asks
-  the same question, and only while the thing that it is about is still the same: the files have no change after
-  the hold but one that the answer names, the error is the same, a conflict is between the same two commits, a merge
-  has the head that the question names. When the run cannot tell, it holds the ticket. Before it acts, it comments
-  `workflow-auto: used <link of the answer>` and the question. The other answers in the same comment still count. For
-  one that says that it holds for the rest of the ticket, "Owner instructions" applies in place of this.
+  a PR that is not ready, a merge under `--ask-merge`. It counts until it is used or a newer hold asks the same
+  question, and only while the thing that it is about is still the same: the files have no change after the hold but
+  one that the answer names (compare the time of each file with the time of the hold comment), the error is the
+  same, a conflict is between the same two commits, a merge has the head that the question names. When the run
+  cannot tell, it holds the ticket. Before it acts, it comments `workflow-auto: used <link of the answer>` and the
+  question. The other answers in the same comment still count. For one that says that it holds for the rest of the
+  ticket, "Owner instructions" applies in place of this.
 - **An answer about a finding** counts while the finding makes the same point on the same code. The change that the
   answer asked for does not count as a change of the code.
 - An older hold comment has no `question:` line. When its text names one decision clearly, it counts in the same way.
