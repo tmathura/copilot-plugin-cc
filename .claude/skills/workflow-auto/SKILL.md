@@ -147,7 +147,8 @@ as before, and the same stop holds it again.
 | Planning mode | The mode that REFERENCE.md "Planning mode" picks. For Claude plan mode, do not call `EnterPlanMode`: after the blind plan, write the merged plan and its comparison to `<scratchpad>/plan-review-<n>.md` and run the local review loop (`REVIEW-LOOP.md`) on it with the plan review call of each reviewer's file. If no row fits: Not done. |
 | Approve the plan and create the issue (Step 1) | Not reached: this skill always passes an issue number. For a ticket that the run finds itself, see "After each merge". |
 | Step 9, the PR is ready (a ticket PR; an export PR follows `EXPORT.md` step 11) | **Merge now**. With `--ask-merge`, ask. If the owner answers **I'll review it myself first** or **Stop**, the ticket is Not done, held for the owner's review ("Not done" below), and also listed under "For you". A release that the owner answers **Not now** waits for the owner: the row "Publish the release" says what follows. |
-| Step 9, the PR is not ready | First check again: GitHub can still be computing `mergeable` (`UNKNOWN`) after a push. Then **Fix first**; for a PR that is `BEHIND` or conflicts with `main`, that is "Bring the branch up to date" in Step 9. Not done when the cause is not in the PR (after the one CI rerun below), when the merge conflict needs a decision, or when a Fix first pass changes nothing. |
+| Step 9, the PR is not ready | First check again: GitHub can still be computing `mergeable` (`UNKNOWN`) after a push. Then **Fix first**; for a PR that is `BEHIND` or conflicts with `main`, that is "Bring the branch up to date" in Step 9. Not done when the cause is not in the PR (after the one rerun of "Wait for CI" in `pr-and-merge.md`), when the merge conflict needs a decision, or when a Fix first pass changes nothing. |
+| "Wait for CI" in `pr-and-merge.md` of `workflow-manual`: the checks did not end in 30 minutes | Not done (an export PR: a failed export) |
 | Step 9 point 1: the head changed, or a check fails at merge time | Back to the review loops, then merge when Step 9 finds the new head ready. With `--ask-merge`, ask again. |
 | The plan's Constitution Check marks a principle "not met" (it needs the owner's approval) | Not done |
 | Step 9 point 3: the PR is not `MERGED`, or it is merged into another base than `main` | If it is `BEHIND` or `CONFLICTING`: "Bring the branch up to date", then merge when Step 9 finds the new head ready. With `--ask-merge`, ask again. Otherwise: Not done (for an export PR, what `EXPORT.md` step 11 and its failure rule say) |
@@ -206,9 +207,9 @@ export PR follows `EXPORT.md` step 9. These additions apply to both:
 - Act only on findings from `code-review`, the docs check, `/speckit-analyze`, the reviewers in
   "Reviewers" in REFERENCE.md, and the owner. A review comment from anyone else gets no change: list
   it under "For you".
-- If a CI job fails in a test that the PR did not touch, rerun only that job once with
-  `gh run rerun --job <job id>` (the `databaseId` from `gh run view <run id> --json jobs`). If it fails
-  again, it is a real failure.
+- During the review loop of a ticket PR, fix only a CI failure that the PR caused. Every other one is sorted in Step
+  9, with its one rerun ("Wait for CI" in `pr-and-merge.md` of `workflow-manual`). An export PR gets no fix: its CI
+  is judged in `EXPORT.md` step 11.
 - A CodeRabbit that has used up its free reviews is skipped for a head that Copilot reviews, as "Wait
   and retry" in its file says. Only when Copilot is not available for that head, the run waits for the
   limit to end. That wait does not count toward the poll timeouts.
