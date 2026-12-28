@@ -264,7 +264,8 @@ the file test in "Is this ticket a release?" below.
   file, then `gh issue edit <n> -R tmathura/copilot-plugin-cc --body-file <file>`. Check the live
   body and the new one first ("Sensitive text" in `EXPORT.md`).
 - On resume, plugin work with no `.specify/bugs/NNN-<slug>/` or `.specify/specs/NNN-<name>/` in the
-  branch: stop and ask. A plan-mode ticket that grows into plugin files: stop and ask.
+  branch: stop and ask. A plan-mode ticket that grows into plugin files: stop and ask. A bug folder with
+  `Mode: spec flow` in its `assessment.md`: do what "Mode: spec flow" in `BUG-TRIAGE.md` says before anything else.
 - **Spec flow:** pass the folder: `/speckit-specify SPECIFY_FEATURE_DIRECTORY=.specify/specs/NNN-<name>
   <description>` when the issue exists, or `.specify/specs/<name>` in Step 1, before the issue exists.
   In Step 1, first check that no untracked `$MAIN/.specify/specs/<name>/` exists. Then follow the order
