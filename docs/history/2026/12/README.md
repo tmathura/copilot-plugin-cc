@@ -120,5 +120,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-28: [#208 Add the reproducing test, the move to the spec flow and the test.md order to bug triage](ticket-208.md). Commit `9261869`, PR #409, merged, not a release.
 - 2026-12-28: [#254 Start the CodeQL scan of a PR when GitHub does not start it](ticket-254.md). Commit `0b3eb9a`, PR #411, merged, not a release.
 - 2026-12-28: [#202 Allow a refactor that a change needs, and make code reuse a rule](ticket-202.md). Commit `8a830eb`, PR #413, merged, not a release.
+- 2026-12-28: [#169 Let workflow-auto take an issue number with instructions from the owner](ticket-169.md). Commit `6fafc35`, PR #415, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
