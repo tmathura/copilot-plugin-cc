@@ -4,6 +4,64 @@ Read the section that `EXPORT.md` names, only when its case comes up. A step num
 "History export" in `EXPORT.md`. "Sensitive text" and "A public secret" are in `EXPORT.md` too. "The
 pushed sha" is this run's last pushed commit.
 
+## An export with an open record
+
+A record `<scratchpad>/export-<n>.md` with no `closed:` line.
+
+"An export commit" below is the commit of a commit, `pushing` or `pushed` line of the record. When the `HEAD` of the
+worktree is in no line, its first parent is an export commit or the recorded commit of `origin/main`, and its
+subject is the export subject in "Naming" or the one of "Behind main", this run made it: add its line first. A PR is
+this run's when the record has its number, or when its head is an export commit.
+
+First do this, in this order:
+
+- Handle each open subagent call ("Subagents" in `REFERENCE.md`). Leave the export worktree if the session is in it
+  (`ExitWorktree`, `keep`).
+- When `export-<n>-merge.txt` or `export-<n>-close.txt` exists, its check is not done: do it (the end of "History
+  export").
+- When the record says `public secret` but not `owner told`, do points 1 and 2 of "A public secret". When it does
+  not say `public secret`, but `$WT_ROOT/history-hold.md` exists: stop and report it. Change nothing, and leave the
+  record open.
+- Look for the PR with the call of "A failed PR create". When it is from this repo and its head is an export commit,
+  add its number to the record. Look for the remote branch with
+  `git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"`. When one of these two calls fails twice, change
+  nothing more, leave the record open, and report it.
+- Below, only a PR of this run counts. When it is merged or closed and it has no output file, also none with
+  `-checked` in its name, say so in the report.
+
+Then take the first case that fits. In cases 1 to 3, the cleanup leaves a worktree or a branch that is not at an
+export commit or at the recorded commit of `origin/main`: it is the one of another run. Name it in the report.
+
+1. The record says `public secret`: "A public secret", what is not done.
+2. The record says `failed:` or `no export needed`: the cleanup of "A failed export", what is not done.
+3. The PR is merged, closed, or in another base than `main`: "The PR state on a later pass". For a merge into
+   `main`, do only the parts of step 12 that are not done, and no second rerun that the record names.
+4. The record has no line that the worktree is made: step 1, from its checks on, without its look for a record. A
+   branch or a folder that they find stays, because it can be the one of another run. The new record keeps the line
+   `ask before the merge` of the old one, with its answer.
+
+For the other cases, look at the worktree first. Its path is in the block of
+`git -C "$MAIN" worktree list --porcelain` that has the line `branch refs/heads/export/<n>-history`. With no such
+block, or with a folder that is missing or empty, take case 8. Run the next commands in it, never in the main
+checkout. Take case 8 too when none of the cases 5 to 7 fits, when its `HEAD` is not an export commit and not the
+recorded commit of `origin/main`, or when no merge is open (`git rev-parse -q --verify MERGE_HEAD` prints nothing)
+and `git status --porcelain` names a path that is not in `docs/history/` and is not `docs/decisions/README.md` or a
+temporary file of the export next to it (`README.md.partial`, `README.md.pending`, `README.md.pending.partial`).
+
+Then **put the worktree back**. What is not committed is only a copy that the export makes again. Delete the three
+temporary files, if they are there. Run
+`git add -- docs/history docs/decisions/README.md`. Then, with an open merge, run `git merge --abort`; if not, run
+`git restore --staged --worktree -- docs/history docs/decisions/README.md`. When a command fails, or
+`git status --porcelain` is not empty after it, take case 8.
+
+5. The PR is open, and its head is an export commit: enter the worktree. When its `HEAD` is a newer export commit
+   than the head of the PR, do the later push of step 7. Then go on at step 9.
+6. No PR, and the remote branch is at an export commit: enter the worktree, do the merged-PR lookup of step 7, then
+   step 8.
+7. No PR and no remote branch: when the `HEAD` of the worktree is an export commit, enter it, then step 7. When it is
+   the recorded commit of `origin/main`, step 2, then step 3.
+8. Anything else: stop. Delete nothing, and name what is there in the report.
+
 ## A failed worktree add
 
 Step 1. Git can have made the branch, and even the worktree, before it stopped.
@@ -35,8 +93,8 @@ Step 7, when the line for the branch does not start with `*`.
 
 ## An export that is not wanted
 
-Step 7, when the merged-PR lookup after the first push prints anything but `0` or fails twice. Delete
-this run's branch on the remote, only while it still holds this run's commit:
+Step 7, when the merged-PR lookup after the first push prints anything but `0` or fails twice. First add
+`failed: not wanted` to the record. Delete this run's branch on the remote, only while it still holds this run's commit:
 `git push --force-with-lease=refs/heads/export/<n>-history:<the pushed sha> origin :refs/heads/export/<n>-history`.
 Leave the worktree with `ExitWorktree` (`keep`), remove the worktree and the local branch as in "A
 failed export", and report it.
@@ -124,7 +182,9 @@ all generated):
   `git -C "$MAIN" worktree remove --force "$WT_ROOT/export-<n>-history"` and
   `git -C "$MAIN" branch -D "export/<n>-history"`;
 - the PR, only when this run opened it: comment the reason (checked as "Sensitive text" says), then
-  `gh pr close <pr>`, which keeps the branch;
+  `gh pr close <pr>`, with its output to `export-<n>-close.txt`, which keeps the branch. When it
+  fails, check its output, then try it once more. When it fails again, leave the record open, with no `closed:`
+  line, and report it;
 - the remote branch (with a PR or not), only when this run's first push printed the `*` line, or the
   `git ls-remote` check of that push found the branch at this run's commit. Delete it only while it
   holds the pushed sha:

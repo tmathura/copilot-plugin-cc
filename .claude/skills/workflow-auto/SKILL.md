@@ -82,7 +82,10 @@ an old one) whose first lines give the argument and the mode from `$ARGUMENTS` (
 8. **Leftover folders:** also the paths that an `open` release run record still lists.
 
 After a summary of the conversation, read the report again. If you cannot read the mode in its first
-lines, use `--ask-merge`.
+lines, use `--ask-merge`. Then finish each export whose record `<scratchpad>/export-*.md` has no `closed:` line
+("An export with an open record" in `EXPORT-RECOVERY.md`). When the next step of the ticket you work on
+runs in its worktree, enter that worktree again first. Look for an open record at the start and before each ticket
+too. An early stop lists each one under "For you".
 
 At the start, first check the CI run on `main`, so that a stop below does not hide a red one. Run
 `git fetch origin main`, and check the run of the commit that `git rev-parse origin/main` prints, as step 9
@@ -231,8 +234,9 @@ takes again after each merge. In a one-ticket run, new tickets are created but n
   check: list it under "For you";
 - the branch is deleted locally and on the remote, and so is the export branch that this run
   made. An export worktree or branch that another run owns (`EXPORT.md` step 1) is not removed
-  and does not fail this check: list it under "For you". An export leftover that cannot be
-  removed goes under "Leftover folders"; the merged ticket stays Done and the queue goes on;
+  and does not fail this check: list it under "For you". The same holds for the worktree, branch and PR of an
+  export whose record says `closed: stopped`, or stays open because GitHub did not answer: keep them. An export
+  leftover that cannot be removed goes under "Leftover folders"; the merged ticket stays Done and the queue goes on;
 - `main` is pulled and clean;
 - the CI run on `main` for the merge commit ended with `success`, and so did the run for the
   merge commit of the export PR when one merged. For a release, step 9 of its release run
@@ -256,7 +260,7 @@ wrong login stops the run. Do not change the branches, PRs, comments or labels o
 
 ## Stop
 
+When the queue is empty, finish each export with an open record once more. One that stays open goes under "For you".
 A backlog run stops when every ticket in the queue (new tickets too) is merged or under "Not done".
-A one-ticket run stops when that ticket is. Then send
-`workflow-auto finished: <n> merged, <n> not done` with the `PushNotification` tool (if there is none,
-say so at the top of the report), and end with the full report.
+A one-ticket run stops when that ticket is. Then send `workflow-auto finished: <n> merged, <n> not done` with the
+`PushNotification` tool (if there is none, say so at the top of the report), and end with the full report.

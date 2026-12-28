@@ -33,8 +33,12 @@ of that run. Run every command from the main checkout unless a step names the ex
 
 **Steps.**
 
-1. **Make the worktree.** Do these checks in this order. When one of them says to make no export,
-   create nothing, delete nothing, report it, and leave the export for a later run:
+1. **Make the worktree.** When `<scratchpad>/export-<n>.md` exists, make no second export: with no
+   `closed:` line, take "An export with an open record" in `EXPORT-RECOVERY.md`; with one, only report its
+   result. The one exception: when it is `closed: failed` or `closed: stopped` and the owner asks for the
+   export again, go on with the checks below, and write a new record over the old one. What a stopped export left
+   must be gone first: name it to the owner, who removes it. Then do these checks in this order. When one of them
+   says to make no export, create nothing, delete nothing, report it, and leave the export for a later run:
    - The file `$WT_ROOT/history-hold.md` exists: make no export. A public secret is not cleared yet
      ("A public secret"); the export waits until the owner deleted the file.
    - **The merged-PR lookup.** A ticket has one export PR at most. Run
@@ -47,8 +51,17 @@ of that run. Run every command from the main checkout unless a step names the ex
      `$WT_ROOT/export-<n>-history` exists and is not empty: they belong to another run too, so make
      no export.
 
+   Then write the record of this export, `<scratchpad>/export-<n>.md`, with the ticket, the commit of
+   `origin/main`, and `ask before the merge` when the exception in "Rules" applies (add the answer when it comes).
+   A session that lost its memory in a summary goes on from it. Add a line right after each of these is done: the
+   worktree is made; installed; the commit, with its sha; `pushing <sha>` before each push and `pushed <sha>` after
+   it; the PR, with its number; `merged <sha>`; `CI rerun <run id>`. Before anything else that a failure or a public
+   secret asks for, also before the hold file, add `failed: <reason>` or `public secret`. When step 4 finds nothing
+   to export, add `no export needed` before its cleanup. Every end of the export, also a stop, writes the last line,
+   after the cleanup: `closed: merged`, `closed: failed`, `closed: no export needed` or `closed: stopped, <reason>`.
+
    Then run
-   `git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" origin/main`.
+   `git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" <the recorded commit>`.
    When it fails, take "A failed worktree add" in `EXPORT-RECOVERY.md`. The export worktree gets no
    `.env` copy.
 2. **Install and enter:** `npm ci --include=dev --prefix "<worktree path>"`, then enter the
@@ -170,10 +183,12 @@ failure rule below.
 next export makes the files again.
 
 **The output of `gh pr merge` and `gh pr close`** holds the live title, which can change after the
-check. Send it (stdout and stderr) to a scratchpad file, check the state with
-`gh pr view <pr> --json state`, and show the file only after `scan` and a read. A secret there takes
-"A public secret" for the merged ticket, and "Output of merge and close" in `EXPORT-RECOVERY.md` gives
-the cleanup.
+check. Send it (stdout and stderr) to a scratchpad file (of an export PR: `export-<n>-merge.txt` or
+`export-<n>-close.txt`), check the state with `gh pr view <pr> --json state`, and show the file only after
+`scan` and a read. A secret there takes "A public secret" for the merged ticket, and "Output of merge and close" in
+`EXPORT-RECOVERY.md` gives the cleanup. Rename the file of an export PR to `export-<n>-merge-checked.txt` or
+`export-<n>-close-checked.txt` only when its finds are on the list ("Sensitive text") and the owner was told about a
+secret in it. Until then, a recovery checks it again.
 
 **The export PR body.** `workflow-pr` writes it in this shape, with no other section:
 
@@ -297,20 +312,20 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
 Exit 4 of an export, a public secret that a read or a review finds, or one in the output of
 `gh pr merge` or `gh pr close`. In this order:
 
-1. Write `$WT_ROOT/history-hold.md` with the date and the kind of the find, never its value or
-   its place. While it exists, no export runs, and `workflow-manual` and `workflow-auto` stop at
-   their start and before each ticket.
-2. Tell the owner at once, in chat and with a notification if the session can send one. Post
-   nothing about it on GitHub.
+1. When an export runs, write `public secret` to its record first. Write `$WT_ROOT/history-hold.md` with the date
+   and the kind of the find, never its value or its place. While the file
+   exists, no export runs, and `workflow-manual` and `workflow-auto` stop at their start and before each ticket.
+2. Tell the owner at once, in chat and with a notification if the session can send one, and then add `owner told` to
+   the record of the export. Post nothing about it on GitHub.
 3. The ticket:
    - **A merged ticket** (the find came in its export): its PR stays merged. When the export PR
      is open: `ExitWorktree` (`keep`), remove the export worktree (`--force`) and local branch
      (`-D`) from `$MAIN`, then from `$MAIN` comment only "The export is stopped. The owner is
-     told why." and run `gh pr close <pr>`, which keeps the branch. Then delete the remote branch
-     with the lease, as "A failed export" in `EXPORT-RECOVERY.md` says. When the export PR is merged
-     or closed, do only the cleanup that is left ("Output of merge and close" in
-     `EXPORT-RECOVERY.md`). With no export PR yet, remove what the run made, as for a failed export,
-     with no comment.
+     told why." and run `gh pr close <pr>`, with its output to `export-<n>-close.txt`, which keeps the branch (a
+     close that fails: "A failed export" in `EXPORT-RECOVERY.md`). Then delete the remote branch with the lease, as
+     "A failed export" in `EXPORT-RECOVERY.md` says. When the export PR is merged or closed, do only the cleanup
+     that is left ("Output of merge and close" in `EXPORT-RECOVERY.md`). With no export PR yet, remove what the run
+     made, as for a failed export, with no comment.
    - **A ticket PR that is not merged yet:** post no comment or reply, make no edit, label,
      draft change or merge, and keep the PR, branch and worktree (`ExitWorktree` with `keep`).
 4. List the ticket under "Not done" (`workflow-auto`: without its "Not done" steps 2, 3 and 5,
