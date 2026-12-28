@@ -35,18 +35,19 @@ user is told the fix that its file gives.
   `REFERENCE.md`). Tag each finding with its reviewer's record name. When more than one finds the same
   thing, check it once.
 
-The loop ends when one of these is true. Test them in this order:
+The loop ends when one of these is true. Test them in this order. For a spec or an assessment, each file must also be
+read ("Files that nobody read", below):
 
 1. The round has findings, and each one was rejected in an earlier round and is rejected again.
 2. Every reviewer that ran says `approve`, and no finding of the round is confirmed or unclear.
 3. No finding of the round changes a requirement or a contract ("No requirement or contract
    change", below). Test this after the round's fixes and checks, and before its record.
 
-While none of them is true, keep going without asking. Ask only the question of end condition 3, or
-for an unclear finding or a change of the scope ("Checking review findings" in `REFERENCE.md`), or when 10
-rounds have run: **One more round (Recommended)** / **Reject the open findings, each with its reason** / **Stop**. No
-finding is open at the merge: the constitution allows a merge only when each one is fixed or rejected
-with a reason.
+While none of them is true, keep going without asking. Ask only the question of end condition 3, or for an unclear
+finding or a change of the scope ("Checking review findings" in `REFERENCE.md`), or for a file that nobody read
+("Focus text by kind of review", below), or when 10 rounds have run: **One more round (Recommended)** / **Reject the
+open findings, each with its reason** / **Stop**. No finding is open at the merge: the constitution allows a merge
+only when each one is fixed or rejected with a reason.
 
 ### Focus text by kind of review
 
@@ -65,27 +66,25 @@ each file.
 **Spec:**
 
 > Read each of these files directly, from start to end: <files>. The review context can leave out a large file. When
-> a read is refused or cut off, read the file by line ranges, to its last line. If you still cannot read a part, report
-> that part, and do not approve. The plan must meet this: <issue>. Check for: something that the issue asks for
-> and the spec leaves out, or the other way round; a requirement with no task, or a task with no requirement; a
-> contradiction between spec.md, plan.md and tasks.md; an acceptance criterion that no test can prove; a change to a
-> published contract (a command, a flag, an output shape or a file format) that the spec does not name; scope that the
-> spec accepts only because the code already works that way.
+> a read is refused or cut off, read the file by line ranges, to its last line. List in your summary the files that you
+> read to their last line. The plan must meet this: <issue>. Check for: something that the issue asks for and the spec
+> leaves out, or the other way round; a requirement with no task, or a task with no requirement; a contradiction
+> between spec.md, plan.md and tasks.md; an acceptance criterion that no test can prove; a change to a published
+> contract (a command, a flag, an output shape or a file format) that the spec does not name; scope that the spec
+> accepts only because the code already works that way.
 
 **Assessment** (in the prompt file):
 
-> Read <folder>/assessment.md directly. When a read is refused or cut off, read it by line ranges, to its last line.
-> If you still cannot read a part, report that part, and do not approve. The issue asks for this: <issue>. Check
-> that: the cause is the real one, shown in the code, and not the guess of the reporter; the fix is the smallest one
-> that removes the cause, or for an upstream port, the upstream change; the listed tests would have failed before the
-> fix; the Constitution Check is honest. For the verdict `invalid`, there is no fix: check in place of the fix and the
-> tests that the code shows why the bug does not apply. Give each finding with its file and line. End with `approve` or
-> `needs-attention`.
+> Read <folder>/assessment.md directly. When a read is refused or cut off, read it by line ranges, to its last line. Say
+> if you read it to its last line. The issue asks for this: <issue>. Check that: the cause is the real one, shown in
+> the code, and not the guess of the reporter; the fix is the smallest one that removes the cause, or for an upstream
+> port, the upstream change; the listed tests would have failed before the fix; the Constitution Check is honest. For
+> the verdict `invalid`, there is no fix: check in place of the fix and the tests that the code shows why the bug does
+> not apply. Give each finding with its file and line. End with `approve` or `needs-attention`.
 
-**A part that could not be read** is no finding on the work, so it gets no mark. The loop does not end on a round in
-which a reviewer reports one, whatever the end conditions say. The next round asks for it again. When it fails again
-and no other reviewer read that part, ask the owner (`workflow-auto`: Not done). When another one read it, go on, and
-name the part and the reviewer under "Not checked:" in the PR.
+**Files that nobody read.** The loop ends only on a round in which at least one reviewer says of each file that it read
+it to its last line. The next round asks again for a file that no reviewer read. When none reads it then either, ask
+the owner: **Stop (Recommended)** / **Go on**, with the file under "Not checked:" in the PR. `workflow-auto`: Not done.
 
 ### No requirement or contract change
 
