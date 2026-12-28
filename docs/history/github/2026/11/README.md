@@ -12,7 +12,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #166: Add the after-compaction hook and the 400k compaction window to the shared settings](issue-166.md), closed
 - [Issue #167: Split the workflow reference into files read at the step that needs them](issue-167.md), closed
 - [Issue #168: Build the spec review page with a Sonnet subagent](issue-168.md), closed
-- [Issue #169: Let workflow-auto take an issue number with instructions from the owner](issue-169.md), open
+- [Issue #169: Let workflow-auto take an issue number with instructions from the owner](issue-169.md), closed
 - [Issue #172: Load only the release run parts that workflow-auto needs at its start](issue-172.md), closed
 - [Issue #173: Check the staged text of bug notes before each commit](issue-173.md), closed
 - [PR #155: build(deps-dev): Bump @types/node from 25.9.9 to 26.6.6](pull-155.md), closed

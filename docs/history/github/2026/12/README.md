@@ -160,6 +160,7 @@ Built by `npm run history`. Do not edit.
 - [PR #409: \[#208\] Add three rules to bug triage](pull-409.md), merged
 - [PR #411: \[#254\] Start the CodeQL scan of a PR when GitHub does not start it](pull-411.md), merged
 - [PR #413: \[#202\] Allow a refactor that a change needs, and make code reuse a rule](pull-413.md), merged
+- [PR #415: \[#169\] Take instructions of the owner for one ticket](pull-415.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
