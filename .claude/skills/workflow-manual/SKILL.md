@@ -107,10 +107,11 @@ If one of these commands fails twice, stop and report. Then take the first case 
 - **No merged PR:** go on below.
 
 When `$WT_ROOT/plan-<n>/` holds a planning folder, `workflow-auto` put it there on a stop. Just before Step 2 (with a
-branch: before point 2 of `resume.md`), move the folder back to its path in the main checkout, and call
-`workflow-ticket` with `#<n>` and its name without the number. `workflow-branch` then moves it to the worktree. On a
-stop before that, move it to `$WT_ROOT/plan-<n>/` again. Its plan was reviewed: in Step 4, do not plan again. Only
-when the issue or an answer of the owner changed after the stop, make that change in the plan and review it.
+branch: before point 2 of `resume.md`), take the `loop ended:` line of the plan review out of the issue, and move the
+folder back to its path in the main checkout (when that path exists: stop and report). Then call `workflow-ticket` with
+`#<n>` and its name without the number. `workflow-branch` moves it to the worktree. When the run ends before that,
+move it to `$WT_ROOT/plan-<n>/` again. In Step 4, do not start a new plan: bring this one up to date with the issue
+and the answers of the owner, and run the plan review again.
 
 Then look for its branch, here and on GitHub, as point 1 of `resume.md` says:
 

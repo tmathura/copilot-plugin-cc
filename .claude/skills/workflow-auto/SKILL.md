@@ -308,7 +308,7 @@ secret is no such question: no answer lets the run go on ("A public secret" in `
 For the ticket this run was working on:
 
 1. Leave its branch and worktree as they are. A planning folder of the ticket that is still untracked in the main
-   checkout, with or without the issue number, would stop other tickets: move it to the same path below
+   checkout, also one that has no number in its name yet, would stop other tickets: move it to the same path below
    `$WT_ROOT/plan-<n>/`, which git ignores, and name that path in the report and in the comment. The next run of the
    ticket takes it back ("Input" in the `SKILL.md` of `workflow-manual`).
 2. If it has an open PR that is not a draft, make it a draft with `gh pr ready <n> --undo`, and
