@@ -50,14 +50,14 @@ fix and test only for a ticket that used bug triage.
   ask, before the plan review and before any fix: **Plan again in the spec flow (Recommended)** / **Stop**. When the
   need shows later, write the change that the issue cannot do without in `assessment.md`, change the line, and ask. In
   a plan review, do this at the end of the round, after its other findings are settled or held by their own rules. For
-  this one change, this question takes the place of the question of any other rule. Say with it, and in the comment of
-  `workflow-auto` that holds the ticket: for another fix that needs no such change, the owner closes this ticket and
-  makes a new one that names the wanted fix. With no issue yet, the owner deletes the bug folder and starts again with
-  that fix in the task description. An answer that picks one of the approaches counts as **Plan again** with it. Write
-  the answer with that change in the issue, as a dated scope line above `## Plan comparison` (or in the ticket draft).
-  A resume asks again when it is not there. From this answer on, the ticket is a spec flow ticket ("Planning mode" in
-  `REFERENCE.md`), and no bug skill runs. Do this in order. While the bug folder is there, a resume first does what is
-  left of it:
+  this one change, this question goes before any other rule. Say with it, and in the comment of `workflow-auto`
+  that holds the ticket: for another fix that needs no such change, the owner closes this ticket and makes a new one
+  that names the wanted fix. With no issue yet, the owner deletes the bug folder and starts again with
+  that fix in the task description. When only the choice between approaches is open, an answer that picks one of them
+  counts as **Plan again** with it. For **Plan again**, write the answer with that change in the issue, as a dated
+  scope line above `## Plan comparison` (or in the ticket draft). A resume asks again when it is not there. From
+  this answer on, the ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no bug skill runs. Do
+  this in order. While the bug folder is there, a resume first does what is left of it:
   1. Write the spec. It takes over the cause and the approaches from `assessment.md`.
   2. In an issue that exists, the folder line becomes the `Spec:` line. A `loop ended:` line of the old plan review
      goes away, also in a ticket draft. The issue keeps its `bug` label.
