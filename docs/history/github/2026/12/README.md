@@ -21,7 +21,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #194: Bound the CI wait before a merge, and rerun an unrelated failed job in a manual run](issue-194.md), closed
 - [Issue #195: Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings](issue-195.md), open
 - [Issue #196: Let workflow-auto start from a new task text](issue-196.md), open
-- [Issue #197: Keep the owner's answer to a hold when a later resume reaches the same question](issue-197.md), open
+- [Issue #197: Keep the owner's answer to a hold when a later resume reaches the same question](issue-197.md), closed
 - [Issue #198: Run implementation, tests and finding checks in subagents that name their model](issue-198.md), closed
 - [Issue #199: Remove rules for rare cases from the workflow skills](issue-199.md), closed
 - [Issue #200: Print short test output in the ticket workflow](issue-200.md), closed
@@ -161,6 +161,7 @@ Built by `npm run history`. Do not edit.
 - [PR #411: \[#254\] Start the CodeQL scan of a PR when GitHub does not start it](pull-411.md), merged
 - [PR #413: \[#202\] Allow a refactor that a change needs, and make code reuse a rule](pull-413.md), merged
 - [PR #415: \[#169\] Take instructions of the owner for one ticket](pull-415.md), merged
+- [PR #417: \[#197\] Keep the owner's answer when a resume reaches the same question](pull-417.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
