@@ -103,7 +103,8 @@ Each round:
    find in them stops the edit.
 5. **Run a local review round on the fixes** (`REVIEW-LOOP.md`): each ready local reviewer, with the branch review
    call of its file, with `--base <PR head>` in place of `--base origin/main`, and the findings as the focus. So each
-   pass reads all fixes since the last push. Check its findings too. If you fix any
+   pass reads all fixes since the last push. When the record of the pass before asks for the whole branch ("The head
+   counts" in `REVIEW-LOOP.md`), keep `--base origin/main`. Check its findings too. If you fix any
    of them, run the commands again. Repeat this step until the loop ends by the end conditions of
    `REVIEW-LOOP.md`. Each pass commits its fixes and its record as in step 4, with `Address PR review round <k>`,
    also a pass that changed nothing. When condition 3 ends the loop, its end line goes in the commit of the last pass.
@@ -117,6 +118,7 @@ Each round:
    from step 5 is not applied here either, and this step does not repeat because of it. If it comes back
    with new evidence, handle it as a new finding, but a fix that the owner refused still needs the owner's
    answer. Each pass commits as in step 5, also a pass with no finding.
+
    When step 7 stops on a change that is not committed, do what `workflow-manual` Step 8 says for it, with
    the commands and steps 5 and 6 here in place of its Steps 5 to 7.
 7. **Push and rewrite the PR body.** Do "Spec review page" in `REFERENCE.md`, then invoke

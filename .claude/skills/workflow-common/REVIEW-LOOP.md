@@ -171,10 +171,10 @@ approach to the same requirements, when it does none of the other things above. 
 no test failed. `workflow-auto` takes its row "A test would need changing".
 
 **A finding that is not applied.** A confirmed or unclear finding that is skipped, or whose fix the
-owner does not allow, gets the line `not applied:` in the round's record. It is still open, until the owner's
-choice makes it a repeat in a later round. From then on it counts as rejected with a reason, also for the merge, and
-the PR body lists it with the rejected findings: `<reviewer>: <finding>: the owner's choice`. A change of the scope
-that the owner leaves out is rejected instead, and is not open.
+owner does not allow, gets the line `not applied:` in the round's record. With `the owner's choice`, it counts as
+rejected with a reason from then on, also for the merge, and the PR body lists it with the rejected findings:
+`<reviewer>: <finding>: the owner's choice`. Any other such finding is still open. A change of the scope that the
+owner leaves out is rejected instead.
 
 **The end line.** The record of a round that ends the loop by this rule ends with this line, after
 a blank line: `loop ended: no finding changed a requirement or a contract`. In a commit, the
@@ -203,7 +203,8 @@ code review round, first make the two tests above. The resume still goes on from
   (its verdict list has a `code-review` item), that commit has no finding that is fixed or open, and the working tree
   is clean but for that page and for untracked files that are not the ticket's, steps 5 and 6 are done: go on at step
   7 of that loop. (Other changes that are not committed belong to a later round.) When the commit is pushed already,
-  do what is left of steps 7 to 9.
+  do what is left of steps 7 to 9. When commits `Address PR review round <k>` are not pushed and steps 5 and 6 are
+  not done, go on at step 5, before any push.
 
 ### Background calls
 
@@ -272,8 +273,8 @@ checkout. `<reviewer script>` is the script path in the reviewer's file:
   Then:
   - an `Address review round` commit: review only the commits since the last round, `<sha>^..HEAD`
     (`<sha>^` is the head that the round reviewed). Review the whole branch when its record has a `not applied:`
-    line, names another head than `<sha>^`, or has an end line that does not count ("No requirement or contract
-    change");
+    line or, in the old form, a `head moved:` line, names another head than `<sha>^`, or has an end line that does
+    not count ("No requirement or contract change");
   - a merge commit, or nothing (the first round): review the whole branch, `origin/main...HEAD`.
 
 The round waits for all of them. A `code-review` or docs-check finding is checked like any other

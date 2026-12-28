@@ -292,8 +292,35 @@ test("collect-rejected leaves out a fixed or open line that follows an entry wit
   );
   const result = collect(repo);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, "rejected: a: b: wrong: c\nrepeat: a: e: same reason as round 1: wrong: f\n");
+  assert.equal(result.stdout, "rejected: a: b: wrong: c\n\nrepeat: a: e: same reason as round 1: wrong: f\n\n");
 });
+
+for (const line of [
+  "- not applied: Codex: the lock leaks: unclear: no way to see it",
+  "  fixed: Codex: d",
+  "loop ended: no finding changed a requirement or a contract"
+]) {
+  test(`collect-rejected prints only the entry line of the new form before ${JSON.stringify(line)}`, () => {
+    const repo = makeRepo();
+    commit(repo, newRound("rejected: Codex: a: wrong: b", line));
+    const result = collect(repo);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, "rejected: Codex: a: wrong: b\n\n");
+  });
+}
+
+for (const line of [
+  "not applied: Codex: a fallback is missing: unclear: depends on who decides: the owner's choice",
+  "not applied: Codex: the owner's choice"
+]) {
+  test(`collect-rejected leaves out ${JSON.stringify(line)}`, () => {
+    const repo = makeRepo();
+    commit(repo, newRound(line));
+    const result = collect(repo);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, "");
+  });
+}
 
 test("collect-rejected reads a branch with an old and a new body", () => {
   const repo = makeRepo();
@@ -353,6 +380,7 @@ for (const [line, right] of [
     assert.ok(!result.stderr.includes("- fixed:") && !result.stderr.includes("unclear"), result.stderr);
   });
 }
+
 test("collect-rejected neither flags nor prints a column-0 entry in another case", () => {
   const repo = makeRepo();
   commit(repo, "[#7] Address review round 1\n\nRejected: a: b: c\n");
