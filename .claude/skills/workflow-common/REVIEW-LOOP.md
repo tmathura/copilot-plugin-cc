@@ -120,8 +120,8 @@ work. "Checking review findings" in `REFERENCE.md` says who decides it. A fix th
 issue or the plan is no change of the scope. Neither is a refactor that the change needs (constitution, "Development
 workflow"), when it adds no dependency and changes no contract, no requirement, no acceptance criterion, not the agreed
 approach and not the constitution: add it to the planning notes, then make it. (To use existing code in place of planned
-new code is no change of the approach.) In a plan review, neither is another approach to the same requirements, when it
-does none of the other things above. Apply these without a question.
+new code is no change of the approach, unless the plan decided against that code.) In a plan review, neither is another
+approach to the same requirements, when it does none of the other things above. Apply these without a question.
 
 **An existing test.** In the reviews that end condition 3 covers, a fix that changes a test that
 `origin/main` has is never applied by this rule. Before such a fix, `workflow-manual` asks, also when
