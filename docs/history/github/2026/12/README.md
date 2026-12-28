@@ -18,7 +18,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #191: Resume a ticket whose PR has merged, and stop on a closed issue](issue-191.md), closed
 - [Issue #192: Find a ticket's remote branch on resume and catch up with it first](issue-192.md), closed
 - [Issue #193: Give workflow-manual resume a table of where each ticket state resumes](issue-193.md), open
-- [Issue #194: Bound the CI wait before a merge, and rerun an unrelated failed job in a manual run](issue-194.md), open
+- [Issue #194: Bound the CI wait before a merge, and rerun an unrelated failed job in a manual run](issue-194.md), closed
 - [Issue #195: Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings](issue-195.md), open
 - [Issue #196: Let workflow-auto start from a new task text](issue-196.md), open
 - [Issue #197: Keep the owner's answer to a hold when a later resume reaches the same question](issue-197.md), open
@@ -154,6 +154,7 @@ Built by `npm run history`. Do not edit.
 - [PR #397: \[#191\] Resume a ticket whose PR has merged, and stop on a closed issue](pull-397.md), merged
 - [PR #399: \[#192\] Find the remote branch of a ticket on resume, and catch up first](pull-399.md), merged
 - [PR #401: \[#249\] Resume a history export after a summary of the conversation](pull-401.md), merged
+- [PR #403: \[#194\] Limit the CI wait before a merge, and rerun an unrelated job once](pull-403.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

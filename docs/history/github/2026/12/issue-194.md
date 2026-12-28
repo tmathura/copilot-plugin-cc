@@ -2,12 +2,12 @@
 kind: "issue"
 number: 194
 title: "Bound the CI wait before a merge, and rerun an unrelated failed job in a manual run"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:18Z"
-closed_at: null
+closed_at: "2026-12-28T03:31:22Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/194"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
