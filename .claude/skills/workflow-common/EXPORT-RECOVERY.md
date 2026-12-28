@@ -17,14 +17,15 @@ First do this, in this order:
 
 - Handle each open subagent call ("Subagents" in `REFERENCE.md`). Leave the export worktree if the session is in it
   (`ExitWorktree`, `keep`).
-- When the record says `public secret`, write the hold file if it is missing, and tell the owner ("A public
-  secret"). When it does not say so, but `$WT_ROOT/history-hold.md` exists: stop and report it. Change nothing, and
-  leave the record open.
-- Look for the PR with the call of "A failed PR create", and add its number to the record. Look for the remote branch
-  with `git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"`. When one of these two calls, or a close of
-  the PR below, fails twice, change nothing more, leave the record open, and report it.
-- Check `export-<n>-merge.txt` and `export-<n>-close.txt` again (the end of "History export"). When the PR is merged
-  or closed and its file is missing, say so in the report.
+- Check `export-<n>-merge.txt` and `export-<n>-close.txt` again, when they exist (the end of "History export").
+- When the record says `public secret` but not `hold written`, write the hold file and tell the owner ("A public
+  secret"). When it does not say `public secret`, but `$WT_ROOT/history-hold.md` exists: stop and report it. Change
+  nothing, and leave the record open.
+- Look for the PR with the call of "A failed PR create". When it is from this repo and its head is an export commit,
+  add its number to the record. Look for the remote branch with
+  `git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"`. When one of these two calls fails twice, change
+  nothing more, leave the record open, and report it.
+- When the PR is merged or closed and its file from above is missing, say so in the report.
 
 Then take the first case that fits:
 
@@ -176,7 +177,8 @@ all generated):
   `git -C "$MAIN" worktree remove --force "$WT_ROOT/export-<n>-history"` and
   `git -C "$MAIN" branch -D "export/<n>-history"`;
 - the PR, only when this run opened it: comment the reason (checked as "Sensitive text" says), then
-  `gh pr close <pr>`, with its output to `export-<n>-close.txt`, which keeps the branch;
+  `gh pr close <pr>`, with its output to `export-<n>-close.txt`, which keeps the branch. When it
+  fails, try it once more. When it fails again, leave the record open, with no `closed:` line, and report it;
 - the remote branch (with a PR or not), only when this run's first push printed the `*` line, or the
   `git ls-remote` check of that push found the branch at this run's commit. Delete it only while it
   holds the pushed sha:

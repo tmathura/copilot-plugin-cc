@@ -312,18 +312,19 @@ Exit 4 of an export, a public secret that a read or a review finds, or one in th
 `gh pr merge` or `gh pr close`. In this order:
 
 1. When an export runs, write `public secret` to its record first. Write `$WT_ROOT/history-hold.md` with the date
-   and the kind of the find, never its value or its place. While it exists, no export runs, and `workflow-manual`
-   and `workflow-auto` stop at their start and before each ticket.
+   and the kind of the find, never its value or its place, and add `hold written` to the record. While the file
+   exists, no export runs, and `workflow-manual` and `workflow-auto` stop at their start and before each ticket.
 2. Tell the owner at once, in chat and with a notification if the session can send one. Post
    nothing about it on GitHub.
 3. The ticket:
    - **A merged ticket** (the find came in its export): its PR stays merged. When the export PR
      is open: `ExitWorktree` (`keep`), remove the export worktree (`--force`) and local branch
      (`-D`) from `$MAIN`, then from `$MAIN` comment only "The export is stopped. The owner is
-     told why." and run `gh pr close <pr>`, with its output to `export-<n>-close.txt`, which keeps the branch. Then
-     delete the remote branch with the lease, as "A failed export" in `EXPORT-RECOVERY.md` says. When the export PR
-     is merged or closed, do only the cleanup that is left ("Output of merge and close" in `EXPORT-RECOVERY.md`).
-     With no export PR yet, remove what the run made, as for a failed export, with no comment.
+     told why." and run `gh pr close <pr>`, with its output to `export-<n>-close.txt`, which keeps the branch (a
+     close that fails: "A failed export" in `EXPORT-RECOVERY.md`). Then delete the remote branch with the lease, as
+     "A failed export" in `EXPORT-RECOVERY.md` says. When the export PR is merged or closed, do only the cleanup
+     that is left ("Output of merge and close" in `EXPORT-RECOVERY.md`). With no export PR yet, remove what the run
+     made, as for a failed export, with no comment.
    - **A ticket PR that is not merged yet:** post no comment or reply, make no edit, label,
      draft change or merge, and keep the PR, branch and worktree (`ExitWorktree` with `keep`).
 4. List the ticket under "Not done" (`workflow-auto`: without its "Not done" steps 2, 3 and 5,
