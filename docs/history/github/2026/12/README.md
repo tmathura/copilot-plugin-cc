@@ -50,7 +50,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #244: Pause the macOS job in CI](issue-244.md), closed
 - [Issue #247: Check the release tag again just before each publish](issue-247.md), closed
 - [Issue #248: Hold the run while a release waits for a fix ticket or a publish answer](issue-248.md), closed
-- [Issue #249: Resume a history export after a summary of the conversation](issue-249.md), open
+- [Issue #249: Resume a history export after a summary of the conversation](issue-249.md), closed
 - [Issue #250: Use the singular for a count of one in the history pages and the export message](issue-250.md), open
 - [Issue #251: Create the release so that a tag on another commit cannot win](issue-251.md), closed
 - [Issue #252: Read every release with the tag, drafts too, before a release run](issue-252.md), closed
@@ -153,6 +153,7 @@ Built by `npm run history`. Do not edit.
 - [PR #395: \[#253\] Check every red CI run on main once, and make at most one fix ticket](pull-395.md), merged
 - [PR #397: \[#191\] Resume a ticket whose PR has merged, and stop on a closed issue](pull-397.md), merged
 - [PR #399: \[#192\] Find the remote branch of a ticket on resume, and catch up first](pull-399.md), merged
+- [PR #401: \[#249\] Resume a history export after a summary of the conversation](pull-401.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
