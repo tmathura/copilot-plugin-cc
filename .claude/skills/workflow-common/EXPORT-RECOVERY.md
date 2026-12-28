@@ -22,20 +22,22 @@ Take the first case that fits:
 3. The record says `failed:`: "A failed export", what is not done.
 4. The PR is merged, closed, or in another base than `main`: "The PR state on a later pass". For a merge into
    `main`, do only the parts of step 12 that are not done, and no second rerun that the record names.
-5. The record has no line `making the worktree`: step 1, from its checks on.
-6. It has that line and no line that the worktree is made: when the branch exists and is at the recorded commit of
-   `origin/main`, remove what git made, as "Any other error" in "A failed worktree add" says. Then step 1, from its
-   checks on.
+5. The record has no line that the worktree is made: step 1, from its checks on. A branch or a folder that they find
+   stays, because it can be the one of another run.
+6. The worktree is gone, and there is no PR and no remote branch: when the local branch is at the recorded commit of
+   `origin/main`, delete it with `git -C "$MAIN" branch -D`. When it is at another commit, take case 10. Then step 1,
+   from its checks on.
 
-For the other cases, look at the worktree first. When no merge is open in it (`git rev-parse -q --verify MERGE_HEAD`
-prints nothing) and `git status --porcelain` names a path that is not in `docs/history/` and is not
-`docs/decisions/README.md`, take case 10. Then **put the worktree back**. What is not committed is only a copy that
-the export makes again. Run `git add -- docs/history docs/decisions/README.md`. Then, with an open merge, run
-`git merge --abort`; if not, run `git restore --staged --worktree -- docs/history docs/decisions/README.md`. When a
+For the other cases, look at the worktree first. Run these commands in it, never in the main checkout. Take case 10
+when its `HEAD` is not an export commit and not the recorded commit of `origin/main`. Take it also when no merge is
+open (`git rev-parse -q --verify MERGE_HEAD` prints nothing) and `git status --porcelain` names a path that is not in
+`docs/history/` and is not `docs/decisions/README.md`. Then **put the worktree back**. What is not committed is
+only a copy that the export makes again. Run `git add -- docs/history docs/decisions/README.md`. Then, with an open
+merge, run `git merge --abort`; if not, run `git restore --staged --worktree -- docs/history docs/decisions/README.md`. When a
 command fails, or `git status --porcelain` is not empty after it, take case 10.
 
-7. The PR is open: enter the worktree. When its `HEAD` is a newer export commit than the head of the PR, do the later
-   push of step 7. Then go on at step 9.
+7. The PR is open, and its head is an export commit: enter the worktree. When its `HEAD` is a newer export commit
+   than the head of the PR, do the later push of step 7. Then go on at step 9.
 8. No PR, and `git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"` shows an export commit: enter the
    worktree, do the merged-PR lookup of step 7, then step 8.
 9. No PR and no remote branch: when the `HEAD` of the worktree is an export commit, enter it, then step 7. When it is

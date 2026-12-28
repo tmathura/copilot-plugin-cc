@@ -36,8 +36,9 @@ of that run. Run every command from the main checkout unless a step names the ex
 1. **Make the worktree.** When `<scratchpad>/export-<n>.md` exists, make no second export: with no
    `closed:` line, take "An export with an open record" in `EXPORT-RECOVERY.md`; with one, only report its
    result. The one exception: when it is `closed: failed` or `closed: stopped` and the owner asks for the
-   export again, go on, and write a new record over the old one. Otherwise do these checks in this order. When
-   one of them says to make no export, create nothing, delete nothing, report it, and leave the export for a later run:
+   export again, go on with the checks below, and write a new record over the old one. What a stopped export left
+   must be gone first: name it to the owner, who removes it. Then do these checks in this order. When one of them
+   says to make no export, create nothing, delete nothing, report it, and leave the export for a later run:
    - The file `$WT_ROOT/history-hold.md` exists: make no export. A public secret is not cleared yet
      ("A public secret"); the export waits until the owner deleted the file.
    - **The merged-PR lookup.** A ticket has one export PR at most. Run
@@ -52,15 +53,15 @@ of that run. Run every command from the main checkout unless a step names the ex
 
    Then write the record of this export, `<scratchpad>/export-<n>.md`, with the ticket, the commit of
    `origin/main`, and `ask before the merge` when the exception in "Rules" applies (add the answer when it comes).
-   A session that lost its memory in a summary goes on from it. Write `making the worktree` before the
-   `worktree add` below. Add a line right after each of these is done: the worktree is made; installed; the
-   commit, with its sha; `pushing <sha>` before each push and `pushed <sha>` after it; the PR, with its number; `merged <sha>`; `CI rerun <run id>`. Before the cleanup of
-   a failure or a stop, add `failed: <reason>` or `public secret`. Every end of the export, also a stop,
-   writes the last line, after the cleanup: `closed: merged`, `closed: failed`, `closed: no export needed` or
-   `closed: stopped, <reason>`.
+   A session that lost its memory in a summary goes on from it. Add a line right after each of these is done: the
+   worktree is made; installed; the commit, with its sha; `pushing <sha>` before each push and `pushed <sha>` after
+   it; the PR, with its number; `merged <sha>`; `CI rerun <run id>`. Before anything else that a failure or a public
+   secret asks for, also before the hold file, add `failed: <reason>` or `public secret`. Every end of the export,
+   also a stop, writes the last line, after the cleanup: `closed: merged`, `closed: failed`, `closed: no export
+   needed` or `closed: stopped, <reason>`.
 
    Then run
-   `git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" origin/main`.
+   `git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" <the recorded commit>`.
    When it fails, take "A failed worktree add" in `EXPORT-RECOVERY.md`. The export worktree gets no
    `.env` copy.
 2. **Install and enter:** `npm ci --include=dev --prefix "<worktree path>"`, then enter the
@@ -309,9 +310,9 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
 Exit 4 of an export, a public secret that a read or a review finds, or one in the output of
 `gh pr merge` or `gh pr close`. In this order:
 
-1. Write `$WT_ROOT/history-hold.md` with the date and the kind of the find, never its value or
-   its place. While it exists, no export runs, and `workflow-manual` and `workflow-auto` stop at
-   their start and before each ticket.
+1. When an export runs, write `public secret` to its record first. Write `$WT_ROOT/history-hold.md` with the date
+   and the kind of the find, never its value or its place. While it exists, no export runs, and `workflow-manual`
+   and `workflow-auto` stop at their start and before each ticket.
 2. Tell the owner at once, in chat and with a notification if the session can send one. Post
    nothing about it on GitHub.
 3. The ticket:
