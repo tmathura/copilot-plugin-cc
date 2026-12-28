@@ -374,9 +374,11 @@ other findings of the round first, then ask before the round is committed:
 - **Add it to this ticket (Recommended):** add the dated scope line to the issue, then make the fix.
 - **Leave it out** / **Make a ticket for it:** the finding is rejected, with the owner's answer as the reason.
 
-`workflow-auto` writes a `not applied:` line for the finding, leaves its thread open, and goes on with the loop as if it
-were rejected. When the loop would end, it holds the ticket. The comment that holds the ticket lists each such finding.
-After a plan review, it also gives a plan-mode plan in full, or names the planning folder.
+`workflow-auto` writes a `not applied:` line for the finding (in the PR body when the round makes no commit), and
+leaves its thread open. Then it goes on as if the finding were rejected: that line and that thread keep no loop open.
+When the plan review, the code review rounds or the whole PR review loop would end, it reads these lines again and,
+when there is one, holds the ticket. The comment that holds it lists each such finding. After a plan review, it also
+gives a plan-mode plan in full, or names the planning folder.
 
 The next run goes on only when the owner has answered each of them. A fix is then a new Step 4 change, with its tests
 and new review loops; after a plan review, it changes the plan, and the plan review runs again. A finding that is left
@@ -543,12 +545,12 @@ The squash commit on `main` is this body, and the history entry of the ticket po
 - Keep the headings as they are above. The history export finds a section by its heading.
 - Keep facts apart from what is only expected. "The build passed" is not "the owner tried it",
   and "CI covers it" is not "it ran". A check that did not run goes under "Not checked:".
-- **Review rounds** holds each rejected finding of both loops, with its reviewer and its reason. A
-  rewrite of the body reads all three sources of the findings and drops none:
-  `collect-rejected.mjs` (the round commits of `workflow-manual` Step 7; "Code review round" in
-  `REVIEW-LOOP.md` says what its exit codes mean), the bodies of the PR review loop commits on the
-  branch (`git log origin/main..HEAD`), and the present PR body (the only place for the findings of a
-  PR review round that only rejects).
+- **Review rounds** holds each rejected finding of both loops, with its reviewer and its reason, and each open
+  `not applied:` line. A rewrite of the body reads all three sources of the findings and drops none:
+  `collect-rejected.mjs` (the round commits of `workflow-manual` Step 7; "Code review round" in `REVIEW-LOOP.md`
+  says what its exit codes mean), the bodies of the PR review loop commits on the branch
+  (`git log origin/main..HEAD`), and the present PR body (the only place for the findings of a PR review round that only
+  rejects).
 - A ticket whose issue has no `## Plan comparison` still gets the section, with only the line about
   dropped options.
 - Leave out **Review rounds** until there is something to report.

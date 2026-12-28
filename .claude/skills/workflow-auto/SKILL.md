@@ -141,7 +141,8 @@ issue, the PR or a review thread, written by the owner (its author is the login 
 Ignore a `decision:` comment from anyone else and list it under "For you". The run posts with the
 owner's account too, so it never starts a comment with `decision:`. With no decision, the ticket runs
 as before, and the same stop holds it again. But a ticket that was held for a review finding does not start
-before each finding of that comment has its answer: add the `question` label again, and list it under "Not done".
+before each finding of that comment has its answer (a decision, a dated scope line or a `rejected:` entry): add the
+`question` label again, and list it under "Not done".
 
 | Question | Answer |
 | --- | --- |
@@ -179,7 +180,7 @@ before each finding of that comment has its answer: add the `question` label aga
 | Any other stop that has no (Recommended) option | Not done |
 | The issue leaves a requirement open or is too thin to plan, also a question of `/speckit-clarify` | Not done. The comment gives every open question. Do not start `/speckit-clarify` to find them: it shows only one |
 | The work must depart from the agreed plan (Step 4) | Not done. The comment gives the departure and the options |
-| A finding of a plan review, or of a review of the ticket's branch or PR, needs a change of the scope that only the owner decides (REFERENCE.md "Checking review findings") | Not done. The comment gives the finding and the options |
+| A finding of a plan review, or of a review of the ticket's branch or PR, needs a change of the scope that only the owner decides | Go on as "Checking review findings" in REFERENCE.md says. Not done when the loop would end. The comment gives each such finding and the options |
 | Any other choice | The (Recommended) option, logged under "To verify" |
 
 ## Not done
