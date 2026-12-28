@@ -51,28 +51,34 @@ with a reason.
 ### Focus text by kind of review
 
 A code review uses the focus text above. A spec (after `/speckit-analyze`, in Step 1 and in Step 4) and a bug
-assessment use one of these texts in its place, with the line on `review.html` and the issue or the task
-description, which is what the plan must meet. The reviewers get the
-planning folder before it is committed, and the review context leaves out an untracked file over 24 KB. So the
-text gives the path of each file. `<files>` is every file below `<folder>`, but not a `review.html` that the skill
-built.
+assessment use one of these texts in its place, with the line on `review.html`. The reviewers get the planning folder
+before it is committed, and the review context leaves out an untracked file over 24 KB. So the text gives the path of
+each file.
 
-- **Spec:**
+- `<files>` is every file below `<folder>`, but not a `review.html` that the skill built.
+- `<issue>` is what the plan must meet. In a prompt file, it is the text of the issue or the task description. In a
+  focus text, it is one line: the number, and each requirement and acceptance criterion in short.
+- Step 7 of an upstream port with the verdict `invalid` uses the assessment text too, without its last sentence.
 
-  > Read each of these files directly, from start to end: <files>. The review context can leave out a large
-  > file. When a read is refused or cut off, read the file by line ranges, to its last line. Check for: a requirement with no task, or a
-  > task with no requirement; a contradiction between spec.md, plan.md and tasks.md; an acceptance criterion that
-  > no test can prove; a change to a published contract (a command, a flag, an output shape or a file format)
-  > that the spec does not name; scope that the spec accepts only because the code already works that way.
+**Spec:**
 
-- **Assessment** (in the prompt file):
+> Read each of these files directly, from start to end: <files>. The review context can leave out a large file. When
+> a read is refused or cut off, read the file by line ranges, to its last line. If you still cannot read a part, name
+> it as a finding, and do not approve. The plan must meet this: <issue>. Check for: something that the issue asks for
+> and the spec leaves out, or the other way round; a requirement with no task, or a task with no requirement; a
+> contradiction between spec.md, plan.md and tasks.md; an acceptance criterion that no test can prove; a change to a
+> published contract (a command, a flag, an output shape or a file format) that the spec does not name; scope that the
+> spec accepts only because the code already works that way.
 
-  > Read <folder>/assessment.md directly. When a read is refused or cut off, read it by line ranges, to its
-  > last line. Check that: the cause is the real one, shown in the code, and not
-  > the guess of the reporter; the fix is the smallest one that removes the cause, or for an upstream port, the
-  > upstream change; the listed tests would have failed before the fix; the Constitution Check is honest. For the
-  > verdict `invalid`, check in place of the fix and the tests that the code shows why the bug does not apply. Give
-  > each finding with its file and line. End with `approve` or `needs-attention`.
+**Assessment** (in the prompt file):
+
+> Read <folder>/assessment.md directly. When a read is refused or cut off, read it by line ranges, to its last line.
+> If you still cannot read a part, name it as a finding, and do not approve. The fix must meet this: <issue>. Check
+> that: the cause is the real one, shown in the code, and not the guess of the reporter; the fix is the smallest one
+> that removes the cause, or for an upstream port, the upstream change; the listed tests would have failed before the
+> fix; the Constitution Check is honest. For the verdict `invalid`, check in place of the fix and the tests that the
+> code shows why the bug does not apply. Give each finding with its file and line. End with `approve` or
+> `needs-attention`.
 
 ### No requirement or contract change
 
