@@ -103,9 +103,9 @@ the mode allow it at this time, or else the one of the table. Then ask for each 
 list above? Which step can follow it? For a step that is done already: did it follow the instruction? One that is on
 the list, that no step can follow, or that a done step did not follow, holds the ticket ("Not done"). The comment
 names it, and says if an answer can allow it. It also names the other way out: `drop-instructions`, which drops all
-stored instructions, with the ones to keep after that word. The ticket goes on only when an answer of the owner
-after that comment settles the point: it takes the instruction back, or it says what to do about it and counts. Then
-follow it, and do not hold the ticket for the same point again.
+stored instructions, with the ones to keep after that word. While the instruction is in the set, the ticket goes on
+only when an answer of the owner after that comment settles the point: it takes the instruction back, or it says
+what to do about it and counts. Then follow it, and do not hold the ticket for the same point again.
 
 A `decision:` comment is not checked here: "Each ticket" says how it is followed. One that holds for the rest of the
 ticket also answers only the cases that it describes.
