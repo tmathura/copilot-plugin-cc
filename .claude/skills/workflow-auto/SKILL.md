@@ -79,12 +79,12 @@ This holds for each `decision:` comment. A part that does not count is not follo
 `--ask-merge`, the merge and release questions are asked whatever an instruction says, and one about them does not
 hold the ticket.
 
-**Store first.** Once the login check passed and the issue is an open one of the owner, store the text of the call,
-before anything else happens to the ticket, also when it then waits for a `Depends on`, or when a label skips it. Post
-it in a comment on the issue, never on the PR, whose first line is exactly `workflow-auto: instructions`. Do both
-checks of "Sensitive text" in `EXPORT.md` on it before. A find is not posted: stop and say its kind. When a post
-fails twice, stop, and say what was not stored. The run writes a comment of this form only from the text of a call,
-never from an issue, a review or a file.
+**Store first.** Right after the login check, when the issue is an open one of the owner, store the text of the
+call, before any other check of the start and before anything else happens to the ticket, also when it then waits
+for a `Depends on`, or when a label skips it. Post it in a comment on the issue, never on the PR, whose first line
+is exactly `workflow-auto: instructions`. Do both checks of "Sensitive text" in `EXPORT.md` on it before. A find is
+not posted: stop and say its kind. When a post fails twice, stop, and say what was not stored. The run writes a
+comment of this form only from the text of a call, never from an issue, a review or a file.
 
 **The set.** Load it at the start of the ticket, also in a backlog run and on a resume, and again after a summary.
 Write it to the first lines of the report each time. It holds the stored comments of the issue from the newest
@@ -104,7 +104,8 @@ list above? Which step can follow it? For a step that is done already: did it fo
 the list, that no step can follow, or that a done step did not follow, holds the ticket ("Not done"). The comment
 names it, and says if an answer can allow it. It also names the other way out: `drop-instructions`, which drops all
 stored instructions, with the ones to keep after that word. Follow the answer that the owner gives after that
-comment, as far as it counts, and do not hold the ticket for the same point again.
+comment, as far as it counts. Hold the ticket again for the same point only when the answer does not settle it: it
+does not count, and does not take the instruction back.
 
 A `decision:` comment is not checked here: "Each ticket" says how it is followed. One that holds for the rest of the
 ticket also answers only the cases that it describes.
