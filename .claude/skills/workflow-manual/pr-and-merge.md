@@ -44,11 +44,12 @@ triage, also read `BUG-TRIAGE.md` (a later fix updates `fix.md` and runs the tes
 The PR is ready when all of these are true:
 
 - Both review loops ended by their own rules, and every finding is fixed or rejected with its
-  reason. Any reviewer marked unavailable is named as not available in the PR body. When the head is an empty commit
-  that started the CodeQL scan, first do step 3 of the PR review loop once more: a new finding opens that loop again.
+  reason. Any reviewer marked unavailable is named as not available in the PR body.
 - "Wait for CI" (below) gives the result "passed". The one exception: the `CodeRabbit`
   check shows `skipping`, its run on this head has the title "Review rate limited", and the PR body has
   the record for that limit ("Not-run and skip records" in `reviewers/coderabbit.md`).
+- When the head is now an empty commit that started the CodeQL scan: step 3 of the PR review loop, done once more
+  after "Wait for CI", shows no new finding. A new one opens that loop again.
 - `gh pr view <n> --json state,isDraft,mergeable,mergeStateStatus,headRefOid,baseRefName` shows
   `OPEN`, not a draft, `MERGEABLE`, `CLEAN`, a `headRefOid` equal to `git rev-parse HEAD`, and the
   base `main`. Read it after the checks have ended: while a required check runs, the state is
@@ -88,7 +89,7 @@ for it only when all the rest of "Passed" is true. This command prints a line wi
 
 - **Each line says `completed`:** read the checks once more. They must still be as "Passed" says.
 - **A line has another state:** the scan is at work. Watch the checks again, with the same timer.
-- **It fails twice:** the PR is not ready.
+- **The command fails twice:** the PR is not ready.
 - **It exits with 0 and prints nothing:** stop the timer, wait with a background `exec sleep 600`, and look again.
   When there is a scan now, start "Wait for CI" again. When there is none, start it once with an empty commit. (To
   close and open the PR starts no scan. A rerun of an older run scans the older head.) An export PR gets no such
