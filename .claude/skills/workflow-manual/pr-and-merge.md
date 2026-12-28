@@ -44,16 +44,17 @@ triage, also read `BUG-TRIAGE.md` (a later fix updates `fix.md` and runs the tes
 The PR is ready when all of these are true:
 
 - Both review loops ended by their own rules, and every finding is fixed or rejected with its
-  reason. Any reviewer marked unavailable is named as not available in the PR body.
+  reason. Any reviewer marked unavailable is named as not available in the PR body. The live body has the record of
+  each local commit `[#<n>] Record PR review round <k>`: if not, do that body edit first.
 - "Wait for CI" (below) gives the result "passed". The one exception: the `CodeRabbit`
   check shows `skipping`, its run on this head has the title "Review rate limited", and the PR body has
   the record for that limit ("Not-run and skip records" in `reviewers/coderabbit.md`).
 - When the head is now an empty commit that started the CodeQL scan: step 3 of the PR review loop, done once more
   after "Wait for CI", shows no new finding. A new one opens that loop again.
 - `gh pr view <n> --json state,isDraft,mergeable,mergeStateStatus,headRefOid,baseRefName` shows
-  `OPEN`, not a draft, `MERGEABLE`, `CLEAN`, a `headRefOid` equal to `git rev-parse HEAD`, and the
-  base `main`. Read it after the checks have ended: while a required check runs, the state is
-  `BLOCKED`.
+  `OPEN`, not a draft, `MERGEABLE`, `CLEAN`, a `headRefOid` equal to the PR head, `HEAD` level with it
+  ("The PR head" in `PR-REVIEW-LOOP.md`), and the base `main`. Read it after the checks have ended: while a required
+  check runs, the state is `BLOCKED`.
 - The working tree is clean.
 
 **Wait for CI.** First run `git fetch origin`. When `git merge-base --is-ancestor origin/main HEAD` exits with 1, do
@@ -94,10 +95,11 @@ for it only when all the rest of "Passed" is true. This command prints a line wi
   When there is a scan now, start "Wait for CI" again. When there is none, start it once with an empty commit. (To
   close and open the PR starts no scan. A rerun of an older run scans the older head.) An export PR gets no such
   commit: it is not ready.
-  - The working tree and the index must be clean, and `HEAD` must still be the head of the PR that both looks used.
-    When that head has the subject `[#<n>] Start the CodeQL scan` already, the one start is used up: the PR is not
-    ready. When only the local `HEAD` has this subject, its parent is the head of the PR, and
-    `git diff --quiet HEAD^ HEAD` exits with 0, an earlier push failed: push it, with no second commit.
+  - The working tree and the index must be clean, and `HEAD` must be level with the PR head ("The PR head" in
+    `PR-REVIEW-LOOP.md`) that both looks used. When that head has the subject
+    `[#<n>] Start the CodeQL scan` already, the one start is used up: the PR is not ready. When only the local `HEAD`
+    has this subject, its parent is level with the PR head, and `git diff --quiet HEAD^ HEAD` exits with 0, an earlier
+    push failed: push it, with no second commit.
   - Commit with `workflow-commit`, the description `Start the CodeQL scan` and `--allow-empty`. Push with
     `git push --porcelain origin HEAD`. This commit starts no new review round ("Code review round" in
     `REVIEW-LOOP.md`, and the end rule of `PR-REVIEW-LOOP.md`). The PR body must say it under **Testing** before the

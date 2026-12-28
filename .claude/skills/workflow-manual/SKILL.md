@@ -80,7 +80,9 @@ gh api --paginate "repos/tmathura/copilot-plugin-cc/pulls?state=all&base=main&pe
 A PR with a `merged_at` time is merged. When there is one, first get the commits: `git fetch origin`, and
 `git fetch origin refs/pull/<PR number>/head` for each merged PR. A merged head holds a branch when
 `git merge-base --is-ancestor <branch tip> <head sha>` exits with 0 (1 means no). A branch that is here and on
-GitHub has two tips, and it is held only when both are. The branches of the ticket are
+GitHub has two tips, and it is held only when both are. For a tip that is here, pass over the commits
+`[#<n>] Record PR review round <k>` at the end of the branch, each one only when `git diff --quiet <sha>^ <sha>` exits
+with 0: nobody pushes them alone, and the PR body has their text. The branches of the ticket are
 `feature/<n>-*` and `bugfix/<n>-*`, local and on `origin` (`git ls-remote --heads origin`).
 
 A ticket with a merged PR has **open work** when one of these is true:
@@ -263,10 +265,10 @@ point 3). Note `git rev-parse HEAD` before the reviewers of a round start.
    Fix the confirmed ones by the rules of Step 4, and run Step 5 again. With bug triage, a change of
    the fix follows the order in `BUG-TRIAGE.md`, Edits: `fix.md` before the test. Then test the end conditions of
    `REVIEW-LOOP.md`, before the commit. Commit with `workflow-commit`, the description
-   `Address review round <k>`, the list of the files that the round changed, and a body that gives the
-   outcome of each finding, with the record that `REVIEW-LOOP.md` "Code review round" describes. A
-   round that fixes nothing commits as that section says. Then run the next round, until the loop ends by
-   its rules, or a change of the scope holds the ticket (REFERENCE.md "Checking review findings").
+   `Address review round <k>`, the list of the files that the round changed, and the body
+   that "The record of a round" in `REVIEW-LOOP.md` gives. A round that fixes nothing commits too. Then run the next
+   round, until the loop ends by its rules, or a change of the scope holds the ticket (REFERENCE.md "Checking review
+   findings").
 
 ## Steps 8, 8b and 9. Push and PR, PR review loop, merge
 

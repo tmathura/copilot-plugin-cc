@@ -94,7 +94,8 @@ git -C "$MAIN" branch -D "<type>/<n>-<slug>"   # -D, because a squash merge look
 git -C "$MAIN" fetch --prune
 ```
 
-- If the ticket has work that was never pushed, ask before you remove anything.
+- If the ticket has work that was never pushed, ask before you remove anything. After the merge, commits
+  `[#<n>] Record PR review round <k>` that "Input" in `workflow-manual` passes over are no such work.
 - `git worktree remove` refuses when the worktree has changes. Do not add `--force` unless the user
   says so. The one exception is the export worktree `$WT_ROOT/export-<n>-history` and its branch
   `export/<n>-history` (`EXPORT.md`): it holds only command output, so remove it with `--force`, with

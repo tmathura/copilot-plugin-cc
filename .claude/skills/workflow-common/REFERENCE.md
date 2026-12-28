@@ -327,18 +327,18 @@ assessment and code round (`REVIEW-LOOP.md`).
 | Reviewer | Record name | File | When it is missing, `workflow-auto` |
 | --- | --- | --- | --- |
 | Codex | `Codex` | `reviewers/codex.md` | Needs it. Not ready at the start: stops before any branch is made. Not ready later: the ticket is Not done |
-| Copilot CLI | `Copilot` | `reviewers/copilot-cli.md` | Needs it, as above |
+| Copilot CLI | `Copilot CLI` | `reviewers/copilot-cli.md` | Needs it, as above |
 
 **Online reviewers** review the PR on GitHub (`PR-REVIEW-LOOP.md`). The constitution calls them bot
 reviewers.
 
 | Reviewer | Record name | File | When it is missing, `workflow-auto` |
 | --- | --- | --- | --- |
-| Copilot (GitHub) | `Copilot` | `reviewers/copilot-github.md` | A request dropped twice is recorded, not a hold. Timeouts: the row on poll timeouts in `workflow-auto` |
+| Copilot (GitHub) | `Copilot (GitHub)` | `reviewers/copilot-github.md` | A request dropped twice is recorded, not a hold. Timeouts: the row on poll timeouts in `workflow-auto` |
 | CodeRabbit | `CodeRabbit` | `reviewers/coderabbit.md` | When its free reviews are used up, it is skipped for a head that Copilot reviews, and recorded; its file gives the rule. Timeouts: the row on poll timeouts in `workflow-auto` |
 
-Every record (a `rejected:` entry, the plan comparison, the PR body) uses the record name. The two
-`Copilot` names stay apart by their line in the PR body: `Review round` or `PR review`.
+Every record (a round record, the plan comparison, the PR body) uses the record name. Older records say `Copilot`
+for both; their line in the PR body, `Review round` or `PR review`, tells which one it was.
 
 **Sections of a file,** in this order:
 
@@ -373,9 +373,10 @@ Mark each finding:
 - **confirmed**: it is true, and the rule above does not reject it. Apply it without asking, with two
   exceptions: a fix that changes an existing test, in a review that "No requirement or contract change" in
   `REVIEW-LOOP.md` covers, and a change of the scope (below).
-- **rejected**: it is not true, or the rule above rejects it. Write the reason in one line.
+- **rejected**: it is not true, or the rule above rejects it. Write the class and the evidence in one line ("The
+  record of a round" in `REVIEW-LOOP.md`).
 - **unclear**: you cannot tell. Ask: **Apply the confirmed findings, skip the unclear (Recommended)** /
-  **Choose which** / **Stop the loop**.
+  **Choose which** / **Stop the loop** (first commit the record, as that section says).
 
 **A change of the scope** ("No requirement or contract change" in `REVIEW-LOOP.md` says what it is). When the issue
 can do without it, reject the finding, with the reason that it needs its own ticket. When the issue cannot be right
@@ -406,10 +407,10 @@ line.
 
 Print the marks as a short list.
 
-A rejected finding that comes back in a later round with the same point (by its meaning, not its
-words) and the same evidence is rejected again with the earlier reason, with no new check. One with
-new evidence is checked again: the text it points at changed, it names a new case, or the issue now
-asks for the change. If you cannot tell, check it again.
+A finding that was rejected, or that the owner chose not to apply, and that comes back in a later round with the same
+point (by its meaning, not its words) and the same evidence is a repeat ("The record of a round" in `REVIEW-LOOP.md`).
+It gets no new check. One with new evidence is checked again: the text it points at changed, it names a new case, or
+the issue now asks for the change. If you cannot tell, check it again.
 
 **Spec review page.** Run this step just before each push of the ticket branch, after the last other
 commit: `workflow-manual` Step 8 and step 7 of `PR-REVIEW-LOOP.md` do. `<folder>` is the ticket's own
@@ -537,7 +538,9 @@ in `RELEASE.md`), and say the level and the reason in the PR body. These files d
 What was wrong, with evidence (error text, issue link, failing case).
 
 ## Change
-What changed and why. Name any change to a contract, schema, CLI flag or infrastructure.
+What changed and why. Name any change to a contract, schema, CLI flag or infrastructure. With bug triage: a link
+to the bug folder, the result of the Constitution Check, and each deviation in `fix.md`. With the spec flow: what
+the implementation changed against the agreed plan.
 
 ## Testing
 What was checked, how and by whom: the commands that ran locally with their results, what CI
@@ -574,6 +577,10 @@ The squash commit on `main` is this body, and the history entry of the ticket po
   PR review round that only rejects).
 - A ticket whose issue has no `## Plan comparison` still gets the section, with only the line about
   dropped options.
+- **A closing record** for each online review that ended the PR review loop with nothing left:
+  `### <name> closing review (<date>, head <short sha>): <verdict item>`, under **Review rounds**. The whole record
+  of a round of the online reviewers that changed nothing goes there too. Each later rewrite of the body keeps both,
+  also in an export PR.
 - Leave out **Review rounds** until there is something to report.
 - A new PR for a branch that has closed or merged PRs has one line `Replaces #<old PR>` for each of them in
   **State**. Each rewrite keeps these lines: the PR review loop reads the PRs that they name.

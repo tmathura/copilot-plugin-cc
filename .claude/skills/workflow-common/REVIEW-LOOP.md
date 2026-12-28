@@ -38,7 +38,7 @@ user is told the fix that its file gives.
 The loop ends when one of these is true. Test them in this order. In a review with the spec text or the
 assessment text, each file must also be read ("Files that nobody read", below):
 
-1. The round has findings, and each one was rejected in an earlier round and is rejected again.
+1. The round has findings, and each one is a repeat ("The record of a round", below).
 2. Every reviewer that ran says `approve`, and no finding of the round is confirmed or unclear.
 3. No finding of the round changes a requirement or a contract ("No requirement or contract
    change", below). Test this after the round's fixes and checks, and before its record.
@@ -88,6 +88,50 @@ says of each file that it read it in full. The next round asks again for a file 
 it then either, ask the owner: **Stop (Recommended)** / **Go on** (`workflow-auto`: Not done). After **Go on**, the
 file counts as read. Name it in the line on the plan review in `## Plan comparison`, and under "Not checked:" in the PR.
 
+### The record of a round
+
+Each code review round, each pass of step 5 and of step 6 of the PR review loop, and each round of the online
+reviewers has one record in this form. It is the body of a commit:
+
+```text
+Code review round <k> (<date>, head <short sha>): <verdict list>
+
+fixed: <name>: <finding>
+
+rejected: <name>: <finding>: <class>: <evidence>
+
+repeat: <name>: <finding>: same reason as round <n>: <class>: <reason>
+
+not applied: <name>: <finding>: <the owner's choice | the owner stopped the loop | waits for the owner | unclear: <why>>
+```
+
+- **The first line.** `<date>` is `YYYY-MM-DD`. The head is the one that the reviewers read, noted with
+  `git rev-parse HEAD` before the round starts. For an online review it is the `commit_id` of the review, or the
+  head of the check run or status when there is no review. Write `head unknown` when the round mixes heads. In the PR
+  review loop, the line starts with `PR review round <k>`, and `<k>` counts these records on the branch.
+- **The verdict list** has one item for each reviewer, joined by `; `. An item is `<name> <verdict>`, then
+  `, <n> findings` when there are any. A reviewer that did not run has its skip record, for example
+  `Codex: skipped, not available`. An online item ends with `(review <id>)`, or `(no review id)`. A verdict that
+  cannot be read is `verdict unknown`, never `approve`. A check that ran twice in one round gets one item.
+- **The names** are the record names of "Reviewers" in `REFERENCE.md`, and `code-review`, `docs check`,
+  `speckit-analyze`, or `unknown` for any other source.
+- **The class** is one of `wrong`, `out of scope`, `by design`, `rare case`, `wording only`, `other`.
+- **The lines** start at column 0 and are never wrapped. A blank line follows each one. The text of a finding holds
+  no `: `. A finding that two reviewers raise gets one line for each. When parts of a finding end differently, each
+  part gets a line, the later ones with `(part of the finding above)` at the end of `<finding>`, and it counts once.
+- **A repeat** is a finding that an earlier round rejected, or that the owner chose not to apply, and that comes
+  back with no new evidence. It is not checked or asked again, and it does not stop the end of a loop.
+- **Every round commits,** with `--allow-empty` when nothing changed. Only a clean online review that ends the loop
+  makes no commit: it gets a closing record in the PR body ("PR body" in `REFERENCE.md`).
+- **Stop the loop:** when the owner stops a loop, first write and commit the record, with a `not applied:` line
+  for each finding that is still open.
+- **The head counts,** in a code review round and in steps 5 and 6 of the PR review loop. A round can end the loop
+  only when the head in its first line is the parent of its commit. When it is not, or when the record has a
+  `not applied:` line, the next round reviews the whole branch. For a round of the online reviewers, only the end
+  rule in `PR-REVIEW-LOOP.md` counts.
+
+The plan review has no commit. Its record is in the plan comparison ("The end line", below).
+
 ### No requirement or contract change
 
 End condition 3 covers the plan review, the code review round, and the local review round of
@@ -106,8 +150,7 @@ It is not true when:
 - the round leaves a `not applied:` line (below);
 - the round reviews commits, and `HEAD` is not the head that `git rev-parse HEAD` gave before the
   reviewers started. Read it again just before you write the record, also after an answer of the
-  owner. Then write the line `head moved: the next round reviews the whole branch` in the record,
-  and run that round.
+  owner. Then the next round reviews the whole branch.
 
 When it is true, `workflow-manual` asks: **End the loop here (Recommended)** / **Run one more round**.
 `workflow-auto` ends the loop, and lists the round's applied and rejected findings under "To
@@ -128,9 +171,10 @@ approach to the same requirements, when it does none of the other things above. 
 no test failed. `workflow-auto` takes its row "A test would need changing".
 
 **A finding that is not applied.** A confirmed or unclear finding that is skipped, or whose fix the
-owner does not allow, gets the line `not applied: <reviewer>: <finding>: <reason>` in the round's
-record, with a blank line after it. It is still open. A change of the scope that the owner leaves out is rejected
-instead, and is not open.
+owner does not allow, gets the line `not applied:` in the round's record. With `the owner's choice`, it counts as
+rejected with a reason from then on, also for the merge, and the PR body lists it with the rejected findings:
+`<reviewer>: <finding>: the owner's choice`. Any other such finding is still open. A change of the scope that the
+owner leaves out is rejected instead.
 
 **The end line.** The record of a round that ends the loop by this rule ends with this line, after
 a blank line: `loop ended: no finding changed a requirement or a contract`. In a commit, the
@@ -138,13 +182,12 @@ trailer comes after it. The record is:
 
 - plan review: the line on the plan review in the `## Plan comparison` section of the issue, or of
   the ticket draft when there is no issue yet;
-- code review round: the body of the round commit. Before the end line, it has the line
-  `reviewed head: <sha>`, the head noted before the reviewers started, with a blank line after it. The
-  end line counts only when `<sha>` is the parent of the round commit. If it is not, the next round
-  reviews the whole branch. The end line does not count either when the round commit (`git show`) holds
+- code review round: the body of the round commit. The end line counts only when the head of the first line is
+  the parent of the round commit. If it is not, the next round reviews the whole branch. The end line does not
+  count either when the round commit (`git show`) holds
   a change that no finding in its body explains, such as an edit of the owner: run the checks, then the
   next round. Before Step 8, the running session makes the same tests as a resume (below);
-- PR review loop step 5: the body of the commit of step 6. The line speaks of the loop of step 5
+- PR review loop step 5: the body of the commit of its last pass. The line speaks of the loop of step 5
   only.
 
 **Resume.** A resume does not reopen a loop whose newest record has an end line that counts. For a
@@ -156,11 +199,14 @@ code review round, first make the two tests above. The resume still goes on from
   Step 8b. A merge commit or a new Step 4 change after the round commit, also one that is not
   committed, starts a new loop. The commit of the spec review page and the commits of the PR review
   loop do not;
-- PR review loop step 5: when no commit but one of the spec review page is after the commit of step 6,
-  and the working tree is clean but for that page and for untracked files that are not the ticket's,
-  steps 5 and 6 are done: go on at step 7 of that loop.
-  (Other changes that are not committed belong to a later round.) When the commit is pushed already, do
-  what is left of steps 7 to 9.
+- PR review loop step 5: when no commit but one of the spec review page is after the last commit of step 6 (its
+  verdict list has a `code-review` item), the head in its first line is its parent, it has no `verdict unknown` and
+  no finding that is fixed or open, and the working tree is clean but for that page and for untracked files that are
+  not the ticket's, steps 5 and 6 are done: go on at step 7 of that loop. (Other changes that are not committed
+  belong to a later round.) When the commit is pushed already, do what is left of steps 7 to 9. When commits
+  `Address PR review round <k>` are not pushed and steps 5 and 6 are not done, go on at step 5 before any push.
+  Go on at step 6 only when the newest commit, but for one of the spec review page, has an end line that counts, or
+  is one of step 6.
 
 ### Background calls
 
@@ -228,8 +274,9 @@ checkout. `<reviewer script>` is the script path in the reviewer's file:
 
   Then:
   - an `Address review round` commit: review only the commits since the last round, `<sha>^..HEAD`
-    (`<sha>^` is the head that the round reviewed). When its body has a `head moved:` line, or an end
-    line that does not count ("No requirement or contract change"), review the whole branch;
+    (`<sha>^` is the head that the round reviewed). Review the whole branch when its record has a `not applied:`
+    line or, in the old form, a `head moved:` line, names another head than `<sha>^`, or has an end line that does
+    not count ("No requirement or contract change");
   - a merge commit, or nothing (the first round): review the whole branch, `origin/main...HEAD`.
 
 The round waits for all of them. A `code-review` or docs-check finding is checked like any other
@@ -242,13 +289,9 @@ skip only their part of the round. The PR names each of them as not available.
 
 `code-review` keeps no record between rounds, so the round keeps its own:
 
-- **The record.** The `[#<n>] Address review round <k>` commit body gives each rejected finding as an
-  entry, `rejected: <reviewer>: <finding>: <reason>`, with a blank line after it. `<reviewer>` is the
-  record name in "Reviewers" in `REFERENCE.md`, or `code-review`, `docs check` or `speckit-analyze`. A
-  repeat that is rejected again for the same reason gets no new entry. The lines `not applied:`,
-  `head moved:`, `reviewed head:` and `loop ended:` go in the same body. A round that fixes nothing but
-  has a new entry or one of these lines still commits: pass `--allow-empty` to `workflow-commit`. A
-  round that fixes nothing and has none of them makes no commit.
+- **The record** ("The record of a round", above) is the body of the commit `[#<n>] Address review round <k>`. The
+  line `loop ended:` goes in the same body. A round that fixes nothing passes `--allow-empty` to
+  `workflow-commit`.
 - **The round number** is the number of round commits on the branch plus one. A merge of
   `origin/main` does not reset it, and PR review loop commits have another subject:
 
@@ -269,8 +312,9 @@ skip only their part of the round. The PR names each of them as not available.
   Give `code-review` the range, then this text and the whole list:
   `Earlier review rounds rejected these findings, with these reasons. Do not raise them again in
   other words; raise one only with new evidence:`. The docs check and step 6 of the PR review loop use
-  the same list. When that step 6 repeats within one round, the list also holds the findings that it
-  rejected earlier in that round. Every finding that is still reported is checked as usual.
+  the same list. For that step 6, add the rejected findings and the owner's choices from the two other sources that
+  "PR body" in `REFERENCE.md` names (the commits of that loop and the present PR body), in the form that they have
+  there. Every finding that is still reported is checked as usual.
 - **An empty commit that starts the CodeQL scan** ("Wait for CI" in `workflow-manual/pr-and-merge.md`) needs no
   round, and it does not open a loop that ended. That holds for a commit with the subject
   `[#<n>] Start the CodeQL scan` only when `git diff --quiet <sha>^ <sha>` exits with 0. Check it for each such
@@ -285,7 +329,6 @@ skip only their part of the round. The PR names each of them as not available.
 
   Leave out the exclude when the skill built no page in the folder ("The spec review page is not
   reviewed", above). A round that reviews the whole branch never skips. The two then count as
-  `approve`. `/speckit-analyze` is not skipped. Record `code-review: skipped, every commit exempt` and
-  `docs check: skipped, every commit exempt` in the report of the round, in the round commit when the
-  round makes one (each with a blank line after it), and in the PR body's **Review rounds** when it is
-  the last round. These lines alone make no round commit.
+  `approve`. `/speckit-analyze` is not skipped. Their items in the verdict list are
+  `code-review: skipped, no change in range` and `docs check: skipped, no change in range`. The PR body's
+  **Review rounds** has them too when it is the last round.
