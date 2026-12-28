@@ -20,7 +20,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #193: Give workflow-manual resume a table of where each ticket state resumes](issue-193.md), open
 - [Issue #194: Bound the CI wait before a merge, and rerun an unrelated failed job in a manual run](issue-194.md), closed
 - [Issue #195: Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings](issue-195.md), open
-- [Issue #196: Let workflow-auto start from a new task text](issue-196.md), open
+- [Issue #196: Let workflow-auto start from a new task text](issue-196.md), closed
 - [Issue #197: Keep the owner's answer to a hold when a later resume reaches the same question](issue-197.md), closed
 - [Issue #198: Run implementation, tests and finding checks in subagents that name their model](issue-198.md), closed
 - [Issue #199: Remove rules for rare cases from the workflow skills](issue-199.md), closed
@@ -162,6 +162,7 @@ Built by `npm run history`. Do not edit.
 - [PR #413: \[#202\] Allow a refactor that a change needs, and make code reuse a rule](pull-413.md), merged
 - [PR #415: \[#169\] Take instructions of the owner for one ticket](pull-415.md), merged
 - [PR #417: \[#197\] Keep the owner's answer when a resume reaches the same question](pull-417.md), merged
+- [PR #419: \[#196\] Let workflow-auto start from a new task text](pull-419.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

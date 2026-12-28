@@ -2,12 +2,12 @@
 kind: "issue"
 number: 196
 title: "Let workflow-auto start from a new task text"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:26Z"
-closed_at: null
+closed_at: "2026-12-28T20:01:37Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/196"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
