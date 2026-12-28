@@ -2,12 +2,12 @@
 kind: "issue"
 number: 180
 title: "Record the reviewer and the outcome of every review finding in the round commits"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:26Z"
-closed_at: null
+closed_at: "2026-12-28T21:55:10Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/180"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
