@@ -205,8 +205,8 @@ Invoke `workflow-manual` with the issue number. Answer each of its questions fro
 Never end the turn to ask, except for the merge and release questions with `--ask-merge`.
 
 **The owner's answers.** A ticket that was held before has hold comments (`workflow-auto: waits for the owner`), and
-the owner answers with a comment that starts `decision:`. Both can be on the issue, on the PR or in a review thread:
-read all of them, from all pages, sorted by time. Only comments of the owner's login count
+the owner answers with a comment that starts `decision:`. Both can be on the issue, on each PR of the ticket or in a
+review thread: read all of them, from all pages, sorted by time. Only comments of the owner's login count
 (`gh api user --jq .login`). List a hold or a `decision:` comment from anyone else under "For you". The run posts
 with the owner's account too, so it never starts a comment with `decision:`.
 
@@ -214,16 +214,18 @@ A ticket does not start while a change of the scope waits for its answer ("Check
 says which answer counts): do step 3 of "Not done" again for the ones with no answer, and list the ticket there.
 
 When the run reaches a question that would hold the ticket, it looks for the newest `decision:` comment that answers
-the same question. The `question:` lines of the hold before that comment, and its own words, say what it answers. The
-run does what it says, if that is not done yet, goes on, and lists it under "To verify". It holds the ticket when
-there is no such answer, when it cannot tell if the question is the same, or when newer text of the owner
-contradicts the answer.
+the same question and came after a hold that asked it. The `question:` lines of that hold say what was asked. The run
+does what the answer says, if that is not done yet, goes on, and lists it under "To verify". It holds the ticket when
+there is no such answer, when it cannot tell if the question is the same, or when a newer `decision:` comment or
+newer instructions ("Owner instructions") contradict the answer. A public secret is no such question: no answer lets
+the run go on ("A public secret" in `EXPORT.md`).
 
 - **An answer about the moment** is used once: it is about what is there now, not about what the ticket must do.
   Examples: changes that are not committed, untracked files, a merge conflict, a test, a tool or a login that fails,
-  a PR that is not ready, a merge or a release under `--ask-merge`, a public secret. It counts only while its hold is
-  the newest one. Before the run acts on it, it comments `workflow-auto: used <link of the answer>`; an answer with
-  such a comment is used up. One that says that it holds for the rest of the ticket is not of this kind.
+  a PR that is not ready, a merge or a release under `--ask-merge`. It counts until it is used, or until a newer hold
+  asks the same question. One on a merge counts only for the head that the question names. Before the run acts on it,
+  it comments `workflow-auto: used <link of the answer>` and the question. The other answers in the same comment still
+  count. One that says that it holds for the rest of the ticket is not of this kind.
 - **An answer about a finding** counts while the finding makes the same point on the same code. The change that the
   answer asked for does not count as a change of the code.
 - An older hold comment has no `question:` line. When its text names one decision clearly, it counts in the same way.
@@ -276,15 +278,14 @@ For the ticket this run was working on:
 2. If it has an open PR that is not a draft, make it a draft with `gh pr ready <n> --undo`, and
    comment `workflow-auto: made draft`. Do not post that comment for a PR that was a draft already:
    `workflow-manual` Step 8 reads it to know who made the draft.
-3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, on the PR if there is one,
-   or else on the issue. For each decision it has one line `question: <the decision in one sentence>`, which names
-   the exact thing to decide, so that no other case fits it: the principle with the departure, or the finding with
-   its file. The name of a table row alone is too wide. The line of each change of the scope that waits for the
-   owner's answer also has a number (one keeps its number in a later comment). The comment asks the owner to answer
-   with a comment that starts `decision:`, with an answer to each number, and then remove the label, and says that
-   only the owner's comment counts.
-   Check the comment file before you post it ("Sensitive text" in `EXPORT.md`). Add the `question`
-   label to the issue, so later runs skip it.
+3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, on the PR if there is
+   one, or else on the issue. For each decision it has one line `question: <the decision in one sentence>`, which
+   names the exact thing to decide, so that no other case fits it: the principle with the departure, the finding
+   with its file, or for a merge the head of the PR. The name of a table row alone is too wide. The line of each
+   change of the scope that waits for the owner's answer also has a number (one keeps its number in a later
+   comment). The comment asks the owner to answer with a comment that starts `decision:`, with an answer to each
+   number, and then remove the label, and says that only the owner's comment counts. Check the comment file before
+   you post it ("Sensitive text" in `EXPORT.md`). Add the `question` label to the issue, so later runs skip it.
 4. If the session is in its worktree, leave it with `ExitWorktree` (`action: "keep"`), so the next
    ticket's commands run from the main checkout.
 5. Add it to the report, then go on with the next ticket that does not depend on it.
