@@ -75,17 +75,19 @@ checked text goes into the report, the blind plan and the issue. Until then the 
   Not done, and the owner pastes the text.
 - Write to the report, as soon as each one exists: the planning mode, the file of the plan, a file with the plan
   comparison and the result of the plan review, the planning folder and the issue number. Just before the call of
-  `workflow-ticket`, also write that it starts, the title and the highest issue number of the repo, and after it,
-  that it ended. After a summary the run goes on from there. It never starts `workflow-manual` with `new` again.
+  `workflow-ticket`, also write that it starts, the title (after both checks of "Sensitive text") and the highest
+  issue number of the repo, and after it, its result. After a summary the run goes on from there. It never starts
+  `workflow-manual` with `new` again.
 - When `workflow-ticket` stops before its step 2, no issue was made: correct the draft and call it once more. After
-  any other failure, or when the report has its start but not its end, never call it with the draft again. With the
-  issue number, do its steps after step 2 again. With no number, first look for one issue of the owner that has a
-  higher number and exactly that title. No such issue, or more than one: Not done.
+  any other failure, or when the report has its start but no result, never call it with the draft again. With the
+  issue number, do its steps after step 2 once more. With no number, first look for one issue of the owner that has a
+  higher number and exactly that title. No such issue, more than one, or a second failure: Not done.
 - **A stop before the issue exists:** list the task, the question and the state under "Not done". There is no
   comment and no label.
-- **A planning folder in the main checkout on a stop:** move one with no issue number to the scratchpad, because it
-  would stop later runs, and name its path in the report. One with the number stays, and the hold comment names it:
-  `workflow-branch` moves it in the next run of the ticket.
+- **A stop before the planning folder is in the worktree:** move the folder that the report names from the main
+  checkout to the same path below `$WT_ROOT/plan-<n>/` (with no issue: `plan-<name>/`), where it stops no other run.
+  Name that path in the report, and in the hold comment. The next run of the ticket first moves it back and calls
+  `workflow-ticket` with `#<n>` and the folder's name without the number. Then it goes on at Step 2 with that plan.
 
 ## Owner instructions
 
@@ -279,7 +281,7 @@ secret is no such question: no answer lets the run go on ("A public secret" in `
 | An unclear review finding, or a blind-plan difference that needs the owner's decision | Not done |
 | No finding of a review round changes a requirement or a contract (`REVIEW-LOOP.md`, end condition 3) | End the loop. List the round's applied and rejected findings under "To verify". |
 | A review loop reaches its round limit | One more round. There is no cap. |
-| Untracked files that this ticket did not create | Not done. In the page step ("Spec review page" in `REFERENCE.md`) and in `workflow-pr` they stop nothing: name them in the report. The planning folder of a held ticket, with its issue number, in the main checkout never stops another ticket. |
+| Untracked files that this ticket did not create | Not done. In the page step ("Spec review page" in `REFERENCE.md`) and in `workflow-pr` they stop nothing: name them in the report. |
 | The page step or `workflow-pr` stops on a change that is not committed | Not done. The comment names each path. An export PR follows the failure rule of `EXPORT.md` instead. |
 | The ticket branch has only a closed or merged PR ("Create or update" in `workflow-pr`), or a direct edit finds that the PR is no longer open into `main` ("PR body" in REFERENCE.md) | Not done, also when the PR is merged. The comment, on the issue, names the PR and the choice. When the issue is closed, leave out only step 3 of "Not done": the report names them. When a merged PR raised the plugin version, name that version under "For you". |
 | A step skill fails | Retry once, then Not done. `workflow-ticket` with `new`: "A task text" applies instead. `workflow-ticket` for the fix ticket of a release or of a red CI run: no retry. The row "Publish the release", or "A red CI run on `main`" in `RELEASE-RECORD.md`, applies. |
@@ -367,7 +369,7 @@ takes again after each merge. In a one-ticket run, new tickets are created but n
   and does not fail this check: list it under "For you". The same holds for the worktree, branch and PR of an
   export whose record says `closed: stopped`, or stays open because GitHub did not answer: keep them. An export
   leftover that cannot be removed goes under "Leftover folders"; the merged ticket stays Done and the queue goes on;
-- `main` is pulled and clean (the planning folder of a held ticket does not count);
+- `main` is pulled and clean;
 - the CI run on `main` for the merge commit ended with `success`, and so did the run for the
   merge commit of the export PR when one merged. For a release, step 9 of its release run
   (`RELEASE-RECORD.md`) already says so. Otherwise check it as that step does, with its one rerun. A
