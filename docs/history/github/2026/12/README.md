@@ -16,7 +16,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #189: Stop workflow-pr from committing changes that no review round saw](issue-189.md), closed
 - [Issue #190: Make workflow-pr look only for an open PR on the branch](issue-190.md), closed
 - [Issue #191: Resume a ticket whose PR has merged, and stop on a closed issue](issue-191.md), closed
-- [Issue #192: Find a ticket's remote branch on resume and catch up with it first](issue-192.md), open
+- [Issue #192: Find a ticket's remote branch on resume and catch up with it first](issue-192.md), closed
 - [Issue #193: Give workflow-manual resume a table of where each ticket state resumes](issue-193.md), open
 - [Issue #194: Bound the CI wait before a merge, and rerun an unrelated failed job in a manual run](issue-194.md), open
 - [Issue #195: Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings](issue-195.md), open
@@ -152,6 +152,7 @@ Built by `npm run history`. Do not edit.
 - [PR #393: \[#179\] Do not stop every later round on one malformed rejected entry](pull-393.md), merged
 - [PR #395: \[#253\] Check every red CI run on main once, and make at most one fix ticket](pull-395.md), merged
 - [PR #397: \[#191\] Resume a ticket whose PR has merged, and stop on a closed issue](pull-397.md), merged
+- [PR #399: \[#192\] Find the remote branch of a ticket on resume, and catch up first](pull-399.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
