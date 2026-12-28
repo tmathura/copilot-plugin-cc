@@ -55,7 +55,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #251: Create the release so that a tag on another commit cannot win](issue-251.md), closed
 - [Issue #252: Read every release with the tag, drafts too, before a release run](issue-252.md), closed
 - [Issue #253: Check every red CI run on main once, and make at most one fix ticket](issue-253.md), closed
-- [Issue #254: Start the CodeQL scan of a PR when GitHub does not start it](issue-254.md), open
+- [Issue #254: Start the CodeQL scan of a PR when GitHub does not start it](issue-254.md), closed
 - [Issue #255: Count a CodeRabbit review that is carried forward in the review poll](issue-255.md), closed
 - [Issue #258: Build the spec review page once, just before each push](issue-258.md), closed
 - [Issue #268: Keep the review result when its patch folder cannot be removed](issue-268.md), closed
@@ -158,6 +158,7 @@ Built by `npm run history`. Do not edit.
 - [PR #405: \[#207\] Ask the owner about open requirements and changes of the scope](pull-405.md), merged
 - [PR #407: \[#206\] Give spec and assessment reviews their own focus text](pull-407.md), merged
 - [PR #409: \[#208\] Add three rules to bug triage](pull-409.md), merged
+- [PR #411: \[#254\] Start the CodeQL scan of a PR when GitHub does not start it](pull-411.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
