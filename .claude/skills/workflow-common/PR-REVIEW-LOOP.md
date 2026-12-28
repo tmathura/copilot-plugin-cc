@@ -109,9 +109,8 @@ Each round:
 7. **Push and rewrite the PR body.** Do "Spec review page" in `REFERENCE.md`, then invoke
    `workflow-pr`.
 8. **Reply to every thread and resolve it.** Say what was done, or why the finding was rejected. Only
-   a thread that waits for the owner's answer ("Checking review findings" in `REFERENCE.md`) stays open; it does
-   not count in the end rule below. Write the reply to a file, check it for sensitive text,
-   and pass it with `-F body=@<file>`:
+   the thread of a finding that holds the ticket stays open ("Checking review findings" in `REFERENCE.md`). Write
+   the reply to a file, check it for sensitive text, and pass it with `-F body=@<file>`:
 
    ```bash
    gh api -X POST repos/tmathura/copilot-plugin-cc/pulls/<pr>/comments/<comment databaseId>/replies -F body=@"<file>"

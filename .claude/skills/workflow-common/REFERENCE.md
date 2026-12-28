@@ -374,20 +374,17 @@ other findings of the round first, then ask before the round is committed:
 - **Add it to this ticket (Recommended):** add the dated scope line to the issue, then make the fix.
 - **Leave it out** / **Make a ticket for it:** the finding is rejected, with the owner's answer as the reason.
 
-`workflow-auto` writes a `not applied:` line for the finding: in the round commit, in the PR body when the round makes
-no commit, or in the plan comparison for a plan review. It leaves the thread open. This line and this thread keep no
-loop open, and a repeat of the finding gets no new entry. The line is **open** until the owner's answer is recorded: a
-dated scope line in the issue that names the finding, or a `rejected:` entry with the answer as its reason.
-
-When the plan review, the code review rounds or the whole PR review loop would end with an open line, `workflow-auto`
-holds the ticket. Each comment that holds a ticket, also for another reason, lists its open lines. After a plan
+`workflow-auto` holds the ticket for it at the end of the round ("Not done"). First it finishes the round for the other
+findings, with no new review of them: the checks, the commit, and in the PR review loop the push and the replies. The
+thread of this finding stays open. The comment that holds the ticket is its record: it names each such finding, also
+when another reason holds the ticket first, and each one of an earlier comment that is not settled. After a plan
 review, it also gives a plan-mode plan in full, or names the planning folder.
 
-A resume reads the open lines in these three places first, and records each answer that the owner gave. For a line that
-is still open, `workflow-manual` asks, and `workflow-auto` does not start a ticket that was held. A fix is then a new
-Step 4 change, with its tests and new review loops; after a plan review, it changes the plan, and the plan review runs
-again. A `rejected:` entry goes in the PR body, with no PR in a round commit (`--allow-empty`), or for a plan in the
-plan comparison.
+A resume settles each finding of that comment first, unless a commit, the plan or a `rejected:` entry shows that it is
+done. With no answer from the owner, `workflow-manual` asks, and `workflow-auto` does not start the ticket. Make the
+fix, or put the `rejected:` entry, with the answer as the reason, in the record of the next round; then reply to its
+thread and resolve it. After that, the plan review, or Step 7 of `workflow-manual` with all that follows it, runs
+again, also when nothing changed or a loop has an end line.
 
 Print the marks as a short list.
 
@@ -549,12 +546,12 @@ The squash commit on `main` is this body, and the history entry of the ticket po
 - Keep the headings as they are above. The history export finds a section by its heading.
 - Keep facts apart from what is only expected. "The build passed" is not "the owner tried it",
   and "CI covers it" is not "it ran". A check that did not run goes under "Not checked:".
-- **Review rounds** holds each rejected finding of both loops, with its reviewer and its reason, and each open
-  `not applied:` line. A rewrite of the body reads all three sources of the findings and drops none:
-  `collect-rejected.mjs` (the round commits of `workflow-manual` Step 7; "Code review round" in `REVIEW-LOOP.md`
-  says what its exit codes mean), the bodies of the PR review loop commits on the branch
-  (`git log origin/main..HEAD`), and the present PR body (the only place for the findings of a PR review round that only
-  rejects).
+- **Review rounds** holds each rejected finding of both loops, with its reviewer and its reason. A
+  rewrite of the body reads all three sources of the findings and drops none:
+  `collect-rejected.mjs` (the round commits of `workflow-manual` Step 7; "Code review round" in
+  `REVIEW-LOOP.md` says what its exit codes mean), the bodies of the PR review loop commits on the
+  branch (`git log origin/main..HEAD`), and the present PR body (the only place for the findings of a
+  PR review round that only rejects).
 - A ticket whose issue has no `## Plan comparison` still gets the section, with only the line about
   dropped options.
 - Leave out **Review rounds** until there is something to report.

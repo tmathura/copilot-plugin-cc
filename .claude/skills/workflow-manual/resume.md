@@ -23,9 +23,9 @@ the planning folder.
 3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and
    `gh pr view --json number,state,url,reviewDecision,isDraft`. Having no PR is fine. A review loop
    whose record has an end line that counts is not opened again ("Resume" under "No requirement or contract
-   change" in `REVIEW-LOOP.md`). First settle each open `not applied:` line ("Checking review findings" in
-   `REFERENCE.md`). An answer on GitHub is a `decision:` comment of the owner's login, as "Each ticket" in
-   `workflow-auto` says.
+   change" in `REVIEW-LOOP.md`). But when the newest `workflow-auto: waits for the owner` comment, on the PR
+   or the issue, names a review finding, settle it first ("Checking review findings" in `REFERENCE.md`). Only
+   comments of the owner's login count, for the answer too ("Each ticket" in `workflow-auto`).
 4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` or no
    `.claude/skills/workflow-common/EXPORT.md`, bring them in before anything else:
    - `git status --porcelain` must be empty. If not, stop and ask.
