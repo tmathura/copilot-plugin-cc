@@ -371,20 +371,23 @@ can do without it, reject the finding, with the reason that it needs its own tic
 without it, or you cannot tell, only the owner decides, also when it would change what `main` does. Fix and test the
 other findings of the round first, then ask before the round is committed:
 
-- **Add it to this ticket (Recommended):** add the dated scope line to the issue, then make the fix.
+- **Add it to this ticket (Recommended):** add the dated scope line to the issue (or to the ticket draft), then
+  make the fix.
 - **Leave it out** / **Make a ticket for it:** the finding is rejected, with the owner's answer as the reason.
 
-`workflow-auto` holds the ticket for it at the end of the round ("Not done"). First it finishes the round for the other
-findings, with no new review of them: the checks, the commit, and in the PR review loop the push and the replies. The
-thread of this finding stays open. The comment that holds the ticket is its record: it names each such finding, also
-when another reason holds the ticket first, and each one of an earlier comment that is not settled. After a plan
-review, it also gives a plan-mode plan in full, or names the planning folder.
+`workflow-auto` holds the ticket for it at the end of the round ("Not done"), also of step 5 or 6 of the PR review loop.
+It finishes the round for the other findings, with no new review of them: the checks, the commit, and in the PR review
+loop the push and the replies. The thread of this finding stays open. The comment that holds the ticket is the record of
+the finding, so post it before the commit. It names each such finding, also when another reason holds the ticket. After
+a plan review, it also gives a plan-mode plan in full, or names the planning folder.
 
-A resume settles each finding of that comment first, unless a commit, the plan or a `rejected:` entry shows that it is
-done. With no answer from the owner, `workflow-manual` asks, and `workflow-auto` does not start the ticket. Make the
-fix, or put the `rejected:` entry, with the answer as the reason, in the record of the next round; then reply to its
-thread and resolve it. After that, the plan review, or Step 7 of `workflow-manual` with all that follows it, runs
-again, also when nothing changed or a loop has an end line.
+A resume first reads all comments that held the ticket, and settles each change of the scope that they name. One is
+settled when a commit, the plan or a `rejected:` entry shows it. An answer counts when it came after the comment that
+names the finding. With no answer, `workflow-manual` asks, and `workflow-auto` does not start the ticket. To add it is a
+Step 4 change of `workflow-manual`, with the scope line, Step 5 and Step 6, or a change of the plan. To leave it out is
+a `rejected:` entry, with the answer as the reason, in the record of the next round. Then reply to its thread and
+resolve it. A resume that settles one runs the plan review again, or Step 7 and all that follows it, also when a loop
+has an end line.
 
 Print the marks as a short list.
 

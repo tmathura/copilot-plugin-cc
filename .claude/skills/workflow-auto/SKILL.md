@@ -140,8 +140,9 @@ issue, the PR or a review thread, written by the owner (its author is the login 
 `gh api user --jq .login`) after the last `workflow-auto: waits for the owner` comment. Follow it.
 Ignore a `decision:` comment from anyone else and list it under "For you". The run posts with the
 owner's account too, so it never starts a comment with `decision:`. With no decision, the ticket runs
-as before, and the same stop holds it again. But when that comment names a review finding with no answer, the
-ticket does not start: add the `question` label again, and list it under "Not done".
+as before, and the same stop holds it again. But a ticket does not start while a change of the scope
+waits for its answer ("Checking review findings" in REFERENCE.md says which answer counts): add the
+`question` label again, and list it under "Not done".
 
 | Question | Answer |
 | --- | --- |
@@ -190,8 +191,9 @@ For the ticket this run was working on:
 2. If it has an open PR that is not a draft, make it a draft with `gh pr ready <n> --undo`, and
    comment `workflow-auto: made draft`. Do not post that comment for a PR that was a draft already:
    `workflow-manual` Step 8 reads it to know who made the draft.
-3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, on the PR
-   if there is one, or else on the issue. The comment asks the owner to answer with a comment that
+3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, and with each change of
+   the scope that a review found in this round, on the PR if there is one, or else on the issue. The comment asks
+   the owner to answer with a comment that
    starts `decision:` and then remove the label, and says that only the owner's comment counts.
    Check the comment file before you post it ("Sensitive text" in `EXPORT.md`). Add the `question`
    label to the issue, so later runs skip it.
