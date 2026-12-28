@@ -46,11 +46,12 @@ fix and test only for a ticket that used bug triage.
   sees, or needs a choice between approaches that the issue leaves open. A fix that gives an output its
   documented shape back, or a new text in a message for people, is no contract change.
 - **Mode: spec flow:** ask as soon as this line is written, before the plan review: **Plan again in the spec flow
-  (Recommended)** / **Another fix that needs no such change** / **Stop**. When the need shows after the fix began,
-  write the line first, then ask. When a review finding shows it, "Checking review findings" in `REFERENCE.md` comes
-  first. When the finding stays in the ticket, ask this question before you make its fix. Write the answer in the
-  issue (or in the ticket draft). While the line says `Mode: spec flow`, no fix goes on. A resume asks when the issue
-  has no answer.
+  (Recommended)** / **Another fix that needs no such change** (not for an upstream port) / **Stop**. When the need
+  shows later, write the line first, with the change that needs it above it, then ask. When a review finding shows
+  it, "Checking review findings" in `REFERENCE.md` comes first. When the finding stays in the ticket, ask this
+  question before you make its fix. While the line says `Mode: spec flow`, no fix goes on. Write each of the first
+  two answers in the issue (or in the ticket draft), with the change that it is about. A resume asks again when this
+  change has no such answer.
   - **Plan again:** from here on, the ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no bug
     skill runs. Do this in order. While the bug folder is there, a resume first does what is left of it:
     1. Write the spec. It takes over the cause and the approaches from `assessment.md`, and its plan says what happens
@@ -59,9 +60,12 @@ fix and test only for a ticket that used bug triage.
        review goes away. The issue keeps its `bug` label.
     3. Run the plan review of the spec.
     4. Delete the bug folder, so the ticket has one planning folder.
-  - **Another fix:** before any code changes, put it in `assessment.md` in place of the old remediation, by hand, with
-    `Mode: bug triage`. With no `fix.md`, the fix runs as in Step 4. With a `fix.md`, it is a later fix ("Edits",
-    below), and its entry also sets the fix status to `applied`.
+  - **Another fix:** the bug triage starts again from the remediation. Do this in order. A resume starts it again
+    while the line still says `Mode: spec flow`:
+    1. Take out the code of the old fix, but keep a test that reproduces the bug. Delete `fix.md` and `test.md`.
+    2. Put the other fix in `assessment.md` by hand, in place of the old remediation. A `loop ended:` line of the old
+       plan review goes away.
+    3. Write `Mode: bug triage`. Then run the plan review, and go on as for a first fix.
 - **Upstream port:**
   - Input to assess is plain text, no URL: the upstream commit SHA, the pasted upstream diff, and
     the upstream-to-local file map from `UPSTREAM.md`. The proposed fix must be the upstream change.
@@ -73,13 +77,13 @@ fix and test only for a ticket that used bug triage.
     row, with its reason, in the README section "Differences from the Codex plugin", and its details go to
     the doc that the row links to. The PR lists the upstream files and
     commit, and says they were read line by line.
-- **Edits:** review-loop changes to `assessment.md` are made by hand, before the first fix (but see **Another
-  fix**). Never run assess again over an existing `assessment.md`, and never run fix again when `fix.md` exists
-  (also on resume). Each later change of the fix has this order: delete `test.md`, change the code, add a dated
-  entry under "Deviations from Assessment" in `fix.md`, run test again. So a `test.md` that exists always tests the
-  fix next to it. When it is missing and the fix status is `applied`, a resume first finishes the code change and
-  its entry, then runs test. When test runs again with a `test.md` that is there, confirm its overwrite. When the
-  test ran again only for the after-compaction hook or a merge of `main`, with the same result for each check, and
-  `test.md` was committed and unchanged before that run, put it back with `git restore -- <folder>/test.md`. In any
-  other case it goes into the next commit. A changed `test.md` that is not committed stops the push.
+- **Edits:** review-loop changes to `assessment.md` are made by hand, before the first fix. Never run assess again
+  over an existing `assessment.md`, and never run fix again when `fix.md` exists (also on resume). Each later change
+  of the fix has this order: delete `test.md`, change the code, add a dated entry under "Deviations from Assessment"
+  in `fix.md`, run test again. So a `test.md` that exists always tests the fix next to it. When it is missing and
+  the fix status is `applied`, a resume first finishes the code change and its entry, then runs test. When test runs
+  again with a `test.md` that is there, confirm its overwrite. When the test ran again only for the after-compaction
+  hook or a merge of `main`, with the same result for each check, and `test.md` was committed and unchanged before
+  that run, put it back with `git restore -- <folder>/test.md`. In any other case it goes into the next commit. A
+  changed `test.md` that is not committed stops the push.
 
