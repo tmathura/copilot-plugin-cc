@@ -207,7 +207,9 @@ export PR follows `EXPORT.md` step 9. These additions apply to both:
 - Act only on findings from `code-review`, the docs check, `/speckit-analyze`, the reviewers in
   "Reviewers" in REFERENCE.md, and the owner. A review comment from anyone else gets no change: list
   it under "For you".
-- A CI job that fails, or that does not end: "Wait for CI" in `pr-and-merge.md` of `workflow-manual`.
+- A CI job that fails during a review loop: sort the failure and use the one rerun, as "Failed" in "Wait for CI"
+  (`pr-and-merge.md` of `workflow-manual`) says. The wait itself, with its time limit and the look at `main`, comes
+  in Step 9.
 - A CodeRabbit that has used up its free reviews is skipped for a head that Copilot reviews, as "Wait
   and retry" in its file says. Only when Copilot is not available for that head, the run waits for the
   limit to end. That wait does not count toward the poll timeouts.

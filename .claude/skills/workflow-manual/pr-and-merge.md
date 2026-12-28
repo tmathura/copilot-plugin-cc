@@ -55,27 +55,29 @@ The PR is ready when all of these are true:
 - The working tree is clean.
 
 **Wait for CI.** First run `git fetch origin`. When `git merge-base --is-ancestor origin/main HEAD` exits with 1, do
-"Bring the branch up to date" (below): GitHub starts no CI on a conflict, and a rerun does not take in a fix from
-`main`.
+not wait: the PR is not ready, and "Fix first" is "Bring the branch up to date" (below). GitHub starts no CI on a
+conflict, and a rerun does not take in a fix from `main`.
 
 Start a background `exec sleep 1800` and a background `exec gh pr checks <n> --watch --interval 30`. The timer holds
-for the whole wait, also when the watch starts again. When the watch ends, read `gh pr checks <n>`, because the exit
-code does not say which check failed. "Repo" in `REFERENCE.md` names the required CI jobs. When one of them is missing
-or still runs, wait with a background `exec sleep 30` and watch again. Stop what still runs with `TaskStop` when there
-is a result:
+for the whole wait, also when the watch starts again. Only the one rerun gets a new timer. When the watch ends, read
+`gh pr checks <n>`, because the exit code does not say which check failed. "Repo" in `REFERENCE.md` names the
+required CI jobs. When one of them is missing or still runs, wait with a background `exec sleep 30` and watch again.
+Stop what still runs with `TaskStop` when there is a result:
 
-- **Passed:** every check passed or is the `CodeRabbit` exception above, and no required job is missing. A PR with no checks is not ready.
+- **Passed:** every check passed or is the `CodeRabbit` exception above, and no required job is missing. A PR with
+  no checks is not ready.
 - **Failed:** all checks have ended or the timer has, and one ended without a pass, also a cancelled one. Sort each
   failure before you change anything:
   - The PR caused it, it is in a file or a test that the PR touches, it is no CI job, or you cannot tell: **Fix
     first**.
-  - No failure is of that kind: read the `attempt` of the CI run (`gh run view <run id> --json attempt`). When it is
-    1 and the run has ended, rerun the failed job once with `gh run rerun --job <job id>` (the `databaseId` from
+  - No failure is of that kind: read the CI run (`gh run view <run id> --json attempt,status`). When its `attempt` is
+    1 and it has ended, rerun the failed job once with `gh run rerun --job <job id>` (the `databaseId` from
     `gh run view <run id> --json jobs`), or with `gh run rerun <run id> --failed` when more than one failed. Start a
     new timer. Wait until `attempt` is higher, watch the run with `exec gh run watch <run id>`, and read the checks
-    again. When `attempt` is above 1 already, the failure is real: the PR is not ready.
-- **Not finished:** the timer ended, and no check failed. The PR is not ready. Ask: **Wait again (Recommended)** /
-  **Stop**. To wait again, start this part again.
+    again. In every other case the PR is not ready, and the report names the failed job: `attempt` was above 1 already,
+    the run has not ended, GitHub refuses the rerun or does not start it, or the job fails again.
+- **Not finished:** the timer ended, and no check failed (after a rerun: the rerun did not end). The PR is not
+  ready. Ask: **Wait again (Recommended)** / **Stop**. To wait again, start this part again.
 
 **Bring the branch up to date.** The ruleset on `main` merges a PR only when its branch has the latest
 `main` and its CI passed on that code. When `mergeStateStatus` is `BEHIND`, or `mergeable` is
