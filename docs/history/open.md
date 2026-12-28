@@ -31,7 +31,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#203 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-203.md) (`enhancement`)
 - [#204 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-204.md) (`enhancement`)
 - [#206 Give the spec and assessment reviews their own focus text, and have reviewers read large spec files directly](github/2026/12/issue-206.md) (`enhancement`)
-- [#207 Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto](github/2026/12/issue-207.md) (`enhancement`)
 - [#208 Add the reproducing test, the move to the spec flow and the test.md order to bug triage](github/2026/12/issue-208.md) (`enhancement`)
 - [#209 Read the ticket's spec or bug notes at session start and after a summary](github/2026/12/issue-209.md) (`enhancement`)
 - [#210 Run speckit-analyze until it is clean, and stop to ask after three passes](github/2026/12/issue-210.md) (`enhancement`)

@@ -2,12 +2,12 @@
 kind: "issue"
 number: 207
 title: "Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-19T01:13:29Z"
-closed_at: null
+closed_at: "2026-12-28T06:21:26Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/207"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true

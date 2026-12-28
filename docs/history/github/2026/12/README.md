@@ -31,7 +31,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #204: Colour the changed diagram boxes and add alert boxes to the spec review page](issue-204.md), open
 - [Issue #205: Split workflow-manual into step files read at the step that needs them](issue-205.md), closed
 - [Issue #206: Give the spec and assessment reviews their own focus text, and have reviewers read large spec files directly](issue-206.md), open
-- [Issue #207: Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto](issue-207.md), open
+- [Issue #207: Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto](issue-207.md), closed
 - [Issue #208: Add the reproducing test, the move to the spec flow and the test.md order to bug triage](issue-208.md), open
 - [Issue #209: Read the ticket's spec or bug notes at session start and after a summary](issue-209.md), open
 - [Issue #210: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-210.md), open
@@ -155,6 +155,7 @@ Built by `npm run history`. Do not edit.
 - [PR #399: \[#192\] Find the remote branch of a ticket on resume, and catch up first](pull-399.md), merged
 - [PR #401: \[#249\] Resume a history export after a summary of the conversation](pull-401.md), merged
 - [PR #403: \[#194\] Limit the CI wait before a merge, and rerun an unrelated job once](pull-403.md), merged
+- [PR #405: \[#207\] Ask the owner about open requirements and changes of the scope](pull-405.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
