@@ -6,7 +6,8 @@ An issue that exists already is planned in the worktree, as "Input" in `SKILL.md
 
 - **Spec Kit spec flow**: offer it only when REFERENCE.md "Spec Kit" allows it. Run the skills in
   the main checkout, as REFERENCE.md "Planning mode" says. The spec files stay untracked;
-  `workflow-branch` moves them into the worktree.
+  `workflow-branch` moves them into the worktree. The review loop uses the spec text of "Focus text by kind of
+  review" in `REVIEW-LOOP.md`.
 - **Spec Kit bug triage** (`BUG-TRIAGE.md`): offer it for a bug, when "Bug triage" there allows
   it. Check the slug, then run `/speckit-bug-assess "<symptom>" slug=<slug>` in the main checkout. Write
   a Constitution Check at the end of `assessment.md`. The approved plan is `assessment.md` with that

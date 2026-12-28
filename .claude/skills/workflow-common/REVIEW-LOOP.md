@@ -21,6 +21,7 @@ user is told the fix that its file gives.
 - A plan-mode plan is outside the repo. Write the plan and the request into the prompt file.
 - The focus text names the agreed plan. It asks the reviewer to check that the work does what the
   plan says and nothing more, and to look for failure paths that have no test.
+- For a spec and an assessment, a text of "Focus text by kind of review" (below) takes the place of this one.
 - **The spec review page is not reviewed.** It is a generated copy of the files in its folder. The
   skill built a page when every version of it that the branch has or had carries the skill's marker
   (Step 1 of `spec-review-page` gives the marker test; read an old version with `git show`). When the
@@ -34,18 +35,58 @@ user is told the fix that its file gives.
   `REFERENCE.md`). Tag each finding with its reviewer's record name. When more than one finds the same
   thing, check it once.
 
-The loop ends when one of these is true. Test them in this order:
+The loop ends when one of these is true. Test them in this order. In a review with the spec text or the
+assessment text, each file must also be read ("Files that nobody read", below):
 
 1. The round has findings, and each one was rejected in an earlier round and is rejected again.
 2. Every reviewer that ran says `approve`, and no finding of the round is confirmed or unclear.
 3. No finding of the round changes a requirement or a contract ("No requirement or contract
    change", below). Test this after the round's fixes and checks, and before its record.
 
-While none of them is true, keep going without asking. Ask only the question of end condition 3, or
-for an unclear finding or a change of the scope ("Checking review findings" in `REFERENCE.md`), or when 10
-rounds have run: **One more round (Recommended)** / **Reject the open findings, each with its reason** / **Stop**. No
-finding is open at the merge: the constitution allows a merge only when each one is fixed or rejected
-with a reason.
+While none of them is true, keep going without asking. Ask only the question of end condition 3, or for an unclear
+finding or a change of the scope ("Checking review findings" in `REFERENCE.md`), or for a file that nobody read
+("Focus text by kind of review", below), or when 10 rounds have run: **One more round (Recommended)** / **Reject the
+open findings, each with its reason** / **Stop**. No finding is open at the merge: the constitution allows a merge
+only when each one is fixed or rejected with a reason.
+
+### Focus text by kind of review
+
+A code review uses the focus text above. A spec (after `/speckit-analyze`, in Step 1 and in Step 4) and a bug
+assessment use one of these texts in its place, with the line on `review.html`. The reviewers get the planning folder
+before it is committed, and the review context leaves out an untracked file over 24 KB. So the text gives the path of
+each file.
+
+- `<files>` is every file below `<folder>`, but not a `review.html` that the skill built.
+- `<issue>` is what the plan must meet: the text of the issue without its plan comparison. With no issue yet, it is
+  the task description with the owner's answers. In a focus text, it is on one line, quoted as "Shell and paths" in
+  `REFERENCE.md` says.
+- Step 7 of an upstream port with the verdict `invalid` uses the assessment text too, without its last sentence,
+  because that call has its own verdict form.
+
+**Spec:**
+
+> Read each of these files directly, from start to end: <files>. The review context can leave out a large file. When
+> a read is refused or cut off, read the file by line ranges, to its last line. List in your summary the files that you
+> read in full, and each part that you could not read. The plan must meet this: <issue>. Check for: something that the
+> issue asks for and the spec leaves out, or the other way round; a requirement with no task, or a task with no
+> requirement; a contradiction between spec.md, plan.md and tasks.md; an acceptance criterion that no test can prove; a
+> change to a published contract (a command, a flag, an output shape or a file format) that the spec does not name;
+> scope that the spec accepts only because the code already works that way.
+
+**Assessment** (in the prompt file):
+
+> Read <folder>/assessment.md directly. When a read is refused or cut off, read it by line ranges, to its last line. Say
+> in your summary that you read it in full, or name each part that you could not read. The issue asks for this: <issue>.
+> Check that: the assessment leaves out nothing that the issue asks for; the cause is the real one, shown in the code,
+> and not the guess of the reporter; the fix is the smallest one that removes the cause, or for an upstream port, the
+> upstream change; the listed tests would have failed before the fix; the Constitution Check is honest. For the verdict
+> `invalid`, there is no fix: check in place of the cause, the fix and the tests that the code shows why the bug does
+> not apply. Give each finding with its file and line. End with `approve` or `needs-attention`.
+
+**Files that nobody read.** A review with one of these two texts ends only on a round in which at least one reviewer
+says of each file that it read it in full. The next round asks again for a file that no reviewer read. When none reads
+it then either, ask the owner: **Stop (Recommended)** / **Go on** (`workflow-auto`: Not done). After **Go on**, the
+file counts as read. Name it in the line on the plan review in `## Plan comparison`, and under "Not checked:" in the PR.
 
 ### No requirement or contract change
 
@@ -61,6 +102,7 @@ It is not true when:
 
 - a reviewer that was ready when the round started gave no report in it (its call failed, or it gave
   no verdict);
+- in a review with the spec text or the assessment text, a file does not count as read ("Files that nobody read", above);
 - the round leaves a `not applied:` line (below);
 - the round reviews commits, and `HEAD` is not the head that `git rev-parse HEAD` gave before the
   reviewers started. Read it again just before you write the record, also after an answer of the

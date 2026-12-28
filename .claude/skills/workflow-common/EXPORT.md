@@ -249,7 +249,8 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
     write the text to a scratchpad file with `gh ... --jq`, and run
     `scan --place <its URL> --public true` on it, with `--acknowledged` when the list exists.
   - Before a reviewer starts (a blind plan, a plan review, `task --prompt-file`, a working-tree
-    or branch review): the prompt file and the focus text. The local reviewers are outside
+    or branch review): the prompt file, the focus text, and each file that one of them tells the reviewer
+    to read. The local reviewers are outside
     services. A transcript or a memory file is never put in a prompt. For a working-tree review, also
     check what the reviewer gets of the changes. Below, `git` is `git -c core.quotePath=false`. (The
     repo has no submodules; a ticket that adds one checks its files by hand.)
