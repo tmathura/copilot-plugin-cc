@@ -374,15 +374,13 @@ other findings of the round first, then ask before the round is committed:
 - **Add it to this ticket (Recommended):** add the dated scope line to the issue, then make the fix.
 - **Leave it out** / **Make a ticket for it:** the finding is rejected, with the owner's answer as the reason.
 
-`workflow-auto` holds the ticket for it, and starts no new round before the answer. First
-it commits the other fixes of the round, with a `not applied:` line for the finding. A PR review round with nothing to
-commit puts the line in the PR body, and a plan review puts it in the plan comparison of the issue.
+`workflow-auto` holds the ticket for it. First it finishes the round for the other findings as usual: the round commit,
+with a `not applied:` line for this finding, and in the PR review loop also the push and the replies. It starts no new
+round. The comment that holds the ticket gives the finding, and for a plan review also the whole plan as it is now.
 
-A later run first looks for such a line in these places. When the owner has not answered it, the run holds the
-ticket again, also when no reviewer names the finding any more. With an answer, it settles the finding in the same
-place before a new round starts: it makes the fix, or writes the `rejected:` entry with the answer as the reason. On
-the branch, that is a commit in the form of a round commit (with `--allow-empty` when no file changes), so that the
-next round reviews it. A plan that is lost is made again from the comparison and the answer.
+The next run goes on only with the owner's answer ("Each ticket" in `workflow-auto`). Before a new round, it makes the
+fix in a commit of its own. In the PR review loop, the fix is a confirmed finding of a new round, from step 4 on. When
+the finding is left out, the next round's record gets its `rejected:` entry, with the answer as the reason.
 
 Print the marks as a short list.
 

@@ -75,8 +75,8 @@ verify".
 these: it adds a dependency; it changes a published contract (a command, a flag, an output shape or a file format) or
 the constitution; it changes or drops a requirement, an acceptance criterion or the agreed approach; or it does other
 work. "Checking review findings" in `REFERENCE.md` says who decides it. A fix that only brings the code back to the
-issue or the plan is no change of the scope, and in a plan review neither is another approach that meets the same
-requirements: apply it without a question.
+issue or the plan is no change of the scope. In a plan review, neither is another approach to the same requirements,
+when it does none of the other things above. Apply both without a question.
 
 **An existing test.** In the reviews that end condition 3 covers, a fix that changes a test that
 `origin/main` has is never applied by this rule. Before such a fix, `workflow-manual` asks, also when
