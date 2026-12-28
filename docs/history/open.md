@@ -24,7 +24,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#181 Keep every review record of a spec or bug folder in a review-rounds.md file](github/2026/12/issue-181.md) (`enhancement`)
 - [#182 Add a command that counts review rounds and findings per reviewer](github/2026/12/issue-182.md) (`enhancement`)
 - [#193 Give workflow-manual resume a table of where each ticket state resumes](github/2026/12/issue-193.md) (`enhancement`)
-- [#194 Bound the CI wait before a merge, and rerun an unrelated failed job in a manual run](github/2026/12/issue-194.md) (`enhancement`)
 - [#195 Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings](github/2026/12/issue-195.md) (`enhancement`)
 - [#196 Let workflow-auto start from a new task text](github/2026/12/issue-196.md) (`enhancement`)
 - [#197 Keep the owner's answer to a hold when a later resume reaches the same question](github/2026/12/issue-197.md) (`enhancement`)
