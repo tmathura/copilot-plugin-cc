@@ -56,16 +56,17 @@ before it is committed, and the review context leaves out an untracked file over
 each file.
 
 - `<files>` is every file below `<folder>`, but not a `review.html` that the skill built.
-- `<issue>` is what the plan must meet: the requirements and acceptance criteria of the issue, in its own words. With
-  no issue yet, it is the task description with the owner's answers. In a focus text, it is on one line.
+- `<issue>` is what the plan must meet: the text of the issue without its plan comparison. With no issue yet, it is
+  the task description with the owner's answers. In a focus text, it is on one line, quoted as "Shell and paths" in
+  `REFERENCE.md` says.
 - Step 7 of an upstream port with the verdict `invalid` uses the assessment text too, without its last sentence,
   because that call has its own verdict form.
 
 **Spec:**
 
 > Read each of these files directly, from start to end: <files>. The review context can leave out a large file. When
-> a read is refused or cut off, read the file by line ranges, to its last line. If you still cannot read a part, name
-> it as a finding, and do not approve. The plan must meet this: <issue>. Check for: something that the issue asks for
+> a read is refused or cut off, read the file by line ranges, to its last line. If you still cannot read a part, report
+> that part, and do not approve. The plan must meet this: <issue>. Check for: something that the issue asks for
 > and the spec leaves out, or the other way round; a requirement with no task, or a task with no requirement; a
 > contradiction between spec.md, plan.md and tasks.md; an acceptance criterion that no test can prove; a change to a
 > published contract (a command, a flag, an output shape or a file format) that the spec does not name; scope that the
@@ -74,12 +75,17 @@ each file.
 **Assessment** (in the prompt file):
 
 > Read <folder>/assessment.md directly. When a read is refused or cut off, read it by line ranges, to its last line.
-> If you still cannot read a part, name it as a finding, and do not approve. The issue asks for this: <issue>. Check
+> If you still cannot read a part, report that part, and do not approve. The issue asks for this: <issue>. Check
 > that: the cause is the real one, shown in the code, and not the guess of the reporter; the fix is the smallest one
 > that removes the cause, or for an upstream port, the upstream change; the listed tests would have failed before the
 > fix; the Constitution Check is honest. For the verdict `invalid`, there is no fix: check in place of the fix and the
 > tests that the code shows why the bug does not apply. Give each finding with its file and line. End with `approve` or
 > `needs-attention`.
+
+**A part that could not be read** is no finding on the work, so it gets no mark. The loop does not end on a round in
+which a reviewer reports one, whatever the end conditions say. The next round asks for it again. When it fails again
+and no other reviewer read that part, ask the owner (`workflow-auto`: Not done). When another one read it, go on, and
+name the part and the reviewer under "Not checked:" in the PR.
 
 ### No requirement or contract change
 
@@ -95,8 +101,6 @@ It is not true when:
 
 - a reviewer that was ready when the round started gave no report in it (its call failed, or it gave
   no verdict);
-- a reviewer says that it could not read a part of what it had to review. The next round asks it again. The second
-  time in a row, it is not ready for the rest of the ticket;
 - the round leaves a `not applied:` line (below);
 - the round reviews commits, and `HEAD` is not the head that `git rev-parse HEAD` gave before the
   reviewers started. Read it again just before you write the record, also after an answer of the
