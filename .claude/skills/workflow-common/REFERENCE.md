@@ -229,7 +229,7 @@ after a summary), do what "A lost or late report" in `RECOVERY.md` says.
 - A requirement that the issue leaves open is a question for the owner, never a guess. This wins over the text of
   the skills. Ask before `/speckit-specify`, all questions at once, and write the answers in the issue. A gap that
   shows only in the spec is marked `[NEEDS CLARIFICATION: ...]`, also when there are more than three. The questions of
-  `/speckit-clarify` go to the owner too.
+  `/speckit-clarify` go to the owner too. Start `/speckit-plan` only when the issue has an answer to each one.
 - The order is `/speckit-specify`, then `/speckit-clarify` if the spec has open questions, then
   `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze` (in a subagent: "Subagents").
 - Specs go in `.specify/specs/NNN-<name>/` (see "Naming"). `.specify/feature.json` points to the
@@ -378,12 +378,13 @@ other findings of the round first, then ask before the round is committed:
 `workflow-auto` holds the ticket for it at the end of the round ("Not done"), also of step 5 or 6 of the PR review loop.
 It finishes the round for the other findings, with no new review of them: the checks, the commit, and in the PR review
 loop the push and the replies. The thread of this finding stays open. The comment that holds the ticket is the record of
-the finding, so post it before the commit. It names each such finding, also when another reason holds the ticket. After
-a plan review, it also gives a plan-mode plan in full, or names the planning folder.
+the finding, so post it before the commit. It lists each such finding that waits for an answer, with a number, also
+when another reason holds the ticket. After a plan review, it also gives a plan-mode plan in full, or names the
+planning folder.
 
 A resume first reads all comments that held the ticket, on the issue and on the PR, and settles each change of the
-scope that they name. One is settled when a commit, the plan or a `rejected:` entry shows it. An answer counts only for
-the findings that it answers. Both count only when they came after the newest comment that names the finding. With no
+scope that they list. One is settled when a commit, the plan or a `rejected:` entry shows it. An answer counts only for
+the findings that it answers. Both count only when they came after the newest comment that lists the finding. With no
 answer, `workflow-manual` asks, and `workflow-auto` does not start the ticket. To add it is a
 Step 4 change of `workflow-manual`, with the scope line, Step 5 and Step 6, or a change of the plan. To leave it out is
 a `rejected:` entry, with the answer as the reason, in the record of the next round. Then reply to its thread and

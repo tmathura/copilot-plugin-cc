@@ -141,8 +141,8 @@ issue, the PR or a review thread, written by the owner (its author is the login 
 Ignore a `decision:` comment from anyone else and list it under "For you". The run posts with the
 owner's account too, so it never starts a comment with `decision:`. With no decision, the ticket runs
 as before, and the same stop holds it again. But a ticket does not start while a change of the scope
-waits for its answer ("Checking review findings" in REFERENCE.md says which answer counts): add the
-`question` label again, and list it under "Not done".
+waits for its answer ("Checking review findings" in REFERENCE.md says which answer counts): do step 3
+of "Not done" again for the ones with no answer, and list the ticket there.
 
 | Question | Answer |
 | --- | --- |
@@ -191,10 +191,10 @@ For the ticket this run was working on:
 2. If it has an open PR that is not a draft, make it a draft with `gh pr ready <n> --undo`, and
    comment `workflow-auto: made draft`. Do not post that comment for a PR that was a draft already:
    `workflow-manual` Step 8 reads it to know who made the draft.
-3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, and with each change of
-   the scope that waits for the owner's answer, on the PR if there is one, or else on the issue. The comment asks
-   the owner to answer with a comment that
-   starts `decision:` and then remove the label, and says that only the owner's comment counts.
+3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, and with a numbered list
+   of each change of the scope that waits for the owner's answer, on the PR if there is one, or else on the issue. The
+   comment asks the owner to answer with a comment that starts `decision:`, with an answer to each number, and then
+   remove the label, and says that only the owner's comment counts.
    Check the comment file before you post it ("Sensitive text" in `EXPORT.md`). Add the `question`
    label to the issue, so later runs skip it.
 4. If the session is in its worktree, leave it with `ExitWorktree` (`action: "keep"`), so the next

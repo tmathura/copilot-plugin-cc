@@ -119,7 +119,8 @@ Each round:
    gh api graphql -f query='mutation($id:ID!){ resolveReviewThread(input:{threadId:$id}){ thread{ isResolved } } }' -F id=<thread id>
    ```
 
-9. If you pushed, the push starts new reviews: go back to step 1.
+9. If a change of the scope holds the ticket, stop here. If you pushed, the push starts new reviews: go back to
+   step 1.
 
 If the poll times out (exit 1), trigger the pending reviewer again once, as "Wait and retry" in its file
 says, and poll again. For Copilot, its file says which polls take the
