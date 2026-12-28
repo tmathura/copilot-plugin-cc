@@ -178,7 +178,7 @@ as before, and the same stop holds it again.
 | Any other stop that has no (Recommended) option | Not done |
 | The issue leaves a requirement open or is too thin to plan, also a question of `/speckit-clarify` | Not done. The comment gives every open question. Do not start `/speckit-clarify` to find them: it shows only one |
 | The work must depart from the agreed plan (Step 4) | Not done. The comment gives the departure and the options |
-| A finding of a plan review, or of a review of the ticket's branch or PR, needs a change of the scope that the issue cannot do without (REFERENCE.md "Checking review findings") | Not done. The comment gives the finding and the options |
+| A finding of a plan review, or of a review of the ticket's branch or PR, needs a change of the scope that only the owner decides (REFERENCE.md "Checking review findings") | Not done. The comment gives the finding and the options |
 | Any other choice | The (Recommended) option, logged under "To verify" |
 
 ## Not done

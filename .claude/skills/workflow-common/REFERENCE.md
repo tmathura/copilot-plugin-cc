@@ -352,7 +352,7 @@ A finding from a local or an online reviewer is a claim, not a fact. Check each 
 "Subagents" says which findings a subagent checks first. The main session gives every mark.
 
 Also check it against the behaviour before the ticket: what `main` does without this branch. Reject a
-finding that would change that behaviour, unless the issue asks for the change or cannot be right without it ("A
+finding that would change that behaviour, unless the issue asks for the change, or only the owner decides it ("A
 change of the scope", below). If that behaviour is a real problem, say so in the reason, so that it can get
 its own ticket. A finding on what the issue asks for, or one that says this branch broke that behaviour, is checked
 as usual.
@@ -374,10 +374,15 @@ other findings of the round first, then ask before the round is committed:
 - **Add it to this ticket (Recommended):** add the dated scope line to the issue, then make the fix.
 - **Leave it out** / **Make a ticket for it:** the finding is rejected, with the owner's answer as the reason.
 
-`workflow-auto` commits the round with a `not applied:` line for the finding, and then holds the ticket. (A plan
-review has no commit: the line goes in the plan comparison of the issue.) When the owner has answered, settle this
-finding before a new round starts: make the fix, or write its `rejected:` entry, with the answer as the reason, in the
-next commit of a round (a plan review: in the plan comparison).
+`workflow-auto` holds the ticket for it, and starts no new round before the answer. First
+it commits the other fixes of the round, with a `not applied:` line for the finding. A PR review round with nothing to
+commit puts the line in the PR body, and a plan review puts it in the plan comparison of the issue.
+
+A later run first looks for such a line in these places. When the owner has not answered it, the run holds the
+ticket again, also when no reviewer names the finding any more. With an answer, it settles the finding in the same
+place before a new round starts: it makes the fix, or writes the `rejected:` entry with the answer as the reason. On
+the branch, that is a commit in the form of a round commit (with `--allow-empty` when no file changes), so that the
+next round reviews it. A plan that is lost is made again from the comparison and the answer.
 
 Print the marks as a short list.
 
