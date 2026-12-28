@@ -104,7 +104,7 @@ To merge:
      for the owner (in an export PR, the export fails), and a secret takes "A public secret".
 2. Run `gh pr merge <n> --squash --delete-branch --match-head-commit <approved headRefOid> --subject "$(cat "<subject file>")" --body-file <checked body file>`.
    GitHub then refuses the merge if anything was pushed after the approval. Send its output and its
-   errors (`2>&1`) to a scratchpad file, and show it only after
+   errors (`2>&1`) to a scratchpad file (for an export PR: `export-<n>-merge.txt`), and show it only after
    `scan --place <PR url> --public true` (with `--acknowledged` when the list exists) and a read,
    because it prints the live title. A new private detail in it goes on the list, and the run goes on.
    A secret in it takes "A public secret" at once, and the run does not go on to point 3: read the

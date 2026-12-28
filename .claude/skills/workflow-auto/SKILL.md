@@ -260,6 +260,6 @@ wrong login stops the run. Do not change the branches, PRs, comments or labels o
 ## Stop
 
 A backlog run stops when every ticket in the queue (new tickets too) is merged or under "Not done".
-A one-ticket run stops when that ticket is. Then send
-`workflow-auto finished: <n> merged, <n> not done` with the `PushNotification` tool (if there is none,
-say so at the top of the report), and end with the full report.
+A one-ticket run stops when that ticket is. Then finish each export with an open record once more. One that stays
+open goes under "For you". Then send `workflow-auto finished: <n> merged, <n> not done` with the `PushNotification`
+tool (if there is none, say so at the top of the report), and end with the full report.

@@ -6,52 +6,55 @@ pushed sha" is this run's last pushed commit.
 
 ## An export with an open record
 
-A record `<scratchpad>/export-<n>.md` with no `closed:` line. First handle each open subagent call ("Subagents" in
-`REFERENCE.md`). Leave the export worktree if the session is in it (`ExitWorktree`, `keep`). Check the files with
-the output of `gh pr merge` and `gh pr close` of this export again, when they exist (the end of "History export").
+A record `<scratchpad>/export-<n>.md` with no `closed:` line.
 
 "An export commit" below is the commit of a commit, `pushing` or `pushed` line of the record. When the `HEAD` of the
 worktree is in no line, its first parent is an export commit or the recorded commit of `origin/main`, and its
 subject is the export subject in "Naming" or the one of "Behind main", this run made it: add its line first. A PR is
-this run's when the record has its number, or when its head is an export commit. Look for it with the call of "A
-failed PR create".
+this run's when the record has its number, or when its head is an export commit.
 
-Take the first case that fits:
+First do this, in this order:
+
+- Handle each open subagent call ("Subagents" in `REFERENCE.md`). Leave the export worktree if the session is in it
+  (`ExitWorktree`, `keep`).
+- When the record says `public secret`, write the hold file if it is missing, and tell the owner ("A public
+  secret"). When it does not say so, but `$WT_ROOT/history-hold.md` exists: stop and report it. Change nothing, and
+  leave the record open.
+- Look for the PR with the call of "A failed PR create", and add its number to the record. Look for the remote branch
+  with `git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"`. When one of these two calls, or a close of
+  the PR below, fails twice, change nothing more, leave the record open, and report it.
+- Check `export-<n>-merge.txt` and `export-<n>-close.txt` again (the end of "History export"). When the PR is merged
+  or closed and its file is missing, say so in the report.
+
+Then take the first case that fits:
 
 1. The record says `public secret`: "A public secret", what is not done.
-2. `$WT_ROOT/history-hold.md` exists: stop and report it. Change nothing, and leave the record open.
-3. The record says `failed:` or `no export needed`: the cleanup of "A failed export", what is not done.
-
-Only now look for the PR, and for the remote branch with
-`git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"`. When one of these two calls fails twice, change
-nothing, leave the record open, and report it.
-
-4. The PR is merged, closed, or in another base than `main`: "The PR state on a later pass". For a merge into
-   `main`, do only the parts of step 12 that are not done, and no second rerun that the record names. When the file
-   with the output of the merge or the close is missing, say so in the report.
-5. The record has no line that the worktree is made: step 1, from its checks on. A branch or a folder that they find
-   stays, because it can be the one of another run. The new record keeps the line `ask before the merge` of the old
-   one, with its answer.
+2. The record says `failed:` or `no export needed`: the cleanup of "A failed export", what is not done.
+3. The PR is merged, closed, or in another base than `main`: "The PR state on a later pass". For a merge into
+   `main`, do only the parts of step 12 that are not done, and no second rerun that the record names.
+4. The record has no line that the worktree is made: step 1, from its checks on, without its look for a record. A
+   branch or a folder that they find stays, because it can be the one of another run. The new record keeps the line
+   `ask before the merge` of the old one, with its answer.
 
 For the other cases, look at the worktree first. Its path is in the block of
 `git -C "$MAIN" worktree list --porcelain` that has the line `branch refs/heads/export/<n>-history`. With no such
-block, or with a folder that is missing or empty, take case 9. Run the next commands in it, never in the main
-checkout. Take case 9 too when its `HEAD` is not an export commit and not the recorded commit of `origin/main`, or
+block, or with a folder that is missing or empty, take case 8. Run the next commands in it, never in the main
+checkout. Take case 8 too when its `HEAD` is not an export commit and not the recorded commit of `origin/main`, or
 when no merge is open (`git rev-parse -q --verify MERGE_HEAD` prints nothing) and `git status --porcelain` names a
 path that is not in `docs/history/` and is not `docs/decisions/README.md`.
 
 Then **put the worktree back**. What is not committed is only a copy that the export makes again. Run
 `git add -- docs/history docs/decisions/README.md`. Then, with an open merge, run `git merge --abort`; if not, run
 `git restore --staged --worktree -- docs/history docs/decisions/README.md`. When a command fails, or
-`git status --porcelain` is not empty after it, take case 9.
+`git status --porcelain` is not empty after it, take case 8.
 
-6. The PR is open, and its head is an export commit: enter the worktree. When its `HEAD` is a newer export commit
+5. The PR is open, and its head is an export commit: enter the worktree. When its `HEAD` is a newer export commit
    than the head of the PR, do the later push of step 7. Then go on at step 9.
-7. No PR, and the remote branch is at an export commit: enter the worktree, do the merged-PR lookup of step 7, then
+6. No PR, and the remote branch is at an export commit: enter the worktree, do the merged-PR lookup of step 7, then
    step 8.
-8. No PR and no remote branch: when the `HEAD` of the worktree is an export commit, enter it, then step 7. When it is
+7. No PR and no remote branch: when the `HEAD` of the worktree is an export commit, enter it, then step 7. When it is
    the recorded commit of `origin/main`, step 2, then step 3.
-9. Anything else: stop. Delete nothing, and name what is there in the report.
+8. Anything else: stop. Delete nothing, and name what is there in the report.
 
 ## A failed worktree add
 
@@ -173,7 +176,7 @@ all generated):
   `git -C "$MAIN" worktree remove --force "$WT_ROOT/export-<n>-history"` and
   `git -C "$MAIN" branch -D "export/<n>-history"`;
 - the PR, only when this run opened it: comment the reason (checked as "Sensitive text" says), then
-  `gh pr close <pr>`, which keeps the branch;
+  `gh pr close <pr>`, with its output to `export-<n>-close.txt`, which keeps the branch;
 - the remote branch (with a PR or not), only when this run's first push printed the `*` line, or the
   `git ls-remote` check of that push found the branch at this run's commit. Delete it only while it
   holds the pushed sha:
