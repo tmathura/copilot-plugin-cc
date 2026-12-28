@@ -45,25 +45,23 @@ fix and test only for a ticket that used bug triage.
   fix changes a published contract (a command, a flag, an output shape or a file format) in a way that a user
   sees, or needs a choice between approaches that the issue leaves open. A fix that gives an output its
   documented shape back, or a new text in a message for people, is no contract change.
-- **Mode: spec flow:** ask as soon as this line is written, before the plan review: **Plan again in the spec flow
-  (Recommended)** / **Stop**. Say with the question, and in the comment of `workflow-auto` that holds the ticket: for
-  another fix that needs no such change, the owner closes this ticket and makes a new one that names the wanted fix.
-  With no issue yet, the owner deletes the bug folder and starts again with that fix in the task description. When the
-  need shows later, change the line first, write the change that needs it above it, then ask. When a review finding
-  shows it, "Checking review findings" in `REFERENCE.md` comes first. When the finding stays in the ticket, take out
-  what its fix already changed, and end the round and its record without it. Then ask this question. While the line
-  says `Mode: spec flow`, no fix goes on. For **Plan again**, write the answer in the issue (or in the ticket draft). A
-  resume asks again when it is not there. From this answer on, the ticket is a spec flow ticket ("Planning mode" in
-  `REFERENCE.md`), and no bug skill runs. Do this in order. While the bug folder is there, a resume first does what is
-  left of it:
-  1. Write the spec. It takes over the cause and the approaches from `assessment.md`, and its plan says what happens
-     to a code change that already began.
+- **Mode: spec flow:** only before the first fix. Ask as soon as this line is written, before the plan review, or when
+  a finding of the plan review shows the need: **Plan again in the spec flow (Recommended)** / **Stop**. Say with the
+  question, and in the comment of `workflow-auto` that holds the ticket: for another fix that needs no such change, the
+  owner closes this ticket and makes a new one that names the wanted fix. With no issue yet, the owner deletes the bug
+  folder and starts again with that fix in the task description. No fix starts while the line is there. For **Plan
+  again**, write the answer in the issue (or in the ticket draft). A resume asks again when it is not there. From this
+  answer on, the ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no bug skill runs. Do this in
+  order. While the bug folder is there, a resume first does what is left of it:
+  1. Write the spec. It takes over the cause and the approaches from `assessment.md`.
   2. In an issue that exists, the folder line becomes the `Spec:` line. A `loop ended:` line of the old plan review
      goes away, also in a ticket draft. The issue keeps its `bug` label.
   3. Run the plan review of the spec. The plan comparison comes first when the issue does not have it, and with no
      issue yet also the approval of Step 1.
-  4. Delete the bug folder, so the ticket has one planning folder. Then go on with the tasks of the spec in Step 4 of
-     `workflow-manual`, also when the need came up in a later step. With no issue yet, go on with the ticket draft.
+  4. Delete the bug folder, so the ticket has one planning folder. Then go on as for any spec flow ticket.
+- **The need shows after the fix has begun:** the ticket stays in bug triage, and the `Mode:` line does not change. The
+  owner decides. A review finding is "A change of the scope" in `REVIEW-LOOP.md`. Anything else is a departure from the
+  plan (`workflow-manual` Step 4). `fix.md` records what the owner chose, and why.
 - **Upstream port:**
   - Input to assess is plain text, no URL: the upstream commit SHA, the pasted upstream diff, and
     the upstream-to-local file map from `UPSTREAM.md`. The proposed fix must be the upstream change.
