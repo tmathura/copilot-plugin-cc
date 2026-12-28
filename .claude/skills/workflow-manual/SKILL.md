@@ -106,6 +106,11 @@ If one of these commands fails twice, stop and report. Then take the first case 
   branch, and its new branch gets a slug that no old one has. More are left: stop and ask.
 - **No merged PR:** go on below.
 
+When `$WT_ROOT/plan-<n>/` holds a planning folder, `workflow-auto` put it there on a stop. Just before Step 2 (with a
+branch: before point 2 of `resume.md`), move the folder back to its path in the main checkout, and call
+`workflow-ticket` with `#<n>` and its name without the number. `workflow-branch` then moves it to the worktree. Its
+plan was reviewed: do not plan again in Step 4.
+
 Then look for its branch, here and on GitHub, as point 1 of `resume.md` says:
 
 - **A ticket id with a branch:** resume it (see "Resume").
