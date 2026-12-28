@@ -7,29 +7,40 @@ pushed sha" is this run's last pushed commit.
 ## An export with an open record
 
 A record `<scratchpad>/export-<n>.md` with no `closed:` line. First handle each open subagent call ("Subagents" in
-`REFERENCE.md`). A branch, a worktree or a PR is this run's only when the record names it.
+`REFERENCE.md`).
 
-**Put the worktree back,** when the record says that it is made and it is still there. What is not committed is
-only a copy that the export makes again. In the worktree, run `git add -- docs/history docs/decisions/README.md`.
-Then, when `git rev-parse -q --verify MERGE_HEAD` prints a commit, run `git merge --abort`; if not, run
-`git restore --staged --worktree -- docs/history docs/decisions/README.md`. When a command fails, or
-`git status --porcelain` is not empty after it, take case 8.
+"An export commit" below is the commit of a commit, `pushing` or `pushed` line of the record. When the `HEAD` of the
+worktree is in no line, its first parent is an export commit or the recorded commit of `origin/main`, and its
+subject is the one of an export commit or of "Behind main", this run made it: add its line first. A PR is this
+run's when the record has its number, or when its head is an export commit. Look for it with the call of "A failed
+PR create".
 
-Then look at the PRs with the lookup of "A failed PR create", and at the remote branch
-(`git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"`). Take the first case that fits. "A recorded sha"
-is a commit that the record names, also in a `pushing` line:
+Take the first case that fits:
 
-1. The record says `public secret`, or the hold file exists: "A public secret", what is not done.
-2. The record says `failed:`: "A failed export", what is not done.
-3. The PR is merged, closed, or in another base than `main`: "The PR state on a later pass". For a merge into
+1. The record says `public secret`: "A public secret", what is not done.
+2. `$WT_ROOT/history-hold.md` exists: stop and report it. Change nothing, and leave the record open.
+3. The record says `failed:`: "A failed export", what is not done.
+4. The PR is merged, closed, or in another base than `main`: "The PR state on a later pass". For a merge into
    `main`, do only the parts of step 12 that are not done, and no second rerun that the record names.
-4. The PR is open and its head is a recorded sha: enter the worktree. When its `HEAD` is a newer recorded sha, do the
-   later push of step 7. Then go on at step 9.
-5. No PR, and the remote branch is at a recorded sha: enter the worktree, then step 8.
-6. No PR and no remote branch, and the worktree is there: when its `HEAD` is a recorded sha, step 7. When it is the
-   recorded commit of `origin/main`, install and enter it (step 2), then step 3.
-7. The record does not say that the worktree is made: step 1, from its checks on.
-8. Anything else: stop. Delete nothing, and name what is there in the report.
+5. The record has no line `making the worktree`: step 1, from its checks on.
+6. It has that line and no line that the worktree is made: when the branch exists and is at the recorded commit of
+   `origin/main`, remove what git made, as "Any other error" in "A failed worktree add" says. Then step 1, from its
+   checks on.
+
+For the other cases, look at the worktree first. When no merge is open in it (`git rev-parse -q --verify MERGE_HEAD`
+prints nothing) and `git status --porcelain` names a path that is not in `docs/history/` and is not
+`docs/decisions/README.md`, take case 10. Then **put the worktree back**. What is not committed is only a copy that
+the export makes again. Run `git add -- docs/history docs/decisions/README.md`. Then, with an open merge, run
+`git merge --abort`; if not, run `git restore --staged --worktree -- docs/history docs/decisions/README.md`. When a
+command fails, or `git status --porcelain` is not empty after it, take case 10.
+
+7. The PR is open: enter the worktree. When its `HEAD` is a newer export commit than the head of the PR, do the later
+   push of step 7. Then go on at step 9.
+8. No PR, and `git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"` shows an export commit: enter the
+   worktree, do the merged-PR lookup of step 7, then step 8.
+9. No PR and no remote branch: when the `HEAD` of the worktree is an export commit, enter it, then step 7. When it is
+   the recorded commit of `origin/main`, step 2, then step 3.
+10. Anything else: stop. Delete nothing, and name what is there in the report.
 
 ## A failed worktree add
 

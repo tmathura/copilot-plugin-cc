@@ -233,7 +233,8 @@ takes again after each merge. In a one-ticket run, new tickets are created but n
   check: list it under "For you";
 - the branch is deleted locally and on the remote, and so is the export branch that this run
   made. An export worktree or branch that another run owns (`EXPORT.md` step 1) is not removed
-  and does not fail this check: list it under "For you". An export leftover that cannot be
+  and does not fail this check: list it under "For you". The same holds for the worktree, branch and PR of an
+  export whose record says `closed: stopped`: keep them. An export leftover that cannot be
   removed goes under "Leftover folders"; the merged ticket stays Done and the queue goes on;
 - `main` is pulled and clean;
 - the CI run on `main` for the merge commit ended with `success`, and so did the run for the
