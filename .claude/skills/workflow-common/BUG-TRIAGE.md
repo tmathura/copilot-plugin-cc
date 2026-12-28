@@ -14,11 +14,11 @@ fix and test only for a ticket that used bug triage.
 - **A failing test first:** for a bug in code that a test can show, the fix starts with a test that reproduces
   it. Run it before the code changes, and see it fail for the reason that `assessment.md` gives.
   `/speckit-bug-fix` changes the code first, so the prompt of the implementation ("Subagents" in `REFERENCE.md`)
-  gives this order, and it wins over the skill. When the test passes, or fails for another reason, change no code
-  and ask (`workflow-auto`: Not done): the cause is not shown. When code other than the test has changed already (a
-  retry or a resume of a call that was cut off), leave this check out and go on with the fix. The fix does
-  not change what this test checks. `fix.md` names the test and how it failed, or that nobody saw it fail. When no
-  test can show the bug, for example a wrong text, `fix.md` says why.
+  gives this order and the rules of this point, and they win over the skill. When the test passes, or fails for
+  another reason, change no code and ask (`workflow-auto`: Not done): the cause is not shown. When code other than
+  the test has changed already (a retry or a resume of a call that was cut off), leave this check out and go on with
+  the fix. The fix does not change what this test checks. `fix.md` names the test and how it failed, or that nobody
+  saw it fail. When no test can show the bug, for example a wrong text, `fix.md` says why.
 - **Slug:** `NNN-<slug>` when the issue exists; in Step 1, before the issue exists, `<slug>` alone
   (`workflow-ticket` adds the number and the `Bug notes:` line). Keep the slug for the whole ticket; do
   not rename it to the branch slug. Before a Step 1 assess, check that no untracked folder in
@@ -48,17 +48,18 @@ fix and test only for a ticket that used bug triage.
   shape back, or a new text in a message for people, is no contract change.
 - **Mode: spec flow:** only while no file of the fix but the first test has changed. As soon as the line says this,
   ask, before the plan review and before any fix: **Plan again in the spec flow (Recommended)** / **Stop**. When the
-  need shows later, write the change that the issue cannot do without in `assessment.md`, change the line, and ask. In
-  a plan review, do this at the end of the round, after its other findings are settled or held by their own rules. For
-  this one change, this question takes the place of the ones on "A change of the scope" ("Checking review findings" in
-  `REFERENCE.md`) and on a departure from the plan (`workflow-manual` Step 4), and it also comes when a rule applies
-  the change with no question. The question, and the comment of `workflow-auto` that holds the ticket, name the
-  approaches. When the owner must choose one, an option for each approach takes the place of the plain **Plan again**,
-  and an answer without an approach is not complete: ask which one. An answer that picks a fix counts as **Plan
-  again** with that fix. For **Plan again**, write the answer in the issue, with the fix and the contract change
-  that it needs, as a dated scope line above `## Plan comparison` (or in the ticket draft). A resume asks again when
-  it is not there. From this answer on, the ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no
-  bug skill runs. Do this in order. While the bug folder is there, a resume first does what is left of it:
+  need shows later, leave out a change that the issue can do without. For any other one, also when you cannot tell,
+  write the change in `assessment.md`, change the line, and ask. In a plan review, do this at the end of the round,
+  after its other findings are settled or held by their own rules. For this one change, this question takes the
+  place of the ones on "A change of the scope" ("Checking review findings" in `REFERENCE.md`) and on a departure
+  from the plan (`workflow-manual` Step 4), and it also comes when a rule applies the change with no question. The
+  question, and the comment of `workflow-auto` that holds the ticket, name the approaches. When the owner must
+  choose one, an option for each approach takes the place of the plain **Plan again**, and a **Plan again** without
+  an approach is not complete: ask which one. An answer that picks a fix counts as **Plan again** with that fix. For
+  **Plan again**, write the answer in the issue, with the fix and the contract change that it needs, as a dated
+  scope line above `## Plan comparison` (or in the ticket draft). A resume asks again when it is not there. From
+  this answer on, the ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no bug skill runs. Do
+  this in order. While the bug folder is there, a resume first does what is left of it:
   1. Write the spec. It takes over the cause and the approaches from `assessment.md`.
   2. In an issue that exists, the folder line becomes the `Spec:` line. A `loop ended:` line of the old plan review
      goes away, also in a ticket draft. The issue keeps its `bug` label.
