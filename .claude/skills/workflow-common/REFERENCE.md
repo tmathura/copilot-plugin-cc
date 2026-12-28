@@ -352,9 +352,10 @@ A finding from a local or an online reviewer is a claim, not a fact. Check each 
 "Subagents" says which findings a subagent checks first. The main session gives every mark.
 
 Also check it against the behaviour before the ticket: what `main` does without this branch. Reject a
-finding that would change that behaviour, unless the issue asks for the change. If that behaviour is
-a real problem, say so in the reason, so that it can get its own ticket. A finding on what the issue
-asks for, or one that says this branch broke that behaviour, is checked as usual.
+finding that would change that behaviour, unless the issue asks for the change or cannot be right without it ("A
+change of the scope", below). If that behaviour is a real problem, say so in the reason, so that it can get
+its own ticket. A finding on what the issue asks for, or one that says this branch broke that behaviour, is checked
+as usual.
 
 Mark each finding:
 
@@ -367,13 +368,16 @@ Mark each finding:
 
 **A change of the scope** ("No requirement or contract change" in `REVIEW-LOOP.md` says what it is). When the issue
 can do without it, reject the finding, with the reason that it needs its own ticket. When the issue cannot be right
-without it, only the owner decides, also when it would change what `main` does. Fix and test the other findings of
-the round first, then ask before the round is committed:
+without it, or you cannot tell, only the owner decides, also when it would change what `main` does. Fix and test the
+other findings of the round first, then ask before the round is committed:
 
 - **Add it to this ticket (Recommended):** add the dated scope line to the issue, then make the fix.
 - **Leave it out** / **Make a ticket for it:** the finding is rejected, with the owner's answer as the reason.
 
-`workflow-auto` commits the round with a `not applied:` line for the finding, and then holds the ticket.
+`workflow-auto` commits the round with a `not applied:` line for the finding, and then holds the ticket. (A plan
+review has no commit: the line goes in the plan comparison of the issue.) When the owner has answered, settle this
+finding before a new round starts: make the fix, or write its `rejected:` entry, with the answer as the reason, in the
+next commit of a round (a plan review: in the plan comparison).
 
 Print the marks as a short list.
 

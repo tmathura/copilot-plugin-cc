@@ -30,7 +30,7 @@ Also stop and ask when:
   (Step 5);
 - the issue leaves a requirement open, or is too thin to plan. Check this before you fill its sections and
   before `/speckit-specify`. Ask about every gap at once, and write the answers in the issue before you plan;
-- the work must depart from the agreed plan: less scope, another approach, or an acceptance criterion that is
+- the work must depart from the agreed plan: less or more scope, another approach, or an acceptance criterion that is
   wrong (Step 4). A detail that the plan leaves open is no departure;
 - a review finding changes the scope (REFERENCE.md "Checking review findings");
 - a review finding is unclear, or the blind plans differ in a way that needs a decision;
@@ -189,7 +189,7 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
 - When a decision, a count, the scope, the approach or the shape of a test departs from the spec, do
   the sweep in "Keeping the spec current" in `docs/development.md` before you commit. Spec files that
   change this way do not count toward the 3-file limit below.
-- When the work must depart from the plan (less scope, another approach, a wrong acceptance criterion), stop
+- When the work must depart from the plan (less or more scope, another approach, a wrong acceptance criterion), stop
   before you do it, also when a subagent reports it. Ask the owner. (The fix of a review finding follows "Checking
   review findings" in REFERENCE.md instead.) After the answer, add the dated scope line
   to the issue ("Tickets"), then change the spec and the code.

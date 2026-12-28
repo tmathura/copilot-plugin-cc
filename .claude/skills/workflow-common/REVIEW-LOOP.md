@@ -42,8 +42,8 @@ The loop ends when one of these is true. Test them in this order:
    change", below). Test this after the round's fixes and checks, and before its record.
 
 While none of them is true, keep going without asking. Ask only the question of end condition 3, or
-for an unclear finding or a change of the scope ("Checking review findings" in `REFERENCE.md`), or when 10 rounds have run:
-**One more round (Recommended)** / **Reject the open findings, each with its reason** / **Stop**. No
+for an unclear finding or a change of the scope ("Checking review findings" in `REFERENCE.md`), or when 10
+rounds have run: **One more round (Recommended)** / **Reject the open findings, each with its reason** / **Stop**. No
 finding is open at the merge: the constitution allows a merge only when each one is fixed or rejected
 with a reason.
 
@@ -71,8 +71,9 @@ When it is true, `workflow-manual` asks: **End the loop here (Recommended)** / *
 `workflow-auto` ends the loop, and lists the round's applied and rejected findings under "To
 verify".
 
-**A change of the scope** is a fix that the issue and the agreed plan do not ask for, and that adds a dependency,
-changes a published contract (a command, a flag, an output shape or a file format) or the constitution, or does other
+**A change of the scope** is a fix that the issue and the agreed plan do not ask for, and that does one of
+these: it adds a dependency; it changes a published contract (a command, a flag, an output shape or a file format) or
+the constitution; it changes or drops a requirement, an acceptance criterion or the agreed approach; or it does other
 work. "Checking review findings" in `REFERENCE.md` says who decides it. A fix that brings the code back to the issue
 or the plan is no change of the scope: apply it without a question.
 
@@ -82,7 +83,8 @@ no test failed. `workflow-auto` takes its row "A test would need changing".
 
 **A finding that is not applied.** A confirmed or unclear finding that is skipped, or whose fix the
 owner does not allow, gets the line `not applied: <reviewer>: <finding>: <reason>` in the round's
-record, with a blank line after it. It is still open.
+record, with a blank line after it. It is still open. A change of the scope that the owner leaves out is rejected
+instead, and is not open.
 
 **The end line.** The record of a round that ends the loop by this rule ends with this line, after
 a blank line: `loop ended: no finding changed a requirement or a contract`. In a commit, the
