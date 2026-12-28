@@ -56,9 +56,9 @@ of that run. Run every command from the main checkout unless a step names the ex
    A session that lost its memory in a summary goes on from it. Add a line right after each of these is done: the
    worktree is made; installed; the commit, with its sha; `pushing <sha>` before each push and `pushed <sha>` after
    it; the PR, with its number; `merged <sha>`; `CI rerun <run id>`. Before anything else that a failure or a public
-   secret asks for, also before the hold file, add `failed: <reason>` or `public secret`. Every end of the export,
-   also a stop, writes the last line, after the cleanup: `closed: merged`, `closed: failed`, `closed: no export
-   needed` or `closed: stopped, <reason>`.
+   secret asks for, also before the hold file, add `failed: <reason>` or `public secret`. When step 4 finds nothing
+   to export, add `no export needed` before its cleanup. Every end of the export, also a stop, writes the last line,
+   after the cleanup: `closed: merged`, `closed: failed`, `closed: no export needed` or `closed: stopped, <reason>`.
 
    Then run
    `git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" <the recorded commit>`.
