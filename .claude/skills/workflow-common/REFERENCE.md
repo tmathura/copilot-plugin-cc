@@ -407,10 +407,10 @@ line.
 
 Print the marks as a short list.
 
-A rejected finding that comes back in a later round with the same point (by its meaning, not its
-words) and the same evidence is rejected again with the earlier reason, with no new check. One with
-new evidence is checked again: the text it points at changed, it names a new case, or the issue now
-asks for the change. If you cannot tell, check it again.
+A finding that was rejected, or that the owner chose not to apply, and that comes back in a later round with the same
+point (by its meaning, not its words) and the same evidence is a repeat ("The record of a round" in `REVIEW-LOOP.md`).
+It gets no new check. One with new evidence is checked again: the text it points at changed, it names a new case, or
+the issue now asks for the change. If you cannot tell, check it again.
 
 **Spec review page.** Run this step just before each push of the ticket branch, after the last other
 commit: `workflow-manual` Step 8 and step 7 of `PR-REVIEW-LOOP.md` do. `<folder>` is the ticket's own
