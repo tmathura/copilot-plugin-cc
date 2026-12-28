@@ -39,7 +39,9 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    main checkout, move `.specify/specs/NNN-<name>/` and `.specify/feature.json`, or
    `.specify/bugs/NNN-<slug>/`, into the worktree before its first commit. The main checkout must then
    be clean.
-4. Make the change, with its tests and docs. If the work departs from the spec, update the spec in
+4. Make the change, with its tests and docs. It holds one concern. A refactor that it needs is part of it when
+   the planning notes name it, with its callers and the reason. Look for code to reuse before you write new code
+   (constitution, "Development workflow"). If the work departs from the spec, update the spec in
    the same commit ("Keeping the spec current", below). If the change is a release, raise the
    version and add the `CHANGELOG.md` entry ("Release", below).
 5. Run `npm ci --include=dev` (it installs the dev dependencies that the build needs), then
@@ -482,7 +484,8 @@ Things to know:
 - Tickets that use bug triage need no `.specify/specs/` folder and no `.specify/feature.json`.
 - Write the Constitution Check by hand as its own section at the end of `assessment.md`, before the
   first fix. It is then committed with the notes.
-- `assessment.md` does not change after the fix starts. If the fix departs from it, record why under
+- `assessment.md` does not change after the fix starts, but for the line on a refactor that the fix needs
+  ("Edits" in `BUG-TRIAGE.md`). If the fix departs from it, record why under
   "Deviations from Assessment" in `fix.md`, in the same commit.
 - The skills ask before they overwrite a report. Do not run `/speckit-bug-fix` again when `fix.md`
   exists.

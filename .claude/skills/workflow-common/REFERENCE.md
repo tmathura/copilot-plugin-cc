@@ -172,6 +172,9 @@ issue text, the findings), and each answer that the workflow already gives, such
   - an implementation: a build error in the code that it just wrote. It fixes that error;
   - a short test run that fails and does not show the cause: run `npm test` ("Commands"), then stop;
   - a failed check of `/speckit-bug-test`: it fixes nothing and writes the result to `test.md`.
+- Before you write new code, look for code that does the same thing, and use it. The principles of the
+  constitution win: for example, code that mirrors upstream keeps the module boundaries of upstream, also when that
+  means a copy. When the reuse needs a refactor that the plan does not name, stop and return the question.
 - Report each command with its exit code and its last output line, and the details of a failure. For
   an implementation, list the changed files. For findings, give for each one the file, the line and
   the text found there, and no verdict. For `/speckit-analyze`, give its whole report.
@@ -488,7 +491,9 @@ not see Claude's plan. Run it once per ticket, in every planning mode.
 3. When the plans are done, write a short comparison: where they agree, where they differ and why,
    and what Claude took from them. Claude's plan with those changes (the merged plan) is the plan
    for the review loop. Ask about a difference that needs the owner's decision as for an unclear
-   finding.
+   finding. Name each refactor that the change needs, with the callers that change or are new, and the reason: in
+   the planning folder, or in the comparison of a plan-mode ticket (with no comparison, add the section for it). Do
+   the same for one that the plan review adds.
 4. The comparison goes in the issue body as a `## Plan comparison` section. In Step 1 it is part of
    the ticket draft, and `workflow-ticket` puts the folder line after it. For an issue that exists,
    edit the body as for the folder line ("Planning mode"), with its checks, but put the section above

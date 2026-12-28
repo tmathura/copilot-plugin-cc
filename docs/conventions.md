@@ -11,7 +11,9 @@ shows these rules:
 - ESM `.mjs` files. Imports use the `node:` prefix: built-ins first, then a blank line, then local
   files (`scripts/lib/git.mjs`).
 - Double quotes, semicolons, 2-space indent, LF line endings.
-- Small functions with named exports. Helpers stay private to their module.
+- Small functions with named exports. Helpers stay private to their module. A second caller is a reason to
+  export one: reuse comes before new code, and code that mirrors upstream keeps its module boundaries
+  (constitution, "Development workflow").
 - Collaborators come in through an `options` argument, so that tests can replace them, as
   `runCommandImpl` and `killImpl` do in `scripts/lib/process.mjs`.
 - Functions return a result object (`{ status, stdout, stderr, error }`). A `*Checked` version throws
