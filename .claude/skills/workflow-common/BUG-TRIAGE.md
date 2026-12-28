@@ -49,11 +49,11 @@ fix and test only for a ticket that used bug triage.
   (Recommended)** / **Stop**. When the need shows later, change the line first, write the change that needs it above
   it, then ask. When a review finding shows it, "Checking review findings" in `REFERENCE.md` comes first. When the
   finding stays in the ticket, ask this question before you make its fix. While the line says `Mode: spec flow`, no
-  fix goes on. When the owner wants another fix that needs no such change, take out every change of the branch and
-  the `loop ended:` line of the old plan review, delete the bug folder last, and plan the ticket from the start. For
-  **Plan again**, write the answer in the issue (or in the ticket draft). A resume asks again when it is not there.
-  From this answer on, the ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no bug skill runs.
-  Do this in order. While the bug folder is there, a resume first does what is left of it:
+  fix goes on. After **Stop**, the ticket waits. An owner who wants another fix writes it in the issue and drops the
+  branch ("Cleanup" in `workflow-branch`). The next run then plans the ticket as one with no branch. For **Plan
+  again**, write the answer in the issue (or in the ticket draft). A resume asks again when it is not there. From this
+  answer on, the ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no bug skill runs. Do this in
+  order. While the bug folder is there, a resume first does what is left of it:
   1. Write the spec. It takes over the cause and the approaches from `assessment.md`, and its plan says what happens
      to a code change that already began.
   2. In an issue that exists, the folder line becomes the `Spec:` line, and a `loop ended:` line of the old plan
@@ -75,9 +75,10 @@ fix and test only for a ticket that used bug triage.
   over an existing `assessment.md`, and never run fix again when `fix.md` exists (also on resume). Each later change
   of the fix has this order: delete `test.md`, change the code, add a dated entry under "Deviations from Assessment"
   in `fix.md`, run test again. So a `test.md` that exists always tests the fix next to it. When it is missing and
-  the fix status is `applied`, a resume, or a session after a summary, first finishes the code change and its entry,
-  then runs test. When test runs again with a `test.md` that is there, confirm its overwrite. When the test ran
-  again only for the after-compaction hook or a merge of `main`, with the same result for each check, and `test.md`
-  was committed and unchanged before that run, put it back with `git restore -- <folder>/test.md`. In any other case
-  it goes into the next commit. A changed `test.md` that is not committed stops the push.
+  the fix status is `applied`, a resume first finishes the code change and its entry, then runs test. A session
+  after a summary does the same, when no subagent is at work on the fix. When test runs again with a `test.md` that
+  is there, confirm its overwrite. When the test ran again only for the after-compaction hook or a merge of `main`,
+  with the same result for each check, and `test.md` was committed and unchanged before that run, put it back with
+  `git restore -- <folder>/test.md`. In any other case it goes into the next commit. A changed `test.md` that is not
+  committed stops the push.
 
