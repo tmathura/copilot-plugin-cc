@@ -2,12 +2,12 @@
 kind: "issue"
 number: 206
 title: "Give the spec and assessment reviews their own focus text, and have reviewers read large spec files directly"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-19T01:13:26Z"
-closed_at: null
+closed_at: "2026-12-28T07:52:54Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/206"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
