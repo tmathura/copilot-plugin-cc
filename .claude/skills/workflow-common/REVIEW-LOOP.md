@@ -35,8 +35,8 @@ user is told the fix that its file gives.
   `REFERENCE.md`). Tag each finding with its reviewer's record name. When more than one finds the same
   thing, check it once.
 
-The loop ends when one of these is true. Test them in this order. For a spec or an assessment, each file must also be
-read ("Files that nobody read", below):
+The loop ends when one of these is true. Test them in this order. In a review with the spec text or the
+assessment text, each file must also be read ("Files that nobody read", below):
 
 1. The round has findings, and each one was rejected in an earlier round and is rejected again.
 2. Every reviewer that ran says `approve`, and no finding of the round is confirmed or unclear.
@@ -77,13 +77,13 @@ each file.
 
 > Read <folder>/assessment.md directly. When a read is refused or cut off, read it by line ranges, to its last line. Say
 > in your summary that you read it in full, or name each part that you could not read. The issue asks for this: <issue>.
-> Check that: the cause is the real one, shown in the code, and not the guess of the reporter; the fix is the smallest
-> one that removes the cause, or for an upstream port, the upstream change; the listed tests would have failed before
-> the fix; the Constitution Check is honest. For the verdict `invalid`, there is no fix: check in place of the cause,
-> the fix and the tests that the code shows why the bug does not apply. Give each finding with its file and line. End
-> with `approve` or `needs-attention`.
+> Check that: the assessment leaves out nothing that the issue asks for; the cause is the real one, shown in the code,
+> and not the guess of the reporter; the fix is the smallest one that removes the cause, or for an upstream port, the
+> upstream change; the listed tests would have failed before the fix; the Constitution Check is honest. For the verdict
+> `invalid`, there is no fix: check in place of the cause, the fix and the tests that the code shows why the bug does
+> not apply. Give each finding with its file and line. End with `approve` or `needs-attention`.
 
-**Files that nobody read.** A review of a spec or an assessment ends only on a round in which at least one reviewer
+**Files that nobody read.** A review with one of these two texts ends only on a round in which at least one reviewer
 says of each file that it read it in full. The next round asks again for a file that no reviewer read. When none reads
 it then either, ask the owner: **Stop (Recommended)** / **Go on** (`workflow-auto`: Not done). After **Go on**, the
 file counts as read. Name it in the line on the plan review in `## Plan comparison`, and under "Not checked:" in the PR.
@@ -102,7 +102,7 @@ It is not true when:
 
 - a reviewer that was ready when the round started gave no report in it (its call failed, or it gave
   no verdict);
-- in a review of a spec or an assessment, a file does not count as read ("Files that nobody read", above);
+- in a review with the spec text or the assessment text, a file does not count as read ("Files that nobody read", above);
 - the round leaves a `not applied:` line (below);
 - the round reviews commits, and `HEAD` is not the head that `git rev-parse HEAD` gave before the
   reviewers started. Read it again just before you write the record, also after an answer of the
