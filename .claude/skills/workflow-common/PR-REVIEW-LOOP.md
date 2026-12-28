@@ -23,8 +23,9 @@ that would enter a squash commit is never merged: the owner removes it first.
 **The PR head** is the newest commit of the branch on GitHub: `git fetch origin`, then
 `git rev-parse origin/<branch>`. Local commits of this loop can come after it: the fixes of a round before their push,
 and records of rounds that changed nothing. `HEAD` is **level with the PR head** when
-`git merge-base --is-ancestor origin/<branch> HEAD` exits with 0 and `git log --format=%s origin/<branch>..HEAD` prints
-nothing, or only lines `[#<n>] Record PR review round <k>`. Those commits are empty, and nobody pushes them alone.
+`git merge-base --is-ancestor origin/<branch> HEAD` and `git diff --quiet origin/<branch> HEAD` exit with 0, and
+`git log --format=%s origin/<branch>..HEAD` prints nothing, or only lines `[#<n>] Record PR review round <k>`. Those
+commits are empty, and nobody pushes them alone.
 
 Each round:
 

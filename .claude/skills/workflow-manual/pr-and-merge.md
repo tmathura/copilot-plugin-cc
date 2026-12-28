@@ -44,7 +44,8 @@ triage, also read `BUG-TRIAGE.md` (a later fix updates `fix.md` and runs the tes
 The PR is ready when all of these are true:
 
 - Both review loops ended by their own rules, and every finding is fixed or rejected with its
-  reason. Any reviewer marked unavailable is named as not available in the PR body.
+  reason. Any reviewer marked unavailable is named as not available in the PR body. The live body has the findings of
+  each local commit `[#<n>] Record PR review round <k>`: if not, do that body edit first.
 - "Wait for CI" (below) gives the result "passed". The one exception: the `CodeRabbit`
   check shows `skipping`, its run on this head has the title "Review rate limited", and the PR body has
   the record for that limit ("Not-run and skip records" in `reviewers/coderabbit.md`).
