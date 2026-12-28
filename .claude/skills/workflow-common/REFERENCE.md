@@ -172,9 +172,9 @@ issue text, the findings), and each answer that the workflow already gives, such
   - an implementation: a build error in the code that it just wrote. It fixes that error;
   - a short test run that fails and does not show the cause: run `npm test` ("Commands"), then stop;
   - a failed check of `/speckit-bug-test`: it fixes nothing and writes the result to `test.md`.
-- Before you write new code, look for code that does the same thing, and use it. Code that mirrors upstream
-  keeps the module boundaries of upstream, also when that means a copy. When the reuse needs a refactor that the
-  plan does not name, stop and return the question.
+- Before you write new code, look for code that does the same thing, and use it. The principles of the
+  constitution win: for example, code that mirrors upstream keeps the module boundaries of upstream, also when that
+  means a copy. When the reuse needs a refactor that the plan does not name, stop and return the question.
 - Report each command with its exit code and its last output line, and the details of a failure. For
   an implementation, list the changed files. For findings, give for each one the file, the line and
   the text found there, and no verdict. For `/speckit-analyze`, give its whole report.
