@@ -184,10 +184,11 @@ next export makes the files again.
 
 **The output of `gh pr merge` and `gh pr close`** holds the live title, which can change after the
 check. Send it (stdout and stderr) to a scratchpad file (of an export PR: `export-<n>-merge.txt` or
-`export-<n>-close.txt`), check the state with
-`gh pr view <pr> --json state`, and show the file only after `scan` and a read. A secret there takes
-"A public secret" for the merged ticket, and "Output of merge and close" in `EXPORT-RECOVERY.md` gives
-the cleanup.
+`export-<n>-close.txt`), check the state with `gh pr view <pr> --json state`, and show the file only after
+`scan` and a read. Then rename the file of an export PR to `export-<n>-merge-checked.txt` or
+`export-<n>-close-checked.txt`; with a secret in it, first add `public secret` to the record. A secret there takes
+"A public secret" for the merged ticket, and "Output of merge and close" in `EXPORT-RECOVERY.md` gives the
+cleanup.
 
 **The export PR body.** `workflow-pr` writes it in this shape, with no other section:
 
@@ -312,10 +313,10 @@ Exit 4 of an export, a public secret that a read or a review finds, or one in th
 `gh pr merge` or `gh pr close`. In this order:
 
 1. When an export runs, write `public secret` to its record first. Write `$WT_ROOT/history-hold.md` with the date
-   and the kind of the find, never its value or its place, and add `hold written` to the record. While the file
+   and the kind of the find, never its value or its place. While the file
    exists, no export runs, and `workflow-manual` and `workflow-auto` stop at their start and before each ticket.
-2. Tell the owner at once, in chat and with a notification if the session can send one. Post
-   nothing about it on GitHub.
+2. Tell the owner at once, in chat and with a notification if the session can send one, and then add `owner told` to
+   the record of the export. Post nothing about it on GitHub.
 3. The ticket:
    - **A merged ticket** (the find came in its export): its PR stays merged. When the export PR
      is open: `ExitWorktree` (`keep`), remove the export worktree (`--force`) and local branch

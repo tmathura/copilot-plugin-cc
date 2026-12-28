@@ -17,15 +17,17 @@ First do this, in this order:
 
 - Handle each open subagent call ("Subagents" in `REFERENCE.md`). Leave the export worktree if the session is in it
   (`ExitWorktree`, `keep`).
-- Check `export-<n>-merge.txt` and `export-<n>-close.txt` again, when they exist (the end of "History export").
-- When the record says `public secret` but not `hold written`, write the hold file and tell the owner ("A public
-  secret"). When it does not say `public secret`, but `$WT_ROOT/history-hold.md` exists: stop and report it. Change
-  nothing, and leave the record open.
+- When `export-<n>-merge.txt` or `export-<n>-close.txt` exists, its check is not done: do it (the end of "History
+  export").
+- When the record says `public secret` but not `owner told`, do points 1 and 2 of "A public secret". When it does
+  not say `public secret`, but `$WT_ROOT/history-hold.md` exists: stop and report it. Change nothing, and leave the
+  record open.
 - Look for the PR with the call of "A failed PR create". When it is from this repo and its head is an export commit,
   add its number to the record. Look for the remote branch with
   `git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"`. When one of these two calls fails twice, change
   nothing more, leave the record open, and report it.
-- When the PR is merged or closed and its file from above is missing, say so in the report.
+- Below, only a PR of this run counts. When it is merged or closed and it has no output file, also none with
+  `-checked` in its name, say so in the report.
 
 Then take the first case that fits:
 
