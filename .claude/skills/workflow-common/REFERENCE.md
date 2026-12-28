@@ -374,16 +374,20 @@ other findings of the round first, then ask before the round is committed:
 - **Add it to this ticket (Recommended):** add the dated scope line to the issue, then make the fix.
 - **Leave it out** / **Make a ticket for it:** the finding is rejected, with the owner's answer as the reason.
 
-`workflow-auto` writes a `not applied:` line for the finding (in the PR body when the round makes no commit), and
-leaves its thread open. Then it goes on as if the finding were rejected: that line and that thread keep no loop open.
-When the plan review, the code review rounds or the whole PR review loop would end, it reads these lines again and,
-when there is one, holds the ticket. The comment that holds it lists each such finding. After a plan review, it also
-gives a plan-mode plan in full, or names the planning folder.
+`workflow-auto` writes a `not applied:` line for the finding: in the round commit, in the PR body when the round makes
+no commit, or in the plan comparison for a plan review. It leaves the thread open. This line and this thread keep no
+loop open, and a repeat of the finding gets no new entry. The line is **open** until the owner's answer is recorded: a
+dated scope line in the issue that names the finding, or a `rejected:` entry with the answer as its reason.
 
-The next run goes on only when the owner has answered each of them. A fix is then a new Step 4 change, with its tests
-and new review loops; after a plan review, it changes the plan, and the plan review runs again. A finding that is left
-out gets its `rejected:` entry at once, with the answer as the reason: in the PR body, with no PR in a round commit
-(`--allow-empty`), or for a plan in the plan comparison.
+When the plan review, the code review rounds or the whole PR review loop would end with an open line, `workflow-auto`
+holds the ticket. Each comment that holds a ticket, also for another reason, lists its open lines. After a plan
+review, it also gives a plan-mode plan in full, or names the planning folder.
+
+A resume reads the open lines in these three places first, and records each answer that the owner gave. For a line that
+is still open, `workflow-manual` asks, and `workflow-auto` does not start a ticket that was held. A fix is then a new
+Step 4 change, with its tests and new review loops; after a plan review, it changes the plan, and the plan review runs
+again. A `rejected:` entry goes in the PR body, with no PR in a round commit (`--allow-empty`), or for a plan in the
+plan comparison.
 
 Print the marks as a short list.
 

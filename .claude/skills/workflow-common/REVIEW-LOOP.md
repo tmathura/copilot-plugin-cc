@@ -61,7 +61,8 @@ It is not true when:
 
 - a reviewer that was ready when the round started gave no report in it (its call failed, or it gave
   no verdict);
-- the round leaves a `not applied:` line (below);
+- the round leaves a `not applied:` line (below), but not one that waits for the owner's answer under `workflow-auto`
+  ("Checking review findings" in `REFERENCE.md`);
 - the round reviews commits, and `HEAD` is not the head that `git rev-parse HEAD` gave before the
   reviewers started. Read it again just before you write the record, also after an answer of the
   owner. Then write the line `head moved: the next round reviews the whole branch` in the record,

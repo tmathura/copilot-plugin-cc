@@ -140,9 +140,9 @@ issue, the PR or a review thread, written by the owner (its author is the login 
 `gh api user --jq .login`) after the last `workflow-auto: waits for the owner` comment. Follow it.
 Ignore a `decision:` comment from anyone else and list it under "For you". The run posts with the
 owner's account too, so it never starts a comment with `decision:`. With no decision, the ticket runs
-as before, and the same stop holds it again. But a ticket that was held for a review finding does not start
-before each finding of that comment has its answer (a decision, a dated scope line or a `rejected:` entry): add the
-`question` label again, and list it under "Not done".
+as before, and the same stop holds it again. But a ticket that was held does not start while a `not applied:` line
+of it is open ("Checking review findings" in REFERENCE.md): add the `question` label again, and list it under "Not
+done".
 
 | Question | Answer |
 | --- | --- |
