@@ -50,12 +50,14 @@ fix and test only for a ticket that used bug triage.
   ask, before the plan review and before any fix: **Plan again in the spec flow (Recommended)** / **Stop**. When the
   need shows later, write the change that the issue cannot do without in `assessment.md`, change the line, and ask. In
   a plan review, do this at the end of the round, after its other findings are settled or held by their own rules. For
-  this one change, this question goes before any other rule, and no other rule asks about it again. The question, and
-  the comment of `workflow-auto` that holds the ticket, name the approaches. An answer that picks another fix counts as
-  **Plan again** with that fix. For **Plan again**, write the answer and the chosen fix in the issue, as a dated scope
-  line above `## Plan comparison` (or in the ticket draft). A resume asks again when it is not there. From this answer
-  on, the ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no bug skill runs. Do this in order.
-  While the bug folder is there, a resume first does what is left of it:
+  this one change, this question takes the place of the one of "A change of the scope" ("Checking review findings" in
+  `REFERENCE.md`), and it also comes when a rule applies the change with no question. The question, and the comment of
+  `workflow-auto` that holds the ticket, name the approaches. When the owner must choose one, each approach is an
+  option of its own. An answer that picks a fix counts as **Plan again** with that fix. For **Plan again**, write the
+  answer in the issue, with the fix and the contract change that it needs, as a dated scope line above
+  `## Plan comparison` (or in the ticket draft). A resume asks again when it is not there. From this answer on, the
+  ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no bug skill runs. Do this in order. While the
+  bug folder is there, a resume first does what is left of it:
   1. Write the spec. It takes over the cause and the approaches from `assessment.md`.
   2. In an issue that exists, the folder line becomes the `Spec:` line. A `loop ended:` line of the old plan review
      goes away, also in a ticket draft. The issue keeps its `bug` label.
