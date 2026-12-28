@@ -226,6 +226,11 @@ after a summary), do what "A lost or late report" in `RECOVERY.md` says.
 ## Spec Kit
 
 - Use Spec Kit only if `$MAIN/.specify/` exists and `command -v specify` finds the CLI.
+- A requirement that the issue leaves open is a question for the owner, never a guess. This wins over the text of
+  the skills. Ask before `/speckit-specify`, all questions at once, and write the answers in the issue. A gap that
+  shows only in the spec is marked `[NEEDS CLARIFICATION: ...]`, also when there are more than three. The questions of
+  `/speckit-clarify` go to the owner too. Start `/speckit-plan` only when each
+  question has its answer in `spec.md` and in the issue. With no issue yet, the answers go in the ticket draft later.
 - The order is `/speckit-specify`, then `/speckit-clarify` if the spec has open questions, then
   `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze` (in a subagent: "Subagents").
 - Specs go in `.specify/specs/NNN-<name>/` (see "Naming"). `.specify/feature.json` points to the
@@ -348,18 +353,46 @@ A finding from a local or an online reviewer is a claim, not a fact. Check each 
 "Subagents" says which findings a subagent checks first. The main session gives every mark.
 
 Also check it against the behaviour before the ticket: what `main` does without this branch. Reject a
-finding that would change that behaviour, unless the issue asks for the change. If that behaviour is
-a real problem, say so in the reason, so that it can get its own ticket. A finding on what the issue
-asks for, or one that says this branch broke that behaviour, is checked as usual.
+finding that would change that behaviour, unless the issue asks for the change, or only the owner decides it ("A
+change of the scope", below). If that behaviour is a real problem, say so in the reason, so that it can get
+its own ticket. A finding on what the issue asks for, or one that says this branch broke that behaviour, is checked
+as usual.
 
 Mark each finding:
 
-- **confirmed**: it is true, and the rule above does not reject it. Apply it without asking. The one
-  exception is a fix that changes an existing test, in a review that "No requirement or contract
-  change" in `REVIEW-LOOP.md` covers.
+- **confirmed**: it is true, and the rule above does not reject it. Apply it without asking, with two
+  exceptions: a fix that changes an existing test, in a review that "No requirement or contract change" in
+  `REVIEW-LOOP.md` covers, and a change of the scope (below).
 - **rejected**: it is not true, or the rule above rejects it. Write the reason in one line.
 - **unclear**: you cannot tell. Ask: **Apply the confirmed findings, skip the unclear (Recommended)** /
   **Choose which** / **Stop the loop**.
+
+**A change of the scope** ("No requirement or contract change" in `REVIEW-LOOP.md` says what it is). When the issue
+can do without it, reject the finding, with the reason that it needs its own ticket. When the issue cannot be right
+without it, or you cannot tell, only the owner decides, also when it would change what `main` does. Fix and test the
+other findings of the round first, then ask before the round is committed:
+
+- **Add it to this ticket (Recommended):** add the dated scope line to the issue (or to the ticket draft), then
+  make the fix.
+- **Leave it out** / **Make a ticket for it:** the finding is rejected, with the owner's answer as the reason.
+
+`workflow-auto` holds the ticket for it at the end of the round ("Not done"), also of step 5 or 6 of the PR review loop.
+It finishes the round for the other findings, with no new review of them: the checks, the commit, and in the PR review
+loop the push and the replies. The thread of this finding stays open. The comment that holds the ticket is the record of
+the finding, so post it before the commit. It lists each such finding that waits for an answer, with a number, also
+when another reason holds the ticket. After a plan review, it also gives a plan-mode plan in full, or names the
+planning folder.
+
+A resume, and the start of a ticket with no branch, first reads all comments of the owner's login that held the
+ticket, on the issue and on each of its PRs, and settles each change of the scope that they list. One is settled
+when a commit, the plan or a `rejected:` entry (also in the body of a merged PR) shows it. "Each ticket" in the
+`SKILL.md` of `workflow-auto` says whose comment is an answer, and where. It counts only for the findings that it
+answers. Both count only when they came after the newest comment that lists the finding. With no answer,
+`workflow-manual` asks, and `workflow-auto` does not start the ticket. To add it is a Step 4 change of
+`workflow-manual`, with the scope line, Step 5 and Step 6, or a change of the plan. To leave it out is a `rejected:`
+entry, with the answer as the reason, in the record of the next round. Then reply to its thread and resolve it. A
+resume that settles one runs the plan review again, or Step 7 and all that follows it, also when a loop has an end
+line.
 
 Print the marks as a short list.
 

@@ -93,7 +93,9 @@ Each round:
    local reviewer, with the
    working-tree call of its file and the findings as the focus. Check its findings too. If you fix any
    of them, run the commands again. Repeat this step until the loop ends by the end conditions of
-   `REVIEW-LOOP.md`. When condition 3 ends it, its end line goes in the commit body of step 6.
+   `REVIEW-LOOP.md`. When condition 3 ends it, its end line goes in the commit body of step 6. When a change of
+   the scope holds the ticket ("Checking review findings" in `REFERENCE.md`), steps 5 and 6 run no more reviews: go on
+   at the commit of step 6.
 6. **Review the diff.** Read "Code review round" in `REVIEW-LOOP.md` before this step. Run `code-review`
    on the working diff, with the list of rejected findings, then the docs check of `workflow-manual` Step
    7 and, with Spec Kit feature planning, its `/speckit-analyze`. All skip the spec review page ("The spec
@@ -108,7 +110,8 @@ Each round:
    the commands and steps 5 and 6 here in place of its Steps 5 to 7.
 7. **Push and rewrite the PR body.** Do "Spec review page" in `REFERENCE.md`, then invoke
    `workflow-pr`.
-8. **Reply to every thread and resolve it.** Say what was done, or why the finding was rejected. Write
+8. **Reply to every thread and resolve it.** Say what was done, or why the finding was rejected. Only
+   the thread of a finding that holds the ticket stays open ("Checking review findings" in `REFERENCE.md`). Write
    the reply to a file, check it for sensitive text, and pass it with `-F body=@<file>`:
 
    ```bash
@@ -116,7 +119,8 @@ Each round:
    gh api graphql -f query='mutation($id:ID!){ resolveReviewThread(input:{threadId:$id}){ thread{ isResolved } } }' -F id=<thread id>
    ```
 
-9. If you pushed, the push starts new reviews: go back to step 1.
+9. If a change of the scope holds the ticket, stop here. If you pushed, the push starts new reviews: go back to
+   step 1.
 
 If the poll times out (exit 1), trigger the pending reviewer again once, as "Wait and retry" in its file
 says, and poll again. For Copilot, its file says which polls take the
@@ -133,6 +137,7 @@ reviews have been read, and one of these is true:
 - Every finding left for that head was rejected with its reason, in this round or an earlier one,
   each thread got a reply and is resolved, and nothing was pushed after that head.
 
-Keep going without asking while every finding is confirmed and fixed. Ask only for an unclear finding,
-or when 20 rounds have run: **One more round (Recommended)** / **Reject the open findings, each with its
-reason** / **Stop**. No finding is open at the merge ("Local review loop" in `REVIEW-LOOP.md`).
+Keep going without asking while every finding is confirmed and fixed. Ask only for an unclear finding, for a change
+of the scope ("Checking review findings" in `REFERENCE.md`), or when 20 rounds have run: **One more round
+(Recommended)** / **Reject the open findings, each with its reason** / **Stop**. No finding is open at the merge
+("Local review loop" in `REVIEW-LOOP.md`).

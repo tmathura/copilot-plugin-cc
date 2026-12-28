@@ -118,7 +118,8 @@ of that run. Run every command from the main checkout unless a step names the ex
 9. **Run the PR review loop** ("PR review loop"), with these changes:
    - A finding on wording that a raw copy under `docs/history/github/`, or the table in a release
      run entry, holds as its source holds it (a typo in an issue comment) is rejected by rule,
-     with the reason "the text is a copy of GitHub".
+     with the reason "the text is a copy of GitHub". A finding that asks for other work is rejected too: an export PR
+     holds only files that the command wrote.
    - A confirmed finding on a defect that the export made (in the command, a page, an entry
      header or field, or a raw copy that differs from its source) is a failed export (below).
      Create the ticket for the fix with `workflow-ticket` (under `workflow-auto`, "After each

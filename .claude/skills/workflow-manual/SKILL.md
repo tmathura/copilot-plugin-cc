@@ -28,6 +28,11 @@ Also stop and ask when:
 - more than 3 hand-written files must change (Step 4);
 - a test failure needs a test changed, is an environment problem, or still fails after 3 fixes
   (Step 5);
+- the issue leaves a requirement open, or is too thin to plan. Check this before you fill its sections and
+  before `/speckit-specify`. Ask about every gap at once, and write the answers in the issue before you plan;
+- the work must depart from the agreed plan: less or more scope, another approach, or an acceptance criterion that is
+  wrong (Step 4). A detail that the plan leaves open is no departure;
+- a review finding changes the scope (REFERENCE.md "Checking review findings");
 - a review finding is unclear, or the blind plans differ in a way that needs a decision;
 - a loop reaches its round limit, or can end because no finding changes a requirement or a contract,
   or a fix would change an existing test (`REVIEW-LOOP.md` "No requirement or contract change");
@@ -106,7 +111,10 @@ Then look for its branch, here and on GitHub, as point 1 of `resume.md` says:
 - **A ticket id with no branch:**
   - Read the issue (write it to a file and check it first, as "Each read of GitHub text" in `EXPORT.md`
     says), and assign it with `gh issue edit <n> -R tmathura/copilot-plugin-cc --add-assignee @me`.
-    Classify it with REFERENCE.md "Planning mode".
+    Classify it with REFERENCE.md "Planning mode". Settle each change of the scope that waits for the
+    owner ("Checking review findings" there), in the new plan. The owner's `decision:` comments
+    also answer the other questions that held the ticket ("Each ticket" in the `SKILL.md` of `workflow-auto`).
+    Write the answers in the issue before you plan.
   - Check the issue against "Tickets" in the repo's `docs/development.md`. If it does not match, fix it
     with `gh issue edit`: the title, the sections (keep the author's text), and exactly one type label
     (remove any other type label). Check the live text and the new text first ("Sensitive text" in
@@ -184,7 +192,10 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
 - When a decision, a count, the scope, the approach or the shape of a test departs from the spec, do
   the sweep in "Keeping the spec current" in `docs/development.md` before you commit. Spec files that
   change this way do not count toward the 3-file limit below.
-- When the scope of the ticket changes, add the dated scope line to the issue ("Tickets").
+- When the work must depart from the plan (less or more scope, another approach, a wrong acceptance criterion), stop
+  before you do it, also when a subagent reports it. Ask the owner. (The fix of a review finding follows "Checking
+  review findings" in REFERENCE.md instead.) When the owner allows it, add the dated
+  scope line to the issue ("Tickets"), then change the spec and the code. If not, keep to the plan.
 - When the session makes a decision that no ticket records, or drops an idea with no ticket, write a
   decision record in `docs/decisions/` and commit it with this ticket ("History" in
   `docs/development.md`). The record does not count toward the 3-file limit below.
@@ -250,7 +261,7 @@ point 3). Note `git rev-parse HEAD` before the reviewers of a round start.
    `Address review round <k>`, the list of the files that the round changed, and a body that gives the
    outcome of each finding, with the record that `REVIEW-LOOP.md` "Code review round" describes. A
    round that fixes nothing commits as that section says. Then run the next round, until the loop ends by
-   its rules.
+   its rules, or a change of the scope holds the ticket (REFERENCE.md "Checking review findings").
 
 ## Steps 8, 8b and 9. Push and PR, PR review loop, merge
 
