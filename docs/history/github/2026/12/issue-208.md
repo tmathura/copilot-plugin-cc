@@ -2,12 +2,12 @@
 kind: "issue"
 number: 208
 title: "Add the reproducing test, the move to the spec flow and the test.md order to bug triage"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-19T01:13:32Z"
-closed_at: null
+closed_at: "2026-12-28T11:46:00Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/208"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
