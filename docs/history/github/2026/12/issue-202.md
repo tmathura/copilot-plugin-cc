@@ -2,16 +2,16 @@
 kind: "issue"
 number: 202
 title: "Allow a refactor that a change needs, and make code reuse a rule"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:45Z"
-closed_at: null
+closed_at: "2026-12-28T14:23:33Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/202"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,51]
+body_lines: [10,53]
 ---
 
 # Issue #202: Allow a refactor that a change needs, and make code reuse a rule
@@ -55,6 +55,8 @@ Another repo with a similar workflow added both rules (2026-12-08). Before that,
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
+
+Scope, 2026-12-28: each kind of change may hold a refactor that it needs, not only a feature or a fix. A chore can need one too, and a copy is not allowed there either. The owner is asked when the refactor adds a dependency or changes a contract, a requirement, an acceptance criterion, the agreed approach or the constitution.
 
 ## Plan comparison
 

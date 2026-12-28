@@ -26,7 +26,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #199: Remove rules for rare cases from the workflow skills](issue-199.md), closed
 - [Issue #200: Print short test output in the ticket workflow](issue-200.md), closed
 - [Issue #201: State each spec fact in one file and keep runbook steps out of the spec](issue-201.md), closed
-- [Issue #202: Allow a refactor that a change needs, and make code reuse a rule](issue-202.md), open
+- [Issue #202: Allow a refactor that a change needs, and make code reuse a rule](issue-202.md), closed
 - [Issue #203: Build the spec review page as Markdown that GitHub shows](issue-203.md), open
 - [Issue #204: Colour the changed diagram boxes and add alert boxes to the spec review page](issue-204.md), open
 - [Issue #205: Split workflow-manual into step files read at the step that needs them](issue-205.md), closed
@@ -159,6 +159,7 @@ Built by `npm run history`. Do not edit.
 - [PR #407: \[#206\] Give spec and assessment reviews their own focus text](pull-407.md), merged
 - [PR #409: \[#208\] Add three rules to bug triage](pull-409.md), merged
 - [PR #411: \[#254\] Start the CodeQL scan of a PR when GitHub does not start it](pull-411.md), merged
+- [PR #413: \[#202\] Allow a refactor that a change needs, and make code reuse a rule](pull-413.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
