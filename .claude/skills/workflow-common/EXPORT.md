@@ -158,7 +158,7 @@ of that run. Run every command from the main checkout unless a step names the ex
     loop: the online reviewers' loop ended, CI passed, the state checks pass, and step 10 passed on
     the head. When "Wait for CI" there ends with any result but "passed", the
     export failed. Its one rerun is allowed. Ask nothing and fix nothing. A branch that is behind `main` takes
-    "Behind main" (below).
+    "Behind main" (below). An export makes no empty commit for a missing CodeQL scan.
     - The live title, checked as "Each read of GitHub text" says, must be the export title in
       "Naming" exactly, because a later export knows an export PR by it. If not, do "Title repair" in
       `EXPORT-RECOVERY.md`.

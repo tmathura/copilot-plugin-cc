@@ -50,7 +50,7 @@ This file holds what every step needs. The loops and long procedures are in the 
 | PR template | none; use "PR body" below |
 | Branch rules | Changes to `main` go through a PR. No force-push to `main`, and no deleting it. 0 approvals needed. Online reviewers ("Reviewers") review each push. A PR merges only when the CI jobs `CI (ubuntu-latest)` and `CI (windows-latest)` passed, CodeQL found no error alert and no security alert of high or critical level, every review thread is resolved, and its branch has the latest `main` (ruleset "Protect main + Copilot review"). |
 | CI | `.github/workflows/pull-request-ci.yml`, on each PR and on each push to `main`, so each merge commit gets its own run |
-| Security | CodeQL default setup (no workflow file), Dependabot alerts and updates (`.github/dependabot.yml`), private vulnerability reporting (`SECURITY.md`) |
+| Security | CodeQL default setup (no workflow file; when a head gets no scan: "Wait for CI" in `workflow-manual/pr-and-merge.md`), Dependabot alerts and updates (`.github/dependabot.yml`), private vulnerability reporting (`SECURITY.md`) |
 | Features | Wiki and Projects are off. Issues are on, with the bug form `.github/ISSUE_TEMPLATE/bug_report.yml`. Blank issues stay allowed, for `workflow-ticket`. |
 | Labels | `bug`, `enhancement`, `documentation`, `duplicate`, `good first issue`, `help wanted`, `invalid`, `question`, `wontfix`, `accessibility` ("Tickets" in `docs/development.md` says when to use each) |
 

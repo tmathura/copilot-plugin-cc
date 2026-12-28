@@ -48,6 +48,8 @@ The PR is ready when all of these are true:
 - "Wait for CI" (below) gives the result "passed". The one exception: the `CodeRabbit`
   check shows `skipping`, its run on this head has the title "Review rate limited", and the PR body has
   the record for that limit ("Not-run and skip records" in `reviewers/coderabbit.md`).
+- When the head is now an empty commit that started the CodeQL scan: step 3 of the PR review loop, done once more
+  after "Wait for CI", shows no new finding. A new one opens that loop again.
 - `gh pr view <n> --json state,isDraft,mergeable,mergeStateStatus,headRefOid,baseRefName` shows
   `OPEN`, not a draft, `MERGEABLE`, `CLEAN`, a `headRefOid` equal to `git rev-parse HEAD`, and the
   base `main`. Read it after the checks have ended: while a required check runs, the state is
@@ -59,13 +61,14 @@ not wait: the PR is not ready, and "Fix first" is "Bring the branch up to date" 
 conflict, and a rerun does not take in a fix from `main`.
 
 Start a background `exec sleep 1800` and a background `exec gh pr checks <n> --watch --interval 30`. The timer holds
-for the whole wait, also when the watch starts again. Only the one rerun gets a new timer. When the watch or the
-timer ends, read `gh pr checks <n>`, because the exit code does not say which check failed. "Repo" in `REFERENCE.md`
-names the required CI jobs. When one of them is missing or still runs, and the timer runs too, wait with a
-background `exec sleep 30` and watch again. Stop what still runs with `TaskStop` when there is a result:
+for the whole wait, also when the watch starts again. Only the one rerun and "The CodeQL scan" (below) give a
+new timer. When the watch or the timer ends, read `gh pr checks <n>`, because the exit code does not say which check
+failed. "Repo" in `REFERENCE.md` names the required CI jobs. When one of them is missing or still runs, and the
+timer runs too, wait with a background `exec sleep 30` and watch again. Stop what still runs with `TaskStop` when
+there is a result:
 
-- **Passed:** every check passed or is the `CodeRabbit` exception above, and no required job is missing. A PR with
-  no checks is not ready.
+- **Passed:** every check passed or is the `CodeRabbit` exception above, no required job is missing, and the CodeQL
+  scan of the head has completed ("The CodeQL scan", below). A PR with no checks is not ready.
 - **Failed:** all checks have ended or the timer has, and one ended without a pass, also a cancelled one, but not
   the `CodeRabbit` exception. Sort each failure before you change anything:
   - The PR caused it, it is in a file or a test that the PR touches, it is no CI job, or you cannot tell: **Fix
@@ -79,6 +82,28 @@ background `exec sleep 30` and watch again. Stop what still runs with `TaskStop`
     the rerun or does not start it, or the job fails again.
 - **Not finished:** the timer ended, and no check failed (after a rerun: the rerun did not end). The PR is not
   ready. Ask: **Wait again (Recommended)** / **Stop**. To wait again, start this part again.
+
+**The CodeQL scan.** GitHub starts it at each push, but it can fail to do so, and the PR then stays `BLOCKED`. Look
+for it only when all the rest of "Passed" is true. This command prints a line with the state of each scan of the head:
+`gh api "repos/tmathura/copilot-plugin-cc/actions/runs?head_sha=<head sha>" --jq '.workflow_runs[] | select(.path == "dynamic/github-code-scanning/codeql") | [.id, .status, .conclusion] | @tsv'`.
+
+- **Each line says `completed`:** read the checks once more. They must still be as "Passed" says.
+- **A line has another state:** the scan is at work. Watch the checks again, with the same timer.
+- **The command fails twice:** the PR is not ready.
+- **It exits with 0 and prints nothing:** stop the timer, wait with a background `exec sleep 600`, and look again.
+  When there is a scan now, start "Wait for CI" again. When there is none, start it once with an empty commit. (To
+  close and open the PR starts no scan. A rerun of an older run scans the older head.) An export PR gets no such
+  commit: it is not ready.
+  - The working tree and the index must be clean, and `HEAD` must still be the head of the PR that both looks used.
+    When that head has the subject `[#<n>] Start the CodeQL scan` already, the one start is used up: the PR is not
+    ready. When only the local `HEAD` has this subject, its parent is the head of the PR, and
+    `git diff --quiet HEAD^ HEAD` exits with 0, an earlier push failed: push it, with no second commit.
+  - Commit with `workflow-commit`, the description `Start the CodeQL scan` and `--allow-empty`. Push with
+    `git push --porcelain origin HEAD`. This commit starts no new review round ("Code review round" in
+    `REVIEW-LOOP.md`, and the end rule of `PR-REVIEW-LOOP.md`). The PR body must say it under **Testing** before the
+    merge.
+  - When the push fails, the PR is not ready. When it worked, start "Wait for CI" again for the new head, with a new
+    timer.
 
 **Bring the branch up to date.** The ruleset on `main` merges a PR only when its branch has the latest
 `main` and its CI passed on that code. When `mergeStateStatus` is `BEHIND`, or `mergeable` is

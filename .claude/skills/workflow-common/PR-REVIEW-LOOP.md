@@ -137,6 +137,12 @@ reviews have been read, and one of these is true:
 - Every finding left for that head was rejected with its reason, in this round or an earlier one,
   each thread got a reply and is resolved, and nothing was pushed after that head.
 
+After an empty commit that starts the CodeQL scan ("Code review round" in `REVIEW-LOOP.md` has the check), the
+reviews of its parent hold for the new head, and so does a not-run record of the parent: do not wait for the reviewers
+again. ("Wait for CI" waits for the `CodeRabbit` check of the new head, as for each other check.) When that check shows
+its limit, write the not-run record for the new head with no poll. The readiness checks in
+`workflow-manual/pr-and-merge.md` read the reviews once more.
+
 Keep going without asking while every finding is confirmed and fixed. Ask only for an unclear finding, for a change
 of the scope ("Checking review findings" in `REFERENCE.md`), or when 20 rounds have run: **One more round
 (Recommended)** / **Reject the open findings, each with its reason** / **Stop**. No finding is open at the merge
