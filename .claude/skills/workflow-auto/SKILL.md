@@ -222,10 +222,12 @@ secret is no such question: no answer lets the run go on ("A public secret" in `
 
 - **An answer about the moment** is used once: it is about what is there now, not about what the ticket must do.
   Examples: changes that are not committed, untracked files, a merge conflict, a test, a tool or a login that fails,
-  a PR that is not ready, a merge or a release under `--ask-merge`. It counts only while the state that the question
-  names is the same, and until it is used or a newer hold asks the same question. Before the run acts on it, it
-  comments `workflow-auto: used <link of the answer>` and the question. The other answers in the same comment still
-  count. For one that says that it holds for the rest of the ticket, "Owner instructions" applies in place of this.
+  a PR that is not ready, a merge or a release under `--ask-merge`. It counts until it is used or a newer hold asks
+  the same question, and only while the thing that it is about is still the same: the files have no change after the
+  answer, the error is the same, a conflict is between the same two commits, a merge has the head that the question
+  names. When the run cannot tell, it holds the ticket. Before the run acts on it, it comments
+  `workflow-auto: used <link of the answer>` and the question. The other answers in the same comment still count. For
+  one that says that it holds for the rest of the ticket, "Owner instructions" applies in place of this.
 - **An answer about a finding** counts while the finding makes the same point on the same code. The change that the
   answer asked for does not count as a change of the code.
 - An older hold comment has no `question:` line. When its text names one decision clearly, it counts in the same way.
@@ -281,12 +283,12 @@ For the ticket this run was working on:
 3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, on the PR if there is
    one, or else on the issue. For each decision it has one line `question: <the decision in one sentence>`, which
    names the exact thing to decide, so that no other case fits it: the principle with the departure, the finding
-   with its file. A question about the moment names the state, so that a later run can compare it: the head commit,
-   and for files also each path with its `git hash-object`. The name of a table row alone is too wide. The line of
-   each change of the scope that waits for the owner's answer also has a number (one keeps its number in a later
-   comment). The comment asks the owner to answer with a comment that starts `decision:`, with an answer to each
-   number, and then remove the label, and says that only the owner's comment counts. Check the comment file before
-   you post it ("Sensitive text" in `EXPORT.md`). Add the `question` label to the issue, so later runs skip it.
+   with its file. A question about the moment also says what is there now: the paths, the error, the two commits of
+   a conflict, or the head of the PR. The name of a table row alone is too wide. The line of each change of the
+   scope that waits for the owner's answer also has a number (one keeps its number in a later comment). The comment
+   asks the owner to answer with a comment that starts `decision:`, with an answer to each number, and then remove
+   the label, and says that only the owner's comment counts. Check the comment file before you post it ("Sensitive
+   text" in `EXPORT.md`). Add the `question` label to the issue, so later runs skip it.
 4. If the session is in its worktree, leave it with `ExitWorktree` (`action: "keep"`), so the next
    ticket's commands run from the main checkout.
 5. Add it to the report, then go on with the next ticket that does not depend on it.
