@@ -43,19 +43,21 @@ fix and test only for a ticket that used bug triage.
 - **Constitution Check:** write it by hand as its own section at the end of `assessment.md`, before
   the first fix (also for an `invalid` port). Its last line is `Mode: bug triage`, or `Mode: spec flow` when the
   fix changes a published contract (a command, a flag, an output shape or a file format) in a way that a user
-  sees, or needs a choice between approaches that the issue leaves open and only the owner can make. A fix that
+  sees, or needs a choice between approaches that the issue and the owner have not made. When one approach is
+  clearly the best, that is no such choice: `assessment.md` names the others, and why they are not taken. A fix that
   gives an output its documented shape back, or a new text in a message for people, is no contract change.
 - **Mode: spec flow:** only while no file of the fix but the first test has changed. Ask as soon as this line is
   written, before the plan review: **Plan again in the spec flow (Recommended)** / **Stop**. When the need shows later,
-  for example in a finding of the plan review that the issue cannot do without, first settle the other findings of the
-  round by their own rules. Then write the change that needs it in `assessment.md`, change the line, and ask. For this
-  one change, this question goes before every other rule. Say with the question, and in the comment of `workflow-auto`
-  that holds the ticket: for another fix that needs no such change, the owner closes this ticket and makes a new one
-  that names the wanted fix. With no issue yet, the owner deletes the bug folder and starts again with that fix in the
-  task description. No fix starts while the line is there. For **Plan again**, write the answer with that change in the
-  issue, as a dated scope line (or in the ticket draft). A resume asks again when it is not there. From this answer on,
-  the ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no bug skill runs. Do this in order. While
-  the bug folder is there, a resume first does what is left of it:
+  for example in a finding of the plan review that the issue cannot do without, first write the change that needs it
+  in `assessment.md` and change the line. Then settle the other findings of the round by their own rules, and ask.
+  For this one change, this question goes before every other rule. Say with the question, and in the comment of
+  `workflow-auto` that holds the ticket: for another fix that needs no such change, the owner closes this ticket and
+  makes a new one that names the wanted fix. With no issue yet, the owner deletes the bug folder and starts again
+  with that fix in the task description. No fix starts while the line is there. For **Plan again**, write the answer
+  with that change in the issue, as a dated scope line above `## Plan comparison` (or in the ticket draft). A resume
+  asks again when it is not there. From this answer on, the ticket is a spec flow ticket ("Planning mode" in
+  `REFERENCE.md`), and no bug skill runs. Do this in order. While the bug folder is there, a resume first does what
+  is left of it:
   1. Write the spec. It takes over the cause and the approaches from `assessment.md`.
   2. In an issue that exists, the folder line becomes the `Spec:` line. A `loop ended:` line of the old plan review
      goes away, also in a ticket draft. The issue keeps its `bug` label.
@@ -65,7 +67,8 @@ fix and test only for a ticket that used bug triage.
 - **The need shows after another file of the fix has changed:** the ticket stays in bug triage, and the `Mode:` line
   does not change. The owner decides. A review finding gets the question of "A change of the scope" in "Checking review
   findings" in `REFERENCE.md`, also when the issue can do without it. Anything else is a departure from the plan
-  (`workflow-manual` Step 4). When the fix is complete after that, its status in `fix.md` becomes `applied`.
+  (`workflow-manual` Step 4). When the fix is complete after that, its status in `fix.md` becomes `applied`, and an
+  advice there to assess again goes away.
 - **Upstream port:**
   - Input to assess is plain text, no URL: the upstream commit SHA, the pasted upstream diff, and
     the upstream-to-local file map from `UPSTREAM.md`. The proposed fix must be the upstream change.
