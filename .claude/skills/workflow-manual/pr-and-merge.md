@@ -44,7 +44,8 @@ triage, also read `BUG-TRIAGE.md` (a later fix updates `fix.md` and runs the tes
 The PR is ready when all of these are true:
 
 - Both review loops ended by their own rules, and every finding is fixed or rejected with its
-  reason. Any reviewer marked unavailable is named as not available in the PR body.
+  reason. Any reviewer marked unavailable is named as not available in the PR body. When the head is an empty commit
+  that started the CodeQL scan, first do step 3 of the PR review loop once more: a new finding opens that loop again.
 - "Wait for CI" (below) gives the result "passed". The one exception: the `CodeRabbit`
   check shows `skipping`, its run on this head has the title "Review rate limited", and the PR body has
   the record for that limit ("Not-run and skip records" in `reviewers/coderabbit.md`).
@@ -85,12 +86,13 @@ there is a result:
 for it only when all the rest of "Passed" is true. This command prints a line with the state of each scan of the head:
 `gh api "repos/tmathura/copilot-plugin-cc/actions/runs?head_sha=<head sha>" --jq '.workflow_runs[] | select(.path == "dynamic/github-code-scanning/codeql") | [.id, .status, .conclusion] | @tsv'`.
 
-- **It prints `completed`:** read the checks once more. They must still be as "Passed" says.
-- **It prints another state:** the scan is at work. Watch the checks again, with the same timer.
+- **Each line says `completed`:** read the checks once more. They must still be as "Passed" says.
+- **A line has another state:** the scan is at work. Watch the checks again, with the same timer.
 - **It fails twice:** the PR is not ready.
 - **It exits with 0 and prints nothing:** stop the timer, wait with a background `exec sleep 600`, and look again.
   When there is a scan now, start "Wait for CI" again. When there is none, start it once with an empty commit. (To
-  close and open the PR starts no scan. A rerun of an older run scans the older head.)
+  close and open the PR starts no scan. A rerun of an older run scans the older head.) An export PR gets no such
+  commit: it is not ready.
   - The working tree and the index must be clean, and `HEAD` must still be the head of the PR that both looks used.
     When that head has the subject `[#<n>] Start the CodeQL scan` already, the one start is used up: the PR is not
     ready. When only the local `HEAD` has this subject, its parent is the head of the PR, and
@@ -99,7 +101,8 @@ for it only when all the rest of "Passed" is true. This command prints a line wi
     `git push --porcelain origin HEAD`. This commit starts no new review round ("Code review round" in
     `REVIEW-LOOP.md`, and the end rule of `PR-REVIEW-LOOP.md`). The PR body must say it under **Testing** before the
     merge.
-  - Start "Wait for CI" again for the new head, with a new timer.
+  - When the push fails, the PR is not ready. When it worked, start "Wait for CI" again for the new head, with a new
+    timer.
 
 **Bring the branch up to date.** The ruleset on `main` merges a PR only when its branch has the latest
 `main` and its CI passed on that code. When `mergeStateStatus` is `BEHIND`, or `mergeable` is
@@ -134,8 +137,7 @@ To merge:
 1. Keep the `headRefOid` that the readiness check saw; the user approved that commit. Run the
    readiness checks above again. If `headRefOid` changed, or a check now fails, do not merge: report
    it, go back to the review loops for the new head (for `BEHIND`: "Bring the branch up to date"),
-   and ask again. When the head is an empty commit that started the CodeQL scan, do step 3 of the PR review loop once
-   more, and handle each new finding as usual. Then, after the last body edit:
+   and ask again. Then, after the last body edit:
    - Read the live title and body into scratchpad files (`gh pr view <n> --json title,body --jq ...`).
      Write the subject `<title> (#<n>)` to its own file with `gh`, so no quote in the title passes
      through the shell

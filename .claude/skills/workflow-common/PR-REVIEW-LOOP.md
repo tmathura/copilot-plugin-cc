@@ -139,9 +139,9 @@ reviews have been read, and one of these is true:
 
 After an empty commit that starts the CodeQL scan ("Code review round" in `REVIEW-LOOP.md` has the check), the
 reviews of its parent hold for the new head, and so does a not-run record of the parent: do not wait for the reviewers
-again. A review of the new head that still runs does not hold the merge. When the `CodeRabbit` check of the new head
-shows its limit, write the not-run record for that head with no poll. Point 1 of the merge in
-`workflow-manual/pr-and-merge.md` reads the reviews once more.
+again. ("Wait for CI" waits for the `CodeRabbit` check of the new head, as for each other check.) When that check shows
+its limit, write the not-run record for the new head with no poll. The readiness checks in
+`workflow-manual/pr-and-merge.md` read the reviews once more.
 
 Keep going without asking while every finding is confirmed and fixed. Ask only for an unclear finding, for a change
 of the scope ("Checking review findings" in `REFERENCE.md`), or when 20 rounds have run: **One more round
