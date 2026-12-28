@@ -180,7 +180,8 @@ all generated):
   `git -C "$MAIN" branch -D "export/<n>-history"`;
 - the PR, only when this run opened it: comment the reason (checked as "Sensitive text" says), then
   `gh pr close <pr>`, with its output to `export-<n>-close.txt`, which keeps the branch. When it
-  fails, try it once more. When it fails again, leave the record open, with no `closed:` line, and report it;
+  fails, check its output, then try it once more. When it fails again, leave the record open, with no `closed:`
+  line, and report it;
 - the remote branch (with a PR or not), only when this run's first push printed the `*` line, or the
   `git ls-remote` check of that push found the branch at this run's commit. Delete it only while it
   holds the pushed sha:

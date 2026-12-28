@@ -185,10 +185,10 @@ next export makes the files again.
 **The output of `gh pr merge` and `gh pr close`** holds the live title, which can change after the
 check. Send it (stdout and stderr) to a scratchpad file (of an export PR: `export-<n>-merge.txt` or
 `export-<n>-close.txt`), check the state with `gh pr view <pr> --json state`, and show the file only after
-`scan` and a read. Then rename the file of an export PR to `export-<n>-merge-checked.txt` or
-`export-<n>-close-checked.txt`; with a secret in it, first add `public secret` to the record. A secret there takes
-"A public secret" for the merged ticket, and "Output of merge and close" in `EXPORT-RECOVERY.md` gives the
-cleanup.
+`scan` and a read. A secret there takes "A public secret" for the merged ticket, and "Output of merge and close" in
+`EXPORT-RECOVERY.md` gives the cleanup. Rename the file of an export PR to `export-<n>-merge-checked.txt` or
+`export-<n>-close-checked.txt` only when its finds are on the list ("Sensitive text") and the owner was told about a
+secret in it. Until then, a recovery checks it again.
 
 **The export PR body.** `workflow-pr` writes it in this shape, with no other section:
 

@@ -104,13 +104,14 @@ To merge:
      for the owner (in an export PR, the export fails), and a secret takes "A public secret".
 2. Run `gh pr merge <n> --squash --delete-branch --match-head-commit <approved headRefOid> --subject "$(cat "<subject file>")" --body-file <checked body file>`.
    GitHub then refuses the merge if anything was pushed after the approval. Send its output and its
-   errors (`2>&1`) to a scratchpad file (for an export PR: `export-<ticket number>-merge.txt`, not the PR number),
-   and show it only after `scan --place <PR url> --public true` (with `--acknowledged` when the list exists) and a
-   read, because it prints the live title. A new private detail in it goes on the list, and the run goes on. A
-   secret in it takes "A public secret" at once, and the run does not go on to point 3: read the state with
-   `gh pr view <n> --json state` to pick the case of its step 3. For a ticket PR, `MERGED` is a merged ticket with no
-   export PR yet: leave the worktree with `ExitWorktree` (`keep`), and points 4 to 9 wait for the owner. For an
-   export PR, "Output of merge and close" in `EXPORT-RECOVERY.md` says what its state takes.
+   errors (`2>&1`) to a scratchpad file (for an export PR: `export-<ticket number>-merge.txt`, not the PR number,
+   and renamed as the end of "History export" in `EXPORT.md` says), and show it only after
+   `scan --place <PR url> --public true` (with `--acknowledged` when the list exists) and a read, because it
+   prints the live title. A new private detail in it goes on the list, and the run goes on. A secret in it takes "A
+   public secret" at once, and the run does not go on to point 3: read the state with `gh pr view <n> --json state`
+   to pick the case of its step 3. For a ticket PR, `MERGED` is a merged ticket with no export PR yet: leave the
+   worktree with `ExitWorktree` (`keep`), and points 4 to 9 wait for the owner. For an export PR, "Output of merge
+   and close" in `EXPORT-RECOVERY.md` says what its state takes.
 3. Whatever exit code point 2 gave, check that `gh pr view <n> --json state,mergeable,mergeStateStatus,baseRefName`
    shows `MERGED` with the base `main`. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date
    and ask again. Otherwise, if it is not `MERGED`, or it was merged into another base, stop and
