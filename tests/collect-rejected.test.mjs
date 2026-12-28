@@ -367,7 +367,8 @@ test("collect-rejected reads an old body as before when its text looks like the 
 for (const [line, right] of [
   ["- rejected: a: b: wrong: c", "rejected: a: b: wrong: c"],
   ["  Repeat: a: b: same reason as round 1: wrong: c", "repeat: a: b: same reason as round 1: wrong: c"],
-  ["1. not applied: a: b: the owner's choice", "not applied: a: b: the owner's choice"]
+  ["1. not applied: a: b: the owner's choice", "not applied: a: b: the owner's choice"],
+  ["  not applied: Codex: a test is slow: The owner's choice", "not applied: Codex: a test is slow: the owner's choice"]
 ]) {
   test(`collect-rejected sets right the new-form line ${JSON.stringify(line)}`, () => {
     const repo = makeRepo();

@@ -130,7 +130,7 @@ of that run. Run every command from the main checkout unless a step names the ex
      that closes the PR says only "The export is stopped. The owner is told why."; tell the owner,
      and add the word to `$WT_ROOT/history-terms.txt`, so that the next export replaces it.
    - Steps 5 and 6 of the loop (the local review round, `code-review`) do not run.
-   - No round makes a record commit: its record goes only into the PR body.
+   - No round makes a record commit: its record goes only into the PR body, and `<k>` counts the records there.
    - A reviewer that the loop marks not available ("Wait and retry" in its file), such as a CodeRabbit
      that has used up its free reviews, is named in the PR body and does not fail the export. A poll that
      times out twice fails the export. It never starts the "Not done" steps of `workflow-auto` for the

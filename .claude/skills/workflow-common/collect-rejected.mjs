@@ -97,7 +97,11 @@ for (const { lines, form } of commits) {
   // An entry of the new form is one line, so a blank line after each line ends it there.
   for (const raw of form === newForm ? lines.flatMap((line) => [line, ""]) : [...lines, ""]) {
     setRight = raw !== "" && (setRight || form.wrong.test(raw));
-    const entryLine = raw.replace(form.wrong, (match, entry) => entry.toLowerCase());
+    let entryLine = raw.replace(form.wrong, (match, entry) => entry.toLowerCase());
+    if (form.wrong.test(raw)) {
+      // Only the prefix and the closing words are set in lower case, never the finding.
+      entryLine = entryLine.replace(/^(not applied:.*)the owner's choice(?=\s*$)/i, "$1the owner's choice");
+    }
     const isEntry = form.entry.test(entryLine);
     const endsEntry = setRight && !isEntry && (listItem.test(entryLine) || recordLine.test(entryLine));
     const line = endsEntry ? "" : entryLine;

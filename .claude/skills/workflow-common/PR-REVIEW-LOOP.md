@@ -112,10 +112,11 @@ Each round:
    When a change of the scope holds the ticket ("Checking review findings" in `REFERENCE.md`), steps 5 and 6 run no
    more reviews: commit the pass, then go on at step 7.
 6. **Review the diff.** Read "Code review round" in `REVIEW-LOOP.md` before this step. Run `code-review`
-   on `<PR head>..HEAD`, with the list of rejected findings, then the docs check of `workflow-manual` Step
-   7 and, with Spec Kit feature planning, its `/speckit-analyze`. All skip the spec review page ("The spec
-   review page is not reviewed" in `REVIEW-LOOP.md`). Check the findings, fix the confirmed ones, run the
-   commands again, and repeat until no confirmed finding is left. A finding with a `not applied:` line
+   on `<PR head>..HEAD`, or on the whole branch when the record of the pass before asks for it, as in step 5. Give it
+   the list of rejected findings. Then run the docs check of `workflow-manual` Step 7 and, with Spec Kit feature
+   planning, its `/speckit-analyze`. All skip the spec review page ("The spec review page is not reviewed" in
+   `REVIEW-LOOP.md`). Check the findings, fix the confirmed ones, run the commands again, and repeat until a pass whose
+   head counts leaves no confirmed finding. A finding with a `not applied:` line
    from step 5 is not applied here either, and this step does not repeat because of it. If it comes back
    with new evidence, handle it as a new finding, but a fix that the owner refused still needs the owner's
    answer. Each pass commits as in step 5, also a pass with no finding.

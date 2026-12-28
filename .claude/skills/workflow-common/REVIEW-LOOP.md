@@ -125,10 +125,10 @@ not applied: <name>: <finding>: <the owner's choice | the owner stopped the loop
   makes no commit: it gets a closing record in the PR body ("PR body" in `REFERENCE.md`).
 - **Stop the loop:** when the owner stops a loop, first write and commit the record, with a `not applied:` line
   for each finding that is still open.
-- **The head counts,** in a code review round and in step 5 of the PR review loop. A round can end the loop only when
-  the head in its first line is the parent of its commit. When it is not, or when the record has a `not applied:`
-  line, the next round reviews the whole branch. For a round of the online reviewers, only the end rule in
-  `PR-REVIEW-LOOP.md` counts.
+- **The head counts,** in a code review round and in steps 5 and 6 of the PR review loop. A round can end the loop
+  only when the head in its first line is the parent of its commit. When it is not, or when the record has a
+  `not applied:` line, the next round reviews the whole branch. For a round of the online reviewers, only the end
+  rule in `PR-REVIEW-LOOP.md` counts.
 
 The plan review has no commit. Its record is in the plan comparison ("The end line", below).
 
@@ -199,13 +199,14 @@ code review round, first make the two tests above. The resume still goes on from
   Step 8b. A merge commit or a new Step 4 change after the round commit, also one that is not
   committed, starts a new loop. The commit of the spec review page and the commits of the PR review
   loop do not;
-- PR review loop step 5: when no commit but one of the spec review page is after the last commit of step 6
-  (its verdict list has a `code-review` item), that commit has no `verdict unknown` and no finding that is fixed or
-  open, and the working tree is clean but for that page and for untracked files that are not the ticket's, steps 5
-  and 6 are done: go on at step 7 of that loop. (Other changes that are not committed belong to a later round.) When
-  the commit is pushed already, do what is left of steps 7 to 9. When commits `Address PR review round <k>` are not
-  pushed and steps 5 and 6 are not done, go on at step 5 before any push. Go on at step 6 only when the newest commit,
-  but for one of the spec review page, has an end line that counts, or is one of step 6.
+- PR review loop step 5: when no commit but one of the spec review page is after the last commit of step 6 (its
+  verdict list has a `code-review` item), the head in its first line is its parent, it has no `verdict unknown` and
+  no finding that is fixed or open, and the working tree is clean but for that page and for untracked files that are
+  not the ticket's, steps 5 and 6 are done: go on at step 7 of that loop. (Other changes that are not committed
+  belong to a later round.) When the commit is pushed already, do what is left of steps 7 to 9. When commits
+  `Address PR review round <k>` are not pushed and steps 5 and 6 are not done, go on at step 5 before any push.
+  Go on at step 6 only when the newest commit, but for one of the spec review page, has an end line that counts, or
+  is one of step 6.
 
 ### Background calls
 
