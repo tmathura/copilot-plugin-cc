@@ -111,9 +111,8 @@ Then look for its branch, here and on GitHub, as point 1 of `resume.md` says:
 - **A ticket id with no branch:**
   - Read the issue (write it to a file and check it first, as "Each read of GitHub text" in `EXPORT.md`
     says), and assign it with `gh issue edit <n> -R tmathura/copilot-plugin-cc --add-assignee @me`.
-    Classify it with REFERENCE.md "Planning mode". In the same way, read the comments that the
-    owner's login wrote since the last merge of the ticket, and no others. When one of them held the ticket for a
-    change of the scope, the owner's answer goes into the new plan. With no answer, ask.
+    Classify it with REFERENCE.md "Planning mode". Settle each change of the scope that waits for the
+    owner ("Checking review findings" there), in the new plan.
   - Check the issue against "Tickets" in the repo's `docs/development.md`. If it does not match, fix it
     with `gh issue edit`: the title, the sections (keep the author's text), and exactly one type label
     (remove any other type label). Check the live text and the new text first ("Sensitive text" in
@@ -193,8 +192,8 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
   change this way do not count toward the 3-file limit below.
 - When the work must depart from the plan (less or more scope, another approach, a wrong acceptance criterion), stop
   before you do it, also when a subagent reports it. Ask the owner. (The fix of a review finding follows "Checking
-  review findings" in REFERENCE.md instead.) After the answer, add the dated scope line
-  to the issue ("Tickets"), then change the spec and the code.
+  review findings" in REFERENCE.md instead.) When the owner allows it, add the dated
+  scope line to the issue ("Tickets"), then change the spec and the code. If not, keep to the plan.
 - When the session makes a decision that no ticket records, or drops an idea with no ticket, write a
   decision record in `docs/decisions/` and commit it with this ticket ("History" in
   `docs/development.md`). The record does not count toward the 3-file limit below.
