@@ -183,7 +183,8 @@ failure rule below.
 next export makes the files again.
 
 **The output of `gh pr merge` and `gh pr close`** holds the live title, which can change after the
-check. Send it (stdout and stderr) to a scratchpad file, check the state with
+check. Send it (stdout and stderr) to a scratchpad file (of an export PR: `export-<n>-merge.txt` or
+`export-<n>-close.txt`), check the state with
 `gh pr view <pr> --json state`, and show the file only after `scan` and a read. A secret there takes
 "A public secret" for the merged ticket, and "Output of merge and close" in `EXPORT-RECOVERY.md` gives
 the cleanup.

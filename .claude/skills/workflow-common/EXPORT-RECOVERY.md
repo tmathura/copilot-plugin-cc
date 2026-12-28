@@ -7,24 +7,28 @@ pushed sha" is this run's last pushed commit.
 ## An export with an open record
 
 A record `<scratchpad>/export-<n>.md` with no `closed:` line. First handle each open subagent call ("Subagents" in
-`REFERENCE.md`). Leave the export worktree if the session is in it (`ExitWorktree`, `keep`). Check each saved output
-of `gh pr merge` and `gh pr close` of this export again (the end of "History export"). When the PR is merged or
-closed and there is no such output, say so in the report.
+`REFERENCE.md`). Leave the export worktree if the session is in it (`ExitWorktree`, `keep`). Check the files with
+the output of `gh pr merge` and `gh pr close` of this export again, when they exist (the end of "History export").
 
 "An export commit" below is the commit of a commit, `pushing` or `pushed` line of the record. When the `HEAD` of the
 worktree is in no line, its first parent is an export commit or the recorded commit of `origin/main`, and its
 subject is the export subject in "Naming" or the one of "Behind main", this run made it: add its line first. A PR is
 this run's when the record has its number, or when its head is an export commit. Look for it with the call of "A
-failed PR create". When this call or the `ls-remote` below fails twice, change nothing, leave the record open, and
-report it.
+failed PR create".
 
 Take the first case that fits:
 
 1. The record says `public secret`: "A public secret", what is not done.
 2. `$WT_ROOT/history-hold.md` exists: stop and report it. Change nothing, and leave the record open.
 3. The record says `failed:` or `no export needed`: the cleanup of "A failed export", what is not done.
+
+Only now look for the PR, and for the remote branch with
+`git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"`. When one of these two calls fails twice, change
+nothing, leave the record open, and report it.
+
 4. The PR is merged, closed, or in another base than `main`: "The PR state on a later pass". For a merge into
-   `main`, do only the parts of step 12 that are not done, and no second rerun that the record names.
+   `main`, do only the parts of step 12 that are not done, and no second rerun that the record names. When the file
+   with the output of the merge or the close is missing, say so in the report.
 5. The record has no line that the worktree is made: step 1, from its checks on. A branch or a folder that they find
    stays, because it can be the one of another run. The new record keeps the line `ask before the merge` of the old
    one, with its answer.
@@ -43,8 +47,8 @@ Then **put the worktree back**. What is not committed is only a copy that the ex
 
 6. The PR is open, and its head is an export commit: enter the worktree. When its `HEAD` is a newer export commit
    than the head of the PR, do the later push of step 7. Then go on at step 9.
-7. No PR, and `git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"` shows an export commit: enter the
-   worktree, do the merged-PR lookup of step 7, then step 8.
+7. No PR, and the remote branch is at an export commit: enter the worktree, do the merged-PR lookup of step 7, then
+   step 8.
 8. No PR and no remote branch: when the `HEAD` of the worktree is an export commit, enter it, then step 7. When it is
    the recorded commit of `origin/main`, step 2, then step 3.
 9. Anything else: stop. Delete nothing, and name what is there in the report.
