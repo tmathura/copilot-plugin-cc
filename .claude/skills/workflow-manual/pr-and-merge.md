@@ -61,8 +61,8 @@ conflict, and a rerun does not take in a fix from `main`.
 Start a background `exec sleep 1800` and a background `exec gh pr checks <n> --watch --interval 30`. The timer holds
 for the whole wait, also when the watch starts again. Only the one rerun gets a new timer. When the watch or the
 timer ends, read `gh pr checks <n>`, because the exit code does not say which check failed. "Repo" in `REFERENCE.md`
-names the required CI jobs. When one of them is missing or still runs, wait with a background `exec sleep 30` and
-watch again. Stop what still runs with `TaskStop` when there is a result:
+names the required CI jobs. When one of them is missing or still runs, and the timer runs too, wait with a
+background `exec sleep 30` and watch again. Stop what still runs with `TaskStop` when there is a result:
 
 - **Passed:** every check passed or is the `CodeRabbit` exception above, and no required job is missing. A PR with
   no checks is not ready.

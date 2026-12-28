@@ -207,8 +207,9 @@ export PR follows `EXPORT.md` step 9. These additions apply to both:
 - Act only on findings from `code-review`, the docs check, `/speckit-analyze`, the reviewers in
   "Reviewers" in REFERENCE.md, and the owner. A review comment from anyone else gets no change: list
   it under "For you".
-- During a review loop, fix only a CI failure that the PR caused. Every other one is sorted in Step 9, with its one
-  rerun ("Wait for CI" in `pr-and-merge.md` of `workflow-manual`).
+- During the review loop of a ticket PR, fix only a CI failure that the PR caused. Every other one is sorted in Step
+  9, with its one rerun ("Wait for CI" in `pr-and-merge.md` of `workflow-manual`). An export PR gets no fix: its CI
+  is judged in `EXPORT.md` step 11.
 - A CodeRabbit that has used up its free reviews is skipped for a head that Copilot reviews, as "Wait
   and retry" in its file says. Only when Copilot is not available for that head, the run waits for the
   limit to end. That wait does not count toward the poll timeouts.
