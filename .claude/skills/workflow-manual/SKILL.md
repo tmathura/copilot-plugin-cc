@@ -112,7 +112,8 @@ Then look for its branch, here and on GitHub, as point 1 of `resume.md` says:
   - Read the issue (write it to a file and check it first, as "Each read of GitHub text" in `EXPORT.md`
     says), and assign it with `gh issue edit <n> -R tmathura/copilot-plugin-cc --add-assignee @me`.
     Classify it with REFERENCE.md "Planning mode". Settle each change of the scope that waits for the
-    owner ("Checking review findings" there), in the new plan.
+    owner ("Checking review findings" there), in the new plan. The owner's `decision:` comments
+    also answer the other questions that held the ticket ("Each ticket" in the `SKILL.md` of `workflow-auto`).
   - Check the issue against "Tickets" in the repo's `docs/development.md`. If it does not match, fix it
     with `gh issue edit`: the title, the sections (keep the author's text), and exactly one type label
     (remove any other type label). Check the live text and the new text first ("Sensitive text" in
