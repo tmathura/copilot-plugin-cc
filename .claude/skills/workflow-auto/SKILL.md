@@ -64,8 +64,8 @@ The owner can say how to handle one ticket. The run follows these instructions i
 **What wins.** An instruction wins over an answer in the table of "Each ticket" and over a default of a step
 skill. It never moves these:
 
-1. the constitution, but what it allows with the owner's approval belongs to point 7. It asks for both local
-   reviewers, so an instruction to skip one holds the ticket;
+1. the constitution. It asks for both local reviewers, so an instruction to skip one holds the ticket. A case where
+   it asks for an approval of the owner that the start of the run did not give belongs to point 7;
 2. the modes that "Planning mode" in REFERENCE.md allows: a plugin change is planned with Spec Kit;
 3. the check of the login, and the rule that the run takes only issues of the owner;
 4. the readiness checks and `--match-head-commit` before a merge;
@@ -73,6 +73,9 @@ skill. It never moves these:
 6. a test that would need changing;
 7. a hold, and a row of the table that holds a ticket for the owner. Only a `decision:` comment answers it, after
    the question was asked. An instruction never answers it in advance.
+
+A `decision:` comment does not move points 1 to 5 either, also where "Each ticket" says to follow it. Leave out that
+part of it, and name it under "For you".
 
 **Store first.** Once the login check passed and the issue is an open one of the owner, store the text of the call,
 before anything else happens to the ticket, also when it then waits for a `Depends on`, or when a label skips it. Post
@@ -93,10 +96,10 @@ form from another login under "For you", with its link, and do not follow it.
 **The check,** at each start or resume of the ticket, before any other work on it and so before a branch is made,
 and again when a load after a summary changes the set, or when the text of the issue changes before Step 4. A ticket
 that has its plan keeps its planning mode. For any other, pick the mode first, and use it in Step 4: the one that an
-instruction or a decision of the owner names, when "Planning mode" allows it for this change, or else the one of the
-table. Then ask for each instruction of the set: is it on the list above? Which step can follow it? For a step that
-is done already: did it follow the instruction? One that is on the list, that no step can follow, or that a done
-step did not follow, holds the ticket ("Not done"). The comment names it.
+instruction or a decision of the owner names, when "Planning mode" or `BUG-TRIAGE.md` allows it for this change, or
+else the one of the table. Then ask for each instruction of the set: is it on the list above? Which step can follow
+it? For a step that is done already: did it follow the instruction? One that is on the list, that no step can
+follow, or that a done step did not follow, holds the ticket ("Not done"). The comment names it.
 
 - Points 1 to 5 of the list: an approval does not count. The comment says so, and asks the owner to take the
   instruction back in the answer, or to run `drop-instructions`, which drops all stored instructions, with the ones to
