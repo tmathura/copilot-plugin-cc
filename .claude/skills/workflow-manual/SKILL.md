@@ -114,6 +114,7 @@ Then look for its branch, here and on GitHub, as point 1 of `resume.md` says:
     Classify it with REFERENCE.md "Planning mode". Settle each change of the scope that waits for the
     owner ("Checking review findings" there), in the new plan. The owner's `decision:` comments
     also answer the other questions that held the ticket ("Each ticket" in the `SKILL.md` of `workflow-auto`).
+    Write the answers in the issue before you plan.
   - Check the issue against "Tickets" in the repo's `docs/development.md`. If it does not match, fix it
     with `gh issue edit`: the title, the sections (keep the author's text), and exactly one type label
     (remove any other type label). Check the live text and the new text first ("Sensitive text" in

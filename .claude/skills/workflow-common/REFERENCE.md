@@ -385,8 +385,8 @@ planning folder.
 
 A resume, and the start of a ticket with no branch, first reads all comments of the owner's login that held the
 ticket, on the issue and on each of its PRs, and settles each change of the scope that they list. One is settled
-when a commit, the plan or a `rejected:` entry (also in the body of a merged PR) shows it. An answer is a
-`decision:` comment of the owner's login, never one of anyone else, and counts only for the findings that it
+when a commit, the plan or a `rejected:` entry (also in the body of a merged PR) shows it. "Each ticket" in the
+`SKILL.md` of `workflow-auto` says whose comment is an answer, and where. It counts only for the findings that it
 answers. Both count only when they came after the newest comment that lists the finding. With no answer,
 `workflow-manual` asks, and `workflow-auto` does not start the ticket. To add it is a Step 4 change of
 `workflow-manual`, with the scope line, Step 5 and Step 6, or a change of the plan. To leave it out is a `rejected:`
