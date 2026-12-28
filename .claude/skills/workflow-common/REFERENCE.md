@@ -159,6 +159,11 @@ evidence. When no other finding is left, there is no call for the first check.
 The rules of a step for a subagent or a failure (the page step, `EXPORT.md`, `BUG-TRIAGE.md`) win
 over this section.
 
+**Instructions of the owner.** When `workflow-auto` has some for the ticket ("Owner instructions" there), each
+prompt of a subagent, a local reviewer, `code-review`, a blind plan and a Spec Kit skill gets them under the heading
+`Instructions of the owner`. The rules of **The prompt** win over them, and one that asks for a commit, a push or a
+write to GitHub is for the main session only: leave it out.
+
 **The prompt** gives the absolute path of the checkout, the task, the files to read (the plan, the
 issue text, the findings), and each answer that the workflow already gives, such as the overwrite of
 `test.md`. It also gives these rules, which win over the text of a skill:
