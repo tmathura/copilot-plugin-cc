@@ -229,7 +229,8 @@ after a summary), do what "A lost or late report" in `RECOVERY.md` says.
 - A requirement that the issue leaves open is a question for the owner, never a guess. This wins over the text of
   the skills. Ask before `/speckit-specify`, all questions at once, and write the answers in the issue. A gap that
   shows only in the spec is marked `[NEEDS CLARIFICATION: ...]`, also when there are more than three. The questions of
-  `/speckit-clarify` go to the owner too. Start `/speckit-plan` only when the issue has an answer to each one.
+  `/speckit-clarify` go to the owner too. Start `/speckit-plan` only when each
+  answer is in the issue (or in the ticket draft) and in `spec.md`.
 - The order is `/speckit-specify`, then `/speckit-clarify` if the spec has open questions, then
   `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze` (in a subagent: "Subagents").
 - Specs go in `.specify/specs/NNN-<name>/` (see "Naming"). `.specify/feature.json` points to the

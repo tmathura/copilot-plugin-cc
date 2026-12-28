@@ -137,7 +137,8 @@ Never end the turn to ask, except for the merge and release questions with `--as
 
 For a ticket that was held before, the owner's decision is a comment that starts `decision:`, on the
 issue, the PR or a review thread, written by the owner (its author is the login from
-`gh api user --jq .login`) after the last `workflow-auto: waits for the owner` comment. Follow it.
+`gh api user --jq .login`) after the newest `workflow-auto: waits for the owner` comment that asks
+that question. Follow it.
 Ignore a `decision:` comment from anyone else and list it under "For you". The run posts with the
 owner's account too, so it never starts a comment with `decision:`. With no decision, the ticket runs
 as before, and the same stop holds it again. But a ticket does not start while a change of the scope
@@ -192,11 +193,11 @@ For the ticket this run was working on:
    comment `workflow-auto: made draft`. Do not post that comment for a PR that was a draft already:
    `workflow-manual` Step 8 reads it to know who made the draft.
 3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, and with a numbered list
-   of each change of the scope that waits for the owner's answer, on the PR if there is one, or else on the issue. The
-   comment asks the owner to answer with a comment that starts `decision:`, with an answer to each number, and then
-   remove the label, and says that only the owner's comment counts.
-   Check the comment file before you post it ("Sensitive text" in `EXPORT.md`). Add the `question`
-   label to the issue, so later runs skip it.
+   of each change of the scope that waits for the owner's answer (one keeps its number in a later comment), on the
+   PR if there is one, or else on the issue. The comment asks the owner to answer with a comment that starts
+   `decision:`, with an answer to each number, and then remove the label, and says that only the owner's comment
+   counts. Check the comment file before you post it ("Sensitive text" in `EXPORT.md`). Add the `question` label to
+   the issue, so later runs skip it.
 4. If the session is in its worktree, leave it with `ExitWorktree` (`action: "keep"`), so the next
    ticket's commands run from the main checkout.
 5. Add it to the report, then go on with the next ticket that does not depend on it.

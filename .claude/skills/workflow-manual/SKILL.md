@@ -258,7 +258,7 @@ point 3). Note `git rev-parse HEAD` before the reviewers of a round start.
    `Address review round <k>`, the list of the files that the round changed, and a body that gives the
    outcome of each finding, with the record that `REVIEW-LOOP.md` "Code review round" describes. A
    round that fixes nothing commits as that section says. Then run the next round, until the loop ends by
-   its rules.
+   its rules, or a change of the scope holds the ticket (REFERENCE.md "Checking review findings").
 
 ## Steps 8, 8b and 9. Push and PR, PR review loop, merge
 
