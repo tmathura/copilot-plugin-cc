@@ -118,5 +118,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-28: [#207 Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto](ticket-207.md). Commit `de9216f`, PR #405, merged, not a release.
 - 2026-12-28: [#206 Give the spec and assessment reviews their own focus text, and have reviewers read large spec files directly](ticket-206.md). Commit `936a5ad`, PR #407, merged, not a release.
 - 2026-12-28: [#208 Add the reproducing test, the move to the spec flow and the test.md order to bug triage](ticket-208.md). Commit `9261869`, PR #409, merged, not a release.
+- 2026-12-28: [#254 Start the CodeQL scan of a PR when GitHub does not start it](ticket-254.md). Commit `0b3eb9a`, PR #411, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
