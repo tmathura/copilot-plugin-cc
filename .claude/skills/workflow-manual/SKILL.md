@@ -111,9 +111,9 @@ Then look for its branch, here and on GitHub, as point 1 of `resume.md` says:
 - **A ticket id with no branch:**
   - Read the issue (write it to a file and check it first, as "Each read of GitHub text" in `EXPORT.md`
     says), and assign it with `gh issue edit <n> -R tmathura/copilot-plugin-cc --add-assignee @me`.
-    Classify it with REFERENCE.md "Planning mode". Read its comments in the same way. When a
-    `workflow-auto: waits for the owner` comment of the owner's login lists a change of the scope, the branch is in
-    another checkout: stop, and say that the ticket goes on there.
+    Classify it with REFERENCE.md "Planning mode". In the same way, read the comments that the
+    owner's login wrote since the last merge of the ticket, and no others. When one of them held the ticket for a
+    change of the scope, the owner's answer goes into the new plan. With no answer, ask.
   - Check the issue against "Tickets" in the repo's `docs/development.md`. If it does not match, fix it
     with `gh issue edit`: the title, the sections (keep the author's text), and exactly one type label
     (remove any other type label). Check the live text and the new text first ("Sensitive text" in
