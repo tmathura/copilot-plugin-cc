@@ -100,12 +100,12 @@ How work moves from an idea to `main`. The rules behind these steps are in the
 The `workflow-*` Claude Code skills in `.claude/skills/` run these steps. Start with
 `/workflow-manual`. `/workflow-auto` runs the open tickets, or one, from plan to merge without asking,
 and reports what is not done. `/workflow-auto <n> <instructions>` runs one ticket and follows the owner's text
-in every step. Which tickets it takes, its options and what an instruction can change are in its skill. The skills'
-shared rules are in `.claude/skills/workflow-common/REFERENCE.md` and the files that its index
-names. Each of those files is read at the step that needs it. So are the three long parts of
-`workflow-manual`, which are next to its `SKILL.md`: `resume.md`, `plan.md` and `pr-and-merge.md`.
-The list of the local and online reviewers, with how to add or remove one, is "Reviewers" in
-`REFERENCE.md`.
+in every step. `/workflow-auto new <task text>` plans the task, makes its issue and fixes it. Which tickets it takes,
+its options and what an instruction can change are in its skill. The skills' shared rules are in
+`.claude/skills/workflow-common/REFERENCE.md` and the files that its index names. Each of those files is read at the
+step that needs it. So are the three long parts of `workflow-manual`, which are next to its `SKILL.md`: `resume.md`,
+`plan.md` and `pr-and-merge.md`. The list of the local and online reviewers, with how to add or remove one, is
+"Reviewers" in `REFERENCE.md`.
 The skills load only when this repo is open as the project in Claude Code. You can also follow the
 steps by hand.
 

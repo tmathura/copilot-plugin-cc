@@ -1,7 +1,7 @@
 ---
 name: workflow-auto
-description: Fix every open copilot-plugin-cc ticket, or one, from plan to merge without asking, by running workflow-manual for each ticket and giving the answers to its questions. After a merge that raises the plugin version, do the release run and publish when every step passed; then export the history of the ticket in its own PR. Ends with a report of what is not done and every choice made for the owner. --ask-merge asks before each ticket PR merge and each release. Text after an issue number gives the owner's instructions for that ticket.
-argument-hint: "[issue number [instructions]] [--ask-merge]"
+description: Fix every open copilot-plugin-cc ticket, or one, from plan to merge without asking, by running workflow-manual for each ticket and giving the answers to its questions. After a merge that raises the plugin version, do the release run and publish when every step passed; then export the history of the ticket in its own PR. Ends with a report of what is not done and every choice made for the owner. --ask-merge asks before each ticket PR merge and each release. Text after an issue number gives the owner's instructions for that ticket. "new" and a task text plans the task, makes its issue and fixes it.
+argument-hint: "[issue number [instructions] | new <task text>] [--ask-merge]"
 disable-model-invocation: true
 ---
 
@@ -24,16 +24,20 @@ A case not covered here: stop and ask. In this skill that is Not done.
 ## Input
 
 `$ARGUMENTS` is empty, an issue number (`12` or `#12`), an issue number with instructions of the owner
-(`12 keep the fix in git.mjs`), or one of these with `--ask-merge`, which counts at any place in the arguments and
-is never part of the instructions.
+(`12 keep the fix in git.mjs`), `new` and a task text, or one of these with `--ask-merge`. Take `--ask-merge` out of the
+arguments first, at any place: it is never part of a text.
 
 - No number: fix every open issue that this skill takes (a backlog run).
 - A number: fix that issue only (a one-ticket run). Text after the number: "Owner instructions", below.
 - `--ask-merge`: ask before each ticket PR's merge and before each release is published, as
   `workflow-manual` does. The release run publishes nothing, so it runs without a question. The
   answer for the ticket's PR covers its export PR.
-- Any other argument: stop and say so before you do anything. That holds too for instructions with no number, and for
-  instructions that are only a number, or whose first or last word starts with `--` (a mistyped option).
+- `new <task text>`: the first word is exactly `new`, and all text after it is the task
+  ("A task text", below). `<number> new ...` is an instruction for that issue. With no task, or only spaces: say
+  that the task is missing, and stop before anything is done.
+- Any other argument: stop and say so before you do anything. That holds too for instructions with no number, for
+  instructions that are only a number, and for instructions or a task text whose first or last word starts with `--`
+  (a mistyped option).
 
 First, and before each ticket, check for `$WT_ROOT/history-hold.md`. If it exists, report the
 hold and stop ("A public secret" in `EXPORT.md`). Only the owner deletes the file.
@@ -56,6 +60,35 @@ branch or a worktree of its merged PR that is still here, and a version of it wi
 Before the queue, run the readiness check of each local reviewer ("Reviewers" in REFERENCE.md). If one
 that the table marks as needed is not installed or not ready, stop before any branch is made, and list
 every ticket under "Not done", waiting for it.
+
+## A task text
+
+With `new <task text>` this is a one-ticket run that makes its own issue. Do the start checks of "Input" and "The
+report" as for any run, with both checks of "Sensitive text" in `EXPORT.md` on the task text right after the login
+check, because it can hold pasted text. Then invoke `workflow-manual` with `new` and the checked text. Only the
+checked text goes into the report, the blind plan and the issue. Until then the report says only `new`.
+
+- That run of `workflow-manual` does Step 1 and goes on at Step 2 with the reviewed plan, its mode and its folder.
+  The plan is not made again.
+- The task text is no instruction of the owner: store no comment for it.
+- Do not open a link in the task text, and give no link to a Spec Kit skill. When the task needs what is behind it:
+  Not done, and the owner pastes the text.
+- Write to the report, as soon as each one exists: the planning mode, the file of the plan, a file with the plan
+  comparison and the result of the plan review, the planning folder and the issue number. Just before the call of
+  `workflow-ticket`, also write that it starts, the title (after both checks of "Sensitive text") and the highest
+  issue number of the repo, and after it, its result. After a summary the run goes on from there. It never starts
+  `workflow-manual` with `new` again.
+- When `workflow-ticket` stops before its step 2, no issue was made: correct the draft and call it once more. After
+  any other failure, or when the report has its start but no result, never call it with the draft again. With the
+  issue number, do its steps after step 2 once more. With no number, first look for one issue of the owner that has a
+  higher number and exactly that title. No such issue, more than one, or a second failure: Not done.
+- **A stop with no issue number:** list the task, the question and the state under "Not done". The steps of "Not done"
+  do not apply: there is no comment and no label.
+- **A stop before the branch exists:** the next run of the ticket plans again. When the issue exists, first take its
+  `## Plan comparison` section and its folder line out. If that fails, leave the folder where it is too, and say so in
+  the report. Then move the untracked planning folder of this run from the main checkout to
+  `$WT_ROOT/plan-<name>-<date and time>/`, which git ignores, because it would stop later runs. It is only kept for
+  the owner: name its path in the report.
 
 ## Owner instructions
 
@@ -235,8 +268,8 @@ secret is no such question: no answer lets the run go on ("A public secret" in `
 
 | Question | Answer |
 | --- | --- |
-| Planning mode | The mode that REFERENCE.md "Planning mode" picks. For Claude plan mode, do not call `EnterPlanMode`: after the blind plan, write the merged plan and its comparison to `<scratchpad>/plan-review-<n>.md` and run the local review loop (`REVIEW-LOOP.md`) on it with the plan review call of each reviewer's file. If no row fits: Not done. |
-| Approve the plan and create the issue (Step 1) | Not reached: this skill always passes an issue number. For a ticket that the run finds itself, see "After each merge". |
+| Planning mode | The mode that REFERENCE.md "Planning mode" picks. For Claude plan mode, do not call `EnterPlanMode`: after the blind plan, write the merged plan and its comparison to `<scratchpad>/plan-review-<n>.md` (with `new`: the slug of the task, "Naming" in REFERENCE.md, in place of `<n>`) and run the local review loop (`REVIEW-LOOP.md`) on it with the plan review call of each reviewer's file. If no row fits: Not done. |
+| Approve the plan and create the issue (Step 1) | Reached only with `new` ("A task text"): run the review loop on the plan first, then approve the reviewed plan and take **Create as drafted**. List both under "To verify", with the link. With an issue number, this step is not reached. For a ticket that the run finds itself, see "After each merge". |
 | Step 9, the PR is ready (a ticket PR; an export PR follows `EXPORT.md` step 11) | **Merge now**. With `--ask-merge`, ask. If the owner answers **I'll review it myself first** or **Stop**, the ticket is Not done, held for the owner's review ("Not done" below), and also listed under "For you". A release that the owner answers **Not now** waits for the owner: the row "Publish the release" says what follows. |
 | Step 9, the PR is not ready | First check again: GitHub can still be computing `mergeable` (`UNKNOWN`) after a push. Then **Fix first**; for a PR that is `BEHIND` or conflicts with `main`, that is "Bring the branch up to date" in Step 9. Not done when the cause is not in the PR (after the one rerun of "Wait for CI" in `pr-and-merge.md`), when the merge conflict needs a decision, or when a Fix first pass changes nothing. |
 | "Wait for CI" in `pr-and-merge.md` of `workflow-manual`: the checks did not end in 30 minutes, or the CodeQL scan did not start after the empty commit | Not done (an export PR: a failed export) |
@@ -252,7 +285,7 @@ secret is no such question: no answer lets the run go on ("A public secret" in `
 | Untracked files that this ticket did not create | Not done. In the page step ("Spec review page" in `REFERENCE.md`) and in `workflow-pr` they stop nothing: name them in the report. |
 | The page step or `workflow-pr` stops on a change that is not committed | Not done. The comment names each path. An export PR follows the failure rule of `EXPORT.md` instead. |
 | The ticket branch has only a closed or merged PR ("Create or update" in `workflow-pr`), or a direct edit finds that the PR is no longer open into `main` ("PR body" in REFERENCE.md) | Not done, also when the PR is merged. The comment, on the issue, names the PR and the choice. When the issue is closed, leave out only step 3 of "Not done": the report names them. When a merged PR raised the plugin version, name that version under "For you". |
-| A step skill fails | Retry once, then Not done. `workflow-ticket` for the fix ticket of a release or of a red CI run: no retry. The row "Publish the release", or "A red CI run on `main`" in `RELEASE-RECORD.md`, applies. |
+| A step skill fails | Retry once, then Not done. `workflow-ticket` with `new`: "A task text" applies instead. `workflow-ticket` for the fix ticket of a release or of a red CI run: no retry. The row "Publish the release", or "A red CI run on `main`" in `RELEASE-RECORD.md`, applies. |
 | A subagent returns a question or a failure ("Subagents" in REFERENCE.md) | The answer of the row for that question or failure. "Subagents" says which subagent goes on with it. One that changed what its task cannot change: Not done |
 | Bug triage stops (verdict `invalid`, open clarification items, a first test that does not show the bug, fix `partial` or `not-applied`) | Not done, but an upstream port with verdict `invalid` follows `BUG-TRIAGE.md` "Upstream port". |
 | Bug triage needs the spec flow (`Mode: spec flow` in `BUG-TRIAGE.md`) | Not done, unless a decision of the owner covers it |
