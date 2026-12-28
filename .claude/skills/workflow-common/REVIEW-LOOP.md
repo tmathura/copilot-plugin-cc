@@ -76,15 +76,17 @@ each file.
 **Assessment** (in the prompt file):
 
 > Read <folder>/assessment.md directly. When a read is refused or cut off, read it by line ranges, to its last line. Say
-> in your summary if you read it in full. The issue asks for this: <issue>. Check that: the cause is the real one,
-> shown in the code, and not the guess of the reporter; the fix is the smallest one that removes the cause, or for an
-> upstream port, the upstream change; the listed tests would have failed before the fix; the Constitution Check is
-> honest. For the verdict `invalid`, there is no fix: check in place of the fix and the tests that the code shows why
-> the bug does not apply. Give each finding with its file and line. End with `approve` or `needs-attention`.
+> in your summary that you read it in full, or name each part that you could not read. The issue asks for this: <issue>.
+> Check that: the cause is the real one, shown in the code, and not the guess of the reporter; the fix is the smallest
+> one that removes the cause, or for an upstream port, the upstream change; the listed tests would have failed before
+> the fix; the Constitution Check is honest. For the verdict `invalid`, there is no fix: check in place of the cause,
+> the fix and the tests that the code shows why the bug does not apply. Give each finding with its file and line. End
+> with `approve` or `needs-attention`.
 
-**Files that nobody read.** The loop ends only on a round in which at least one reviewer says of each file that it read
-it in full. The next round asks again for a file that no reviewer read. When none reads it then either, ask
-the owner: **Stop (Recommended)** / **Go on**, with the file under "Not checked:" in the PR. `workflow-auto`: Not done.
+**Files that nobody read.** A review of a spec or an assessment ends only on a round in which at least one reviewer
+says of each file that it read it in full. The next round asks again for a file that no reviewer read. When none reads
+it then either, ask the owner: **Stop (Recommended)** / **Go on** (`workflow-auto`: Not done). After **Go on**, the
+file counts as read. Name it in the line on the plan review in `## Plan comparison`, and under "Not checked:" in the PR.
 
 ### No requirement or contract change
 
@@ -100,7 +102,7 @@ It is not true when:
 
 - a reviewer that was ready when the round started gave no report in it (its call failed, or it gave
   no verdict);
-- no reviewer read a file of the spec or the assessment ("Files that nobody read", above);
+- in a review of a spec or an assessment, a file does not count as read ("Files that nobody read", above);
 - the round leaves a `not applied:` line (below);
 - the round reviews commits, and `HEAD` is not the head that `git rev-parse HEAD` gave before the
   reviewers started. Read it again just before you write the record, also after an answer of the
