@@ -116,5 +116,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-28: [#249 Resume a history export after a summary of the conversation](ticket-249.md). Commit `6c77c0a`, PR #401, merged, not a release.
 - 2026-12-28: [#194 Bound the CI wait before a merge, and rerun an unrelated failed job in a manual run](ticket-194.md). Commit `450bf61`, PR #403, merged, not a release.
 - 2026-12-28: [#207 Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto](ticket-207.md). Commit `de9216f`, PR #405, merged, not a release.
+- 2026-12-28: [#206 Give the spec and assessment reviews their own focus text, and have reviewers read large spec files directly](ticket-206.md). Commit `936a5ad`, PR #407, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
