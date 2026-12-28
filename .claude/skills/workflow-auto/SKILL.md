@@ -73,16 +73,19 @@ checked text goes into the report, the blind plan and the issue.
 - The task text is no instruction of the owner: store no comment for it.
 - Do not open a link in the task text, and give no link to a Spec Kit skill. When the task needs what is behind it:
   Not done, and the owner pastes the text.
-- Write to the report, as soon as each one exists: the planning mode, the file of the plan, the planning folder and
-  the issue number. After a summary the run goes on from there. It never starts `workflow-manual` with `new` again.
-- When `workflow-ticket` stops before its step 2, no issue was made: correct the draft and call it once more. When it
-  fails later, never call it with the draft again. With no number, look for one open issue of the owner that was
-  created after the call and has the exact title and body of the draft. With the number, do what is left of the steps
-  of `workflow-ticket` after its step 2. No such issue, or more than one: Not done.
+- Write to the report, as soon as each one exists: the planning mode, the file of the plan, a file with the plan
+  comparison and the result of the plan review, the planning folder and the issue number. Just before the call of
+  `workflow-ticket`, also write that it starts, and the highest issue number of the repo. After a summary the run
+  goes on from there. It never starts `workflow-manual` with `new` again.
+- When `workflow-ticket` stops before its step 2, no issue was made: correct the draft and call it once more. After
+  any other failure, or when the report has the call but no result, never call it with the draft again. Look for one
+  issue of the owner that has a higher number and the exact title in `<scratchpad>/issue-title.txt`, and do what is
+  left of the steps of `workflow-ticket` after its step 2. No such issue, or more than one: Not done.
 - **A stop before the issue exists:** list the task, the question and the state under "Not done". There is no
   comment and no label.
-- **A stop before the branch exists,** also with an issue: move the planning folder of this run from the main checkout
-  to the scratchpad, because it would stop later runs, and name its path in the report.
+- **A planning folder with no issue number** in the main checkout stops later runs. On a stop, move the one of this
+  run to the scratchpad, and name its path in the report. A folder with the number stays: `workflow-branch` moves it
+  in the next run of the ticket.
 
 ## Owner instructions
 
