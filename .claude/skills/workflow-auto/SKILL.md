@@ -83,8 +83,9 @@ an old one) whose first lines give the argument and the mode from `$ARGUMENTS` (
 
 After a summary of the conversation, read the report again. If you cannot read the mode in its first
 lines, use `--ask-merge`. Then finish each export whose record `<scratchpad>/export-*.md` has no `closed:` line
-("An export with an open record" in `EXPORT-RECOVERY.md`). Look for one at the start and before each ticket too. An
-early stop lists each one under "For you".
+("An export with an open record" in `EXPORT-RECOVERY.md`). When the next step of the ticket you work on
+runs in its worktree, enter that worktree again first. Look for an open record at the start and before each ticket
+too. An early stop lists each one under "For you".
 
 At the start, first check the CI run on `main`, so that a stop below does not hide a red one. Run
 `git fetch origin main`, and check the run of the commit that `git rev-parse origin/main` prints, as step 9

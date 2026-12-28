@@ -42,7 +42,8 @@ confirmed findings, push, PR, the PR review loop, cleanup after the merge, and t
 the ticket with its merge (`EXPORT.md`).
 
 After a summary of the conversation, finish each export whose record `<scratchpad>/export-*.md` has no `closed:`
-line ("An export with an open record" in `EXPORT-RECOVERY.md`).
+line ("An export with an open record" in `EXPORT-RECOVERY.md`). When the next step of the ticket runs in its
+worktree, enter that worktree again first.
 
 At the start, and before a ticket starts, read `EXPORT.md`. If `$WT_ROOT/history-hold.md` exists,
 report the hold and stop. Go on only when the owner confirms that the secret is revoked and that

@@ -29,7 +29,8 @@ First do this, in this order:
 - Below, only a PR of this run counts. When it is merged or closed and it has no output file, also none with
   `-checked` in its name, say so in the report.
 
-Then take the first case that fits:
+Then take the first case that fits. In cases 1 to 3, the cleanup leaves a worktree or a branch that is not at an
+export commit or at the recorded commit of `origin/main`: it is the one of another run. Name it in the report.
 
 1. The record says `public secret`: "A public secret", what is not done.
 2. The record says `failed:` or `no export needed`: the cleanup of "A failed export", what is not done.
@@ -42,11 +43,13 @@ Then take the first case that fits:
 For the other cases, look at the worktree first. Its path is in the block of
 `git -C "$MAIN" worktree list --porcelain` that has the line `branch refs/heads/export/<n>-history`. With no such
 block, or with a folder that is missing or empty, take case 8. Run the next commands in it, never in the main
-checkout. Take case 8 too when its `HEAD` is not an export commit and not the recorded commit of `origin/main`, or
-when no merge is open (`git rev-parse -q --verify MERGE_HEAD` prints nothing) and `git status --porcelain` names a
-path that is not in `docs/history/` and is not `docs/decisions/README.md`.
+checkout. Take case 8 too when none of the cases 5 to 7 fits, when its `HEAD` is not an export commit and not the
+recorded commit of `origin/main`, or when no merge is open (`git rev-parse -q --verify MERGE_HEAD` prints nothing)
+and `git status --porcelain` names a path that is not in `docs/history/` and is not `docs/decisions/README.md` or a
+temporary file of the export next to it (`README.md.partial`, `README.md.pending`, `README.md.pending.partial`).
 
-Then **put the worktree back**. What is not committed is only a copy that the export makes again. Run
+Then **put the worktree back**. What is not committed is only a copy that the export makes again. Delete the three
+temporary files, if they are there. Run
 `git add -- docs/history docs/decisions/README.md`. Then, with an open merge, run `git merge --abort`; if not, run
 `git restore --staged --worktree -- docs/history docs/decisions/README.md`. When a command fails, or
 `git status --porcelain` is not empty after it, take case 8.
