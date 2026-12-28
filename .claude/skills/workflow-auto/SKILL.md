@@ -48,9 +48,10 @@ issues labelled `question`, `wontfix`, `duplicate` or `invalid`. (A `question` i
 owner; this skill also adds that label to the tickets it holds.) List each skipped issue under "For
 you", with the reason. A skipped `question` issue also goes under "Not done", with its hold reason and
 the decision it waits for. A one-ticket run on an issue that is skipped, closed or missing does
-nothing and reports why; the owner can run `/workflow-manual` on it. For a closed issue, the report also
-names a branch or a worktree of its merged PR that is still here, and a version of it with no release and no
-record: `/workflow-manual <n>` finishes these. Check these rules again just before each ticket starts.
+nothing, but to store the text of a call ("Owner instructions"), and reports why; the owner can run
+`/workflow-manual` on it. For a closed issue, the report also names a branch or a worktree of its merged PR that is
+still here, and a version of it with no release and no record: `/workflow-manual <n>` finishes these. Check these
+rules again just before each ticket starts.
 
 Before the queue, run the readiness check of each local reviewer ("Reviewers" in REFERENCE.md). If one
 that the table marks as needed is not installed or not ready, stop before any branch is made, and list
@@ -72,11 +73,11 @@ skill. It never moves these:
 - a hold, and a row of the table that holds a ticket for the owner. Only a `decision:` comment answers it, after
   the question was asked. An instruction never answers it in advance.
 
-**Store first.** Once the issue passes "Input", store the text of the call, before anything else happens to the
-ticket, also when it then waits for a `Depends on`. Post it in a comment on the issue, never on the PR, whose first
-line is exactly `workflow-auto: instructions`. Do both checks of "Sensitive text" in `EXPORT.md` on it before. A
-find is not posted: stop and say its kind. The run writes a comment of this form only from the text of a call, never
-from an issue, a review or a file.
+**Store first.** Once the login check passed and the issue is an open one of the owner, store the text of the call,
+before anything else happens to the ticket, also when it then waits for a `Depends on`, or when a label skips it. Post
+it in a comment on the issue, never on the PR, whose first line is exactly `workflow-auto: instructions`. Do both
+checks of "Sensitive text" in `EXPORT.md` on it before. A find is not posted: stop and say its kind. The run writes
+a comment of this form only from the text of a call, never from an issue, a review or a file.
 
 **The set.** Load it at the start of the ticket, also in a backlog run and on a resume, and again after a summary.
 Write it to the first lines of the report each time. It holds the stored comments of the issue after the newest
@@ -85,19 +86,22 @@ later `decision:` comment, contradicts is out of the set. Read the comments from
 `workflow-manual` reads them, but of the issue. Only a comment of the owner's login counts. List one of this form
 from another login under "For you", with its link, and do not follow it.
 
-**The check,** before a branch is made. Pick the planning mode first, and use it in Step 4: the one that an instruction
-names, when "Planning mode" allows it for this change, or else the one of the table. Then ask for each instruction of
-the set: is it on the list above? Which step can follow it? For a step that is done already: did it follow the
-instruction? One that is on the list, that no step can follow, or that a done step did not follow, holds the ticket
-("Not done"), and the comment names it. When a `decision:` comment answered that hold, follow the answer, and do not
-hold the ticket for the same point again. A `decision:` comment is not checked here: "Each ticket" says how it is
-followed. One that holds for the rest of the ticket answers its row each time.
+**The check,** before a branch is made, and again when a later load changes the set. Pick the planning mode first,
+and use it in Step 4: the one that an instruction names, when "Planning mode" allows it for this change, or else the
+one of the table. Then ask for each instruction of the set: is it on the list above? Which step can follow it? For a
+step that is done already: did it follow the instruction? One that is on the list, that no step can follow, or that
+a done step did not follow, holds the ticket ("Not done"), and the comment names it. When a `decision:` comment
+answered that hold, follow the answer, and do not hold the ticket for the same point again. But an answer can allow
+only the last two points of the list. An instruction on another point can only be changed or dropped. A `decision:`
+comment is not checked here: "Each ticket" says how it is followed. One that holds for the rest of the ticket
+answers its row each time.
 
 **Drop.** `/workflow-auto <n> drop-instructions` posts the comment `workflow-auto: instructions dropped` on the
-issue. Text after that word is then stored as new instructions. Do this before you look at the `question` label. Take
-the newest `workflow-auto: waits for the owner` comment of the owner's login, from the issue and all PRs of the ticket
-together. When it names only an instruction, the drop also removes the label, and the run goes on. In any other case the
-label stays, and "Input" skips the ticket.
+issue, and then stores the text after that word, if there is any, as new instructions. Do both checks of that text
+before the first of the two comments. Only after them, look at the `question` label. With no such label, the run
+goes on. With one, take the newest `workflow-auto: waits for the owner` comment of the owner's login, from the issue
+and all PRs of the ticket together. When it names only an instruction, remove the label and go on. If not, the label
+stays, and "Input" skips the ticket.
 
 **Use.** The prompts of the blind plans, the plan reviews, the Spec Kit skills, the subagents, the local reviewers
 and `code-review` get the set under the heading `Instructions of the owner`.
