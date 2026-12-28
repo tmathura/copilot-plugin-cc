@@ -52,8 +52,8 @@ The PR is ready when all of these are true:
   after "Wait for CI", shows no new finding. A new one opens that loop again.
 - `gh pr view <n> --json state,isDraft,mergeable,mergeStateStatus,headRefOid,baseRefName` shows
   `OPEN`, not a draft, `MERGEABLE`, `CLEAN`, a `headRefOid` equal to the PR head, `HEAD` level with it
-  ("The PR head" in `PR-REVIEW-LOOP.md`), and the base `main`. Read it after the checks have ended: while a required check runs, the state is
-  `BLOCKED`.
+  ("The PR head" in `PR-REVIEW-LOOP.md`), and the base `main`. Read it after the checks have ended: while a required
+  check runs, the state is `BLOCKED`.
 - The working tree is clean.
 
 **Wait for CI.** First run `git fetch origin`. When `git merge-base --is-ancestor origin/main HEAD` exits with 1, do
@@ -96,8 +96,9 @@ for it only when all the rest of "Passed" is true. This command prints a line wi
   commit: it is not ready.
   - The working tree and the index must be clean, and `HEAD` must be level with the PR head ("The PR head" in
     `PR-REVIEW-LOOP.md`) that both looks used. When that head has the subject
-    `[#<n>] Start the CodeQL scan` already, the one start is used up: the PR is not ready. When only the local `HEAD` has this subject, its parent is level with the PR head, and
-    `git diff --quiet HEAD^ HEAD` exits with 0, an earlier push failed: push it, with no second commit.
+    `[#<n>] Start the CodeQL scan` already, the one start is used up: the PR is not ready. When only the local `HEAD`
+    has this subject, its parent is level with the PR head, and `git diff --quiet HEAD^ HEAD` exits with 0, an earlier
+    push failed: push it, with no second commit.
   - Commit with `workflow-commit`, the description `Start the CodeQL scan` and `--allow-empty`. Push with
     `git push --porcelain origin HEAD`. This commit starts no new review round ("Code review round" in
     `REVIEW-LOOP.md`, and the end rule of `PR-REVIEW-LOOP.md`). The PR body must say it under **Testing** before the

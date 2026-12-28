@@ -111,8 +111,8 @@ not applied: <name>: <finding>: <the owner's choice | the owner stopped the loop
   review loop, the line starts with `PR review round <k>`, and `<k>` counts these records on the branch.
 - **The verdict list** has one item for each reviewer, joined by `; `. An item is `<name> <verdict>`, then
   `, <n> findings` when there are any. A reviewer that did not run has its skip record, for example
-  `Codex: skipped, not available`. An online item ends with `(review <id>)`, or `(no review id)`. A verdict that cannot be
-  read is `verdict unknown`, never `approve`. A check that ran twice in one round gets one item.
+  `Codex: skipped, not available`. An online item ends with `(review <id>)`, or `(no review id)`. A verdict that
+  cannot be read is `verdict unknown`, never `approve`. A check that ran twice in one round gets one item.
 - **The names** are the record names of "Reviewers" in `REFERENCE.md`, and `code-review`, `docs check`,
   `speckit-analyze`, or `unknown` for any other source.
 - **The class** is one of `wrong`, `out of scope`, `by design`, `rare case`, `wording only`, `other`.
@@ -125,9 +125,10 @@ not applied: <name>: <finding>: <the owner's choice | the owner stopped the loop
   makes no commit: it gets a closing record in the PR body ("PR body" in `REFERENCE.md`).
 - **Stop the loop:** when the owner stops a loop, first write and commit the record, with a `not applied:` line
   for each finding that is still open.
-- **The head counts,** in a code review round and in step 5 of the PR review loop. A round can end the loop only when the head in its first line is the parent of its commit.
-  When it is not, or when the record has a `not applied:` line, the next round reviews the whole branch. For a round
-  of the online reviewers, only the end rule in `PR-REVIEW-LOOP.md` counts.
+- **The head counts,** in a code review round and in step 5 of the PR review loop. A round can end the loop only when
+  the head in its first line is the parent of its commit. When it is not, or when the record has a `not applied:`
+  line, the next round reviews the whole branch. For a round of the online reviewers, only the end rule in
+  `PR-REVIEW-LOOP.md` counts.
 
 The plan review has no commit. Its record is in the plan comparison ("The end line", below).
 
@@ -199,10 +200,10 @@ code review round, first make the two tests above. The resume still goes on from
   committed, starts a new loop. The commit of the spec review page and the commits of the PR review
   loop do not;
 - PR review loop step 5: when no commit but one of the spec review page is after the last commit of step 6
-  (its verdict list has a `code-review` item), that commit has no finding that is fixed or open, and the working tree is clean but for that page and for untracked files that are not the ticket's,
-  steps 5 and 6 are done: go on at step 7 of that loop.
-  (Other changes that are not committed belong to a later round.) When the commit is pushed already, do
-  what is left of steps 7 to 9.
+  (its verdict list has a `code-review` item), that commit has no finding that is fixed or open, and the working tree
+  is clean but for that page and for untracked files that are not the ticket's, steps 5 and 6 are done: go on at step
+  7 of that loop. (Other changes that are not committed belong to a later round.) When the commit is pushed already,
+  do what is left of steps 7 to 9.
 
 ### Background calls
 

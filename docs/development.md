@@ -58,10 +58,10 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    these commits changes nothing but that page ("A range with nothing
    to review" in `.claude/skills/workflow-common/REVIEW-LOOP.md`). Fix the confirmed findings,
    test, and commit. Each round commits, and the commit body says how each finding of each reviewer ended ("The
-   record of a round" in `.claude/skills/workflow-common/REVIEW-LOOP.md`). Stop when each finding of the round is a repeat of an earlier round, when all of
-   them approve with no finding to fix, or when no finding of the round changes a requirement or a contract (the rule is
-   in `.claude/skills/workflow-common/REVIEW-LOOP.md`). If a local reviewer is not set up, run this step and step 9 without it, and
-   say so in the PR.
+   record of a round" in `.claude/skills/workflow-common/REVIEW-LOOP.md`). Stop when each finding of the round is a
+   repeat of an earlier round, when all of them approve with no finding to fix, or when no finding of the round
+   changes a requirement or a contract (the rule is in `.claude/skills/workflow-common/REVIEW-LOOP.md`). If a local
+   reviewer is not set up, run this step and step 9 without it, and say so in the PR.
 8. Open a PR into `main`. Just before each push, here and in step 9, do the page step ("Spec review
    page" in `.claude/skills/workflow-common/REFERENCE.md`). The online reviewers review each push. The
    PR body is the record of the ticket that `main` keeps ("History", below), so it says what
