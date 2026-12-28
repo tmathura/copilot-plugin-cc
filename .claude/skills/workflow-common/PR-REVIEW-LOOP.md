@@ -93,7 +93,9 @@ Each round:
    local reviewer, with the
    working-tree call of its file and the findings as the focus. Check its findings too. If you fix any
    of them, run the commands again. Repeat this step until the loop ends by the end conditions of
-   `REVIEW-LOOP.md`. When condition 3 ends it, its end line goes in the commit body of step 6.
+   `REVIEW-LOOP.md`. When condition 3 ends it, its end line goes in the commit body of step 6. When a change of
+   the scope holds the ticket ("Checking review findings" in `REFERENCE.md`), steps 5 and 6 run no more reviews: go on
+   at the commit of step 6.
 6. **Review the diff.** Read "Code review round" in `REVIEW-LOOP.md` before this step. Run `code-review`
    on the working diff, with the list of rejected findings, then the docs check of `workflow-manual` Step
    7 and, with Spec Kit feature planning, its `/speckit-analyze`. All skip the spec review page ("The spec

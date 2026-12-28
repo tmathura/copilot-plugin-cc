@@ -381,9 +381,10 @@ loop the push and the replies. The thread of this finding stays open. The commen
 the finding, so post it before the commit. It names each such finding, also when another reason holds the ticket. After
 a plan review, it also gives a plan-mode plan in full, or names the planning folder.
 
-A resume first reads all comments that held the ticket, and settles each change of the scope that they name. One is
-settled when a commit, the plan or a `rejected:` entry shows it. An answer counts when it came after the comment that
-names the finding. With no answer, `workflow-manual` asks, and `workflow-auto` does not start the ticket. To add it is a
+A resume first reads all comments that held the ticket, on the issue and on the PR, and settles each change of the
+scope that they name. One is settled when a commit, the plan or a `rejected:` entry shows it. An answer counts only for
+the findings that it answers. Both count only when they came after the newest comment that names the finding. With no
+answer, `workflow-manual` asks, and `workflow-auto` does not start the ticket. To add it is a
 Step 4 change of `workflow-manual`, with the scope line, Step 5 and Step 6, or a change of the plan. To leave it out is
 a `rejected:` entry, with the answer as the reason, in the record of the next round. Then reply to its thread and
 resolve it. A resume that settles one runs the plan review again, or Step 7 and all that follows it, also when a loop
