@@ -56,9 +56,10 @@ before it is committed, and the review context leaves out an untracked file over
 each file.
 
 - `<files>` is every file below `<folder>`, but not a `review.html` that the skill built.
-- `<issue>` is what the plan must meet. In a prompt file, it is the text of the issue or the task description. In a
-  focus text, it is one line: the number, and each requirement and acceptance criterion in short.
-- Step 7 of an upstream port with the verdict `invalid` uses the assessment text too, without its last sentence.
+- `<issue>` is what the plan must meet: the requirements and acceptance criteria of the issue, in its own words. With
+  no issue yet, it is the task description with the owner's answers. In a focus text, it is on one line.
+- Step 7 of an upstream port with the verdict `invalid` uses the assessment text too, without its last sentence,
+  because that call has its own verdict form.
 
 **Spec:**
 
@@ -73,11 +74,11 @@ each file.
 **Assessment** (in the prompt file):
 
 > Read <folder>/assessment.md directly. When a read is refused or cut off, read it by line ranges, to its last line.
-> If you still cannot read a part, name it as a finding, and do not approve. The fix must meet this: <issue>. Check
+> If you still cannot read a part, name it as a finding, and do not approve. The issue asks for this: <issue>. Check
 > that: the cause is the real one, shown in the code, and not the guess of the reporter; the fix is the smallest one
 > that removes the cause, or for an upstream port, the upstream change; the listed tests would have failed before the
-> fix; the Constitution Check is honest. For the verdict `invalid`, check in place of the fix and the tests that the
-> code shows why the bug does not apply. Give each finding with its file and line. End with `approve` or
+> fix; the Constitution Check is honest. For the verdict `invalid`, there is no fix: check in place of the fix and the
+> tests that the code shows why the bug does not apply. Give each finding with its file and line. End with `approve` or
 > `needs-attention`.
 
 ### No requirement or contract change
@@ -94,6 +95,8 @@ It is not true when:
 
 - a reviewer that was ready when the round started gave no report in it (its call failed, or it gave
   no verdict);
+- a reviewer says that it could not read a part of what it had to review. The next round asks it again. The second
+  time in a row, it is not ready for the rest of the ticket;
 - the round leaves a `not applied:` line (below);
 - the round reviews commits, and `HEAD` is not the head that `git rev-parse HEAD` gave before the
   reviewers started. Read it again just before you write the record, also after an answer of the
