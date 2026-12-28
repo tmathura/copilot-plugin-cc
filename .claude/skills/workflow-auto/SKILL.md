@@ -83,9 +83,11 @@ checked text goes into the report, the blind plan and the issue. Until then the 
   issue number, do its steps after step 2 once more. With no number, first look for one issue of the owner that has a
   higher number and exactly that title. No such issue, more than one, or a second failure: Not done.
 - **A stop with no issue number:** list the task, the question and the state under "Not done". The steps of "Not done"
-  do not apply: there is no comment and no label. Move an untracked planning folder of this run from the main checkout
-  to the same path below `$WT_ROOT/plan-<name>-<date and time>/`, because it would stop later runs, and name its path
-  in the report. No run takes it back, unless the owner renames that place to `plan-<n>` for an issue.
+  do not apply: there is no comment and no label.
+- **A stop before the branch exists,** or before its worktree has the planning folder: the next run plans again. Move
+  the untracked planning folder of this run from the main checkout to `$WT_ROOT/plan-<name>-<date and time>/`, which
+  git ignores, because it would stop later runs. It is only kept for the owner: name its path in the report. When the
+  issue exists, take its `## Plan comparison` section and its folder line out.
 
 ## Owner instructions
 
@@ -307,10 +309,7 @@ secret is no such question: no answer lets the run go on ("A public secret" in `
 
 For the ticket this run was working on:
 
-1. Leave its branch and worktree as they are. A planning folder of the ticket that is still untracked in the main
-   checkout, also one that has no number in its name yet, would stop other tickets: move it to the same path below
-   `$WT_ROOT/plan-<n>/`, which git ignores, and name that path in the report and in the comment. The next run of the
-   ticket takes it back ("Input" in the `SKILL.md` of `workflow-manual`).
+1. Leave its branch and worktree as they are.
 2. If it has an open PR that is not a draft, make it a draft with `gh pr ready <n> --undo`, and
    comment `workflow-auto: made draft`. Do not post that comment for a PR that was a draft already:
    `workflow-manual` Step 8 reads it to know who made the draft.
