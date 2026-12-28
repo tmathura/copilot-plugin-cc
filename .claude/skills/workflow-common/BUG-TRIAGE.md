@@ -46,26 +46,18 @@ fix and test only for a ticket that used bug triage.
   sees, or needs a choice between approaches that the issue leaves open. A fix that gives an output its
   documented shape back, or a new text in a message for people, is no contract change.
 - **Mode: spec flow:** ask as soon as this line is written, before the plan review: **Plan again in the spec flow
-  (Recommended)** / **Another fix that needs no such change** (not for an upstream port) / **Stop**. When the need
-  shows later, write the line first, with the change that needs it above it, then ask. When a review finding shows
+  (Recommended)** / **Stop**. When the need shows later, change the line first, then ask. When a review finding shows
   it, "Checking review findings" in `REFERENCE.md` comes first. When the finding stays in the ticket, ask this
-  question before you make its fix. While the line says `Mode: spec flow`, no fix goes on. Write each of the first
-  two answers in the issue (or in the ticket draft), with the change that it is about. A resume asks again when this
-  change has no such answer.
-  - **Plan again:** from here on, the ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no bug
-    skill runs. Do this in order. While the bug folder is there, a resume first does what is left of it:
-    1. Write the spec. It takes over the cause and the approaches from `assessment.md`, and its plan says what happens
-       to a code change that already began.
-    2. In an issue that exists, the folder line becomes the `Spec:` line, and a `loop ended:` line of the old plan
-       review goes away. The issue keeps its `bug` label.
-    3. Run the plan review of the spec.
-    4. Delete the bug folder, so the ticket has one planning folder.
-  - **Another fix:** the bug triage starts again from the remediation. Do this in order. A resume starts it again
-    while the line still says `Mode: spec flow`:
-    1. Take out the code of the old fix, but keep a test that reproduces the bug. Delete `fix.md` and `test.md`.
-    2. Put the other fix in `assessment.md` by hand, in place of the old remediation. A `loop ended:` line of the old
-       plan review goes away.
-    3. Write `Mode: bug triage`. Then run the plan review, and go on as for a first fix.
+  question before you make its fix. While the line says `Mode: spec flow`, no fix goes on. Write the answer **Plan
+  again** in the issue (or in the ticket draft). A resume asks again when it is not there. From this answer on, the
+  ticket is a spec flow ticket ("Planning mode" in `REFERENCE.md`), and no bug skill runs. Do this in order. While the
+  bug folder is there, a resume first does what is left of it:
+  1. Write the spec. It takes over the cause and the approaches from `assessment.md`, and its plan says what happens
+     to a code change that already began.
+  2. In an issue that exists, the folder line becomes the `Spec:` line, and a `loop ended:` line of the old plan
+     review goes away. The issue keeps its `bug` label.
+  3. Run the plan review of the spec.
+  4. Delete the bug folder, so the ticket has one planning folder.
 - **Upstream port:**
   - Input to assess is plain text, no URL: the upstream commit SHA, the pasted upstream diff, and
     the upstream-to-local file map from `UPSTREAM.md`. The proposed fix must be the upstream change.
