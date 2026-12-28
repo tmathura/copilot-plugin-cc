@@ -8,13 +8,15 @@ pushed sha" is this run's last pushed commit.
 
 A record `<scratchpad>/export-<n>.md` with no `closed:` line. First handle each open subagent call ("Subagents" in
 `REFERENCE.md`). Leave the export worktree if the session is in it (`ExitWorktree`, `keep`). Check each saved output
-of `gh pr merge` and `gh pr close` that is not checked yet (the end of "History export").
+of `gh pr merge` and `gh pr close` of this export again (the end of "History export"). When the PR is merged or
+closed and there is no such output, say so in the report.
 
 "An export commit" below is the commit of a commit, `pushing` or `pushed` line of the record. When the `HEAD` of the
 worktree is in no line, its first parent is an export commit or the recorded commit of `origin/main`, and its
 subject is the export subject in "Naming" or the one of "Behind main", this run made it: add its line first. A PR is
 this run's when the record has its number, or when its head is an export commit. Look for it with the call of "A
-failed PR create".
+failed PR create". When this call or the `ls-remote` below fails twice, change nothing, leave the record open, and
+report it.
 
 Take the first case that fits:
 
@@ -78,8 +80,8 @@ Step 7, when the line for the branch does not start with `*`.
 
 ## An export that is not wanted
 
-Step 7, when the merged-PR lookup after the first push prints anything but `0` or fails twice. Delete
-this run's branch on the remote, only while it still holds this run's commit:
+Step 7, when the merged-PR lookup after the first push prints anything but `0` or fails twice. First add
+`failed: not wanted` to the record. Delete this run's branch on the remote, only while it still holds this run's commit:
 `git push --force-with-lease=refs/heads/export/<n>-history:<the pushed sha> origin :refs/heads/export/<n>-history`.
 Leave the worktree with `ExitWorktree` (`keep`), remove the worktree and the local branch as in "A
 failed export", and report it.
