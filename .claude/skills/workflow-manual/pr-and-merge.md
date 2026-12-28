@@ -72,10 +72,11 @@ background `exec sleep 30` and watch again. Stop what still runs with `TaskStop`
     first**.
   - No failure is of that kind: read the CI run (`gh run view <run id> --json attempt,status`). When its `attempt` is
     1 and it has ended, rerun the failed job once with `gh run rerun --job <job id>` (the `databaseId` from
-    `gh run view <run id> --json jobs`), or with `gh run rerun <run id> --failed` when more than one failed. Start a
-    new timer. Wait until `attempt` is higher, watch the run with `exec gh run watch <run id>`, and read the checks
-    again. In every other case the PR is not ready, and the report names the failed job: `attempt` was above 1 already,
-    the run has not ended, GitHub refuses the rerun or does not start it, or the job fails again.
+    `gh run view <run id> --json jobs`), or with `gh run rerun <run id> --failed` when more than one failed. Stop
+    the old timer and start a new one, which holds for all that follows: wait until `attempt` is higher, watch the
+    run with a background `exec gh run watch <run id>`, and read the checks again. In every other case the PR is not
+    ready, and the report names the failed job: `attempt` was above 1 already, the run has not ended, GitHub refuses
+    the rerun or does not start it, or the job fails again.
 - **Not finished:** the timer ended, and no check failed (after a rerun: the rerun did not end). The PR is not
   ready. Ask: **Wait again (Recommended)** / **Stop**. To wait again, start this part again.
 
