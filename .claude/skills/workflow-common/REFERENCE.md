@@ -579,7 +579,8 @@ The squash commit on `main` is this body, and the history entry of the ticket po
   dropped options.
 - **A closing record** for each online review that ended the PR review loop with nothing left:
   `### <name> closing review (<date>, head <short sha>): <verdict item>`, under **Review rounds**. The whole record
-  of a round that changed nothing goes there too. Each later rewrite of the body keeps both, also in an export PR.
+  of a round of the online reviewers that changed nothing goes there too. Each later rewrite of the body keeps both,
+  also in an export PR.
 - Leave out **Review rounds** until there is something to report.
 - A new PR for a branch that has closed or merged PRs has one line `Replaces #<old PR>` for each of them in
   **State**. Each rewrite keeps these lines: the PR review loop reads the PRs that they name.

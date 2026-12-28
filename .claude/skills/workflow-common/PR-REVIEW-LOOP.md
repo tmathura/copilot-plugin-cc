@@ -121,7 +121,7 @@ Each round:
    answer. Each pass commits as in step 5, also a pass with no finding.
 
    When step 7 stops on a change that is not committed, do what `workflow-manual` Step 8 says for it, with
-   the commands and steps 5 and 6 here in place of its Steps 5 to 7.
+   the commands, a commit with the ticket's subject form, and then steps 5 and 6 here in place of its Steps 5 to 7.
 7. **Push and rewrite the PR body.** Do "Spec review page" in `REFERENCE.md`, then invoke
    `workflow-pr`.
 8. **Reply to every thread and resolve it.** Say what was done, or why the finding was rejected. Only

@@ -204,8 +204,8 @@ code review round, first make the two tests above. The resume still goes on from
   open, and the working tree is clean but for that page and for untracked files that are not the ticket's, steps 5
   and 6 are done: go on at step 7 of that loop. (Other changes that are not committed belong to a later round.) When
   the commit is pushed already, do what is left of steps 7 to 9. When commits `Address PR review round <k>` are not
-  pushed and steps 5 and 6 are not done, go on at step 5 before any push. Go on at step 6 only when the newest of
-  these commits has an end line that counts, or is one of step 6.
+  pushed and steps 5 and 6 are not done, go on at step 5 before any push. Go on at step 6 only when the newest commit,
+  but for one of the spec review page, has an end line that counts, or is one of step 6.
 
 ### Background calls
 
@@ -311,8 +311,9 @@ skip only their part of the round. The PR names each of them as not available.
   Give `code-review` the range, then this text and the whole list:
   `Earlier review rounds rejected these findings, with these reasons. Do not raise them again in
   other words; raise one only with new evidence:`. The docs check and step 6 of the PR review loop use
-  the same list. For that step 6, add the lines of the same kinds from the two other sources that "PR body" in
-  `REFERENCE.md` names. Every finding that is still reported is checked as usual.
+  the same list. For that step 6, add the rejected findings and the owner's choices from the two other sources that
+  "PR body" in `REFERENCE.md` names (the commits of that loop and the present PR body), in the form that they have
+  there. Every finding that is still reported is checked as usual.
 - **An empty commit that starts the CodeQL scan** ("Wait for CI" in `workflow-manual/pr-and-merge.md`) needs no
   round, and it does not open a loop that ended. That holds for a commit with the subject
   `[#<n>] Start the CodeQL scan` only when `git diff --quiet <sha>^ <sha>` exits with 0. Check it for each such
