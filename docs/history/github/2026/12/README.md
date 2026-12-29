@@ -17,7 +17,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #190: Make workflow-pr look only for an open PR on the branch](issue-190.md), closed
 - [Issue #191: Resume a ticket whose PR has merged, and stop on a closed issue](issue-191.md), closed
 - [Issue #192: Find a ticket's remote branch on resume and catch up with it first](issue-192.md), closed
-- [Issue #193: Give workflow-manual resume a table of where each ticket state resumes](issue-193.md), open
+- [Issue #193: Give workflow-manual resume a table of where each ticket state resumes](issue-193.md), closed
 - [Issue #194: Bound the CI wait before a merge, and rerun an unrelated failed job in a manual run](issue-194.md), closed
 - [Issue #195: Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings](issue-195.md), open
 - [Issue #196: Let workflow-auto start from a new task text](issue-196.md), closed
@@ -167,6 +167,7 @@ Built by `npm run history`. Do not edit.
 - [PR #423: \[#209\] Read the planning folder of a ticket at session start](pull-423.md), merged
 - [PR #425: \[#181\] Keep the review rounds in the planning folder](pull-425.md), merged
 - [PR #427: \[#210\] Run the Spec Kit analysis until it is clean](pull-427.md), merged
+- [PR #429: \[#193\] Give the resume a table of where each state goes on](pull-429.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

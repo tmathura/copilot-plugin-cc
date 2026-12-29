@@ -2,12 +2,12 @@
 kind: "issue"
 number: 193
 title: "Give workflow-manual resume a table of where each ticket state resumes"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:14Z"
-closed_at: null
+closed_at: "2026-12-29T17:16:09Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/193"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
