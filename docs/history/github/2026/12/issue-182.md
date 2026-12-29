@@ -2,12 +2,12 @@
 kind: "issue"
 number: 182
 title: "Add a command that counts review rounds and findings per reviewer"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:35Z"
-closed_at: null
+closed_at: "2026-12-29T23:06:58Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/182"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
