@@ -62,6 +62,14 @@ test("the after-compaction hook names the files to read again and the rule for c
   ]) {
     assert.ok(text.includes(part), `missing: ${part}`);
   }
+  const planning =
+    'On a branch feature/<n>-* or bugfix/<n>-*, first read the planning folder of the ticket, as "Session start" in CLAUDE.md says (spec.md and tasks.md, or assessment.md and fix.md), and say in one line what you read. This also holds for a session that runs no workflow.';
+  assert.ok(text.includes(planning), `missing: ${planning}`);
+  // A session that does not run the workflow stops at the next sentence.
+  assert.ok(text.indexOf(planning) < text.indexOf("If this session does not run workflow-auto"));
+  const claude = readFileSync(new URL("../CLAUDE.md", import.meta.url), "utf8");
+  assert.match(claude, /^## Session start\r?$/m);
+  assert.ok(flat(claude).includes("The code is the source of truth for how it works today."));
 });
 
 test("each skill file that the after-compaction hook names by path exists", () => {
@@ -127,6 +135,7 @@ test("each file next to REFERENCE.md has a row in its table of files", () => {
 test("each pointer to a section of a file names a heading or a bold label there", () => {
   const texts = new Map(skillFiles.map((file) => [file, readFileSync(new URL(file, SKILLS), "utf8")]));
   texts.set("docs/development.md", readFileSync(new URL("../docs/development.md", import.meta.url), "utf8"));
+  texts.set("./CLAUDE.md", readFileSync(new URL("../CLAUDE.md", import.meta.url), "utf8"));
   const sources = [...texts].filter(([file]) => !file.startsWith("docs/"));
   sources.push(["settings.json", compactHook().command]);
   let count = 0;
