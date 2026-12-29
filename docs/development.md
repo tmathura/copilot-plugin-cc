@@ -215,6 +215,9 @@ exact.
 | `docs/history/README.md`, `current-state.md`, `open.md`, `gaps.md`, each month's `README.md`, `docs/decisions/README.md` | The index, the current state, the open issues and PRs, the facts that no source gives yet, the list of decision records | The same command builds them. Do not edit them |
 | `docs/decisions/NNNN-title.md` | One decision | The session that makes the decision, by hand ("Decision records", below) |
 
+To see how many rounds and findings each reviewer had, in one ticket or in all, run
+`node .claude/skills/workflow-common/review-stats.mjs [<issue>]`. The head of the script says what it reads.
+
 The folders are by the year and month (UTC) of a date that never changes, so a link to a file
 stays good: the merge of the PR for an entry and for a release run, the creation for a raw copy.
 (A release run entry moves only if a second PR sets the same version again in another month,
