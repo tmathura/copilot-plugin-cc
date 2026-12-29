@@ -1021,6 +1021,16 @@ test("review-stats takes out of the PR review line only what a local record reje
   assert.deepEqual(broken.rows.Codex.slice(2), [1, 0, 1, 0, 0, 0]);
 });
 
+test("review-stats takes a listed finding with no class for the one that a local record rejected", () => {
+  const repo = makeRepo();
+  const line = "PR review: 1 round (Copilot (GitHub): no open issues). Rejected findings: Codex: a: b.";
+  const record = "PR review round 2 (2026-12-21, head 2123abc): Codex needs-attention, 1 finding";
+  commit(repo, squash(7, 8, line, "", record, "", "not applied: Codex: c: waits for the owner"));
+  commit(repo, squash(9, 10, line, "", record, "", "rejected: Codex: a: wrong: b"));
+  assertRow(stats(repo, ["7", "--ref", "HEAD"]).rows, "Codex", { rounds: 1, raised: 2, notApplied: 1, unknown: 1 });
+  assertRow(stats(repo, ["9", "--ref", "HEAD"]).rows, "Codex", { rounds: 1, raised: 1, wrong: 1 });
+});
+
 test("review-stats takes no finding out of the PR review line for a repeat in a local record", () => {
   const repo = makeRepo();
   const line =

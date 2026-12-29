@@ -696,7 +696,10 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
         .filter((text) => !onlineRounds.includes(text))
         .flatMap((text) => parseRecord(text.replace(/^repeat: .*/gm, ""))?.findings ?? []);
       for (const { name, outcome } of recorded) {
-        const at = others.findIndex((found) => found.name === name && found.outcome === outcome);
+        const find = (wanted) => others.findIndex((found) => found.name === name && found.outcome === wanted);
+        const same = find(outcome);
+        // The line can give a rejected finding with no class.
+        const at = same === -1 && ["wrong", "other"].includes(outcome) ? find("unknown") : same;
         if (at !== -1) {
           others.splice(at, 1);
         }
