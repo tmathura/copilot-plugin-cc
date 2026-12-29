@@ -426,18 +426,16 @@ step was cut off: copy the changed file, if it exists, to the scratchpad and nam
 report. Then put the page back as point 2 of "A failed page build" in `RECOVERY.md` says, with the
 current HEAD, and go on. With no marker, stop and report it.
 
-Run `git fetch origin`. The step applies only when a commit of the branch changed a Markdown file in the
-folder: `git log --format=%h origin/main..HEAD -- ':(icase)<folder>/*.md'` prints something. If one of
-these two commands fails, stop and report. Then take the first case that fits:
+Run `git fetch origin`, then `node .claude/skills/workflow-common/review-rounds.mjs current <folder>`. Exit 0: the
+step has nothing to do. That is so when no commit of the branch changed a Markdown file in the folder, for a page
+with no marker of the skill (it was written by hand), and for a page whose snapshot is not older than the last
+change of that Markdown. `review-rounds.md` never counts as such a change. Exit 1: it prints what is missing. When
+`git fetch` fails, or for exit 2, stop and report. After exit 1, take the first case that fits:
 
 - **An upstream port whose `assessment.md` verdict is now `invalid`** has no page. If the folder
   has a page the skill built, `git rm` it and commit with `workflow-commit`, the description
-  `Remove the spec review page` and the file list `<folder>/review.html`. Otherwise do nothing.
-- **A `review.html` with no marker of the skill:** do nothing. It was written by hand.
+  `Remove the spec review page` and the file list `<folder>/review.html`.
 - **No `review.html`:** build the first page with steps 1 and 2 below.
-- **A current page:** do nothing. `<hash>` is the snapshot in the page's `spec-review-snapshot` meta
-  tag. The page is current when `<hash>` does not end in `-wip` and
-  `git diff --name-only <hash> HEAD -- ':(icase)<folder>/*.md'` succeeds and prints nothing.
 - **Any other page:** refresh it with steps 1 and 2 below.
 
 1. Run `spec-review-page` on the folder in a subagent: an Agent call with `model: sonnet`
@@ -573,7 +571,8 @@ The squash commit on `main` is this body, and the history entry of the ticket po
   rewrite of the body reads all three sources of the findings and drops none:
   `collect-rejected.mjs` (the round commits of `workflow-manual` Step 7; "Code review round" in
   `REVIEW-LOOP.md` says what its exit codes mean), the bodies of the PR review loop commits on the
-  branch (`git log origin/main..HEAD`), and the present PR body (the only place for the findings of a
+  branch (`git log origin/main..HEAD`; with a planning folder,
+  `review-rounds.md` has them too), and the present PR body (the only place for the findings of a
   PR review round that only rejects).
 - A ticket whose issue has no `## Plan comparison` still gets the section, with only the line about
   dropped options.

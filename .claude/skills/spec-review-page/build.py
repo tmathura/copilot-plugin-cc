@@ -10,8 +10,8 @@ without one the build fails.
 The page is written to <spec dir>/review.html unless --out is given. An existing file is
 overwritten only when it carries this skill's marker, so a hand-written review.html is never lost.
 
-Every line of every Markdown file becomes an anchored span, so a citation such as
-#spec-md-L142 jumps to spec.md line 142. The build fails when a citation has no anchor,
+Every line of every Markdown file, except <spec dir>/review-rounds.md, becomes an anchored span,
+so a citation such as #spec-md-L142 jumps to spec.md line 142. The build fails when a citation has no anchor,
 prints every cited line for checking, and prints the word count of the open sections.
 """
 
@@ -144,8 +144,8 @@ def same_file(a: pathlib.Path, b: str) -> bool:
 
 
 def markdown_files(spec: pathlib.Path) -> tuple[list[pathlib.Path], str | None]:
-    """Return every Markdown file under spec, or an error when the folder or anything in it is a
-    link, or a folder in it cannot be read. The page embeds what it reads and is committed, so the
+    """Return every Markdown file under spec, except its own review-rounds.md, or an error when the
+    folder or anything in it is a link, or a folder in it cannot be read. The page embeds what it reads and is committed, so the
     walk stops at the first link before it goes into one: a link can point outside the folder (such
     as at a .env), loop back into it, or show a folder twice."""
     # A link on the way to the folder leads elsewhere as much as one inside it, for example a
@@ -179,6 +179,9 @@ def markdown_files(spec: pathlib.Path) -> tuple[list[pathlib.Path], str | None]:
                 return [], f"refusing to read {spec}: {entry.relative_to(spec).as_posix()} is a link"
         for n in names:
             if not n.lower().endswith(".md"):
+                continue
+            # The records of the review rounds are no part of the spec.
+            if n == "review-rounds.md" and pathlib.Path(root) == spec:
                 continue
             try:
                 mode = os.lstat(os.path.join(root, n)).st_mode

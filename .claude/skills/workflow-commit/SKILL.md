@@ -93,7 +93,8 @@ new, stop and report it. Skip steps 3, 4 and 5, and commit with `--allow-empty` 
    question.
 8. **Commit.** Write the message to `<scratchpad>/commit-msg.txt` with the file tool, not with a
    shell heredoc. Before you show it (step 7) or commit, run both checks on that file, with
-   `scan --merge-message`. A find is replaced in the file, and the file is checked again. The message:
+   `scan --merge-message`. A find is replaced in the file, and the file is checked again. A find in a round record
+   stops the commit: the caller changes the record and its entry ("The record file" in `REVIEW-LOOP.md`). The message:
 
    ```text
    [#<n>] <Imperative description>

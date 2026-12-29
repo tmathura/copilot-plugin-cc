@@ -62,8 +62,9 @@ fix and test only for a ticket that used bug triage.
   `REFERENCE.md`), and no bug skill runs. Do this in order. While the bug folder is there, a resume first does what
   is left of it:
   1. Write the spec. It takes over the cause and the approaches from `assessment.md`.
-  2. In an issue that exists, the folder line becomes the `Spec:` line. A `loop ended:` line of the old plan review
-     goes away, also in a ticket draft. The issue keeps its `bug` label.
+  2. In an issue that exists, the folder line becomes the `Spec:` line. The `Plan review:` line of the old plan
+     review (in an older issue its `loop ended:` line) goes away, also in a ticket draft. The issue keeps its `bug`
+     label.
   3. Run the plan review of the spec. The plan comparison comes first when the issue does not have it, and with no
      issue yet also the approval of Step 1.
   4. Delete the bug folder, so the ticket has one planning folder. Then go on as for any spec flow ticket.
@@ -86,13 +87,13 @@ fix and test only for a ticket that used bug triage.
 - **Edits:** review-loop changes to `assessment.md` are made by hand, before the first fix. Never run assess again
   over an existing `assessment.md`, and never run fix again when `fix.md` exists (also on resume). Each later change
   of the fix has this order: delete `test.md`, change the code, add a dated entry under "Deviations from Assessment"
-  in `fix.md`, run test again. So a `test.md` that exists always tests the fix next to it. When it is missing and
-  the fix status is `applied`, a resume first finishes the code change and its entry, then runs test. A session
-  after a summary does the same, when no subagent is at work on the fix. When test runs again with a `test.md` that
-  is there, confirm its overwrite. When the test ran again only for the after-compaction hook or a merge of `main`,
-  with the same result for each check, and `test.md` was committed and unchanged before that run, put it back with
-  `git restore -- <folder>/test.md`. In any other case it goes into the next commit. A changed `test.md` that is not
-  committed stops the push. A refactor that the fix needs and that `assessment.md` does not name is added there as a
-  dated line before the code changes, also after the first fix: then delete `test.md` first, and `fix.md` still gets
-  its entry.
+  in `fix.md`, run test again. An entry in `review-rounds.md` is no change of the fix. So a `test.md` that exists
+  always tests the fix next to it. When it is missing and the fix status is `applied`, a resume first finishes the
+  code change and its entry, then runs test. A session after a summary does the same, when no subagent is at work on
+  the fix. When test runs again with a `test.md` that is there, confirm its overwrite. When the test ran again only
+  for the after-compaction hook or a merge of `main`, with the same result for each check, and `test.md` was
+  committed and unchanged before that run, put it back with `git restore -- <folder>/test.md`. In any other case it
+  goes into the next commit. A changed `test.md` that is not committed stops the push. A refactor that the fix needs
+  and that `assessment.md` does not name is added there as a dated line before the code changes, also after the first
+  fix: then delete `test.md` first, and `fix.md` still gets its entry.
 
