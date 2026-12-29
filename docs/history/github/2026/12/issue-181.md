@@ -2,12 +2,12 @@
 kind: "issue"
 number: 181
 title: "Keep every review record of a spec or bug folder in a review-rounds.md file"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:31Z"
-closed_at: null
+closed_at: "2026-12-29T14:49:12Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/181"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
