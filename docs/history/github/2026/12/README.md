@@ -6,7 +6,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #179: Do not stop every later round on one malformed rejected entry](issue-179.md), closed
 - [Issue #180: Record the reviewer and the outcome of every review finding in the round commits](issue-180.md), closed
 - [Issue #181: Keep every review record of a spec or bug folder in a review-rounds.md file](issue-181.md), closed
-- [Issue #182: Add a command that counts review rounds and findings per reviewer](issue-182.md), open
+- [Issue #182: Add a command that counts review rounds and findings per reviewer](issue-182.md), closed
 - [Issue #183: End a review loop when no finding changes a requirement or a contract](issue-183.md), closed
 - [Issue #184: Keep the spec review page out of what the reviewers read](issue-184.md), closed
 - [Issue #185: Read every review thread and every finding in a Copilot review body](issue-185.md), closed
@@ -168,6 +168,7 @@ Built by `npm run history`. Do not edit.
 - [PR #425: \[#181\] Keep the review rounds in the planning folder](pull-425.md), merged
 - [PR #427: \[#210\] Run the Spec Kit analysis until it is clean](pull-427.md), merged
 - [PR #429: \[#193\] Give the resume a table of where each state goes on](pull-429.md), merged
+- [PR #431: \[#182\] Add a command that counts review rounds and findings per reviewer](pull-431.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
