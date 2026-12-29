@@ -347,9 +347,10 @@ function readRejected(text, online) {
   const entries = starts.map((start, at) => inline.slice(start.index + start[0].length, starts[at + 1]?.index));
   // An entry with no known reviewer. "none. The next sentence: x" is no entry.
   const front = /^\s*(?!none\b)(?:[^:.]|\.(?=\S))+: \S[^]*/i.exec(inline.slice(0, starts[0]?.index)) ?? [];
-  return [...front, ...entries, ...items.map((item) => item.split("\n", 1)[0])]
-    .filter((entry) => !entry.includes("(part of the finding above)"))
-    .flatMap((entry) => namesOf(entry, online).map((name) => ({ name, outcome: outcomeOf(entry) })));
+  // A "(part of the finding above)" counts here: the list does not have the fixed part.
+  return [...front, ...entries, ...items.map((item) => item.split("\n", 1)[0])].flatMap((entry) =>
+    namesOf(entry, online).map((name) => ({ name, outcome: outcomeOf(entry) }))
+  );
 }
 
 function splitLine(section, start) {
@@ -558,9 +559,9 @@ function readPull(pr, gh) {
     );
     const clean = real.filter((review) => APPROVED_ONLINE.test(review.body ?? ""));
     const threaded = real.filter((review) => opened.some((comment) => comment.pull_request_review_id === review.id));
-    // A finding outside the diff has no thread, so the round of its review stays open.
+    // A finding outside the diff has no thread, so no review of that commit settles its round.
     const outside = new Set(real.filter(({ body }) => OUTSIDE_DIFF.test(body ?? "")).map((review) => review.commit_id));
-    const settled = [...clean, ...threaded.filter((review) => !outside.has(review.commit_id))];
+    const settled = [...clean, ...threaded].filter((review) => !outside.has(review.commit_id));
     const outcomes = opened.map(({ id }) =>
       replies
         .map(({ in_reply_to_id: to, body }) => replyOutcome(to === id ? (body ?? "") : partsAbout(id, body ?? "")))

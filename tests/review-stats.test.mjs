@@ -762,11 +762,11 @@ test("review-stats reads the verdict of the name unknown", () => {
   assertRow(stats(repo).rows, "unknown", { rounds: 1, approvals: 1 });
 });
 
-test("review-stats counts a listed finding in parts once", () => {
+test("review-stats counts the rejected part of a finding in the list of a line, where its fixed part is not", () => {
   const repo = makeRepo();
-  const list = ["- Codex: a: wrong: b", "- Codex: c (part of the finding above): by design: d"];
-  commit(repo, squash(7, 8, "Review round (Codex): 1 round, last result Codex `approve`. Rejected findings:", ...list));
-  assertRow(stats(repo).rows, "Codex", { rounds: 1, approvals: 1, raised: 1, wrong: 1 });
+  const line = "Review round (Codex): 1 round, last result Codex `approve`. Rejected findings:";
+  commit(repo, squash(7, 8, line, "- Codex: c (part of the finding above): by design: d"));
+  assertRow(stats(repo).rows, "Codex", { rounds: 1, approvals: 1, raised: 1, other: 1 });
 });
 
 test("review-stats takes the last reply by its date", () => {
@@ -828,6 +828,19 @@ test("review-stats keeps a review open that has a finding outside the diff besid
   });
   const { rows, text } = stats(repo, ["--unknowns"], gh);
   assertRow(rows, "CodeRabbit", { rounds: 1, raised: 1, fixed: 1 });
+  assert.deepEqual(openCases(text, 7), [0, 1]);
+});
+
+test("review-stats keeps a round with a finding outside the diff open after a clean review of the same commit", () => {
+  const repo = makeRepo();
+  commit(repo, squash(7, 8, "PR review: 1 round."));
+  const review = (id, body) => ({ id, user: { login: RABBIT }, commit_id: "a", body });
+  const { gh } = fakeGh({
+    "pulls/8/reviews": [[review(1, "Outside diff range comments (1)"), review(2, "No actionable comments")]],
+    "pulls/8/comments": [[comment(10, RABBIT, "x"), comment(20, "tmathura", "Fixed.", { in_reply_to_id: 10 })]]
+  });
+  const { rows, text } = stats(repo, ["--unknowns"], gh);
+  assertRow(rows, "CodeRabbit", { rounds: 1, approvals: 1, raised: 1, fixed: 1 });
   assert.deepEqual(openCases(text, 7), [0, 1]);
 });
 
