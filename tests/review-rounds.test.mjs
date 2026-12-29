@@ -381,7 +381,8 @@ test("current --disk exits 2 for a page that it cannot read", () => {
   expectExit(rounds(repo, "current", FOLDER, "--disk"), 2, /cannot read/);
 });
 
-for (const [name, snapshot] of [  ["a -wip snapshot", "HEAD-wip"],
+for (const [name, snapshot] of [
+  ["a -wip snapshot", "HEAD-wip"],
   ["no snapshot", ""],
   ["an unknown snapshot", "0123456789"],
   ["a snapshot that is an option", "--output=x"]
