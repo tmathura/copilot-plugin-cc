@@ -127,5 +127,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-29: [#209 Read the ticket's spec or bug notes at session start and after a summary](ticket-209.md). Commit `197199c`, PR #423, merged, not a release.
 - 2026-12-29: [#181 Keep every review record of a spec or bug folder in a review-rounds.md file](ticket-181.md). Commit `d9cf6e1`, PR #425, merged, not a release.
 - 2026-12-29: [#210 Run speckit-analyze until it is clean, and stop to ask after three passes](ticket-210.md). Commit `0f6c646`, PR #427, merged, not a release.
+- 2026-12-29: [#193 Give workflow-manual resume a table of where each ticket state resumes](ticket-193.md). Commit `b63e5f4`, PR #429, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
