@@ -261,8 +261,8 @@ after the run started, it does not count. A tick in `tasks.md` and the number in
 When you cannot tell, run it again. A run that failed or gave no report is no pass, and has no record.
 
 1. Check each finding ("Checking review findings"). Fix it by hand, or reject it with its reason. A confirmed break of
-   the constitution is fixed, or it stops the plan as a principle that is "not met". One that the owner approved, and
-   that Complexity Tracking in `plan.md` names, is rejected with that reason.
+   the constitution is fixed, or it stops the plan as a principle that is "not met". One that the principle allows, that
+   the owner approved and that Complexity Tracking in `plan.md` names is rejected with that reason.
 2. When the pass is not clean, run `/speckit-analyze` again. But after 3 such passes in a row, or after one that
    changed no file and gave no new reason, ask first, with the findings that are left: **One more pass
    (Recommended)** (when it is not clean, ask again) / **Leave them, each with a reason** (not for a confirmed break of
