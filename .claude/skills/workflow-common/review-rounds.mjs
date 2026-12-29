@@ -115,7 +115,6 @@ function roundCommits() {
     "log.showSignature=false",
     "log",
     "-z",
-    "--first-parent",
     "--no-merges",
     "--format=%h%x00%b",
     "origin/main..HEAD"

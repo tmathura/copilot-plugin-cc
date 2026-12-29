@@ -571,7 +571,8 @@ The squash commit on `main` is this body, and the history entry of the ticket po
   rewrite of the body reads all three sources of the findings and drops none:
   `collect-rejected.mjs` (the round commits of `workflow-manual` Step 7; "Code review round" in
   `REVIEW-LOOP.md` says what its exit codes mean), the bodies of the PR review loop commits on the
-  branch (`git log origin/main..HEAD`; with a planning folder, `review-rounds.md` has them too), and the present PR body (the only place for the findings of a
+  branch (`git log origin/main..HEAD`; with a planning folder,
+  `review-rounds.md` has them too), and the present PR body (the only place for the findings of a
   PR review round that only rejects).
 - A ticket whose issue has no `## Plan comparison` still gets the section, with only the line about
   dropped options.

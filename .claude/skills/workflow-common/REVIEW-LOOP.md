@@ -149,9 +149,10 @@ report it.
   hold the same text. When a later check has a find in the record, change the message file, take the entry out and
   add it again before the commit.
 - **Before each push,** `workflow-pr` runs `check <folder>`. When an entry is missing, different, there more than
-  once, or belongs to no round commit, ask: **Restore the entries (Recommended)** / **Stop**. To restore, make the entries equal to their commit
-  bodies (take a wrong one out, then run `add` with the message from `git log -1 --format=%B <sha>`), and commit
-  with the description `Restore the review records`. That commit goes through the next round.
+  once, or belongs to no round commit, ask: **Restore the entries (Recommended)** / **Stop**. To restore, make the
+  entries equal to their commit bodies (take a wrong one out, then run `add` with the message from
+  `git log -1 --format=%B <sha>`), and commit with the description `Restore the review records`.
+  That commit goes through the next round.
 - **A commit with records only** needs no round and starts no page step: `record-only <sha>` exits with 0 for it.
   The commit of a restore is the one exception, as above.
 - **Plan mode** and an export PR have no record file. Their round commits stay as they are, also when the branch
@@ -167,7 +168,8 @@ report it.
 
 - **On the issue.** Post each of these records as a comment of its own, right after the round, checked as
   "Sensitive text" in `EXPORT.md` says. While there is no issue yet, keep them in order in
-  `<scratchpad>/plan-rounds-<n>.md`, and post them, oldest first, as soon as the issue has a number.
+  `<scratchpad>/plan-rounds-<n>.md`, and post them, oldest first, as soon as the issue has a number. After a break,
+  first read the comments of the owner's login, and post only the records that they do not have.
 - **The next number** is the highest `<k>` in the comments of the owner's login that start with that first line,
   plus one. So a plan loop that goes on after a break takes its number from the issue.
 - **In the repo.** The first commit of the planning folder holds these records under `## Plan review rounds` in

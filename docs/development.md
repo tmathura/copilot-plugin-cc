@@ -54,9 +54,9 @@ How work moves from an idea to `main`. The rules behind these steps are in the
 7. Review the branch in rounds. In each round, run these reviews at the same time:
    the branch review of each local reviewer (its file gives the call), and a code review of the diff with its check against
    `CLAUDE.md` and the docs it links to. Tell all of them to skip the `review-rounds.md` in the
-   ticket's spec or bug folder and the `review.html` that `spec-review-page` built there, here and in step 9. A round that
-   reviews only the commits since the last round skips the code review and its check when each of
-   these commits changes nothing but these two files ("A range with nothing
+   ticket's spec or bug folder and the `review.html` that `spec-review-page` built there, here and in
+   step 9. A round that reviews only the commits since the last round skips the code review and its check when
+   each of these commits changes nothing but these two files ("A range with nothing
    to review" in `.claude/skills/workflow-common/REVIEW-LOOP.md`). Fix the confirmed findings,
    test, and commit. Each round commits, and the commit body says how each finding of each reviewer ended ("The
    record of a round" in `.claude/skills/workflow-common/REVIEW-LOOP.md`). The same commit adds this record to

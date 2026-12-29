@@ -51,8 +51,9 @@ until needed. Do not relax these rules:
    folder on its path in it. Write the paths without a trailing `/`. If a command prints anything,
    stop and ask.
 2. Snapshot: `git log -1 --format='%h %ad' --date=short -- <spec dir>`. If the folder's Markdown has
-   uncommitted changes (`git status --porcelain -- ':(icase)<spec dir>/*.md'` prints something), use
-   the working tree, pass `--snapshot <hash>-wip`, and say it again in the change section. If the
+   uncommitted changes
+   (`git status --porcelain -- ':(icase)<spec dir>/*.md' ':(exclude)<spec dir>/review-rounds.md'` prints something),
+   use the working tree, pass `--snapshot <hash>-wip`, and say it again in the change section. If the
    folder has no commit yet (the first command prints nothing), use the repository `HEAD` hash with
    `-wip` and today's date for `--date`.
 3. Previous page: if `<spec dir>/review.html` exists and carries this skill's marker comment in
@@ -75,9 +76,9 @@ does or does not do something today, a count of files or call sites, a version, 
 exists. State a verified claim on the page as verified. Do not state an unverifiable one as fact.
 
 When the delta rule of step 1 holds, run
-`git diff <hash> -- "<spec dir>" ':(exclude)<spec dir>/review.html'`, where `<hash>` is the snapshot of
-the previous page with the `-wip` suffix dropped, and read the commit messages since. For a `-wip` build,
-also list new Markdown files with `git status --porcelain -- ':(icase)<spec dir>/*.md'`, because
+`git diff <hash> -- "<spec dir>" ':(exclude)<spec dir>/review.html' ':(exclude)<spec dir>/review-rounds.md'`, where
+`<hash>` is the snapshot of the previous page with the `-wip` suffix dropped, and read the commit messages since.
+For a `-wip` build, also list new Markdown files with the `git status` command of step 1, point 2, because
 `git diff` does not show untracked files. That is the raw material for section 2.
 
 ## Step 3: Write the content fragment

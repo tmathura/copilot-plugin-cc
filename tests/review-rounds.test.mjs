@@ -198,12 +198,14 @@ for (const [name, body, text] of [
   });
 }
 
-test("check looks at first-parent commits that are no merge commits", () => {
+test("check counts a round commit on a merged side branch, but not the merge commit", () => {
   const repo = makeRepo();
   git(repo, "checkout", "-q", "-b", "side");
-  commit(repo, MESSAGE);
+  const sha = commit(repo, MESSAGE);
   git(repo, "checkout", "-q", "main");
   git(repo, "merge", "-q", "--no-ff", "-m", "Merge side", "-m", PR_BODY, "side");
+  expectExit(rounds(repo, "check", FOLDER), 1, `${sha} ${FIRST}: missing\n`);
+  commit(repo, "[#7] Restore the review records\n", { [ROUNDS]: fileOf(BODY) });
   expectExit(rounds(repo, "check", FOLDER), 0);
 });
 
