@@ -602,22 +602,15 @@ function addOnline(ticket, { found, unnamed }, pr, gh) {
       filled = Math.max(filled, rounds - (said?.rounds ?? 0));
       const known = Math.max(said ? said.rounds - said.open : 0, seen.settled);
       const fixed = seen.count === 0 ? said?.fixed : Math.max(said?.fixed ?? 0, seen.fixed);
-      const sum = (fixed ?? 0) + outcomes.length;
-      // A finding in the text of a review has no thread, so the records can have more. But when GitHub has a
-      // thread for each finding of the count, more than that holds only when the numbers of both give it.
-      const hasThreads = said?.count > 0 && seen.count >= said.count;
-      const more = hasThreads ? Math.min((said.fixed ?? 0) + said.outcomes.length, seen.fixed + outcomes.length) : sum;
-      const count = Math.max(said?.count ?? 0, seen.count, more);
-      // The text and GitHub do not agree. A listed finding with no rejected thread can be a fixed one.
-      const isOver = sum > count;
       said = {
         rounds,
         approvals: Math.max(said?.approvals ?? 0, seen.approvals),
         open: Math.max(seen.settled > 0 ? 0 : (said?.open ?? 0), rounds - known),
-        count,
-        fixed: isOver ? Math.max(0, count - outcomes.length) : fixed,
+        // A finding in the text of a review has no thread, so the records can have more.
+        count: Math.max(said?.count ?? 0, seen.count, (fixed ?? 0) + outcomes.length),
+        fixed,
         rejected: said?.rejected,
-        outcomes: isOver ? outcomes.map((outcome, at) => (at < seen.outcomes.length ? outcome : "unknown")) : outcomes
+        outcomes
       };
     }
     if (said) {
@@ -697,14 +690,13 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
     }
     if (texts.length === 0 && !hasAll) {
       const others = [...online.others];
-      // A local record of the body can have some of these findings too. The line has no fixed one, and it names
-      // a repeated one only for the round that rejected it.
+      // A local record of the body can have some of these findings too. The line names a repeated one only for
+      // the round that rejected it.
       const recorded = prRounds
         .filter((text) => !onlineRounds.includes(text))
-        .flatMap((text) => parseRecord(text.replace(/^(?:fixed|repeat): .*/gm, "")).findings);
+        .flatMap((text) => parseRecord(text.replace(/^repeat: .*/gm, ""))?.findings ?? []);
       for (const { name, outcome } of recorded) {
-        const same = others.findIndex((found) => found.name === name && found.outcome === outcome);
-        const at = same === -1 ? others.findIndex((found) => found.name === name) : same;
+        const at = others.findIndex((found) => found.name === name && found.outcome === outcome);
         if (at !== -1) {
           others.splice(at, 1);
         }

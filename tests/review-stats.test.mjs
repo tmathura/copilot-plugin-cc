@@ -904,27 +904,15 @@ test("review-stats reads the PR review line when the PR rounds of the body are l
   assertRow(rows, "Copilot CLI", { rounds: 1, approvals: 1 });
 });
 
-for (const [said, isReplied, expected] of [
-  // The rest of the count was fixed, also when a thread has no reply.
-  ["1 rejected", false, { fixed: 2, wrong: 1 }],
-  // The list and the replies do not agree about one finding.
-  ["1 fixed, 1 rejected", true, { fixed: 2, unknown: 1 }]
-]) {
-  test(`review-stats keeps the count of "3 findings, ${said}" when GitHub has threads`, () => {
-    const repo = makeRepo();
-    commit(repo, squash(7, 8, `PR review: 1 round, CodeRabbit: 3 findings, ${said}. Rejected findings: CodeRabbit: a: wrong: b.`));
-    const { gh } = fakeGh({
-      "pulls/8/reviews": [[{ id: 1, user: { login: RABBIT }, commit_id: "a", body: "3 comments" }]],
-      "pulls/8/comments": [
-        [10, 11, 12].flatMap((id) => [
-          comment(id, RABBIT, "x"),
-          ...(isReplied ? [comment(id + 10, "tmathura", "Fixed.", { in_reply_to_id: id })] : [])
-        ])
-      ]
-    });
-    assertRow(stats(repo, [], gh).rows, "CodeRabbit", { rounds: 1, raised: 3, ...expected });
+test("review-stats takes the rest of a count as fixed also when GitHub has threads with no reply", () => {
+  const repo = makeRepo();
+  commit(repo, squash(7, 8, "PR review: 1 round, CodeRabbit: 3 findings, 1 rejected. Rejected findings: CodeRabbit: a: wrong: b."));
+  const { gh } = fakeGh({
+    "pulls/8/reviews": [[{ id: 1, user: { login: RABBIT }, commit_id: "a", body: "3 comments" }]],
+    "pulls/8/comments": [[10, 11, 12].map((id) => comment(id, RABBIT, "x"))]
   });
-}
+  assertRow(stats(repo, [], gh).rows, "CodeRabbit", { rounds: 1, raised: 3, fixed: 2, wrong: 1 });
+});
 
 test("review-stats keeps a listed finding beside the fixed one of another round when GitHub agrees with the text", () => {
   const repo = makeRepo();
@@ -937,20 +925,6 @@ test("review-stats keeps a listed finding beside the fixed one of another round 
   });
   const row = stats(repo, [], gh).rows["Copilot (GitHub)"];
   assert.deepEqual(row.slice(2), [2, 1, 1, 0, 0, 0]);
-});
-
-test("review-stats counts no more findings than GitHub has when the numbers of a text do not agree with its list", () => {
-  const repo = makeRepo();
-  const list = "CodeRabbit: a: wrong: b; CodeRabbit: c: wrong: d";
-  commit(repo, squash(7, 8, `PR review: 1 round, CodeRabbit: 3 findings, 2 fixed, not available for 0123abc. Rejected findings: ${list}.`));
-  const replies = ["Fixed.", "Rejected: a: wrong: b", "Rejected: c: wrong: d"];
-  const { gh } = fakeGh({
-    "pulls/8/reviews": [[{ id: 1, user: { login: RABBIT }, commit_id: "a", body: "3 comments" }]],
-    "pulls/8/comments": [
-      replies.flatMap((body, at) => [comment(10 + at, RABBIT, "x"), comment(20 + at, "tmathura", body, { in_reply_to_id: 10 + at })])
-    ]
-  });
-  assertRow(stats(repo, [], gh).rows, "CodeRabbit", { rounds: 1, raised: 3, fixed: 1, wrong: 2 });
 });
 
 for (const [name, line, replies, expected] of [
@@ -997,19 +971,54 @@ test("review-stats leaves out of the PR review line only the local findings that
   codex("13", { raised: 2, fixed: 1, wrong: 1 });
 });
 
-test("review-stats keeps the numbers of a line when GitHub has fewer threads than its count", () => {
-  const repo = makeRepo();
-  const line =
-    "PR review: 2 rounds, CodeRabbit: five findings in round 1, four fixed; not available for 0123abc. Rejected findings: CodeRabbit: a: wrong: b; CodeRabbit: c: by design: d.";
-  commit(repo, squash(7, 8, line));
-  const replies = ["Fixed.", "Fixed.", "Fixed.", "Rejected: a: wrong: b"];
-  const { gh } = fakeGh({
-    "pulls/8/reviews": [[{ id: 1, user: { login: RABBIT }, commit_id: "a", body: "4 comments" }]],
-    "pulls/8/comments": [
-      replies.flatMap((body, at) => [comment(10 + at, RABBIT, "x"), comment(20 + at, "tmathura", body, { in_reply_to_id: 10 + at })])
-    ]
+// A finding can be in the text of a review or in a reply, and a count can be about one round only.
+for (const [name, line, fixed, rejected, expected] of [
+  [
+    "fewer threads than the count",
+    "PR review: 2 rounds, CodeRabbit: five findings in round 1, four fixed; not available for 0123abc. Rejected findings: CodeRabbit: a: wrong: b; CodeRabbit: c: by design: d.",
+    3,
+    1,
+    { rounds: 1, raised: 6, fixed: 4, wrong: 1, other: 1 }
+  ],
+  [
+    "a thread with a fix and a later rejection",
+    "PR review: 2 rounds (CodeRabbit: four findings in round 1, three fixed, one rejected; not available for 0123abc). Rejected findings: CodeRabbit: a: wrong: b; CodeRabbit: c: by design: d.",
+    2,
+    2,
+    { rounds: 1, raised: 5, fixed: 3, wrong: 1, other: 1 }
+  ],
+  [
+    "a count of the last round only",
+    "PR review: 3 rounds, CodeRabbit: 2 findings in round 3, both rejected. Rejected findings: CodeRabbit: a: wrong: b; CodeRabbit: c: wrong: d; CodeRabbit: e: wrong: f.",
+    3,
+    2,
+    { rounds: 3, raised: 6, fixed: 3, wrong: 3 }
+  ]
+]) {
+  test(`review-stats adds the fixed and the rejected findings of a line and of GitHub: ${name}`, () => {
+    const repo = makeRepo();
+    commit(repo, squash(7, 8, line));
+    const replies = [...Array(fixed).fill("Fixed."), ...Array(rejected).fill("Rejected: x: wrong: y")];
+    const { gh } = fakeGh({
+      "pulls/8/reviews": [[{ id: 1, user: { login: RABBIT }, commit_id: "a", body: "comments" }]],
+      "pulls/8/comments": [
+        replies.flatMap((body, at) => [comment(10 + at, RABBIT, "x"), comment(20 + at, "tmathura", body, { in_reply_to_id: 10 + at })])
+      ]
+    });
+    assertRow(stats(repo, [], gh).rows, "CodeRabbit", expected);
   });
-  assertRow(stats(repo, [], gh).rows, "CodeRabbit", { rounds: 1, raised: 6, fixed: 4, wrong: 1, other: 1 });
+}
+
+test("review-stats takes out of the PR review line only what a local record rejected with the same outcome", () => {
+  const repo = makeRepo();
+  const line = "PR review: 2 rounds, Copilot (GitHub): no open issues. Rejected findings: Codex: b: wrong: c.";
+  const record = "PR review round 3 (2026-12-21, head 2123abc): Codex needs-attention, 1 finding";
+  commit(repo, squash(7, 8, line, "", record, "", "not applied: Codex: a: waits for the owner"));
+  commit(repo, squash(9, 10, line, "", record.replace("2026-12-21, ", "2026-12-21,\n")));
+  assertRow(stats(repo, ["7", "--ref", "HEAD"]).rows, "Codex", { rounds: 1, raised: 2, wrong: 1, notApplied: 1 });
+  const broken = stats(repo, ["9", "--ref", "HEAD"]);
+  assert.equal(broken.code, 0);
+  assert.deepEqual(broken.rows.Codex.slice(2), [1, 0, 1, 0, 0, 0]);
 });
 
 test("review-stats takes no finding out of the PR review line for a repeat in a local record", () => {
