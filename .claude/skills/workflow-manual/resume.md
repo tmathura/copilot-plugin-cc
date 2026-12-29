@@ -73,7 +73,7 @@ fits no row: name it in the report. Never run `/speckit-specify` or `/speckit-bu
 | Spec flow | One of these: an open question in `spec.md`; no `plan.md`; no `tasks.md` | The next skill in the order of "Spec Kit" in REFERENCE.md |
 | Spec flow | No clean pass that counts ("Analyze until clean" in REFERENCE.md), and no commit of the ticket | `/speckit-analyze` |
 | All | A planning folder, but no `## Plan comparison` in the issue, and no commit of the ticket | The comparison. The folder shows Claude's plan already, so leave out blind plans that did not run, and say so there |
-| Plan mode | The plan is not there any more, and no commit of the ticket | Take the `Plan review:` line (in an older issue: `loop ended:`) out of the issue. Write the plan again from the newest hold comment of the owner's login that has it, or with none from the issue, and bring it in line with the comparison and the plan rounds on the issue. Then review it |
+| Plan mode | The plan is not there any more, and no commit of the ticket | Take the `Plan review:` line (in an older issue: `loop ended:`) out of the issue. Write the plan again from the newest hold comment of the owner's login that has it, or with none from the issue. Bring it in line with the issue as it is now, its comparison, the plan rounds and the owner's later decisions. Then review it |
 | All | The plan review has not ended ("Resume" in `REVIEW-LOOP.md`), and no commit of the ticket | The next round of the plan review |
 | Bug triage | An upstream port with the verdict `invalid`, and its row in `UPSTREAM.md` is not `skipped` | Step 4 |
 | Bug triage | No `fix.md` | Step 4 |
