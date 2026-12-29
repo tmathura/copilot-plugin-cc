@@ -1,8 +1,8 @@
 // Count the review rounds and the findings of each reviewer, for one ticket or for all.
 // Usage: node review-stats.mjs [<issue>] [--unknowns] [--ref <ref>]
-// Without --ref it reads `main`, the open ticket branches (local and origin) and, with gh, the PRs. A branch
-// whose ticket has its commit on main is not open. With --ref it reads that ref only, and never calls gh.
-// It never reads the working tree.
+// Without --ref it reads `main`, the open ticket branches (local and origin) and, with gh, the open PRs of
+// the owner. A branch whose ticket has its commit on main is not open. With --ref it reads that ref only, and
+// never calls gh. It never reads the working tree.
 // --unknowns: also list the open cases of each ticket: its findings with an unknown outcome, and the rounds
 //   of a reviewer for which no record says how many findings there were.
 // It prints counts, names and issue numbers only. Exit 0: done. Exit 2: bad arguments (prints the usage
@@ -25,7 +25,7 @@
 // - An older record is prose. A count or a verdict that is not beside the name of its reviewer is not read, and
 //   the round is an open case, of the reviewer that the subject names. A subject can name more than one round.
 // - A finding that comes back in a later round counts in each round that raised it.
-// - Plan review rounds do not count: only review-rounds.md has them.
+// - Plan review rounds do not count.
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -61,11 +61,16 @@ const LOGINS = {
   "Copilot (GitHub)": /^(?:Copilot|copilot-pull-request-reviewer)(?:\[bot\])?$/,
   CodeRabbit: /^coderabbitai(?:\[bot\])?$/
 };
-const LOCAL_ROUND = /^(?:Address|Record)\b(?!.*\bPR review round).*\breview rounds? \d/;
-const PR_ROUND = /\bPR review round \d/;
+// The oldest PR rounds: "Address Copilot review round 2", with no Codex.
+const COPILOT_ROUND = /^(?:Address|Record) Copilot review rounds? \d(?!.*\bCodex\b)/;
+const LOCAL_ROUND = new RegExp(
+  `(?!${COPILOT_ROUND.source})^(?:Address|Record)\\b(?!.*\\bPR review round).*\\breview rounds? \\d`
+);
+const PR_ROUND = new RegExp(`\\bPR review round \\d|${COPILOT_ROUND.source}`);
 const PR_RECORD =
   /^(?:#+ )?(PR review round \d+ \([^()]*\): .*(?:\n+(?:fixed|rejected|repeat|not applied): .*)*)/gm;
-const APPROVED_ONLINE = /\bno (?:open issues|actionable comments)\b/i;
+const APPROVED_ONLINE =
+  /^(?![^]*\bPreviously missed\b)[^]*\b(?:no (?:open issues|actionable comments)|0 open findings)\b/i;
 const ITEM_VERDICT =
   /^[\s:(]*(?:approve|skipped|not available|no (?:findings|comments|open issues|actionable comments)|\d+ (?:open )?findings?)\b/;
 const SKIPPED = /\b(?:skipped|not available|unavailable|did not run|call failed)\b/i;
@@ -99,9 +104,19 @@ function readVerdict(text, online) {
   const approval = online
     ? /(?:^|; )[\s:`(]*approve\b|\bno (?:open issues|actionable comments)\b/i
     : /(?:^|; )[\s:`(]*approved?\b/i;
-  const says = { skipped: SKIPPED.test(text), approved: approval.test(text), inBoth: /\bin both\b/i.test(text) };
+  // "not available for 0123abc, then approve" is a result, not a skip.
+  const afterSkip = text.split(SKIPPED).slice(1).at(-1);
+  const result = afterSkip === undefined ? undefined : readVerdict(afterSkip.replace(/, (?:then )?/, "; "), online);
+  const says = {
+    skipped: result !== undefined && !isKnown(result),
+    approved: approval.test(text) || result?.approved === true,
+    inBoth: /\bin both\b/i.test(text)
+  };
   const found =
-    new RegExp(`\\b(${NUMBER}) (?:[a-z-]+ ){0,2}?(?:findings?|issues?)\\b( fixed\\b)?`, "i").exec(text) ??
+    new RegExp(
+      `(?<!\\bround )\\b(${NUMBER}) (?:(?!no )[a-z-]+ ){0,2}?(?:findings?|issues?)\\b( fixed\\b)?`,
+      "i"
+    ).exec(text) ??
     new RegExp(`\\breported (${NUMBER})\\b`, "i").exec(text);
   if (!found) {
     const none =
@@ -225,7 +240,9 @@ function addRound(ticket, verdicts, findings, isNew, rounds = 1) {
       const isOpen = !said.approved && said.count === undefined && !(isNew && outcomes.length > 0);
       ticket.addRounds(name, rounds, said.approved ? 1 : 0, rounds - (isOpen ? 0 : 1));
     }
-    if (said?.count !== undefined && outcomes.length > said.count) {
+    // A clean online review can stand beside a rejected finding of the same reviewer.
+    const isClean = ONLINE.includes(name) && said?.approved;
+    if (said?.count !== undefined && outcomes.length > said.count && !isClean) {
       ticket.addFindings("unknown", outcomes.map(() => "unknown"));
     } else {
       ticket.addFindings(name, outcomes, said?.count);
@@ -320,7 +337,9 @@ function readRejected(text, online) {
   const start = new RegExp(`(?:^|[.;]\\s+|\\n)\\s*(?=${names}(?:(?:, and |, | and )${names})*:\\s)`, "gi");
   const starts = [...inline.matchAll(start)];
   const entries = starts.map((start, at) => inline.slice(start.index + start[0].length, starts[at + 1]?.index));
-  return [...entries, ...items.map((item) => item.split("\n", 1)[0])].flatMap((entry) =>
+  // An entry with no known reviewer. "none. The next sentence: x" is no entry.
+  const front = /^\s*(?!none\b)(?:[^:.]|\.(?=\S))+: \S[^]*/i.exec(inline.slice(0, starts[0]?.index)) ?? [];
+  return [...front, ...entries, ...items.map((item) => item.split("\n", 1)[0])].flatMap((entry) =>
     namesOf(entry, online).map((name) => ({ name, outcome: outcomeOf(entry) }))
   );
 }
@@ -333,7 +352,7 @@ function splitLine(section, start) {
   const rest = section.slice(from.index + from[0].length);
   const end = rest.search(/^(?:PR review:|Review round \(|#)/m);
   const text = end === -1 ? rest : rest.slice(0, end);
-  const split = /\brejected findings\b[^:.]*[:.]/i.exec(text);
+  const split = /(?:^|[.)]\s+)rejected findings\b[^:.]*:/im.exec(text);
   return {
     from,
     head: (split ? text.slice(0, split.index) : text).split(/[,;]? ended because\b/i, 1)[0],
@@ -341,7 +360,8 @@ function splitLine(section, start) {
   };
 }
 
-const roundsIn = (text) => toNumber(new RegExp(`\\b(${NUMBER}) rounds?\\b`, "i").exec(text)?.[1] ?? "1");
+const roundsIn = (text, other = 1) =>
+  toNumber(new RegExp(`\\b(${NUMBER}) rounds?\\b`, "i").exec(text)?.[1] ?? `${other}`);
 
 const lastResult = (text) => text.split(/\blast result:?/i).at(-1).trim();
 
@@ -377,7 +397,8 @@ function addTotal(ticket, name, said, outcomes) {
 }
 
 // The rounds of the online reviewers in a PR body or in the text of an older squash commit, by reviewer:
-// { rounds, approvals, open, count, fixed, rejected, outcomes }. `others` are findings of local reviewers.
+// { rounds, approvals, open, count, fixed, rejected, outcomes }. `others` are findings of local reviewers,
+// `unnamed` is the number of rounds that name no online reviewer.
 function readOnline(body, section, blocks) {
   const found = new Map();
   const add = (name, rounds, open, said, outcomes) => {
@@ -394,6 +415,7 @@ function readOnline(body, section, blocks) {
     });
   };
   const others = [];
+  let unnamed = 0;
   const addList = (findings) => {
     for (const finding of findings) {
       if (ONLINE.includes(finding.name)) {
@@ -433,11 +455,14 @@ function readOnline(body, section, blocks) {
         }
       }
     }
+    unnamed = found.size === 0 ? roundsIn(head, parts.length) : 0;
     addList(readRejected(line.tail, true));
   } else {
     for (const block of blocks) {
       const { verdicts, findings } = readOldRound(block, true);
-      for (const name of allNames(verdicts, findings)) {
+      const names = allNames(verdicts, findings);
+      unnamed += ONLINE.some((name) => names.has(name)) ? 0 : 1;
+      for (const name of names) {
         const said = verdicts.get(name) ?? { approved: false };
         if (ONLINE.includes(name)) {
           const ran = said.skipped && !isKnown(said) ? 0 : 1;
@@ -447,7 +472,7 @@ function readOnline(body, section, blocks) {
       addList(findings);
     }
   }
-  return { found, others };
+  return { found, others, unnamed };
 }
 
 // The commits in the text of a squash commit made from commit messages: `{ subject, body }`.
@@ -466,7 +491,8 @@ function onlineBlocks(commits) {
           .slice(start)
           .replace(/^PR review round \d+(?: \([^)]*\))?[.:]?\s*/gm, "\0")
           .split("\0")
-          .filter((text) => text.trim());
+          .filter((text) => text.trim())
+          .map((text) => (COPILOT_ROUND.test(subject) ? `Copilot: .\n${text}` : text));
   });
 }
 
@@ -520,8 +546,9 @@ function readPull(pr, gh) {
   };
 }
 
-function addOnline(ticket, found, pr, gh) {
+function addOnline(ticket, { found, unnamed }, pr, gh) {
   let pull;
+  let filled = 0;
   for (const name of ONLINE) {
     let said = found.get(name);
     const hasOutcome = said?.fixed > 0 || said?.rejected > 0 || said?.outcomes.length > 0;
@@ -532,6 +559,7 @@ function addOnline(ticket, found, pr, gh) {
       const seen = pull(name);
       const outcomes = said && said.outcomes.length >= seen.outcomes.length ? said.outcomes : seen.outcomes;
       const rounds = Math.max(said?.rounds ?? 0, seen.rounds);
+      filled = Math.max(filled, rounds - (said?.rounds ?? 0));
       const known = Math.max(said ? said.rounds - said.open : 0, seen.settled);
       said = {
         rounds,
@@ -539,20 +567,22 @@ function addOnline(ticket, found, pr, gh) {
         open: Math.max(seen.settled > 0 ? 0 : (said?.open ?? 0), rounds - known),
         // A finding in the text of a review has no thread, so the records can have more.
         count: Math.max(said?.count ?? 0, seen.count, seen.fixed + outcomes.length),
-        fixed: Math.max(said?.fixed ?? 0, seen.fixed),
+        fixed: seen.count === 0 ? said?.fixed : Math.max(said?.fixed ?? 0, seen.fixed),
         rejected: said?.rejected,
         outcomes
       };
     }
     if (said) {
       ticket.addRounds(name, said.rounds, said.approvals, said.open);
-      if (said.open === 0 && said.count !== undefined && (said.fixed ?? 0) + said.outcomes.length > said.count) {
+      const isChecked = said.open === 0 && said.approvals === 0 && said.count !== undefined;
+      if (isChecked && (said.fixed ?? 0) + said.outcomes.length > said.count) {
         ticket.addFindings("unknown", [], (said.fixed ?? 0) + said.outcomes.length);
       } else {
         addTotal(ticket, name, said, said.outcomes);
       }
     }
   }
+  ticket.open += Math.max(0, unnamed - filled);
 }
 
 function countTicket({ issue, files, branchRounds, pulls }, gh) {
@@ -574,6 +604,7 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
   const hasOnline = texts.map(addPrRound).includes(true);
   const keyOf = (text) => /^PR review round \d+ \([^()]*\)/.exec(text)?.[0];
   const counted = new Set(texts.map(keyOf));
+  const reviewsIn = (text) => text.split("\n", 1)[0].match(/\(review \d+\)/g) ?? [];
   for (const { pr, body, isExport } of pulls) {
     const { section, prRounds } = roundsSection(body);
     const commits = squashedCommits(body, issue);
@@ -588,7 +619,8 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
     const useRecords = hasOnline && !isExport;
     const useBody = useRecords || !/^PR review:/m.test(section);
     if (useBody) {
-      for (const closing of closings) {
+      const seen = [...texts, ...prRounds].filter(keyOf).flatMap(reviewsIn);
+      for (const closing of closings.filter((text) => !reviewsIn(text).some((id) => seen.includes(id)))) {
         addRound(ticket, itemVerdicts([closing], true), [], true);
       }
       for (const text of prRounds.filter((round) => !counted.has(keyOf(round)))) {
@@ -597,12 +629,12 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
         addPrRound(text);
       }
     }
-    const { found, others } = readOnline(body, section, onlineBlocks(commits));
+    const online = readOnline(body, section, onlineBlocks(commits));
     if (!useRecords && !(useBody && closings.length + prRounds.length > 0)) {
-      addOnline(ticket, found, pr, gh);
+      addOnline(ticket, online, pr, gh);
     }
     if (useSquash) {
-      for (const { name, outcome } of others) {
+      for (const { name, outcome } of online.others) {
         ticket.addFindings(name, [outcome]);
       }
     }
@@ -683,7 +715,7 @@ function readTickets({ issue: wanted, ref }, git, gh) {
       addRoundCommits(log(`${base}..${name}`), issue);
     }
   }
-  for (const pull of gh(`${REPO}/pulls?state=open`).flat()) {
+  for (const pull of gh(`${REPO}/pulls?state=open`).flat().filter(({ user }) => user?.login === OWNER)) {
     addPull(pull.title, pull.number, pull.body ?? "");
   }
   return [...tickets.values()];

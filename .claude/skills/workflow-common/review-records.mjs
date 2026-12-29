@@ -100,7 +100,7 @@ export function findingsIn(lines, form, online) {
     .map((entry) => entry.join(" ").trim())
     .filter((entry) => !entry.includes("(part of the finding above)"))
     .flatMap((entry) => {
-      const [, kind, rest] = /^([a-z ]+):\s*(.*)$/.exec(entry);
+      const [, kind, rest] = /^([a-z ]+):\s*([^]*)$/.exec(entry);
       const outcome = kind === "fixed" ? "fixed" : kind === "not applied" ? "notApplied" : outcomeOf(rest);
       return namesOf(rest, online).map((name) => ({ name, outcome }));
     });

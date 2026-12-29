@@ -351,10 +351,18 @@ test("review-stats reads the threads of a PR whose records name no online review
 
 test("review-stats reads the body of an open PR, and only of the asked ticket", () => {
   const repo = makeRepo();
-  const pull = (number, title, line) => ({ number, title, body: `## Review rounds\n${line}\n` });
+  const pull = (number, title, line, login = "tmathura") => ({
+    number,
+    title,
+    user: { login },
+    body: `## Review rounds\n${line}\n`
+  });
   const line = "PR review: 1 round (Copilot: no open issues; CodeRabbit: no actionable comments). Rejected findings: none.";
   const { gh } = fakeGh({
-    "pulls?state=open": [[pull(8, "[#7] Change a thing", line)], [pull(9, "[#6] Other", line), pull(10, "Bump x", null)]]
+    "pulls?state=open": [
+      [pull(8, "[#7] Change a thing", line), pull(11, "[#7] Change a thing", line, "someone")],
+      [pull(9, "[#6] Other", line), pull(10, "Bump x", null)]
+    ]
   });
   assertRow(stats(repo, ["7"], gh).rows, "CodeRabbit", { rounds: 1, approvals: 1 });
   assertRow(stats(repo, [], gh).rows, "CodeRabbit", { rounds: 2, approvals: 2 });
@@ -544,6 +552,143 @@ for (const [said, expected] of [
     assertRow(rows, "Codex", { rounds: 1, raised: 2, ...expected });
   });
 }
+
+test("review-stats ends the head of a line only at the heading of the list of rejected findings", () => {
+  const repo = makeRepo();
+  commit(
+    repo,
+    squash(
+      7,
+      8,
+      "Review round (Codex, Copilot CLI, `code-review`): 1 round, last result Codex `needs-attention` (repeats of rejected findings), Copilot CLI `approve`, `code-review` 2 findings, both fixed, ended because no finding changed a contract. Rejected findings (from all rounds): Codex: a: b."
+    )
+  );
+  const { rows } = stats(repo);
+  assertRow(rows, "Codex", { rounds: 1, raised: 1, unknown: 1 });
+  assertRow(rows, "Copilot CLI", { rounds: 1, approvals: 1 });
+  assertRow(rows, "code-review", { rounds: 1, raised: 2, fixed: 2 });
+});
+
+test("review-stats takes the number of a round for no count", () => {
+  const repo = makeRepo();
+  commit(
+    repo,
+    squash(
+      7,
+      8,
+      "Review round (Codex): 3 rounds, last result Codex approve in round 3 with no findings. Rejected findings: none.",
+      "PR review: 3 rounds, Copilot (GitHub): in round 2 no open issues; CodeRabbit: in round 1 two findings, fixed. Rejected findings: none."
+    )
+  );
+  const { rows } = stats(repo);
+  assertRow(rows, "Codex", { rounds: 3, approvals: 1 });
+  assertRow(rows, "Copilot (GitHub)", { rounds: 3, approvals: 1 });
+  assertRow(rows, "CodeRabbit", { rounds: 3, raised: 2, fixed: 2 });
+});
+
+test("review-stats counts an old Copilot round as a PR round, and one with no reviewer as open", () => {
+  const repo = makeRepo();
+  const old = (issue, ...rounds) => `[#${issue}] Change a thing (#8)\n\n${rounds.map((round) => `* [#${issue}] ${round}\n`).join("\n")}`;
+  commit(
+    repo,
+    old(
+      7,
+      "Address Copilot review round 1\n\n- A gate: fixed.\n\nCodex on the fixes: approve.",
+      "Address Codex and Copilot review round 2\n\nCodex: approve."
+    )
+  );
+  commit(repo, old(9, "Address PR review round 1\n\n- White space: fixed."));
+  const { rows, text } = stats(repo, REF_OPEN);
+  assertRow(rows, "Copilot (GitHub)", { rounds: 1 });
+  assertRow(rows, "Copilot CLI", { rounds: 1 });
+  assertRow(rows, "Codex", { rounds: 1, approvals: 1 });
+  assert.deepEqual(openCases(text, 7), [0, 2]);
+  assert.deepEqual(openCases(text, 9), [0, 1]);
+});
+
+test("review-stats keeps the rounds of a PR review line with no reviewer open, unless GitHub has them", () => {
+  const repo = makeRepo();
+  commit(repo, squash(7, 8, "PR review: 2 rounds, all fixed. Rejected findings: none."));
+  commit(repo, squash(9, 10, "PR review: none. Rejected findings: none."));
+  const ref = stats(repo, REF_OPEN);
+  assert.deepEqual(openCases(ref.text, 7), [0, 2]);
+  assert.equal(openCases(ref.text, 9), undefined);
+  const review = (id, body) => ({ id, user: { login: COPILOT }, commit_id: `c${id}`, body });
+  const { gh } = fakeGh({
+    "pulls/8/reviews": [[review(1, "0 open findings"), review(2, "0 open findings. Previously missed: a lock")]]
+  });
+  const { rows, text } = stats(repo, ["--unknowns"], gh);
+  assertRow(rows, "Copilot (GitHub)", { rounds: 2, approvals: 1 });
+  assert.deepEqual(openCases(text, 7), [0, 1]);
+});
+
+test("review-stats skips a closing record whose review a PR round has", () => {
+  const repo = makeRepo();
+  const closing = (id) => `### CodeRabbit closing review (2026-12-21, head 2123abc): CodeRabbit no actionable comments${id}`;
+  writeRounds(repo, "bugs/007-a-bug", PR_ROUND);
+  commit(repo, squash(7, 8, closing(" (review 12)"), closing(" (review 1)"), closing("")));
+  commit(repo, squash(9, 10, PR_ROUND, "", closing(" (review 12)")));
+  assertRow(stats(repo, ["7", ...REF_OPEN]).rows, "CodeRabbit", { rounds: 3, approvals: 3 });
+  assertRow(stats(repo, ["9", ...REF_OPEN]).rows, "CodeRabbit", { rounds: 1, approvals: 1 });
+});
+
+test("review-stats gives an online reviewer with a clean review its listed rejected finding", () => {
+  const repo = makeRepo();
+  commit(
+    repo,
+    squash(7, 8, "PR review: 1 round, Copilot (GitHub): no open issues. Rejected findings: Copilot (GitHub): a: wrong: b.")
+  );
+  commit(repo, squash(9, 10, `${PR_ROUND}\nrejected: CodeRabbit: a: wrong: b`));
+  const expected = { rounds: 1, approvals: 1, raised: 1, wrong: 1 };
+  assertRow(stats(repo, ["7", ...REF_OPEN]).rows, "Copilot (GitHub)", expected);
+  assertRow(stats(repo, ["9", ...REF_OPEN]).rows, "CodeRabbit", expected);
+});
+
+test("review-stats works out the fixed findings of a line also when GitHub has no thread", () => {
+  const repo = makeRepo();
+  commit(repo, squash(7, 8, "PR review: 1 round, CodeRabbit: 2 findings. Rejected findings: none."));
+  const expected = { rounds: 1, raised: 2, fixed: 2 };
+  assertRow(stats(repo).rows, "CodeRabbit", expected);
+  assertRow(stats(repo, [], fakeGh().gh).rows, "CodeRabbit", expected);
+});
+
+test("review-stats takes a result after a skip for a round", () => {
+  const repo = makeRepo();
+  commit(
+    repo,
+    squash(
+      7,
+      8,
+      "Review round (Codex): 2 rounds, last result Codex skipped in round 1, approve in round 2. Rejected findings: none.",
+      "PR review: 1 round, CodeRabbit: not available for c480aa6 (review limit reached), then two minor findings, both rejected. Rejected findings: none."
+    )
+  );
+  const { rows } = stats(repo);
+  assertRow(rows, "Codex", { rounds: 2, approvals: 1 });
+  assertRow(rows, "CodeRabbit", { rounds: 1, raised: 2, unknown: 2 });
+});
+
+test("review-stats puts a listed entry with no known reviewer in the row unknown", () => {
+  const repo = makeRepo();
+  const line = (list) => `Review round (Codex): 1 round, last result Codex \`approve\`. Rejected findings: ${list}`;
+  commit(repo, squash(7, 8, line("unknown: one finding: wrong: evidence.")));
+  assertRow(stats(repo).rows, "unknown", { raised: 1, wrong: 1 });
+  for (const [at, list] of ["none", "none.", "see the PR body", "none. The review of the fix: clean."].entries()) {
+    commit(repo, squash(20 + at, 8, line(list)));
+    assert.equal(stats(repo, [String(20 + at), "--ref", "HEAD"]).rows.unknown, undefined, list);
+  }
+});
+
+test("review-stats counts an entry with a lone carriage return or a line separator in it", () => {
+  const repo = makeRepo();
+  writeRounds(
+    repo,
+    "bugs/007-a-bug",
+    "Code review round 1 (2026-12-20, head 0123abc): Codex needs-attention, 2 findings\n\nfixed: Codex: a\rb\n\nrejected: Codex: c\u2028d: wrong: e"
+  );
+  commit(repo, "[#7] Fix a bug (#8)\n");
+  assertRow(stats(repo).rows, "Codex", { rounds: 1, raised: 2, fixed: 1, wrong: 1 });
+});
 
 test("review-stats exits 2 when gh fails, and does not print its text", () => {
   const { code, text, err } = stats(makeRepo(), [], () => {
