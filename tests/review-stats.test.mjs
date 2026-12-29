@@ -598,7 +598,14 @@ test("review-stats counts an old Copilot round as a PR round, and one with no re
     )
   );
   commit(repo, old(9, "Address PR review round 1\n\n- White space: fixed."));
-  const { rows, text } = stats(repo, REF_OPEN);
+  const both = ["Address Copilot review round 1 and a missed CodeRabbit finding", "Address Copilot round 2 and CodeRabbit review"];
+  commit(repo, old(11, ...both.map((subject) => `${subject}\n\n- A gate: fixed.`)));
+  const pair = stats(repo, ["11", ...REF_OPEN]);
+  assert.deepEqual(Object.keys(pair.rows), ["Copilot (GitHub)", "CodeRabbit"]);
+  assertRow(pair.rows, "Copilot (GitHub)", { rounds: 2 });
+  assertRow(pair.rows, "CodeRabbit", { rounds: 2 });
+  const { rows } = stats(repo, ["7", ...REF_OPEN]);
+  const { text } = stats(repo, REF_OPEN);
   assertRow(rows, "Copilot (GitHub)", { rounds: 1 });
   assertRow(rows, "Copilot CLI", { rounds: 1 });
   assertRow(rows, "Codex", { rounds: 1, approvals: 1 });
@@ -615,21 +622,46 @@ test("review-stats keeps the rounds of a PR review line with no reviewer open, u
   assert.equal(openCases(ref.text, 9), undefined);
   const review = (id, body) => ({ id, user: { login: COPILOT }, commit_id: `c${id}`, body });
   const { gh } = fakeGh({
-    "pulls/8/reviews": [[review(1, "0 open findings"), review(2, "0 open findings. Previously missed: a lock")]]
+    "pulls/8/reviews": [
+      [
+        review(1, "0 open findings"),
+        review(2, "0 open findings. Previously missed: a lock"),
+        review(3, "Needs a closer look. No open issues")
+      ]
+    ]
   });
   const { rows, text } = stats(repo, ["--unknowns"], gh);
-  assertRow(rows, "Copilot (GitHub)", { rounds: 2, approvals: 1 });
-  assert.deepEqual(openCases(text, 7), [0, 1]);
+  assertRow(rows, "Copilot (GitHub)", { rounds: 3, approvals: 1 });
+  assert.deepEqual(openCases(text, 7), [0, 2]);
 });
 
-test("review-stats skips a closing record whose review a PR round has", () => {
+test("review-stats skips a closing record when a PR round has the same reviewer and head", () => {
   const repo = makeRepo();
-  const closing = (id) => `### CodeRabbit closing review (2026-12-21, head 2123abc): CodeRabbit no actionable comments${id}`;
-  writeRounds(repo, "bugs/007-a-bug", PR_ROUND);
-  commit(repo, squash(7, 8, closing(" (review 12)"), closing(" (review 1)"), closing("")));
-  commit(repo, squash(9, 10, PR_ROUND, "", closing(" (review 12)")));
-  assertRow(stats(repo, ["7", ...REF_OPEN]).rows, "CodeRabbit", { rounds: 3, approvals: 3 });
-  assertRow(stats(repo, ["9", ...REF_OPEN]).rows, "CodeRabbit", { rounds: 1, approvals: 1 });
+  const closing = (name, head) =>
+    `### ${name} closing review (2026-12-21${head}): ${name} no actionable comments (no review id)`;
+  const same = closing("CodeRabbit", ", head 2123abc");
+  writeRounds(repo, "bugs/007-a-bug", PR_ROUND.replace("; CodeRabbit no actionable comments (review 12)", ""));
+  commit(repo, squash(7, 8, same));
+  const skipped = PR_ROUND.replace("CodeRabbit no actionable comments (review 12)", "CodeRabbit not available");
+  commit(repo, squash(13, 14, skipped, "", same));
+  assertRow(stats(repo, ["13", ...REF_OPEN]).rows, "CodeRabbit", { rounds: 1, approvals: 1 });
+  commit(repo, squash(9, 10, PR_ROUND, "", same, closing("CodeRabbit", ", head 3123abc"), closing("CodeRabbit", "")));
+  assertRow(stats(repo, ["7", ...REF_OPEN]).rows, "CodeRabbit", { rounds: 1, approvals: 1 });
+  assertRow(stats(repo, ["9", ...REF_OPEN]).rows, "CodeRabbit", { rounds: 3, approvals: 3 });
+});
+
+test("review-stats takes the PR rounds of the body before the PR review line, when it has them all", () => {
+  const repo = makeRepo();
+  const line = (rounds) =>
+    `PR review: ${rounds}, Copilot (GitHub): 1 finding, rejected. Rejected findings: Copilot (GitHub): a: b; Codex: c: d.`;
+  const record = PR_ROUND.replace(/^fixed: .*/m, "rejected: Copilot (GitHub): a: wrong: b\n\nrejected: Codex: c: wrong: d");
+  commit(repo, squash(7, 8, line("1 round"), "", record));
+  commit(repo, squash(9, 10, line("2 rounds"), "", record));
+  const all = stats(repo, ["7", ...REF_OPEN]).rows;
+  assertRow(all, "Copilot (GitHub)", { rounds: 1, raised: 1, wrong: 1 });
+  assertRow(all, "CodeRabbit", { rounds: 1, approvals: 1 });
+  assertRow(all, "Codex", { rounds: 1, approvals: 1, raised: 1, wrong: 1 });
+  assertRow(stats(repo, ["9", ...REF_OPEN]).rows, "Copilot (GitHub)", { rounds: 2, raised: 1, unknown: 1 });
 });
 
 test("review-stats gives an online reviewer with a clean review its listed rejected finding", () => {
@@ -660,12 +692,13 @@ test("review-stats takes a result after a skip for a round", () => {
       7,
       8,
       "Review round (Codex): 2 rounds, last result Codex skipped in round 1, approve in round 2. Rejected findings: none.",
-      "PR review: 1 round, CodeRabbit: not available for c480aa6 (review limit reached), then two minor findings, both rejected. Rejected findings: none."
+      "PR review: 2 rounds, CodeRabbit: not available for c480aa6 (review limit reached), then two minor findings, both rejected. Rejected findings: none."
     )
   );
-  const { rows } = stats(repo);
-  assertRow(rows, "Codex", { rounds: 2, approvals: 1 });
+  const { rows, text } = stats(repo, REF_OPEN);
+  assertRow(rows, "Codex", { rounds: 1, approvals: 1 });
   assertRow(rows, "CodeRabbit", { rounds: 1, raised: 2, unknown: 2 });
+  assert.deepEqual(openCases(text, 7), [2, 2]);
 });
 
 test("review-stats puts a listed entry with no known reviewer in the row unknown", () => {
@@ -673,6 +706,10 @@ test("review-stats puts a listed entry with no known reviewer in the row unknown
   const line = (list) => `Review round (Codex): 1 round, last result Codex \`approve\`. Rejected findings: ${list}`;
   commit(repo, squash(7, 8, line("unknown: one finding: wrong: evidence.")));
   assertRow(stats(repo).rows, "unknown", { raised: 1, wrong: 1 });
+  commit(repo, squash(9, 10, line("CodeQL: x: wrong: y. Codex: a: wrong: b; unknown: c: by design: d.")));
+  const { rows } = stats(repo, ["9", "--ref", "HEAD"]);
+  assertRow(rows, "Codex", { rounds: 1, approvals: 1, raised: 1, wrong: 1 });
+  assertRow(rows, "unknown", { raised: 2, wrong: 1, other: 1 });
   for (const [at, list] of ["none", "none.", "see the PR body", "none. The review of the fix: clean."].entries()) {
     commit(repo, squash(20 + at, 8, line(list)));
     assert.equal(stats(repo, [String(20 + at), "--ref", "HEAD"]).rows.unknown, undefined, list);
