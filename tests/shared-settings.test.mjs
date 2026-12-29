@@ -63,7 +63,7 @@ test("the after-compaction hook names the files to read again and the rule for c
     assert.ok(text.includes(part), `missing: ${part}`);
   }
   const planning =
-    'On a branch feature/<n>-* or bugfix/<n>-*, first read the planning folder of the ticket, as "Session start" in CLAUDE.md says (spec.md and tasks.md, or assessment.md and fix.md), and say in one line what you read. This holds for each main session, also one that runs no workflow.';
+    'On a branch feature/<n>-* or bugfix/<n>-*, first read the planning folder of the ticket, as "Session start" in CLAUDE.md says (spec.md and tasks.md, or assessment.md and fix.md), and say in one line what you read. This also holds for a session that runs no workflow.';
   assert.ok(text.includes(planning), `missing: ${planning}`);
   // A session that does not run the workflow stops at the next sentence.
   assert.ok(text.indexOf(planning) < text.indexOf("If this session does not run workflow-auto"));
