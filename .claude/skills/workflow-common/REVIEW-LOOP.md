@@ -168,9 +168,9 @@ report it.
 
 - **On the issue.** Post each of these records as a comment of its own, right after the round, checked as
   "Sensitive text" in `EXPORT.md` says. While there is no issue yet, keep them in order in
-  `<scratchpad>/plan-rounds.md`, and post them, oldest first, as soon as the issue has a number. After a break,
-  first read the comments of the owner's login, and post only the records that they do not have. Delete the file when
-  all of them are on the issue.
+  `<scratchpad>/plan-rounds-<slug>.md` (a short slug of the task), and post them, oldest first, as soon as the issue has
+  a number. After a break, first read the comments of the owner's login, and post only the records that they do not
+  have. Delete the file when all of them are on the issue, or when the task stops with no issue.
 - **The next number** is the highest `<k>` of a record with that first line, in the comments of the owner's login and
   in that file, plus one. So a plan loop that goes on after a break takes its number from there.
 - **In the repo.** The first commit of the planning folder holds these records under `## Plan review rounds` in
