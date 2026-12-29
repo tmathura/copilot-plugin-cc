@@ -21,7 +21,7 @@
 //   other rounds are open. So the approvals and findings of such a ticket are the least that there were.
 // - A reviewer whose last result in a line is a skip has no known number of rounds: one open case.
 // - On GitHub, only a thread or a clean text settles a review: a finding can be in the text of the review only.
-//   A review with a finding outside the diff has no thread for it, so its round stays open.
+//   A finding outside the diff, or one "previously missed", has no thread, so the round of its review stays open.
 //   A thread is fixed only when the reply of the owner says "fixed" or "done in <commit>".
 // - An older record is prose. A count or a verdict that is not beside the name of its reviewer is not read, and
 //   the round is an open case, of the reviewer that the subject names. A subject can name more than one round.
@@ -76,7 +76,8 @@ const APPROVED_ONLINE = new RegExp(
     "[^]*\\b(?:no (?:open issues|actionable comments)|0 open findings)\\b",
   "i"
 );
-const OUTSIDE_DIFF = /\bOutside diff range comments \([1-9]/i;
+// The headings of findings that stand in the text of a review only.
+const TEXT_FINDINGS = /\b(?:Outside diff range comments|Previously missed) \([1-9]/i;
 const ITEM_VERDICT =
   /^[\s:(]*(?:approve|skipped|not available|no (?:findings|comments|open issues|actionable comments)|\d+ (?:open )?findings?)\b/;
 const SKIPPED = /\b(?:skipped|not available|unavailable|did not run|call failed)\b/i;
@@ -559,9 +560,9 @@ function readPull(pr, gh) {
     );
     const clean = real.filter((review) => APPROVED_ONLINE.test(review.body ?? ""));
     const threaded = real.filter((review) => opened.some((comment) => comment.pull_request_review_id === review.id));
-    // A finding outside the diff has no thread, so no review of that commit settles its round.
-    const outside = new Set(real.filter(({ body }) => OUTSIDE_DIFF.test(body ?? "")).map((review) => review.commit_id));
-    const settled = [...clean, ...threaded].filter((review) => !outside.has(review.commit_id));
+    // A finding in the text of a review has no thread, so no review of that commit settles its round.
+    const inText = new Set(real.filter(({ body }) => TEXT_FINDINGS.test(body ?? "")).map((review) => review.commit_id));
+    const settled = [...clean, ...threaded].filter((review) => !inText.has(review.commit_id));
     const outcomes = opened.map(({ id }) =>
       replies
         .map(({ in_reply_to_id: to, body }) => replyOutcome(to === id ? (body ?? "") : partsAbout(id, body ?? "")))
@@ -638,17 +639,14 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
   const counted = new Set(texts.map(keyOf));
   const headOf = (text) => /^[^\n]*, head (\w+)\): /.exec(text)?.[1];
   const itemOf = (closing) => closing.replace(/^.* closing review \([^()]*\): /, "");
-  const isSameRound = (text, closing) => {
-    const [head, other] = [headOf(text), headOf(closing)];
+  const hasSame = (record, closing) => {
+    const [head, other] = [headOf(record), headOf(closing)];
     // One of the two can have a longer form of the same commit.
     const isSameHead = head && other && (head.startsWith(other) || other.startsWith(head));
-    const id = /\(review \d+\)/.exec(closing)?.[0];
-    return isSameHead || (id && text.split("\n", 1)[0].includes(id));
-  };
-  const hasSame = (record, closing) => {
     // A skip in the record is no review, so a later clean one counts.
     const said = itemVerdicts(parseRecord(record).items, true).get(nameOf(itemOf(closing), true));
-    return isSameRound(record, closing) && said?.skipped === false;
+    const id = /\(review \d+\)/.exec(closing)?.[0];
+    return (isSameHead || (id && record.split("\n", 1)[0].includes(id))) && said?.skipped === false;
   };
   for (const { pr, body, isExport } of pulls) {
     const { section, prRounds } = roundsSection(body);
@@ -663,13 +661,7 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
     const closings = [...section.matchAll(/^### .* closing review \([^()]*\): .*$/gm)].map((match) => match[0]);
     const useRecords = hasOnline && !isExport;
     const online = readOnline(body, section, onlineBlocks(commits));
-    const shown = [...prRounds];
-    for (const closing of closings) {
-      if (!shown.some((text) => isSameRound(text, closing))) {
-        shown.push(closing);
-      }
-    }
-    const hasAll = prRounds.length > 0 && shown.length >= online.rounds;
+    const hasAll = prRounds.length > 0 && prRounds.length >= online.rounds;
     const useBody = useRecords || online.rounds === undefined || hasAll;
     if (useBody) {
       const records = [...texts, ...prRounds].filter((text) => parseRecord(text)?.online);

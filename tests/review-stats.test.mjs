@@ -783,20 +783,17 @@ test("review-stats takes the last reply by its date", () => {
   assertRow(stats(repo, [], gh).rows, "Copilot (GitHub)", { rounds: 1, raised: 1, fixed: 1 });
 });
 
-test("review-stats counts the rounds of the closing records before it takes the PR review line", () => {
+test("review-stats takes a closing record of one reviewer for no whole round", () => {
   const repo = makeRepo();
-  const line = "PR review: 2 rounds, Copilot (GitHub): 1 finding. Rejected findings: none.";
-  const rabbit = CLOSING.replaceAll("Copilot (GitHub)", "CodeRabbit").replace("review 13", "no review id");
-  commit(repo, squash(7, 8, line, PR_ROUND, "", CLOSING, rabbit));
-  const { rows, text } = stats(repo, REF_OPEN);
-  assertRow(rows, "Copilot (GitHub)", { rounds: 2, approvals: 1, raised: 1, fixed: 1 });
-  assertRow(rows, "CodeRabbit", { rounds: 2, approvals: 2 });
-  assert.equal(openCases(text, 7), undefined);
-  // Two closing records of one head, or one of the head of the record, are no more rounds.
-  commit(repo, squash(9, 10, line.replace("2 rounds", "3 rounds"), PR_ROUND, "", CLOSING, rabbit));
-  commit(repo, squash(11, 12, line, PR_ROUND, "", rabbit.replace("3123abc", "2123abc")));
-  assert.deepEqual(openCases(stats(repo, REF_OPEN).text, 9), [0, 2]);
-  assert.deepEqual(openCases(stats(repo, REF_OPEN).text, 11), [0, 1]);
+  const line =
+    "PR review: 2 rounds, Copilot (GitHub): 3 findings, 2 fixed, 1 rejected; CodeRabbit: no actionable comments. Rejected findings: Copilot (GitHub): a: wrong: b.";
+  const record =
+    "PR review round 2 (2026-12-21, head 2123abc): Copilot (GitHub) 1 finding (review 11)\n\nrejected: Copilot (GitHub): a: wrong: b";
+  const closing = "### CodeRabbit closing review (2026-12-21, head 3123abc): CodeRabbit no actionable comments (no review id)";
+  commit(repo, squash(7, 8, line, record, "", closing));
+  const { rows } = stats(repo);
+  assertRow(rows, "Copilot (GitHub)", { rounds: 2, raised: 3, fixed: 2, wrong: 1 });
+  assertRow(rows, "CodeRabbit", { rounds: 2, approvals: 1 });
 });
 
 test("review-stats takes a verdict and its counts `in both` for each round", () => {
@@ -841,6 +838,19 @@ test("review-stats keeps a round with a finding outside the diff open after a cl
   });
   const { rows, text } = stats(repo, ["--unknowns"], gh);
   assertRow(rows, "CodeRabbit", { rounds: 1, approvals: 1, raised: 1, fixed: 1 });
+  assert.deepEqual(openCases(text, 7), [0, 1]);
+});
+
+test("review-stats keeps a Copilot review open that has a previously missed finding beside its thread", () => {
+  const repo = makeRepo();
+  commit(repo, squash(7, 8, "PR review: 1 round."));
+  const body = "1 open issue\n\n<summary><strong>Previously missed (3)</strong></summary>";
+  const { gh } = fakeGh({
+    "pulls/8/reviews": [[{ id: 1, user: { login: COPILOT }, commit_id: "a", body }]],
+    "pulls/8/comments": [[comment(10, "Copilot", "x"), comment(20, "tmathura", "Fixed.", { in_reply_to_id: 10 })]]
+  });
+  const { rows, text } = stats(repo, ["--unknowns"], gh);
+  assertRow(rows, "Copilot (GitHub)", { rounds: 1, raised: 1, fixed: 1 });
   assert.deepEqual(openCases(text, 7), [0, 1]);
 });
 
