@@ -124,5 +124,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-28: [#197 Keep the owner's answer to a hold when a later resume reaches the same question](ticket-197.md). Commit `a7e0983`, PR #417, merged, not a release.
 - 2026-12-28: [#196 Let workflow-auto start from a new task text](ticket-196.md). Commit `523fdd5`, PR #419, merged, not a release.
 - 2026-12-28: [#180 Record the reviewer and the outcome of every review finding in the round commits](ticket-180.md). Commit `75ce734`, PR #421, merged, not a release.
+- 2026-12-29: [#209 Read the ticket's spec or bug notes at session start and after a summary](ticket-209.md). Commit `197199c`, PR #423, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
