@@ -19,7 +19,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
 - [#165 Add badges and a note on AI use to the README](github/2026/11/issue-165.md) (`documentation`)
 - [#177 Read only the changed items in a history export](github/2026/12/issue-177.md) (`enhancement`)
-- [#180 Record the reviewer and the outcome of every review finding in the round commits](github/2026/12/issue-180.md) (`enhancement`)
 - [#181 Keep every review record of a spec or bug folder in a review-rounds.md file](github/2026/12/issue-181.md) (`enhancement`)
 - [#182 Add a command that counts review rounds and findings per reviewer](github/2026/12/issue-182.md) (`enhancement`)
 - [#193 Give workflow-manual resume a table of where each ticket state resumes](github/2026/12/issue-193.md) (`enhancement`)

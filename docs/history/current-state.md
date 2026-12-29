@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-28T20:01:37Z
+- Newest event in the raw copies: 2026-12-28T21:55:10Z
 - Last release: [v1.0.63](github/2026/12/release-v1.0.63.md), published 2026-12-27
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-28: [#180 Record the reviewer and the outcome of every review finding in the round commits](2026/12/ticket-180.md), merged, not a release
 - 2026-12-28: [#196 Let workflow-auto start from a new task text](2026/12/ticket-196.md), merged, not a release
 - 2026-12-28: [#197 Keep the owner's answer to a hold when a later resume reaches the same question](2026/12/ticket-197.md), merged, not a release
 - 2026-12-28: [#169 Let workflow-auto take an issue number with instructions from the owner](2026/12/ticket-169.md), merged, not a release
 - 2026-12-28: [#202 Allow a refactor that a change needs, and make code reuse a rule](2026/12/ticket-202.md), merged, not a release
-- 2026-12-28: [#254 Start the CodeQL scan of a PR when GitHub does not start it](2026/12/ticket-254.md), merged, not a release
 
-## Open (26 issues, 4 PRs)
+## Open (25 issues, 4 PRs)
 
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
@@ -29,4 +29,4 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#193 Give workflow-manual resume a table of where each ticket state resumes](github/2026/12/issue-193.md) (`enhancement`)
 - [#182 Add a command that counts review rounds and findings per reviewer](github/2026/12/issue-182.md) (`enhancement`)
 
-The newest 10 of 30. All of them: [open issues and PRs](open.md).
+The newest 10 of 29. All of them: [open issues and PRs](open.md).

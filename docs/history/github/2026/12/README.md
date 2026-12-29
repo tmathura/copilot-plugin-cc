@@ -4,7 +4,7 @@ Built by `npm run history`. Do not edit.
 
 - [Issue #177: Read only the changed items in a history export](issue-177.md), open
 - [Issue #179: Do not stop every later round on one malformed rejected entry](issue-179.md), closed
-- [Issue #180: Record the reviewer and the outcome of every review finding in the round commits](issue-180.md), open
+- [Issue #180: Record the reviewer and the outcome of every review finding in the round commits](issue-180.md), closed
 - [Issue #181: Keep every review record of a spec or bug folder in a review-rounds.md file](issue-181.md), open
 - [Issue #182: Add a command that counts review rounds and findings per reviewer](issue-182.md), open
 - [Issue #183: End a review loop when no finding changes a requirement or a contract](issue-183.md), closed
@@ -163,6 +163,7 @@ Built by `npm run history`. Do not edit.
 - [PR #415: \[#169\] Take instructions of the owner for one ticket](pull-415.md), merged
 - [PR #417: \[#197\] Keep the owner's answer when a resume reaches the same question](pull-417.md), merged
 - [PR #419: \[#196\] Let workflow-auto start from a new task text](pull-419.md), merged
+- [PR #421: \[#180\] Record each finding and each verdict of a review round](pull-421.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
