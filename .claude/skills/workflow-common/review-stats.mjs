@@ -21,7 +21,7 @@
 //   other rounds are open. So the approvals and findings of such a ticket are the least that there were.
 // - A reviewer whose last result in a line is a skip has no known number of rounds: one open case.
 // - On GitHub, only a thread or a clean text settles a review: a finding can be in the text of the review only.
-//   A finding outside the diff, or one "previously missed", has no thread, so the round of its review stays open.
+//   When the text of a review can have findings of its own, no review of that commit settles the round.
 //   A thread is fixed only when the reply of the owner says "fixed" or "done in <commit>".
 // - An older record is prose. A count or a verdict that is not beside the name of its reviewer is not read, and
 //   the round is an open case, of the reviewer that the subject names. A subject can name more than one round.
@@ -76,8 +76,8 @@ const APPROVED_ONLINE = new RegExp(
     "[^]*\\b(?:no (?:open issues|actionable comments)|0 open findings)\\b",
   "i"
 );
-// The headings of findings that stand in the text of a review only.
-const TEXT_FINDINGS = /\b(?:Outside diff range comments|Previously missed) \([1-9]/i;
+// A review with one of these phrases can have findings in its text only. Too wide is safe: the round stays open.
+const TEXT_FINDINGS = /outside diff range|previously missed|additional comments|nitpick comments/i;
 const ITEM_VERDICT =
   /^[\s:(]*(?:approve|skipped|not available|no (?:findings|comments|open issues|actionable comments)|\d+ (?:open )?findings?)\b/;
 const SKIPPED = /\b(?:skipped|not available|unavailable|did not run|call failed)\b/i;

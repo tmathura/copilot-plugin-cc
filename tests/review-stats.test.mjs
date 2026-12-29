@@ -841,18 +841,26 @@ test("review-stats keeps a round with a finding outside the diff open after a cl
   assert.deepEqual(openCases(text, 7), [0, 1]);
 });
 
-test("review-stats keeps a Copilot review open that has a previously missed finding beside its thread", () => {
-  const repo = makeRepo();
-  commit(repo, squash(7, 8, "PR review: 1 round."));
-  const body = "1 open issue\n\n<summary><strong>Previously missed (3)</strong></summary>";
-  const { gh } = fakeGh({
-    "pulls/8/reviews": [[{ id: 1, user: { login: COPILOT }, commit_id: "a", body }]],
-    "pulls/8/comments": [[comment(10, "Copilot", "x"), comment(20, "tmathura", "Fixed.", { in_reply_to_id: 10 })]]
+for (const [name, login, heading] of [
+  ["Copilot (GitHub)", COPILOT, "<summary><strong>Previously missed (3)</strong></summary>"],
+  ["Copilot (GitHub)", COPILOT, "<summary><strong>1 previously missed issue</strong></summary>"],
+  ["CodeRabbit", RABBIT, "> **⚠️ Outside diff range comments (1)**"],
+  ["CodeRabbit", RABBIT, "<summary>🧹 Nitpick comments (2)</summary><blockquote>"],
+  ["CodeRabbit", RABBIT, '<img height="20" alt="Additional comments" src="https://example.com/additional-comments.svg"> · 2']
+]) {
+  test(`review-stats keeps a review open that has findings in its text beside its thread: ${heading}`, () => {
+    const repo = makeRepo();
+    commit(repo, squash(7, 8, "PR review: 1 round."));
+    const body = `1 open issue\n\n${heading}`;
+    const { gh } = fakeGh({
+      "pulls/8/reviews": [[{ id: 1, user: { login }, commit_id: "a", body }]],
+      "pulls/8/comments": [[comment(10, login, "x"), comment(20, "tmathura", "Fixed.", { in_reply_to_id: 10 })]]
+    });
+    const { rows, text } = stats(repo, ["--unknowns"], gh);
+    assertRow(rows, name, { rounds: 1, raised: 1, fixed: 1 });
+    assert.deepEqual(openCases(text, 7), [0, 1]);
   });
-  const { rows, text } = stats(repo, ["--unknowns"], gh);
-  assertRow(rows, "Copilot (GitHub)", { rounds: 1, raised: 1, fixed: 1 });
-  assert.deepEqual(openCases(text, 7), [0, 1]);
-});
+}
 
 test("review-stats reads GitHub when a line gives an outcome for a part of its count only", () => {
   const repo = makeRepo();
