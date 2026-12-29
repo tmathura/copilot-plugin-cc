@@ -587,11 +587,13 @@ function addOnline(ticket, { found, unnamed }, pr, gh) {
   let filled = 0;
   for (const name of ONLINE) {
     let said = found.get(name);
-    const given = (said?.fixed ?? 0) + Math.max(said?.rejected ?? 0, said?.outcomes.length ?? 0);
+    const rejected = Math.max(said?.rejected ?? 0, said?.outcomes.length ?? 0);
+    if (said?.count > 0 && rejected > 0) {
+      // With no number of fixed findings, the text says that the rest was fixed.
+      said = { ...said, fixed: said.fixed ?? Math.max(0, said.count - rejected) };
+    }
     const isOnlyListed = said?.rounds === 0 && said.outcomes.length > 0;
-    // With no number of fixed findings, the text says that the rest was fixed.
-    const isPart = said?.fixed === undefined ? given === 0 : said.count > given;
-    const isGap = !said || said.open > 0 || isOnlyListed || (said.count > 0 && isPart);
+    const isGap = !said || said.open > 0 || isOnlyListed || said.count > (said.fixed ?? 0) + rejected;
     if (isGap && gh && pr !== undefined) {
       pull ??= readPull(pr, gh);
       const seen = pull(name);
@@ -606,7 +608,7 @@ function addOnline(ticket, { found, unnamed }, pr, gh) {
       const onGitHub = seen.fixed + outcomes.length;
       const more = hasBoth ? Math.min((said.fixed ?? 0) + said.outcomes.length, onGitHub) : onGitHub;
       const count = Math.max(said?.count ?? 0, seen.count, more);
-      // The text and GitHub do not agree about a listed finding, so its outcome is not known.
+      // The text and GitHub do not agree. A listed finding with no rejected thread can be a fixed one.
       const isOver = hasBoth && fixed + outcomes.length > count;
       said = {
         rounds,
@@ -615,7 +617,7 @@ function addOnline(ticket, { found, unnamed }, pr, gh) {
         count,
         fixed: isOver ? Math.max(0, count - outcomes.length) : fixed,
         rejected: said?.rejected,
-        outcomes: isOver ? outcomes.map(() => "unknown") : outcomes
+        outcomes: isOver ? outcomes.map((outcome, at) => (at < seen.outcomes.length ? outcome : "unknown")) : outcomes
       };
     }
     if (said) {
@@ -693,9 +695,18 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
     if (!useRecords && !(useBody && closings.length + prRounds.length > 0)) {
       addOnline(ticket, online, pr, gh);
     }
-    // A local record has these findings too.
-    if (texts.length === 0 && !hasAll && onlineRounds.length === prRounds.length) {
-      for (const { name, outcome } of online.others) {
+    if (texts.length === 0 && !hasAll) {
+      const others = [...online.others];
+      // A local record of the body can have some of these findings too.
+      const recorded = prRounds.flatMap((text) => (onlineRounds.includes(text) ? [] : parseRecord(text).findings));
+      for (const { name, outcome } of recorded.filter((found) => found.outcome !== "fixed")) {
+        const same = others.findIndex((found) => found.name === name && found.outcome === outcome);
+        const at = same === -1 ? others.findIndex((found) => found.name === name) : same;
+        if (at !== -1) {
+          others.splice(at, 1);
+        }
+      }
+      for (const { name, outcome } of others) {
         ticket.addFindings(name, [outcome]);
       }
     }

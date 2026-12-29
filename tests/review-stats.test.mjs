@@ -950,7 +950,51 @@ test("review-stats counts no more findings than GitHub has when the numbers of a
       replies.flatMap((body, at) => [comment(10 + at, RABBIT, "x"), comment(20 + at, "tmathura", body, { in_reply_to_id: 10 + at })])
     ]
   });
-  assertRow(stats(repo, [], gh).rows, "CodeRabbit", { rounds: 1, raised: 3, fixed: 1, unknown: 2 });
+  assertRow(stats(repo, [], gh).rows, "CodeRabbit", { rounds: 1, raised: 3, fixed: 1, wrong: 2 });
+});
+
+for (const [name, line, replies, expected] of [
+  [
+    "a skip at the end",
+    "PR review: 2 rounds, CodeRabbit: 3 findings in round 1, 1 rejected; not available for 0123abc. Rejected findings: CodeRabbit: a: wrong: b.",
+    ["Applied in the next push.", "Applied in the next push.", ""],
+    { rounds: 1, raised: 3, fixed: 2, wrong: 1 }
+  ],
+  [
+    "an open round",
+    "PR review: 2 rounds, Copilot no open issues, CodeRabbit two findings in round 1, one applied (a test for an empty folder of the real name). The local round on that test made it stronger (Codex). Rejected findings:\n- CodeRabbit: say in the changelog that a session of an older version can still make the other folder: the assessment accepts the time in which two versions run.",
+    ["Rejected: the assessment accepts the time in which two versions run."],
+    { rounds: 2, raised: 2, fixed: 1, unknown: 1 }
+  ]
+]) {
+  test(`review-stats takes the rest of a count as fixed also when it reads GitHub for ${name}`, () => {
+    const repo = makeRepo();
+    commit(repo, squash(7, 8, line));
+    const { gh } = fakeGh({
+      "pulls/8/reviews": [[{ id: 1, user: { login: RABBIT }, commit_id: "a", body: "comments" }]],
+      "pulls/8/comments": [
+        replies.flatMap((body, at) => [comment(10 + at, RABBIT, "x"), comment(20 + at, "tmathura", body, { in_reply_to_id: 10 + at })])
+      ]
+    });
+    assertRow(stats(repo, [], gh).rows, "CodeRabbit", expected);
+  });
+}
+
+test("review-stats leaves out of the PR review line only the local findings that a local record of the body has", () => {
+  const repo = makeRepo();
+  const line =
+    "PR review: 2 rounds, Copilot (GitHub): 1 finding in round 1, fixed, then no open issues. Rejected findings: Codex: z: wrong: y.";
+  const record = "PR review round 3 (2026-12-21, head 2123abc): Codex approve; Copilot CLI approve";
+  const other = record.replace("Codex approve", "Codex needs-attention, 1 finding");
+  commit(repo, squash(7, 8, line, "", record));
+  commit(repo, squash(9, 10, line, "", other, "", "rejected: Codex: z: wrong: y"));
+  commit(repo, squash(11, 12, line.replace("y.", "y; Codex: w: by design: v."), "", other, "", "rejected: Codex: w: by design: v"));
+  commit(repo, squash(13, 14, line, "", other, "", "fixed: Codex: w"));
+  const codex = (issue, expected) => assertRow(stats(repo, [issue, "--ref", "HEAD"]).rows, "Codex", { rounds: 1, ...expected });
+  codex("7", { approvals: 1, raised: 1, wrong: 1 });
+  codex("9", { raised: 1, wrong: 1 });
+  codex("11", { raised: 2, wrong: 1, other: 1 });
+  codex("13", { raised: 2, fixed: 1, wrong: 1 });
 });
 
 test("review-stats reads the local line of a ticket that has only PR rounds in its record file", () => {
