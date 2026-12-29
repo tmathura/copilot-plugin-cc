@@ -25,6 +25,7 @@
 // - An older record is prose. A count or a verdict that is not beside the name of its reviewer is not read, and
 //   the round is an open case, of the reviewer that the subject names. A subject can name more than one round.
 // - A finding that comes back in a later round counts in each round that raised it.
+// - The export PR of a ticket has reviews of its own, and they count for the ticket too.
 // - Plan review rounds do not count.
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -623,7 +624,8 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
     const isSameHead = head && other && (head.startsWith(other) || other.startsWith(head));
     // A skip in the record is no review, so a later clean one counts.
     const said = itemVerdicts(parseRecord(record).items, true).get(nameOf(itemOf(closing), true));
-    return isSameHead && said?.skipped === false;
+    const id = /\(review \d+\)/.exec(closing)?.[0];
+    return (isSameHead || (id && record.split("\n", 1)[0].includes(id))) && said?.skipped === false;
   };
   for (const { pr, body, isExport } of pulls) {
     const { section, prRounds } = roundsSection(body);

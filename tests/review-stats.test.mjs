@@ -642,6 +642,9 @@ test("review-stats skips a closing record when a PR round has the same reviewer 
   const same = closing("CodeRabbit", ", head 2123abc");
   writeRounds(repo, "bugs/007-a-bug", PR_ROUND.replace("; CodeRabbit no actionable comments (review 12)", ""));
   commit(repo, squash(7, 8, same));
+  const byId = closing("CodeRabbit", ", head 2123abc").replace("(no review id)", "(review 12)");
+  commit(repo, squash(15, 16, PR_ROUND.replace(/head \w+/, "head unknown"), "", byId));
+  assertRow(stats(repo, ["15", ...REF_OPEN]).rows, "CodeRabbit", { rounds: 1, approvals: 1 });
   const skipped = PR_ROUND.replace("CodeRabbit no actionable comments (review 12)", "CodeRabbit not available");
   commit(repo, squash(13, 14, skipped, "", same));
   assertRow(stats(repo, ["13", ...REF_OPEN]).rows, "CodeRabbit", { rounds: 1, approvals: 1 });
