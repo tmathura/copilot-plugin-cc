@@ -57,7 +57,7 @@ fits no row: name it in the report. Never run `/speckit-specify` or `/speckit-bu
 | 9 | With an open PR or without one: the code review loop did not end by one of its three end conditions, or something after it asks for a new round. That is a merge commit, a new Step 4 change, a restore of the review records, or a change of the scope that this resume settled | Step 5 when the checks did not run on `HEAD`, then Step 7 |
 | 10 | No open PR | Step 8 |
 | 11 | An open PR, and `HEAD` is not level with the PR head ("The PR head" in `PR-REVIEW-LOOP.md`) | What is left of the round (Steps 5 and 7, or steps 5 and 6 of the PR review loop), then the push, then read this table again |
-| 12 | An open PR, and `HEAD` is level with the PR head | What is left after the push: the PR body when it does not have the record of each round, and the replies. Then Step 8b, or Step 9 when the PR review loop has ended for this head |
+| 12 | An open PR, and `HEAD` is level with the PR head | What is left after the push: the PR body when it does not describe this head with the record of each round, and the replies. Then Step 8b, or Step 9 when the PR review loop has ended for this head |
 | 13 | Anything else | Stop and ask |
 
 **Rows by mode.** Read from the top, and only the rows of the ticket's mode and of `All`.
@@ -73,7 +73,7 @@ fits no row: name it in the report. Never run `/speckit-specify` or `/speckit-bu
 | Spec flow | One of these: an open question in `spec.md`; no `plan.md`; no `tasks.md` | The next skill in the order of "Spec Kit" in REFERENCE.md |
 | Spec flow | No clean pass that counts ("Analyze until clean" in REFERENCE.md), and no commit of the ticket | `/speckit-analyze` |
 | All | A planning folder, but no `## Plan comparison` in the issue, and no commit of the ticket | The comparison. The folder shows Claude's plan already, so leave out blind plans that did not run, and say so there |
-| Plan mode | The plan is not there any more, and no commit of the ticket | Take it from the newest hold comment of the owner's login that has it. With none, take the `Plan review:` line out of the issue, write the plan again from the issue and its comparison, and review it |
+| Plan mode | The plan is not there any more, and no commit of the ticket | Take the `Plan review:` line (in an older issue: `loop ended:`) out of the issue. Write the plan again from the newest hold comment of the owner's login that has it, or with none from the issue, and bring it in line with the comparison and the plan rounds on the issue. Then review it |
 | All | The plan review has not ended ("Resume" in `REVIEW-LOOP.md`), and no commit of the ticket | The next round of the plan review |
 | Bug triage | An upstream port with the verdict `invalid`, and its row in `UPSTREAM.md` is not `skipped` | Step 4 |
 | Bug triage | No `fix.md` | Step 4 |
