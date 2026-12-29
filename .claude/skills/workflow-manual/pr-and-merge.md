@@ -100,6 +100,7 @@ for it only when all the rest of "Passed" is true. This command prints a line wi
     `[#<n>] Start the CodeQL scan` already, the one start is used up: the PR is not ready. When only the local `HEAD`
     has this subject, its parent is level with the PR head, and `git diff --quiet HEAD^ HEAD` exits with 0, an earlier
     push failed: push it, with no second commit.
+  - Before each push of this part, do check 6 of `workflow-pr` ("Checks" there).
   - Commit with `workflow-commit`, the description `Start the CodeQL scan` and `--allow-empty`. Push with
     `git push --porcelain origin HEAD`. This commit starts no new review round ("Code review round" in
     `REVIEW-LOOP.md`, and the end rule of `PR-REVIEW-LOOP.md`). The PR body must say it under **Testing** before the
