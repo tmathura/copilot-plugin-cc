@@ -16,6 +16,8 @@ export const newForm = makeForm(
   "rejected:|repeat:|not applied:(?=(?: (?:(?!: ).)+:){2} the owner's choice\\s*$)",
   'Write each entry at the start of a line, in the form of REVIEW-LOOP.md "The record of a round".'
 );
+// An older round can also have the two other kinds. As in the old form, an entry can have more than one line.
+export const oldRound = makeForm("rejected:|repeat:|not applied:", oldForm.hint);
 const everyLine = makeForm("fixed:|rejected:|repeat:|not applied:", newForm.hint);
 
 export const toLines = (text) => text.replace(/\r\n/g, "\n").split("\n");
@@ -31,7 +33,7 @@ export function entriesIn(lines, form) {
   let inEntry = false;
   let setRight = false;
   // An entry of the new form is one line, so a blank line after each line ends it there.
-  for (const raw of form === oldForm ? [...lines, ""] : lines.flatMap((line) => [line, ""])) {
+  for (const raw of [oldForm, oldRound].includes(form) ? [...lines, ""] : lines.flatMap((line) => [line, ""])) {
     setRight = raw !== "" && (setRight || form.wrong.test(raw));
     let entryLine = raw.replace(form.wrong, (match, entry) => entry.toLowerCase());
     if (form.wrong.test(raw)) {

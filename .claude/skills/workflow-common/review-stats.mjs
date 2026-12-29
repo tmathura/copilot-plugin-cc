@@ -21,6 +21,7 @@
 //   other rounds are open. So the approvals and findings of such a ticket are the least that there were.
 // - A reviewer whose last result in a line is a skip has no known number of rounds: one open case.
 // - On GitHub, only a thread or a clean text settles a review: a finding can be in the text of the review only.
+//   A review with a finding outside the diff has no thread for it, so its round stays open.
 //   A thread is fixed only when the reply of the owner says "fixed" or "done in <commit>".
 // - An older record is prose. A count or a verdict that is not beside the name of its reviewer is not read, and
 //   the round is an open case, of the reviewer that the subject names. A subject can name more than one round.
@@ -38,7 +39,7 @@ import {
   findingsIn,
   nameOf,
   namesOf,
-  oldForm,
+  oldRound,
   outcomeOf,
   parseRecord,
   recordsInFile,
@@ -75,6 +76,7 @@ const APPROVED_ONLINE = new RegExp(
     "[^]*\\b(?:no (?:open issues|actionable comments)|0 open findings)\\b",
   "i"
 );
+const OUTSIDE_DIFF = /\bOutside diff range comments \([1-9]/i;
 const ITEM_VERDICT =
   /^[\s:(]*(?:approve|skipped|not available|no (?:findings|comments|open issues|actionable comments)|\d+ (?:open )?findings?)\b/;
 const SKIPPED = /\b(?:skipped|not available|unavailable|did not run|call failed)\b/i;
@@ -115,7 +117,8 @@ function readVerdict(text, online) {
     skipped: result !== undefined && !isKnown(result),
     resumed: result !== undefined && isKnown(result),
     approved: approval.test(text) || result?.approved === true,
-    inBoth: /\bin both\b/i.test(text)
+    // "in both files" is not about rounds.
+    inBoth: /\bin both\b(?! (?!rounds\b|and\b)[a-z])/i.test(text)
   };
   const found =
     new RegExp(
@@ -267,15 +270,15 @@ function addFixed(verdicts, findings) {
 
 function readOldRound(text, online) {
   const lines = toLines(text);
-  const prose = lines.join("\n").replace(/^(?:\W*rejected:|Co-Authored-By:)(?:.+\n?)*/gim, "\n");
+  const prose = lines.join("\n").replace(/^(?:\W*(?:rejected|repeat|not applied):|Co-Authored-By:)(?:.+\n?)*/gim, "\n");
   return {
     verdicts: verdictsIn(prose, online, false),
-    findings: findingsIn(lines, oldForm, online)
+    findings: findingsIn(lines, oldRound, online)
   };
 }
 
 function itemVerdicts(items, online) {
-  const start = new RegExp(`^${NAME}`, "i");
+  const start = new RegExp(`^(?:${NAME}|unknown\\b)`, "i");
   return new Map(
     items.map((item) => [nameOf(item, online) ?? "unknown", readVerdict(item.replace(start, ""), online)])
   );
@@ -344,9 +347,9 @@ function readRejected(text, online) {
   const entries = starts.map((start, at) => inline.slice(start.index + start[0].length, starts[at + 1]?.index));
   // An entry with no known reviewer. "none. The next sentence: x" is no entry.
   const front = /^\s*(?!none\b)(?:[^:.]|\.(?=\S))+: \S[^]*/i.exec(inline.slice(0, starts[0]?.index)) ?? [];
-  return [...front, ...entries, ...items.map((item) => item.split("\n", 1)[0])].flatMap((entry) =>
-    namesOf(entry, online).map((name) => ({ name, outcome: outcomeOf(entry) }))
-  );
+  return [...front, ...entries, ...items.map((item) => item.split("\n", 1)[0])]
+    .filter((entry) => !entry.includes("(part of the finding above)"))
+    .flatMap((entry) => namesOf(entry, online).map((name) => ({ name, outcome: outcomeOf(entry) })));
 }
 
 function splitLine(section, start) {
@@ -368,9 +371,17 @@ function splitLine(section, start) {
 const roundsIn = (text, other = 1) =>
   toNumber(new RegExp(`\\b(${NUMBER}) rounds?\\b`, "i").exec(text)?.[1] ?? `${other}`);
 
+// A verdict "in both" holds for each of the rounds, and so do its counts.
+function forRounds(said, rounds) {
+  const times = said.inBoth ? Math.max(1, rounds) : 1;
+  const all = (count) => (count === undefined ? undefined : count * times);
+  return { ...said, times, count: all(said.count), fixed: all(said.fixed), rejected: all(said.rejected) };
+}
+
 const lastResult = (text) => text.split(/\blast result:?/i).at(-1).trim();
 
-// The `Review round` line. Its list of rejected findings is about all rounds, the rest about the last one.
+// The `Review round` line. Its list of rejected findings is about all rounds, the rest about the last one,
+// unless it says "in both".
 function addLocalLine(ticket, section) {
   const line = splitLine(section, /^Review round \(([^)]*)\):/m);
   if (!line) {
@@ -381,13 +392,15 @@ function addLocalLine(ticket, section) {
   const findings = readRejected(line.tail, false);
   const listed = line.from[1].split(",").map((name) => nameOf(name, false)).filter((name) => name !== undefined);
   for (const name of new Set([...listed, ...allNames(verdicts, findings)])) {
-    const said = verdicts.get(name) ?? { skipped: false, approved: false, count: undefined };
+    let said = verdicts.get(name) ?? { skipped: false, approved: false, count: undefined };
     if (said.skipped) {
       ticket.addRounds(name, 0, 0, 1);
     } else {
       const ran = listed.includes(name) ? rounds : verdicts.has(name) ? 1 : 0;
       // After a skip, only the round of the result is known to be one.
-      ticket.addRounds(name, said.resumed ? 1 : ran, said.approved ? 1 : 0, ran - (isKnown(said) ? 1 : 0));
+      const known = said.resumed ? 1 : ran;
+      said = forRounds(said, known);
+      ticket.addRounds(name, known, said.approved ? said.times : 0, ran - (isKnown(said) ? said.times : 0));
     }
     addTotal(ticket, name, said, outcomesOf(findings, name));
   }
@@ -408,12 +421,13 @@ function addTotal(ticket, name, said, outcomes) {
 // `rounds` the number that the `PR review` line gives, undefined with no line.
 function readOnline(body, section, blocks) {
   const found = new Map();
-  const add = (name, rounds, open, said, outcomes) => {
+  const add = (name, rounds, open, verdict, outcomes) => {
+    const said = verdict && forRounds(verdict, rounds);
     const sum = found.get(name) ?? { rounds: 0, approvals: 0, open: 0, outcomes: [] };
     const plus = (left, right) => (left === undefined && right === undefined ? undefined : (left ?? 0) + (right ?? 0));
     found.set(name, {
       rounds: sum.rounds + rounds,
-      approvals: sum.approvals + (!said?.approved ? 0 : said.inBoth ? rounds : 1),
+      approvals: sum.approvals + (said?.approved ? said.times : 0),
       open: sum.open + open,
       count: plus(sum.count, said?.count),
       fixed: plus(sum.fixed, said?.fixed),
@@ -532,7 +546,9 @@ function readPull(pr, gh) {
   const read = (apiPath) => gh(`${REPO}/${apiPath}`).flat();
   const reviews = read(`pulls/${pr}/reviews`);
   const threads = read(`pulls/${pr}/comments`);
-  const replies = [...threads, ...read(`issues/${pr}/comments`)].filter((comment) => comment.user?.login === OWNER);
+  const replies = [...threads, ...read(`issues/${pr}/comments`)]
+    .filter((comment) => comment.user?.login === OWNER)
+    .sort((left, right) => Date.parse(left.created_at) - Date.parse(right.created_at) || 0);
   return (name) => {
     const isMine = (item) => LOGINS[name].test(item.user?.login ?? "");
     const opened = threads.filter((comment) => !comment.in_reply_to_id && isMine(comment));
@@ -542,6 +558,9 @@ function readPull(pr, gh) {
     );
     const clean = real.filter((review) => APPROVED_ONLINE.test(review.body ?? ""));
     const threaded = real.filter((review) => opened.some((comment) => comment.pull_request_review_id === review.id));
+    // A finding outside the diff has no thread, so the round of its review stays open.
+    const outside = new Set(real.filter(({ body }) => OUTSIDE_DIFF.test(body ?? "")).map((review) => review.commit_id));
+    const settled = [...clean, ...threaded.filter((review) => !outside.has(review.commit_id))];
     const outcomes = opened.map(({ id }) =>
       replies
         .map(({ in_reply_to_id: to, body }) => replyOutcome(to === id ? (body ?? "") : partsAbout(id, body ?? "")))
@@ -550,7 +569,7 @@ function readPull(pr, gh) {
     return {
       rounds: new Set(real.map((review) => review.commit_id)).size,
       approvals: new Set(clean.map((review) => review.commit_id)).size,
-      settled: new Set([...clean, ...threaded].map((review) => review.commit_id)).size,
+      settled: new Set(settled.map((review) => review.commit_id)).size,
       count: opened.length,
       fixed: outcomes.filter((outcome) => outcome === "fixed").length,
       outcomes: outcomes.filter((outcome) => outcome !== undefined && outcome !== "fixed")
@@ -563,9 +582,9 @@ function addOnline(ticket, { found, unnamed }, pr, gh) {
   let filled = 0;
   for (const name of ONLINE) {
     let said = found.get(name);
-    const hasOutcome = said?.fixed > 0 || said?.rejected > 0 || said?.outcomes.length > 0;
+    const given = (said?.fixed ?? 0) + Math.max(said?.rejected ?? 0, said?.outcomes.length ?? 0);
     const isOnlyListed = said?.rounds === 0 && said.outcomes.length > 0;
-    const isGap = !said || said.open > 0 || isOnlyListed || (said.count > 0 && !hasOutcome);
+    const isGap = !said || said.open > 0 || isOnlyListed || said.count > given;
     if (isGap && gh && pr !== undefined) {
       pull ??= readPull(pr, gh);
       const seen = pull(name);
@@ -618,14 +637,17 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
   const counted = new Set(texts.map(keyOf));
   const headOf = (text) => /^[^\n]*, head (\w+)\): /.exec(text)?.[1];
   const itemOf = (closing) => closing.replace(/^.* closing review \([^()]*\): /, "");
-  const hasSame = (record, closing) => {
-    const [head, other] = [headOf(record), headOf(closing)];
+  const isSameRound = (text, closing) => {
+    const [head, other] = [headOf(text), headOf(closing)];
     // One of the two can have a longer form of the same commit.
     const isSameHead = head && other && (head.startsWith(other) || other.startsWith(head));
+    const id = /\(review \d+\)/.exec(closing)?.[0];
+    return isSameHead || (id && text.split("\n", 1)[0].includes(id));
+  };
+  const hasSame = (record, closing) => {
     // A skip in the record is no review, so a later clean one counts.
     const said = itemVerdicts(parseRecord(record).items, true).get(nameOf(itemOf(closing), true));
-    const id = /\(review \d+\)/.exec(closing)?.[0];
-    return (isSameHead || (id && record.split("\n", 1)[0].includes(id))) && said?.skipped === false;
+    return isSameRound(record, closing) && said?.skipped === false;
   };
   for (const { pr, body, isExport } of pulls) {
     const { section, prRounds } = roundsSection(body);
@@ -640,7 +662,13 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
     const closings = [...section.matchAll(/^### .* closing review \([^()]*\): .*$/gm)].map((match) => match[0]);
     const useRecords = hasOnline && !isExport;
     const online = readOnline(body, section, onlineBlocks(commits));
-    const hasAll = prRounds.length > 0 && prRounds.length >= online.rounds;
+    const shown = [...prRounds];
+    for (const closing of closings) {
+      if (!shown.some((text) => isSameRound(text, closing))) {
+        shown.push(closing);
+      }
+    }
+    const hasAll = prRounds.length > 0 && shown.length >= online.rounds;
     const useBody = useRecords || online.rounds === undefined || hasAll;
     if (useBody) {
       const records = [...texts, ...prRounds].filter((text) => parseRecord(text)?.online);
