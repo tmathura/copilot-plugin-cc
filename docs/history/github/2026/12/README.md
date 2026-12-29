@@ -33,7 +33,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #206: Give the spec and assessment reviews their own focus text, and have reviewers read large spec files directly](issue-206.md), closed
 - [Issue #207: Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto](issue-207.md), closed
 - [Issue #208: Add the reproducing test, the move to the spec flow and the test.md order to bug triage](issue-208.md), closed
-- [Issue #209: Read the ticket's spec or bug notes at session start and after a summary](issue-209.md), open
+- [Issue #209: Read the ticket's spec or bug notes at session start and after a summary](issue-209.md), closed
 - [Issue #210: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-210.md), open
 - [Issue #215: Let read-only Copilot runs use the search tool named rg](issue-215.md), closed
 - [Issue #217: Keep a run going when its job log cannot be written](issue-217.md), closed
@@ -164,6 +164,7 @@ Built by `npm run history`. Do not edit.
 - [PR #417: \[#197\] Keep the owner's answer when a resume reaches the same question](pull-417.md), merged
 - [PR #419: \[#196\] Let workflow-auto start from a new task text](pull-419.md), merged
 - [PR #421: \[#180\] Record each finding and each verdict of a review round](pull-421.md), merged
+- [PR #423: \[#209\] Read the planning folder of a ticket at session start](pull-423.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
