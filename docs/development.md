@@ -408,7 +408,9 @@ Run the skills in this order:
 2. `/speckit-clarify` (optional) answers open questions in the spec.
 3. `/speckit-plan` writes `plan.md`.
 4. `/speckit-tasks` writes `tasks.md`.
-5. `/speckit-analyze` (optional) checks the spec, plan and tasks against each other.
+5. `/speckit-analyze` checks the spec, plan and tasks against each other. It is optional only when you use Spec Kit
+   by hand. The ticket workflow runs it until it is clean ("Analyze until clean" in
+   `.claude/skills/workflow-common/REFERENCE.md`).
 6. `/speckit-implement` works through `tasks.md`.
 
 `/speckit-checklist` (optional) writes a requirements checklist. Run it only after `/speckit-plan`.
@@ -522,7 +524,8 @@ one sweep before you push:
    added. Replace each restated copy with a reference. Correct each allowed skill copy, and any
    other text that the change makes wrong. Keep the dated records. If work was added, add a
    suffixed task, such as `T053b`, to `tasks.md`.
-3. Run `/speckit-analyze` and fix what it finds.
+3. Run `/speckit-analyze` until it is clean ("Analyze until clean" in
+   `.claude/skills/workflow-common/REFERENCE.md`).
 4. Commit the spec changes with the code, in the same commit.
 5. Just before each push, do the page step ("Spec review page" in
    `.claude/skills/workflow-common/REFERENCE.md`).

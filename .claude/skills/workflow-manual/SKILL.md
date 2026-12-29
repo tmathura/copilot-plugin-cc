@@ -190,7 +190,8 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
 - The implementation (`tasks.md`, `/speckit-bug-fix` or the edits of a plan-mode plan) runs in a
   subagent with its model: read "Subagents" in REFERENCE.md. The decisions below stay in the main
   session.
-- With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
+- With Spec Kit feature planning, first check that a clean `/speckit-analyze` counts (REFERENCE.md "Analyze until
+  clean"). Then work through `tasks.md` and tick each task when it is done.
 - With bug triage, read `BUG-TRIAGE.md` before this step. With `Mode: spec flow` in `assessment.md`, stop as it
   says. With no `fix.md` yet, start with the failing test, then run `/speckit-bug-fix slug=NNN-<slug>`,
   then handle its result ("Bug triage" there). With a `fix.md`, each change of the fix follows "Edits" there. For an
@@ -262,7 +263,8 @@ point 3). Note `git rev-parse HEAD` before the reviewers of a round start.
 2. With Spec Kit feature planning, run `/speckit-analyze` in a subagent ("Subagents" in REFERENCE.md)
    in every round, also in one that skips the docs check. First check that `.specify/feature.json`
    points to the ticket's spec folder (`docs/development.md` says how to write it). Give the prompt the
-   list of rejected findings, as for `code-review`.
+   list of rejected findings, as for `code-review`, and in each round the lines that REFERENCE.md "Analyze until
+   clean" names.
 3. Report the checks that ran and the findings, with `path:lines` and their source, or "No deviations
    found".
 4. Check the findings of all of them together (REFERENCE.md "Checking review findings" and "Subagents").

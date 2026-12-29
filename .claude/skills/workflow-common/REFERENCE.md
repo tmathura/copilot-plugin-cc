@@ -240,13 +240,42 @@ after a summary), do what "A lost or late report" in `RECOVERY.md` says.
   `/speckit-clarify` go to the owner too. Start `/speckit-plan` only when each
   question has its answer in `spec.md` and in the issue. With no issue yet, the answers go in the ticket draft later.
 - The order is `/speckit-specify`, then `/speckit-clarify` if the spec has open questions, then
-  `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze` (in a subagent: "Subagents").
+  `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze` (in a subagent: "Subagents"), until it is clean
+  ("Analyze until clean", below).
 - Specs go in `.specify/specs/NNN-<name>/` (see "Naming"). `.specify/feature.json` points to the
   current spec. It is per checkout and gitignored.
 - Spec Kit does not create branches. `workflow-branch` does.
 - `/speckit-specify`, `/speckit-plan` and `/speckit-tasks` rewrite their files and lose earlier
   decisions. Make corrections by hand, then run `/speckit-analyze` again.
 - Setup and upgrade steps are in `docs/development.md`.
+
+### Analyze until clean
+
+In the spec flow, a clean pass of `/speckit-analyze` must count at three points: before the plan review; after it (in
+Step 1, before the ticket draft); and before the first change of Step 4, also on a resume. When none counts, run it
+until a pass is clean. Before each run, check that `.specify/feature.json` points to the spec folder of the ticket.
+
+A pass is **clean** when its report came and has no finding, or only findings that were rejected or left by the owner
+before. It counts only for the text that it read: when `spec.md`, `plan.md`, `tasks.md` or the constitution changed
+after the run started, it does not count. A tick in `tasks.md` and the number in the folder name are no such change.
+When you cannot tell, run it again. A run that failed or gave no report is no pass, and has no record.
+
+1. Check each finding ("Checking review findings"). Fix it by hand, or reject it with its reason. A confirmed break of
+   the constitution is fixed, or it stops the plan as a principle that is "not met". One that the principle allows, that
+   the owner approved and that Complexity Tracking in `plan.md` names is rejected with that reason.
+2. When the pass is not clean, run `/speckit-analyze` again. But after 3 such passes in a row, or after one that
+   changed no file and gave no new reason, ask first, with the findings that are left: **One more pass
+   (Recommended)** (when it is not clean, ask again) / **Leave them, each with a reason** (not for a confirmed break of
+   the constitution) / **Stop**. After **Leave them**, the pass counts as clean when it changed no file. When it changed
+   one, run it again with no question, and count the 3 passes from there.
+3. Each pass has a record ("The record file" in `REVIEW-LOOP.md`), written after the answer when there is a question,
+   and before each stop and each hold. A finding that is still open gets a `not applied:` line there. When the folder is
+   committed already, add the entry by hand under `## Plan review rounds`, for the next commit.
+
+From the first code review round on, the `/speckit-analyze` of the newest round takes the place of these passes, and its
+findings are review findings. Each `/speckit-analyze`, also that one, gets the lines `rejected: speckit-analyze:` and
+`not applied: speckit-analyze: ...: the owner's choice` of the earlier passes, with the text that `code-review` gets for
+its list.
 
 ### Planning mode
 
