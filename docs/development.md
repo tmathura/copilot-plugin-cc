@@ -525,8 +525,7 @@ one sweep before you push:
    other text that the change makes wrong. Keep the dated records. If work was added, add a
    suffixed task, such as `T053b`, to `tasks.md`.
 3. Run `/speckit-analyze` until it is clean ("Analyze until clean" in
-   `.claude/skills/workflow-common/REFERENCE.md`), with no record: the next code review round runs it again and keeps
-   one.
+   `.claude/skills/workflow-common/REFERENCE.md`).
 4. Commit the spec changes with the code, in the same commit.
 5. Just before each push, do the page step ("Spec review page" in
    `.claude/skills/workflow-common/REFERENCE.md`).
