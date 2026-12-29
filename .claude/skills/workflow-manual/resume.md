@@ -20,12 +20,13 @@ the planning folder.
    `SKILL.md`). More than one name is left: stop and ask (`workflow-auto`: Not done).
 2. Invoke `workflow-branch` with the name that was found, also when it has a worktree. It takes over the
    commits that are only on GitHub, and installs and enters the worktree.
-3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and
-   `gh pr view --json number,state,url,reviewDecision,isDraft`. Having no PR is fine. A review loop
-   whose record has an end line that counts is not opened again ("Resume" under "No requirement or contract
-   change" in `REVIEW-LOOP.md`). But first settle each change of the scope that a
-   `workflow-auto: waits for the owner` comment on the PR or the issue names ("Checking review findings" in
-   `REFERENCE.md`). Only comments of the owner's login count, for the answer too ("Each ticket" in `workflow-auto`).
+3. Settle first each change of the scope that a `workflow-auto: waits for the owner` comment on the PR or the issue
+   names ("Checking review findings" in `REFERENCE.md`). Only comments of the owner's login count, for the answer
+   too ("Each ticket" in `workflow-auto`). Then find where the run stopped: read
+   `git status --porcelain --untracked-files=all` and `git log origin/main..HEAD`, look for the open PR into `main` with
+   the command of "Create or update" in `workflow-pr` (having none is fine, and one into another base does not count),
+   and take the first row that fits in "Where to go on", below. A review loop whose record has an end line that counts
+   is not opened again ("Resume" under "No requirement or contract change" in `REVIEW-LOOP.md`).
 4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` or no
    `.claude/skills/workflow-common/EXPORT.md`, bring them in before anything else:
    - `git status --porcelain` must be empty. If not, stop and ask.
@@ -33,9 +34,54 @@ the planning folder.
      `git merge --abort`, then stop and report.
    - Check that both files now exist. If not, stop and report.
    - Do point 3 again: the merge commit starts a new review loop, after Step 5.
-5. Say in one line where you resume, for example "Resuming #12 at Step 7: 2 commits, no PR yet."
-   Then go on from that step. If the work touches the plugin and has no planning notes, stop and ask
-   (REFERENCE.md "Planning mode").
+5. Say in one line which row fits and where you resume, for example "Resuming #12 at Step 7 (row 9): 2 commits, no
+   PR yet." Then go on from that step.
+
+## Where to go on
+
+The first row that fits wins. `<folder>` is the planning folder of the ticket. An "entry" is one in
+`<folder>/review-rounds.md` ("The record file" in `REVIEW-LOOP.md`). An untracked file that is surely not the ticket's
+fits no row: name it in the report. Never run `/speckit-specify` or `/speckit-bug-assess` over a folder that has its
+`spec.md` or `assessment.md` already.
+
+| Row | State | Go on with |
+| --- | --- | --- |
+| 1 | A tracked file with a change that is not of the ticket or of an open merge of `origin/main`, or a changed or untracked file whose owner is not clear | Stop and ask |
+| 2 | The ticket touches the plugin, and there is a commit of it or a change in a plugin file, but no planning folder | Stop and ask |
+| 3 | A merge is open: `git rev-parse -q --verify MERGE_HEAD` prints a commit | When `origin/main` holds that commit: "Bring the branch up to date" in `pr-and-merge.md`, from the conflicts in its point 3 on. Any other merge: stop and ask |
+| 4 | More than one code or PR round entry that is not committed, or one whose number is not one more than the newest round commit of its own kind | Stop and ask |
+| 5 | Only `<folder>/review.html` is not committed | "Spec review page" in REFERENCE.md, then read this table again |
+| 6 | One code or PR round entry that is not committed | That round: finish its fixes, run its checks, and commit it as round `<k>` with the description of its loop |
+| 7 | A row by mode fits (below) | The first one that fits |
+| 8 | Other changes of the ticket that are not committed, or no commit of the ticket yet | Step 4 for what the issue and the plan still ask for, then Steps 5 and 6 |
+| 9 | With an open PR or without one: the code review loop did not end by one of its three end conditions, or something after it asks for a new round. That is a merge commit, a new Step 4 change, a restore of the review records, or a change of the scope that this resume settled | Step 5 when the checks did not run on `HEAD`, then Step 7 |
+| 10 | No open PR | Step 8 |
+| 11 | An open PR, and `HEAD` is not level with the PR head ("The PR head" in `PR-REVIEW-LOOP.md`) | What is left of the round (Steps 5 and 7, or steps 5 and 6 of the PR review loop), then the push, then read this table again |
+| 12 | An open PR, and `HEAD` is level with the PR head | What is left after the push: the PR body when it does not describe this head with the record of each round, and the replies. Then Step 8b, or Step 9 when the PR review loop has ended for this head |
+| 13 | Anything else | Stop and ask |
+
+**Rows by mode.** Read from the top, and only the rows of the ticket's mode and of `All`.
+
+| Mode | State | Go on with |
+| --- | --- | --- |
+| All | A bug folder with `Mode: spec flow` in its `assessment.md`, also next to a spec folder | What "Mode: spec flow" in `BUG-TRIAGE.md` says: the question, or what is left of the move. Never the fix |
+| All | No planning folder, no `## Plan comparison` in the issue, and no commit of the ticket | The start of Step 4: the planning mode, the blind plans, the plan |
+| Bug triage | No `assessment.md` | `/speckit-bug-assess` |
+| Bug triage | A result for which "Results" in `BUG-TRIAGE.md` says to stop | Stop and ask |
+| Bug triage | No Constitution Check in `assessment.md` | Write it |
+| Spec flow | No `spec.md` | `/speckit-specify` |
+| Spec flow | One of these: an open question in `spec.md`; no `plan.md`; no `tasks.md` | The next skill in the order of "Spec Kit" in REFERENCE.md |
+| Spec flow | No clean pass that counts ("Analyze until clean" in REFERENCE.md), and no commit of the ticket | `/speckit-analyze` |
+| All | A planning folder, but no `## Plan comparison` in the issue, and no commit of the ticket | The comparison. The folder shows Claude's plan already, so leave out blind plans that did not run, and say so there |
+| Plan mode | The plan is not there any more, and no commit of the ticket | Take the `Plan review:` line (in an older issue: `loop ended:`) out of the issue. Write the plan again from the newest hold comment of the owner's login that has it, or with none from the issue. Bring it in line with the issue as it is now, its comparison, the plan rounds and the owner's later decisions. Then review it |
+| All | The plan review has not ended ("Resume" in `REVIEW-LOOP.md`), and no commit of the ticket | The next round of the plan review |
+| Bug triage | An upstream port with the verdict `invalid`, and its row in `UPSTREAM.md` is not `skipped` | Step 4 |
+| Bug triage | No `fix.md` | Step 4 |
+| Bug triage | No `test.md` | Finish the change of the fix and its entry ("Edits" in `BUG-TRIAGE.md`), then Step 5 |
+| Bug triage | `test.md` says `failed`, or `partial` with a failed check | Step 5 |
+| Spec flow | A task in `tasks.md` without its tick | Step 4 |
+
+The verdict `invalid` of an upstream port is no stop, and the rows on `fix.md` and `test.md` are not for such a port.
 
 ## A merged ticket
 

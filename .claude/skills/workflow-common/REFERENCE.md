@@ -300,9 +300,10 @@ the file test in "Is this ticket a release?" below.
   body from `gh issue view <n> -R tmathura/copilot-plugin-cc --json body --jq .body` in a scratchpad
   file, then `gh issue edit <n> -R tmathura/copilot-plugin-cc --body-file <file>`. Check the live
   body and the new one first ("Sensitive text" in `EXPORT.md`).
-- On resume, plugin work with no `.specify/bugs/NNN-<slug>/` or `.specify/specs/NNN-<name>/` in the
-  branch: stop and ask. A plan-mode ticket that grows into plugin files: stop and ask. A bug folder with
-  `Mode: spec flow` in its `assessment.md`: do what "Mode: spec flow" in `BUG-TRIAGE.md` says before anything else.
+- On resume, plugin work with a commit of the ticket or a change in a plugin file, but no
+  `.specify/bugs/NNN-<slug>/` or `.specify/specs/NNN-<name>/`: stop and ask. A plan-mode ticket that grows into
+  plugin files: stop and ask. A bug folder with `Mode: spec flow` in its `assessment.md`: do what "Mode: spec flow"
+  in `BUG-TRIAGE.md` says before anything else.
 - **Spec flow:** pass the folder: `/speckit-specify SPECIFY_FEATURE_DIRECTORY=.specify/specs/NNN-<name>
   <description>` when the issue exists, or `.specify/specs/<name>` in Step 1, before the issue exists.
   In Step 1, first check that no untracked `$MAIN/.specify/specs/<name>/` exists. Then follow the order
@@ -449,8 +450,10 @@ are there before the call out of each look at the changes below, name them to `w
 out, and name them in the report. A file in `<folder>` always counts as the ticket's, because the page can
 hold its text. When you cannot tell whose file it is, stop and report it.
 
-If the only change that is not committed is `<folder>/review.html`, look for the skill's marker in it
-(Step 1 of `spec-review-page`), or in its copy in HEAD when the file is deleted. With the marker, a page
+If the only change that is not committed is `<folder>/review.html`, a page step was maybe cut off. First run
+`node .claude/skills/workflow-common/review-rounds.mjs current <folder> --disk`. Exit 0: the page on the disk is
+current. Commit it with step 2 below, with no new build. Exit 2: stop and report. Exit 1: look for the skill's
+marker in it (Step 1 of `spec-review-page`), or in its copy in HEAD when the file is deleted. With the marker, a page
 step was cut off: copy the changed file, if it exists, to the scratchpad and name the copy in the
 report. Then put the page back as point 2 of "A failed page build" in `RECOVERY.md` says, with the
 current HEAD, and go on. With no marker, stop and report it.

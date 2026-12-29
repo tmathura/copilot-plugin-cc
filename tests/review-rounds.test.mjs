@@ -318,6 +318,69 @@ test("current compares the snapshot of the page with HEAD, without review-rounds
   expectExit(rounds(repo, "current", FOLDER), 1, /changed after/);
 });
 
+test("current --disk accepts a page that is not committed", () => {
+  const repo = makeRepo();
+  const sha = commit(repo, "x\n", { [`${FOLDER}/spec.md`]: "x\n" });
+  write(repo, PAGE, page(sha));
+  expectExit(rounds(repo, "current", FOLDER), 1, /has no review\.html in HEAD/);
+  expectExit(rounds(repo, "current", `${FOLDER}/`, "--disk"), 0);
+  commit(repo, MESSAGE, { [PAGE]: page("abc1234"), [ROUNDS]: fileOf(BODY) });
+  write(repo, PAGE, page(sha));
+  expectExit(rounds(repo, "current", FOLDER, "--disk"), 0);
+  commit(repo, "x\n", { [`${FOLDER}/spec.md`]: "y\n" });
+  expectExit(rounds(repo, "current", FOLDER, "--disk"), 1, /changed after/);
+});
+
+test("current --disk needs a page, also when no Markdown file of the folder changed", () => {
+  const repo = makeRepo();
+  expectExit(rounds(repo, "current", FOLDER), 0);
+  expectExit(rounds(repo, "current", FOLDER, "--disk"), 1, /no regular file/);
+  const sha = commit(repo, "page\n", { [PAGE]: page("HEAD") });
+  fs.rmSync(path.join(repo, PAGE));
+  expectExit(rounds(repo, "current", FOLDER, "--disk"), 1, /no regular file/);
+  fs.mkdirSync(path.join(repo, PAGE));
+  expectExit(rounds(repo, "current", FOLDER, "--disk"), 1, /no regular file/);
+  fs.rmdirSync(path.join(repo, PAGE));
+  write(repo, PAGE, page(sha));
+  expectExit(rounds(repo, "current", FOLDER, "--disk"), 0);
+});
+
+test("current --disk refuses a page that is a link", (t) => {
+  const repo = makeRepo();
+  write(repo, "target.html", page(git(repo, "rev-parse", "--short", "HEAD").trim()));
+  try {
+    fs.symlinkSync(path.join(repo, "target.html"), path.join(repo, PAGE), "file");
+  } catch (error) {
+    if (error.code !== "EPERM") {
+      throw error;
+    }
+    t.skip("this Windows account cannot make a file link");
+    return;
+  }
+  expectExit(rounds(repo, "current", FOLDER, "--disk"), 1, /no regular file/);
+});
+
+test("current --disk refuses a page with no marker in its head", () => {
+  const repo = makeRepo();
+  const sha = commit(repo, "x\n", { [`${FOLDER}/spec.md`]: "x\n" });
+  write(repo, PAGE, `${"x".repeat(4000)}${page(sha)}`);
+  expectExit(rounds(repo, "current", FOLDER, "--disk"), 1, /no marker/);
+});
+
+test("current --disk refuses a page when the verdict in HEAD is invalid", () => {
+  const repo = makeRepo();
+  const sha = commit(repo, "x\n", { [ASSESSMENT]: "# Bug\n\n- **Verdict**: invalid\n" });
+  write(repo, PAGE, page(sha));
+  write(repo, ASSESSMENT, "# Bug\n\n- **Verdict**: valid\n");
+  expectExit(rounds(repo, "current", FOLDER, "--disk"), 1, /verdict of the assessment is invalid/);
+});
+
+test("current --disk exits 2 for a page that it cannot read", () => {
+  const repo = makeRepo();
+  write(repo, PAGE, Buffer.from([0xff, 0xfe, 0x41, 0x00]));
+  expectExit(rounds(repo, "current", FOLDER, "--disk"), 2, /cannot read/);
+});
+
 for (const [name, snapshot] of [
   ["a -wip snapshot", "HEAD-wip"],
   ["no snapshot", ""],
@@ -329,6 +392,7 @@ for (const [name, snapshot] of [
     const sha = commit(repo, "x\n", { [`${FOLDER}/spec.md`]: "x\n" });
     commit(repo, "page\n", { [PAGE]: page(snapshot.replace("HEAD", sha)) });
     expectExit(rounds(repo, "current", FOLDER), 1, /snapshot/);
+    expectExit(rounds(repo, "current", FOLDER, "--disk"), 1, /snapshot/);
   });
 }
 
@@ -341,7 +405,15 @@ for (const args of [
   ["check", ""],
   ["current", "../x"],
   ["current", "/x"],
-  ["current", ".specify\\bugs\\016-x"]
+  ["current", ".specify\\bugs\\016-x"],
+  ["current", "--disk"],
+  ["current", "--disk", FOLDER],
+  ["current", FOLDER, "--disk", "--disk"],
+  ["current", FOLDER, "--other"],
+  ["check", FOLDER, "--disk"],
+  ["check", "--disk"],
+  ["record-only", "HEAD", "--disk"],
+  ["add", FOLDER, "--disk"]
 ]) {
   test(`review-rounds exits 2 with the usage for ${JSON.stringify(args)}`, () => {
     expectExit(rounds(makeTempDir("review-rounds-args-"), ...args), 2, /^usage: node review-rounds\.mjs add /);
