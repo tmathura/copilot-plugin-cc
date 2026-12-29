@@ -61,7 +61,8 @@ fix and test only for a ticket that used bug triage.
   asks again when it is not there. From this answer on, the ticket is a spec flow ticket ("Planning mode" in
   `REFERENCE.md`), and no bug skill runs. Do this in order. While the bug folder is there, a resume first does what
   is left of it:
-  1. Write the spec. It takes over the cause and the approaches from `assessment.md`.
+  1. Write the spec, the plan and the tasks, in the order of "Spec Kit" in `REFERENCE.md`, with `/speckit-analyze`. The
+     spec takes over the cause and the approaches from `assessment.md`.
   2. In an issue that exists, the folder line becomes the `Spec:` line. The `Plan review:` line of the old plan
      review (in an older issue its `loop ended:` line) goes away, also in a ticket draft. The issue keeps its `bug`
      label.

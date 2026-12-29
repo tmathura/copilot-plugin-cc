@@ -251,25 +251,32 @@ after a summary), do what "A lost or late report" in `RECOVERY.md` says.
 
 ### Analyze until clean
 
-In the spec flow, `/speckit-analyze` runs until a pass is clean: before the plan review, and once more after it when the
-review changed `spec.md`, `plan.md` or `tasks.md`.
-
-1. Check each finding ("Checking review findings"). Fix it by hand, or write the reason to leave it. A confirmed break
-   of the constitution is never left: fix it, or stop as for a principle that is "not met".
-2. After 3 passes in a row that are not clean, or after a pass that changed no file and gave no new reason, stop and ask,
-   with the findings that are left: **One more pass (Recommended)** / **Leave them, each with a reason** / **Stop**. After
-   **Leave them**, the reason is `the owner's choice`, and the pass counts as clean when no confirmed finding is a break of
-   the constitution.
-3. Write the record of the pass ("The record file" in `REVIEW-LOOP.md`), after an answer of the owner. When the pass is
-   not clean, run `/speckit-analyze` again.
+In the spec flow, `/speckit-analyze` runs until a pass is clean, before the plan review. Before the first change of
+Step 4, also on a resume, a clean pass must count (below). If none does, run it again until one is clean.
 
 A pass is **clean** when its report came and has no finding, or only findings that were left with a reason before. A run
 that failed or gave no report is no pass, and has no record.
 
-While planning, a clean pass counts as long as no plan review round after its record changed one of the three files.
-After the first code review round, the `/speckit-analyze` of the newest round takes its place: its findings are review
-findings. Each `/speckit-analyze` gets the `rejected: speckit-analyze:` lines of the earlier passes too, with the text that
-`code-review` gets for its list.
+1. Check each finding ("Checking review findings"). Fix it by hand, or write the reason to leave it. A confirmed break
+   of the constitution is never left: fix it, or stop as for a principle that is "not met". One that the owner approved,
+   and that Complexity Tracking in `plan.md` names, is rejected with that reason.
+2. Write the record of the pass ("The record file" in `REVIEW-LOOP.md`). A clean pass ends here. After any other one,
+   run `/speckit-analyze` again, but not in the case of point 3.
+3. After 3 passes in a row that are not clean, or after one that is not clean, changed no file and gave no new reason,
+   stop and ask before you write its record, with the findings that are left:
+   - **One more pass (Recommended):** when that one is not clean, ask again.
+   - **Leave them, each with a reason:** each one gets the line `not applied: ...: the owner's choice`. The pass then
+     counts as clean, when none of them is a confirmed break of the constitution.
+   - **Stop:** each one gets its `not applied:` line, and no other pass runs. A hold of `workflow-auto` does the same.
+
+A clean pass counts until `spec.md`, `plan.md`, `tasks.md` or the constitution changes after its record. A tick in
+`tasks.md` and the number in the folder name are no such change. A plan review round with a `fixed:` line is one.
+When you cannot tell, run it again. From the first code review round on, the `/speckit-analyze` of the newest round
+takes its place: its findings are review findings.
+
+Each `/speckit-analyze`, also the one of a code review round, gets the lines `rejected: speckit-analyze:` and
+`not applied: speckit-analyze: ...: the owner's choice` of the earlier passes, with the text that `code-review` gets for
+its list.
 
 ### Planning mode
 
