@@ -266,7 +266,8 @@ When you cannot tell, run it again. A run that failed or gave no report is no pa
 2. When the pass is not clean, run `/speckit-analyze` again. But after 3 such passes in a row, or after one that
    changed no file and gave no new reason, ask first, with the findings that are left: **One more pass
    (Recommended)** (when it is not clean, ask again) / **Leave them, each with a reason** (not for a confirmed break of
-   the constitution) / **Stop**. After **Leave them**, the pass counts as clean when it changed no file.
+   the constitution) / **Stop**. After **Leave them**, the pass counts as clean when it changed no file. When it changed
+   one, run it again with no question, and count the 3 passes from there.
 3. Each pass has a record ("The record file" in `REVIEW-LOOP.md`), written after the answer when there is a question,
    and before each stop and each hold. A finding that is still open gets a `not applied:` line there. When the folder is
    committed already, add the entry by hand under `## Plan review rounds`, for the next commit.
