@@ -34,7 +34,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #207: Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto](issue-207.md), closed
 - [Issue #208: Add the reproducing test, the move to the spec flow and the test.md order to bug triage](issue-208.md), closed
 - [Issue #209: Read the ticket's spec or bug notes at session start and after a summary](issue-209.md), closed
-- [Issue #210: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-210.md), open
+- [Issue #210: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-210.md), closed
 - [Issue #215: Let read-only Copilot runs use the search tool named rg](issue-215.md), closed
 - [Issue #217: Keep a run going when its job log cannot be written](issue-217.md), closed
 - [Issue #218: Show the job status when one job log cannot be read](issue-218.md), closed
@@ -166,6 +166,7 @@ Built by `npm run history`. Do not edit.
 - [PR #421: \[#180\] Record each finding and each verdict of a review round](pull-421.md), merged
 - [PR #423: \[#209\] Read the planning folder of a ticket at session start](pull-423.md), merged
 - [PR #425: \[#181\] Keep the review rounds in the planning folder](pull-425.md), merged
+- [PR #427: \[#210\] Run the Spec Kit analysis until it is clean](pull-427.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
