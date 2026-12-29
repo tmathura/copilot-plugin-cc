@@ -602,14 +602,14 @@ function addOnline(ticket, { found, unnamed }, pr, gh) {
       filled = Math.max(filled, rounds - (said?.rounds ?? 0));
       const known = Math.max(said ? said.rounds - said.open : 0, seen.settled);
       const fixed = seen.count === 0 ? said?.fixed : Math.max(said?.fixed ?? 0, seen.fixed);
-      const hasBoth = said?.count > 0 && seen.count > 0;
-      // A finding in the text of a review has no thread, so the records can have more. But a finding can be
-      // in the text and on GitHub, so more than the count holds only when the numbers of both give it.
-      const onGitHub = seen.fixed + outcomes.length;
-      const more = hasBoth ? Math.min((said.fixed ?? 0) + said.outcomes.length, onGitHub) : onGitHub;
+      const sum = (fixed ?? 0) + outcomes.length;
+      // A finding in the text of a review has no thread, so the records can have more. But when GitHub has a
+      // thread for each finding of the count, more than that holds only when the numbers of both give it.
+      const hasThreads = said?.count > 0 && seen.count >= said.count;
+      const more = hasThreads ? Math.min((said.fixed ?? 0) + said.outcomes.length, seen.fixed + outcomes.length) : sum;
       const count = Math.max(said?.count ?? 0, seen.count, more);
       // The text and GitHub do not agree. A listed finding with no rejected thread can be a fixed one.
-      const isOver = hasBoth && fixed + outcomes.length > count;
+      const isOver = sum > count;
       said = {
         rounds,
         approvals: Math.max(said?.approvals ?? 0, seen.approvals),
@@ -697,9 +697,12 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
     }
     if (texts.length === 0 && !hasAll) {
       const others = [...online.others];
-      // A local record of the body can have some of these findings too.
-      const recorded = prRounds.flatMap((text) => (onlineRounds.includes(text) ? [] : parseRecord(text).findings));
-      for (const { name, outcome } of recorded.filter((found) => found.outcome !== "fixed")) {
+      // A local record of the body can have some of these findings too. The line has no fixed one, and it names
+      // a repeated one only for the round that rejected it.
+      const recorded = prRounds
+        .filter((text) => !onlineRounds.includes(text))
+        .flatMap((text) => parseRecord(text.replace(/^(?:fixed|repeat): .*/gm, "")).findings);
+      for (const { name, outcome } of recorded) {
         const same = others.findIndex((found) => found.name === name && found.outcome === outcome);
         const at = same === -1 ? others.findIndex((found) => found.name === name) : same;
         if (at !== -1) {

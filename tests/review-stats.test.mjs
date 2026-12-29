@@ -997,6 +997,31 @@ test("review-stats leaves out of the PR review line only the local findings that
   codex("13", { raised: 2, fixed: 1, wrong: 1 });
 });
 
+test("review-stats keeps the numbers of a line when GitHub has fewer threads than its count", () => {
+  const repo = makeRepo();
+  const line =
+    "PR review: 2 rounds, CodeRabbit: five findings in round 1, four fixed; not available for 0123abc. Rejected findings: CodeRabbit: a: wrong: b; CodeRabbit: c: by design: d.";
+  commit(repo, squash(7, 8, line));
+  const replies = ["Fixed.", "Fixed.", "Fixed.", "Rejected: a: wrong: b"];
+  const { gh } = fakeGh({
+    "pulls/8/reviews": [[{ id: 1, user: { login: RABBIT }, commit_id: "a", body: "4 comments" }]],
+    "pulls/8/comments": [
+      replies.flatMap((body, at) => [comment(10 + at, RABBIT, "x"), comment(20 + at, "tmathura", body, { in_reply_to_id: 10 + at })])
+    ]
+  });
+  assertRow(stats(repo, [], gh).rows, "CodeRabbit", { rounds: 1, raised: 6, fixed: 4, wrong: 1, other: 1 });
+});
+
+test("review-stats takes no finding out of the PR review line for a repeat in a local record", () => {
+  const repo = makeRepo();
+  const line =
+    "PR review: 3 rounds, Copilot (GitHub): no open issues. Rejected findings: Codex: a: wrong: b; Codex: c: by design: d.";
+  const record = (round, entry) => `PR review round ${round} (2026-12-21, head ${round}123abc): Codex needs-attention, 1 finding\n\n${entry}`;
+  const records = [record(2, "rejected: Codex: a: wrong: b"), record(3, "repeat: Codex: a: same reason as round 2: wrong: b")];
+  commit(repo, squash(7, 8, line, "", records[0], "", records[1]));
+  assertRow(stats(repo).rows, "Codex", { rounds: 2, raised: 3, wrong: 2, other: 1 });
+});
+
 test("review-stats reads the local line of a ticket that has only PR rounds in its record file", () => {
   const repo = makeRepo();
   const line = "Review round (Codex, Copilot CLI): 2 rounds, last result Codex `approve`, Copilot CLI 1 finding, fixed. Rejected findings: none.";
