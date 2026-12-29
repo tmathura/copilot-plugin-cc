@@ -292,10 +292,10 @@ function roundsOf(subject) {
   return / to |-/.test(list) ? numbers.at(-1) - numbers[0] + 1 : numbers.length;
 }
 
-// The local rounds of a list of round texts. The text of an older round starts with its subject. Returns false
-// when the list is empty.
+// The local rounds of a list of round texts. The text of an older round starts with its subject. Returns
+// whether one of them is a local round, not only a PR round with local reviewers.
 function addLocalRounds(ticket, texts) {
-  let hasRound = false;
+  let hasLocal = false;
   for (const text of texts) {
     const record = parseRecord(text);
     const [subject] = text.split("\n", 1);
@@ -316,10 +316,12 @@ function addLocalRounds(ticket, texts) {
     if (!record && [...allNames(mine, myFindings)].every((name) => name === "unknown")) {
       ticket.open += rounds;
     }
-    hasRound = true;
+    hasLocal ||= !record?.online;
   }
-  return hasRound;
+  return hasLocal;
 }
+
+const keyOf = (text) => /^PR review round \d+ \([^()]*\)/.exec(text)?.[0];
 
 // The part of a PR body, or of a squash commit made from one, that a `Review rounds` heading starts: its
 // text without the PR round records, and these records.
@@ -335,7 +337,8 @@ function roundsSection(body) {
   return {
     // Undo the line wraps.
     section: whole.replace(PR_RECORD, "").replace(/\n(?!\n|- |#|PR review:|Review round \()\s*/g, " "),
-    prRounds: [...whole.matchAll(PR_RECORD)].map((match) => match[1])
+    // A heading can hold the first line of the record below it, so the last one of a round has it all.
+    prRounds: [...new Map([...whole.matchAll(PR_RECORD)].map((match) => [keyOf(match[1]), match[1]])).values()]
   };
 }
 
@@ -586,7 +589,9 @@ function addOnline(ticket, { found, unnamed }, pr, gh) {
     let said = found.get(name);
     const given = (said?.fixed ?? 0) + Math.max(said?.rejected ?? 0, said?.outcomes.length ?? 0);
     const isOnlyListed = said?.rounds === 0 && said.outcomes.length > 0;
-    const isGap = !said || said.open > 0 || isOnlyListed || said.count > given;
+    // With no number of fixed findings, the text says that the rest was fixed.
+    const isPart = said?.fixed === undefined ? given === 0 : said.count > given;
+    const isGap = !said || said.open > 0 || isOnlyListed || (said.count > 0 && isPart);
     if (isGap && gh && pr !== undefined) {
       pull ??= readPull(pr, gh);
       const seen = pull(name);
@@ -594,15 +599,23 @@ function addOnline(ticket, { found, unnamed }, pr, gh) {
       const rounds = Math.max(said?.rounds ?? 0, seen.rounds);
       filled = Math.max(filled, rounds - (said?.rounds ?? 0));
       const known = Math.max(said ? said.rounds - said.open : 0, seen.settled);
+      const fixed = seen.count === 0 ? said?.fixed : Math.max(said?.fixed ?? 0, seen.fixed);
+      const hasBoth = said?.count > 0 && seen.count > 0;
+      // A finding in the text of a review has no thread, so the records can have more. But a finding can be
+      // in the text and on GitHub, so more than the count holds only when the numbers of both give it.
+      const onGitHub = seen.fixed + outcomes.length;
+      const more = hasBoth ? Math.min((said.fixed ?? 0) + said.outcomes.length, onGitHub) : onGitHub;
+      const count = Math.max(said?.count ?? 0, seen.count, more);
+      // The text and GitHub do not agree about a listed finding, so its outcome is not known.
+      const isOver = hasBoth && fixed + outcomes.length > count;
       said = {
         rounds,
         approvals: Math.max(said?.approvals ?? 0, seen.approvals),
         open: Math.max(seen.settled > 0 ? 0 : (said?.open ?? 0), rounds - known),
-        // A finding in the text of a review has no thread, so the records can have more.
-        count: Math.max(said?.count ?? 0, seen.count, seen.fixed + outcomes.length),
-        fixed: seen.count === 0 ? said?.fixed : Math.max(said?.fixed ?? 0, seen.fixed),
+        count,
+        fixed: isOver ? Math.max(0, count - outcomes.length) : fixed,
         rejected: said?.rejected,
-        outcomes
+        outcomes: isOver ? outcomes.map(() => "unknown") : outcomes
       };
     }
     if (said) {
@@ -621,7 +634,7 @@ function addOnline(ticket, { found, unnamed }, pr, gh) {
 function countTicket({ issue, files, branchRounds, pulls }, gh) {
   const ticket = makeTicket();
   const texts = files.length > 0 ? files : branchRounds;
-  const hasRounds = addLocalRounds(ticket, texts);
+  const hasLocal = addLocalRounds(ticket, texts);
   const isOnline = (name) => ONLINE.includes(name) || name === "unknown";
   // Returns whether the text is a PR round with an online reviewer.
   const addPrRound = (text) => {
@@ -635,7 +648,6 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
     return verdicts.size > 0 || mine.length > 0;
   };
   const hasOnline = texts.map(addPrRound).includes(true);
-  const keyOf = (text) => /^PR review round \d+ \([^()]*\)/.exec(text)?.[0];
   const counted = new Set(texts.map(keyOf));
   const headOf = (text) => /^[^\n]*, head (\w+)\): /.exec(text)?.[1];
   const itemOf = (closing) => closing.replace(/^.* closing review \([^()]*\): /, "");
@@ -652,7 +664,7 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
     const { section, prRounds } = roundsSection(body);
     const commits = squashedCommits(body, issue);
     const localRounds = commits.filter(({ subject }) => LOCAL_ROUND.test(subject));
-    const useSquash = !hasRounds;
+    const useSquash = !hasLocal;
     if (useSquash && localRounds.length > 0) {
       addLocalRounds(ticket, localRounds.map((commit) => `${commit.subject}\n${commit.body}`));
     } else if (useSquash) {
@@ -661,23 +673,28 @@ function countTicket({ issue, files, branchRounds, pulls }, gh) {
     const closings = [...section.matchAll(/^### .* closing review \([^()]*\): .*$/gm)].map((match) => match[0]);
     const useRecords = hasOnline && !isExport;
     const online = readOnline(body, section, onlineBlocks(commits));
-    const hasAll = prRounds.length > 0 && prRounds.length >= online.rounds;
+    // A PR round can also be a local pass over the fixes: it is no round of the line.
+    const isOnlineItem = (item) => ONLINE.includes(nameOf(item, true));
+    const onlineRounds = prRounds.filter((text) => parseRecord(text)?.items.some(isOnlineItem));
+    const hasAll = onlineRounds.length > 0 && onlineRounds.length >= online.rounds;
     const useBody = useRecords || online.rounds === undefined || hasAll;
     if (useBody) {
       const records = [...texts, ...prRounds].filter((text) => parseRecord(text)?.online);
       for (const closing of closings.filter((text) => !records.some((record) => hasSame(record, text)))) {
         addRound(ticket, itemVerdicts([itemOf(closing)], true), [], true);
       }
-      for (const text of prRounds.filter((round) => !counted.has(keyOf(round)))) {
-        counted.add(keyOf(text));
-        addLocalRounds(ticket, [text]);
-        addPrRound(text);
-      }
+    }
+    const isUsed = (round) => !counted.has(keyOf(round)) && (useBody || !onlineRounds.includes(round));
+    for (const text of prRounds.filter(isUsed)) {
+      counted.add(keyOf(text));
+      addLocalRounds(ticket, [text]);
+      addPrRound(text);
     }
     if (!useRecords && !(useBody && closings.length + prRounds.length > 0)) {
       addOnline(ticket, online, pr, gh);
     }
-    if (useSquash && !hasAll) {
+    // A local record has these findings too.
+    if (texts.length === 0 && !hasAll && onlineRounds.length === prRounds.length) {
       for (const { name, outcome } of online.others) {
         ticket.addFindings(name, [outcome]);
       }
