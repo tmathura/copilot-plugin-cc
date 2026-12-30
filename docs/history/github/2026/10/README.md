@@ -82,7 +82,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #130: Add the docs a new contributor and a user need](issue-130.md), closed
 - [Issue #131: Run claude plugin validate in CI](issue-131.md), closed
 - [Issue #132: Say which scripts Principle V covers](issue-132.md), closed
-- [Issue #133: Add a whole-repo audit to the workflow at a fixed interval](issue-133.md), open
+- [Issue #133: Add a whole-repo audit to the workflow at a fixed interval](issue-133.md), closed
 - [Issue #135: Reject empty header values in the spec review page builder](issue-135.md), closed
 - [Issue #136: Read the previous spec review page once when --out names the same file](issue-136.md), closed
 - [Issue #137: Decide whether a page with an empty snapshot counts as a previous page](issue-137.md), closed

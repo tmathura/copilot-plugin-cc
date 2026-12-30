@@ -192,6 +192,7 @@ Built by `npm run history`. Do not edit.
 - [PR #463: \[#94\] Handle Dependabot PRs as normal tickets](pull-463.md), merged
 - [PR #464: Bump @types/node from 25.9.9 to 25.9.13 in the npm group](pull-464.md), open
 - [PR #470: \[#314\] Read the release again when GitHub's list does not show it yet](pull-470.md), merged
+- [PR #472: \[#133\] Add a whole-repo audit to the workflow at a fixed interval](pull-472.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
