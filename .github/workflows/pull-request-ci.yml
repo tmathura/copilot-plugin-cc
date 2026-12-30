@@ -45,3 +45,7 @@ jobs:
 
       - name: Check version metadata
         run: npm run check-version
+
+      # Dependabot does not read a version in a run line, so raise this one by hand.
+      - name: Validate plugin
+        run: npx --yes @anthropic-ai/claude-code@2.1.358 plugin validate .

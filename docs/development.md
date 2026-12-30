@@ -49,6 +49,8 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    `npm run build`, `npm test`, `npm run check-version` and `claude plugin validate .`. They must
    pass. Do this before every commit, also in the review rounds below. The workflow skills run the
    same tests with a short report ("Commands" in `.claude/skills/workflow-common/REFERENCE.md`).
+   CI runs the build, the tests, the version check and the validation too. The version of Claude Code
+   that CI uses is set in `.github/workflows/pull-request-ci.yml`. Raise it there by hand.
    The count of skipped tests can differ between machines, because some tests need a symlink to a file
    and Windows can refuse to make one without Developer Mode or admin rights.
 6. Commit with the subject `[#n] Imperative description`. Check the staged files and the message
@@ -587,7 +589,8 @@ SHA-256 hash of each file's exact bytes. With CRLF, files nobody changed look ch
 - CI runs the tests on Ubuntu and Windows, not only Ubuntu, because the plugin must work the same on Linux,
   macOS and Windows. The macOS job is paused ([Ticket workflow](#ticket-workflow), step 10). CI also runs on each
   push to `main`, not only on pull requests, so the merge commit that a release tag points to is tested. CI
-  does not install a real CLI. The tests use a fake `copilot`. The checkout does not keep the GitHub token,
+  does not install the real Copilot CLI. The tests use a fake `copilot`. The only real CLI in CI is Claude
+  Code, which runs `claude plugin validate .` without a login. The checkout does not keep the GitHub token,
   so code under test cannot read it.
 
 ## Upstream sync
