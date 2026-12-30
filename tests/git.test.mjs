@@ -517,13 +517,29 @@ test("collectReviewContext skips untracked directories in working tree review", 
   assert.match(context.content, /### \.claude\/worktrees\/agent-test\/\n\(skipped: directory\)/);
 });
 
-test("collectReviewContext skips broken untracked symlinks instead of crashing", () => {
+// Windows can refuse a file link without extra rights.
+function makeFileLink(t, target, link) {
+  try {
+    fs.symlinkSync(target, link);
+    return true;
+  } catch (error) {
+    if (error.code !== "EPERM") {
+      throw error;
+    }
+    t.skip("the system refuses a symlink");
+    return false;
+  }
+}
+
+test("collectReviewContext skips broken untracked symlinks instead of crashing", (t) => {
   const cwd = makeTempDir();
   initGitRepo(cwd);
   fs.writeFileSync(path.join(cwd, "app.js"), "console.log('v1');\n");
   git(cwd, "add", "app.js");
   git(cwd, "commit", "-m", "init");
-  fs.symlinkSync("missing-target", path.join(cwd, "broken-link"));
+  if (!makeFileLink(t, "missing-target", path.join(cwd, "broken-link"))) {
+    return;
+  }
 
   const target = resolveReviewTarget(cwd, {});
   const context = collectReviewContext(cwd, target);
@@ -771,7 +787,7 @@ test("collectReviewContext lists branch files whose names git would quote by the
   assert.match(context.content, /## Changed Files\n\ncafé\.js\n/);
 });
 
-test("collectReviewContext never reads the target of an untracked symlink", () => {
+test("collectReviewContext never reads the target of an untracked symlink", (t) => {
   const secretDir = makeTempDir("copilot plugin secret ");
   const secretFile = path.join(secretDir, "id_key");
   fs.writeFileSync(secretFile, "SECRET_TARGET_MARKER\n");
@@ -785,7 +801,9 @@ test("collectReviewContext never reads the target of an untracked symlink", () =
     for (const name of extraFiles) {
       fs.writeFileSync(path.join(cwd, name), "export {};\n");
     }
-    fs.symlinkSync(secretFile, path.join(cwd, "linked-key"));
+    if (!makeFileLink(t, secretFile, path.join(cwd, "linked-key"))) {
+      return;
+    }
 
     const context = collectReviewContext(cwd, resolveReviewTarget(cwd, {}), extraFiles.length ? { maxInlineFiles: 2 } : {});
 

@@ -49,6 +49,8 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    `npm run build`, `npm test`, `npm run check-version` and `claude plugin validate .`. They must
    pass. Do this before every commit, also in the review rounds below. The workflow skills run the
    same tests with a short report ("Commands" in `.claude/skills/workflow-common/REFERENCE.md`).
+   The count of skipped tests can differ between machines, because some tests need a symlink to a file
+   and Windows can refuse to make one without Developer Mode or admin rights.
 6. Commit with the subject `[#n] Imperative description`. Check the staged files and the message
    for sensitive text first ("Sensitive text", below).
 7. Review the branch in rounds. In each round, run these reviews at the same time:
