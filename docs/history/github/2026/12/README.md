@@ -51,7 +51,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #247: Check the release tag again just before each publish](issue-247.md), closed
 - [Issue #248: Hold the run while a release waits for a fix ticket or a publish answer](issue-248.md), closed
 - [Issue #249: Resume a history export after a summary of the conversation](issue-249.md), closed
-- [Issue #250: Use the singular for a count of one in the history pages and the export message](issue-250.md), open
+- [Issue #250: Use the singular for a count of one in the history pages and the export message](issue-250.md), closed
 - [Issue #251: Create the release so that a tag on another commit cannot win](issue-251.md), closed
 - [Issue #252: Read every release with the tag, drafts too, before a release run](issue-252.md), closed
 - [Issue #253: Check every red CI run on main once, and make at most one fix ticket](issue-253.md), closed
@@ -180,6 +180,7 @@ Built by `npm run history`. Do not edit.
 - [PR #448: \[#137\] Do not count an empty snapshot as a previous page](pull-448.md), merged
 - [PR #450: \[#138\] Name the case in the error on a What moved section](pull-450.md), merged
 - [PR #452: \[#139\] Use contextlib.suppress for the temp file cleanup in the builder](pull-452.md), merged
+- [PR #454: \[#250\] Use the singular for one in the history pages](pull-454.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

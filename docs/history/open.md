@@ -13,7 +13,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#177 Read only the changed items in a history export](github/2026/12/issue-177.md) (`enhancement`)
 - [#203 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-203.md) (`enhancement`)
 - [#204 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-204.md) (`enhancement`)
-- [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
 
 ## PRs

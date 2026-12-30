@@ -139,5 +139,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-30: [#137 Decide whether a page with an empty snapshot counts as a previous page](ticket-137.md). Commit `2be0010`, PR #448, merged, not a release.
 - 2026-12-30: [#138 Say in the delta error which kind of previous page the builder found](ticket-138.md). Commit `dc9450a`, PR #450, merged, not a release.
 - 2026-12-30: [#139 Use contextlib.suppress for the temp file cleanup in the builder](ticket-139.md). Commit `99dfce6`, PR #452, merged, not a release.
+- 2026-12-30: [#250 Use the singular for a count of one in the history pages and the export message](ticket-250.md). Commit `056d592`, PR #454, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

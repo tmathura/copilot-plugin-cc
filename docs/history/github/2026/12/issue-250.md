@@ -2,12 +2,12 @@
 kind: "issue"
 number: 250
 title: "Use the singular for a count of one in the history pages and the export message"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:15Z"
-closed_at: null
+closed_at: "2026-12-30T07:34:02Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/250"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
