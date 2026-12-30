@@ -50,7 +50,7 @@ fits no row: name it in the report. Never run `/speckit-specify` or `/speckit-bu
 | 2 | The ticket touches the plugin, and there is a commit of it or a change in a plugin file, but no planning folder | Stop and ask |
 | 3 | A merge is open: `git rev-parse -q --verify MERGE_HEAD` prints a commit | When `origin/main` holds that commit: "Bring the branch up to date" in `pr-and-merge.md`, from the conflicts in its point 3 on. Any other merge: stop and ask |
 | 4 | More than one code or PR round entry that is not committed, or one whose number is not one more than the newest round commit of its own kind | Stop and ask |
-| 5 | Only `<folder>/review.html` is not committed | "Spec review page" in REFERENCE.md, then read this table again |
+| 5 | Only the page (`<folder>/review.md`, or the removal of an old `review.html`) is not committed | "Spec review page" in REFERENCE.md, then read this table again |
 | 6 | One code or PR round entry that is not committed | That round: finish its fixes, run its checks, and commit it as round `<k>` with the description of its loop |
 | 7 | A row by mode fits (below) | The first one that fits |
 | 8 | Other changes of the ticket that are not committed, or no commit of the ticket yet | Step 4 for what the issue and the plan still ask for, then Steps 5 and 6 |

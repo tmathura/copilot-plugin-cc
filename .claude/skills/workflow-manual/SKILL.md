@@ -245,7 +245,7 @@ Never hide a timing problem with a sleep or a retry in a test.
 Invoke `workflow-commit` with a one-line description of the diff and the list of files this ticket
 changed. With bug triage, read `BUG-TRIAGE.md` before this step (its "Input" rule checks the folder
 before each commit), and include the Markdown files of the folder in the issue's `Bug notes:` line.
-List a planning folder's files by name, not the folder; `review.html` gets its own commit.
+List a planning folder's files by name, not the folder; the review page gets its own commit.
 The first commit of the ticket also holds the rounds of the plan review: in `<folder>/review-rounds.md`, or, for a
 plan-mode ticket, at the end of the commit body ("The record file" in `REVIEW-LOOP.md`).
 

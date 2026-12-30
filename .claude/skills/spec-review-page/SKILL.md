@@ -1,18 +1,18 @@
 ---
 name: spec-review-page
-description: Build a one-page reading companion, review.html, for a Spec Kit spec folder (.specify/specs/NNN-<name>/) or a bug triage folder (.specify/bugs/NNN-<slug>/), so a reviewer can judge it without reading every Markdown file. It shows the change, what moved since the last read, diagrams, examples, what breaks, what to check, and line-cited claims. Use when asked to make a spec easier to review, to build or refresh the review page, or after a spec has been updated and needs re-reviewing. Invoke with an optional spec directory, for example "/spec-review-page .specify/specs/NNN-<name>".
+description: Build a one-page reading companion, review.md, for a Spec Kit spec folder (.specify/specs/NNN-<name>/) or a bug triage folder (.specify/bugs/NNN-<slug>/), so a reviewer can judge it without reading every Markdown file. It shows the change, what moved since the last read, diagrams, examples, what breaks, what to check, and line-cited claims. Use when asked to make a spec easier to review, to build or refresh the review page, or after a spec has been updated and needs re-reviewing. Invoke with an optional spec directory, for example "/spec-review-page .specify/specs/NNN-<name>".
 allowed-tools: Read, Glob, Grep, Bash, Write
 ---
 
 # Spec review page
 
-One HTML page that lets a reviewer decide on a spec in about ten minutes. It condenses, it does not
+One Markdown page that lets a reviewer decide on a spec in about ten minutes. It condenses, it does not
 duplicate. Nothing on the page asks the reviewer for input.
 
 It works for both kinds of planning folder: a spec folder `.specify/specs/NNN-<name>/` and a bug folder
 `.specify/bugs/NNN-<slug>/` (with `assessment.md`, `fix.md` and `test.md`). "Spec folder" below means
-either. The page is a plain file, `review.html`, in the spec folder. It opens from disk in any browser.
-Without network the diagrams show as text.
+either. The page is `review.md` in the spec folder. GitHub shows it with its tables, diagrams and collapsed
+parts. An older page can still have the name `review.html`.
 
 A case not covered here: stop and ask.
 
@@ -23,20 +23,21 @@ does it look like in practice, who does it break, what should I check. Everythin
 until needed. Do not relax these rules:
 
 - **No review controls.** No dropdowns, checkboxes, note boxes, verdicts, progress counters or
-  exports. The one input is the template's search box.
+  exports.
 - **Budget.** Sections 1 to 6 together stay under about 1800 words. At most three diagrams open on
   the page. At most five worked examples. At most ten things to check. If there is more, cut, or
   collapse into section 7.
-- **Every claim carries a citation** to a source line, as a chip that jumps to the embedded file.
+- **Every claim carries a citation** to a source line, as a link that opens the line on GitHub.
 - **Diagrams show a mechanism**, not a list of boxes: what flows where, which edge is added or
-  removed, what a request passes through. Prefer a before-and-after. Use mermaid in
-  `<pre class="mermaid">`. Do not put `;` in diagram text: mermaid reads it as the end of a statement.
+  removed, what a request passes through. Prefer a before-and-after. Use a
+  `mermaid` code block. Do not put `;` in diagram text: mermaid reads it as the end of a statement.
 - **Plain writing.** Simplified Technical English. Short sentences, one thought each, everyday words.
   Keep exact identifiers, metric names and codes as written.
 
 ## Step 1: Locate the spec and the previous page
 
-1. If a spec directory was given, use it. Otherwise `git rev-parse --abbrev-ref HEAD`, take `<n>`
+1. If a spec directory was given, use it, and write it from here on as its path from the root of the checkout.
+   Otherwise `git rev-parse --abbrev-ref HEAD`, take `<n>`
    from the branch `<type>/<n>-<slug>`, pad it to 3 digits (`printf '%03d' <n>`) and glob
    `.specify/specs/NNN-*` and `.specify/bugs/NNN-*` (no trailing `/`). If nothing matches, or more
    than one folder matches, ask for the path. The ticket number `<n>` for step 4 is the
@@ -45,54 +46,61 @@ until needed. Do not relax these rules:
 
    Before you read any file in it, check that neither the folder, nor a folder on the way to it, nor
    anything in it is a link. A link can point outside the folder, such as to a `.env`. For
-   `.specify/specs/NNN-<name>`, `find .specify .specify/specs "<spec dir>" -maxdepth 0 -type l` and
-   `find "<spec dir>" -type l` both print nothing. For `.specify/bugs/NNN-<slug>` the first command is
-   `find .specify .specify/bugs "<spec dir>" -maxdepth 0 -type l`; for a folder elsewhere, list every
+   `.specify/specs/NNN-<name>`, `find .specify .specify/specs '<spec dir>' -maxdepth 0 -type l` and
+   `find '<spec dir>' -type l` both print nothing. For `.specify/bugs/NNN-<slug>` the first command is
+   `find .specify .specify/bugs '<spec dir>' -maxdepth 0 -type l`; for a folder elsewhere, list every
    folder on its path in it. Write the paths without a trailing `/`. If a command prints anything,
    stop and ask.
-2. Snapshot: `git log -1 --format='%h %ad' --date=short -- <spec dir> ':(exclude)<spec dir>/review.html'`.
-   A commit of the page alone does not move the snapshot. If the folder's Markdown has uncommitted changes
-   (`git status --porcelain -- ':(icase)<spec dir>/*.md' ':(exclude)<spec dir>/review-rounds.md'` prints something),
-   use the working tree, pass `--snapshot <hash>-wip`, and say it again in the change section. If the
-   first command prints nothing (no commit yet, or only of the page), use the repository `HEAD` hash
-   with `-wip` and today's date for `--date`.
-3. Previous page: if `<spec dir>/review.html` exists and carries this skill's marker comment in
-   its head (the build checks the first 4000 characters; the template puts the marker right after
-   the viewport meta), read the snapshot hash from its `spec-review-snapshot` meta tag. Drop a `-wip`
-   suffix before any git command and keep it only when you quote the previous page. If the file exists
-   without the marker, someone else wrote it: stop and ask before touching it.
+2. Snapshot: `git log -1 --format='%h %ad' --date=short -- '<spec dir>' ':(exclude)<spec dir>/review.md' ':(exclude)<spec dir>/review.html'`.
+   A commit of the page alone does not move the snapshot. If the folder's Markdown has uncommitted changes, use the
+   working tree, pass `--snapshot <hash>-wip`, and say it again in the change section. It has them when this command
+   prints something:
+   `git status --porcelain -- ':(icase)<spec dir>/*.md' ':(exclude)<spec dir>/review.md' ':(exclude)<spec dir>/review-rounds.md'`.
+   If the first command prints nothing (no commit yet, or only of the page), use the repository `HEAD` hash with `-wip`
+   and today's date for `--date`.
+3. Previous page: `<spec dir>/review.md`, or `<spec dir>/review.html` when there is no `review.md`. It counts
+   when it carries this skill's marker comment, `<!-- spec-review-page: generated by`, in its first 4000
+   characters. Read the snapshot hash after `name="spec-review-snapshot"` there. Drop a `-wip`
+   suffix before any git command and keep it only when you quote the previous page. If `review.md` exists
+   without the marker, someone else wrote it: stop and ask before touching it. Leave a `review.html`
+   without the marker alone; it is no previous page.
+
+   Then run `git cat-file -e '<hash>:<spec dir>'`. When it fails, git no longer has that commit, or the folder
+   did not exist at it. Then there is nothing to compare with: leave out the delta section, and say so with
+   the reason in one line of the first section.
 4. The delta rule, for steps 2, 3 and 4: the page gets a delta section only when a previous page
-   has a snapshot that is not empty **and** the spec Markdown has at least one commit. Otherwise
-   skip the diff and omit the section. When the folder has a `review.html`, a caller can name another
+   has a snapshot that is not empty, the check of point 3 passed, **and** the spec Markdown has at least one
+   commit. Otherwise skip the diff and omit the section. When the folder has a page, a caller can name another
    version of it as the previous page. A caller can also say that there is none.
 
 ## Step 2: Read everything, then the code where the spec makes a claim about it
 
-Read every Markdown file in the folder, including `contracts/` and `checklists/`. Leave out `review-rounds.md`:
-it holds the records of the review rounds, and the build does not copy it. Do not skim.
+Read every Markdown file in the folder, including `contracts/` and `checklists/`. Leave out `review.md`,
+which is the page itself, and `review-rounds.md`, which holds the records of the review rounds. The build
+does not list these two as sources. Do not skim.
 
 Then verify with Grep, against the code, the claims a reviewer would most want checked: that a path
 does or does not do something today, a count of files or call sites, a version, a line the spec says
 exists. State a verified claim on the page as verified. Do not state an unverifiable one as fact.
 
 When the delta rule of step 1 holds, run
-`git diff <hash> -- "<spec dir>" ':(exclude)<spec dir>/review.html' ':(exclude)<spec dir>/review-rounds.md'`, where
-`<hash>` is the snapshot of the previous page with the `-wip` suffix dropped, and read the commit messages since.
+`git diff <hash> -- '<spec dir>' ':(exclude)<spec dir>/review.md' ':(exclude)<spec dir>/review.html' ':(exclude)<spec dir>/review-rounds.md'`,
+where `<hash>` is the snapshot of the previous page with the `-wip` suffix dropped, and read the commit messages since.
 For a `-wip` build, also list new Markdown files with the `git status` command of step 1, point 2, because
 `git diff` does not show untracked files. That is the raw material for section 2.
 
-## Step 3: Write the content fragment
+## Step 3: Write the content
 
-Write `content.html` to the scratchpad. It is a fragment: the `<section>` blocks only, no head, no
-nav, no sources. `template.html` in this skill folder supplies everything around it, and its nav
-lists the section ids below, so keep them.
+Write `content.md` to the scratchpad, never into the spec folder. It holds the sections only. The build
+adds the title, the snapshot and the list of sources. Start each section with `## <title>`, with the title
+from the table below. The build knows the delta section by its title.
 
 Section order and content:
 
 | id | Title | Holds |
 | --- | --- | --- |
 | `change` | The change | Problem in two sentences. Fix in one. What grew since the first draft, if anything. A stat strip: decisions, requirements, tasks, public changes, things that do not change. One short card per settled decision, named by its label in the spec, with one citation. |
-| `delta` | What moved since you last read it | Only when the delta rule of step 1 holds. One table: then, now, citation. One line saying how many of the previous page's checks are resolved and which are still open. Otherwise omit the section and its nav entry. |
+| `delta` | What moved since you last read it | Only when the delta rule of step 1 holds. One table: then, now, citation. One line saying how many of the previous page's checks are resolved and which are still open. Otherwise omit the section. |
 | `how` | How it works | Two or three mermaid diagrams, each with a caption that states the claim: a before-and-after of the defect if there is one, and the mechanism that the decisions turn on. Further mechanisms go in closed `<details>` here. |
 | `examples` | Examples | At most five cards. Each names a concrete input, the expected outcome in one line, and why it matters in one or two sentences. Choose cases that changed the design or are easy to get wrong. Say that nothing was run. |
 | `breaks` | What breaks for someone else | One table: who, what changes, where listed. Include the case where nothing changes if the spec guarantees it. Delivery order goes in closed `<details>` here, one line per phase. |
@@ -112,50 +120,61 @@ Section order and content:
 | `check` | Each deviation from the assessment ("Deviations from Assessment"), a check that failed, was skipped or is partial, an open question still open, a residual risk ("Residual Risks"), and the Constitution Check rows that need proof. |
 | `lookup` | Glossary, and one line per changed file with its line in "Changes". |
 
-Markup to use, all styled by the template: `.eyebrow`, `.stat` (one `div` per figure, the number
-in `b`, the label and its citation in `span`), `.grid2` with `.card`, `.pill`
-(`new`, `del`, `open`, `mod`, `p1`), `.callout`, `figure` with `pre.mermaid` and `figcaption`,
-`.tbl` around `table`, `ol.checks`, `ol.phases`, `ul.req`, `ul.gloss`, `details` with a
-`summary` and a `.body` div, and `.note`.
+Markup to use:
+
+- A stat strip is a table with one column for each figure: the label in the head, the number below it.
+- A card is a `###` heading with its sentences below.
+- A diagram is a `mermaid` code block, with its caption as a line in italics below it.
+- A collapsed part is `<details>` with a `<summary>`. Put an empty line after the `<summary>` line and one
+  before `</details>`, or GitHub does not format the Markdown in it. Close each `<details>`.
+- Write tables, lists and quotes as Markdown, not as HTML: a citation in raw HTML is no link.
+- Do not use footnotes.
 
 ### Citations
 
-Every chip is `<a class="cite" href="#<slug>-L<n>"><label></a>`. The slug is the file path,
-lower-cased, every run of characters outside `a-z0-9` replaced by one hyphen, trimmed:
-`spec.md` → `spec-md`, `contracts/companion-cli.md` → `contracts-companion-cli-md`,
-`checklists/requirements.md` → `checklists-requirements-md`. The label is short and reads
-`<file>:<line>`, as the template's legend says: `spec.md:142`, `companion-cli:9`, `checklist:11`,
-`tasks:282`.
+Write each citation as `[[cite <file>:<line>]]`, or as `[[cite <file>:<line> <label>]]` to show another text.
+The file is its path in the spec folder, with the same upper and lower case: `[[cite spec.md:142]]`,
+`[[cite contracts/companion-cli.md:9 companion-cli:9]]`. The build makes it a link that opens the line on
+GitHub. Never put a citation in code or in a comment.
 
 Cite the line where the claim starts, not the heading above it. Fix any citation that did not land on
 its line before you hand the page over.
 
 ## Step 4: Build and check
 
+The build sends the page to GitHub to see how it shows. Read `content.md` first for a secret or a private
+detail: a plain password matches no pattern. The build runs the pattern check itself, before it sends
+anything ("Sensitive text" in `.claude/skills/workflow-common/EXPORT.md`).
+
 ```bash
-uv run --no-project --python '>=3.9' python .claude/skills/spec-review-page/build.py "<spec dir>" "<scratchpad>/content.html" --ticket '#<n>' --title '<spec title>' --snapshot <hash> --date <yyyy-mm-dd>
+uv run --no-project --python '>=3.9' python .claude/skills/spec-review-page/build.py '<spec dir>' '<scratchpad>/content.md' --ticket '#<n>' --title '<spec title>' --snapshot <hash> --date <yyyy-mm-dd>
 ```
 
 Write each `'` in the title as `'\''`. Double quotes would run a backtick or `$(...)` in it.
 
-The build writes `<spec dir>/review.html`, and overwrites only a file that carries its own marker. It
-embeds every Markdown file with one anchored span per line, fails if a citation points at an anchor
-that does not exist, and refuses a spec folder or an `--out` that is or holds a link. It prints every
-cited line, so read each one against the claim it supports, and the word count and the diagram count of
-the fragment outside `<details>`, so check the budget.
+The build writes `<spec dir>/review.md`, and overwrites only a file that carries its own marker. It passed
+only when it ends with exit code 0 and the last line `wrote <spec dir>/review.md`. In every other case it
+wrote nothing, and it says why. It fails when:
 
-A `delta` section fails the build when the spec folder has no previous page, or one with an empty
-snapshot. To write somewhere else, pass `--out <file>`; the previous page is still the
-spec folder's `review.html`.
+- the spec folder is or holds a link, or the content file is inside it;
+- a citation names a file or a line that does not exist;
+- the check for sensitive text finds something;
+- `node` or `gh` is not in an absolute `PATH` folder outside the checkout, or `gh` is not signed in;
+- GitHub does not show a citation as a link, or does not show the list of sources as an open part;
+- there is a delta section, but no previous page, or one with an empty snapshot.
+
+It prints every cited line, so read each one against the claim it supports. It also prints the word count
+and the diagram count of the sections outside `<details>`, so check the budget.
 
 ## Step 5: Hand over
 
 Tell the reviewer, in a few lines: the path of the page, what moved since the last page if there was
-one, and which items in section 6 are new. Do not repeat the page. Do not commit `review.html` unasked.
+one, and which items in section 6 are new. Do not repeat the page. Do not commit `review.md` unasked.
+Leave an old `review.html` where it is, and name it: the commit of the new page removes it.
 
 ## What not to do
 
-- Do not write anything into the spec folder except `review.html`. Other output stays in the scratchpad.
+- Do not write anything into the spec folder except `review.md`. Other output stays in the scratchpad.
 - Do not add a section the table above does not name.
 - Do not paraphrase a claim you have not read in the source.
 - Do not present a finding about the code as fact without a Grep that shows it.

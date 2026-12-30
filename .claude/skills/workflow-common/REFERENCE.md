@@ -451,13 +451,18 @@ are there before the call out of each look at the changes below, name them to `w
 out, and name them in the report. A file in `<folder>` always counts as the ticket's, because the page can
 hold its text. When you cannot tell whose file it is, stop and report it.
 
-If the only change that is not committed is `<folder>/review.html`, a page step was maybe cut off. First run
-`node .claude/skills/workflow-common/review-rounds.mjs current <folder> --disk`. Exit 0: the page on the disk is
-current. Commit it with step 2 below, with no new build. Exit 2: stop and report. Exit 1: look for the skill's
-marker in it (Step 1 of `spec-review-page`), or in its copy in HEAD when the file is deleted. With the marker, a page
-step was cut off: copy the changed file, if it exists, to the scratchpad and name the copy in the
+The page is `<folder>/review.md`. A folder can still hold the old form, `<folder>/review.html`. When it has the
+skill's marker, step 2 removes it with the commit of the new page. One with no marker was written by hand: leave it.
+The page is Markdown itself, but it is no source: it never counts as a changed Markdown file of the folder.
+
+If only these two paths have changes that are not committed, a page step was maybe cut off. First look for the skill's
+marker (Step 1 of `spec-review-page`) in each of the two that has a change, or in its copy in HEAD when the file is
+deleted. When one has no marker, stop and report it. Then run
+`node .claude/skills/workflow-common/review-rounds.mjs current <folder> --disk`, which looks at `review.md` only.
+Exit 0: the page on the disk is current. Commit it with step 2 below, with no new build. Exit 2: stop and report.
+Exit 1: a page step was cut off. Copy each changed file that exists to the scratchpad and name the copies in the
 report. Then put the page back as point 2 of "A failed page build" in `RECOVERY.md` says, with the
-current HEAD, and go on. With no marker, stop and report it.
+current HEAD, and go on.
 
 Run `git fetch origin`, then `node .claude/skills/workflow-common/review-rounds.mjs current <folder>`. Exit 0: the
 step has nothing to do. That is so when no commit of the branch changed a Markdown file in the folder, for a page
@@ -465,39 +470,40 @@ with no marker of the skill (it was written by hand), and for a page whose snaps
 change of that Markdown. `review-rounds.md` never counts as such a change. Exit 1: it prints what is missing. When
 `git fetch` fails, or for exit 2, stop and report. After exit 1, take the first case that fits:
 
-- **An upstream port whose `assessment.md` verdict is now `invalid`** has no page. If the folder
-  has a page the skill built, `git rm` it and commit with `workflow-commit`, the description
-  `Remove the spec review page` and the file list `<folder>/review.html`.
-- **No `review.html`:** build the first page with steps 1 and 2 below.
+- **An upstream port whose `assessment.md` verdict is now `invalid`** has no page. `git rm` each of
+  `<folder>/review.md` and `<folder>/review.html` that has the skill's marker, and commit with `workflow-commit`, the
+  description `Remove the spec review page` and the removed paths as the file list.
+- **No page:** build the first page with steps 1 and 2 below.
 - **Any other page:** refresh it with steps 1 and 2 below.
 
 1. Run `spec-review-page` on the folder in a subagent: an Agent call with `model: sonnet`
    ("Subagents").
    - Before the call, note `git rev-parse HEAD` and `git branch --show-current`. Below, "status"
      is `git status --porcelain --untracked-files=all`. Status must print nothing now, and
-     `git check-ignore -q -- <folder>/review.html` must exit with 1 (not ignored). If not, stop and
-     report it. Delete `<scratchpad>/content.html` if it exists.
+     `git check-ignore -q -- <folder>/review.md` must exit with 1 (not ignored). If not, stop and
+     report it. Delete `<scratchpad>/content.md` if it exists.
    - The prompt gives the checkout's absolute path, the folder's path relative to it, and the session's
-     scratchpad for the skill's `content.html`. It says: run every command from the checkout, and
+     scratchpad for the skill's `content.md`. It says: run every command from the checkout, and
      build the page with the `spec-review-page` skill (`.claude/skills/spec-review-page/SKILL.md`). Do
-     not stage or commit. Report the build's exit code and its line `missing anchors: <n>`. Where the
+     not stage or commit. Report the build's exit code and its last line. Where the
      skill says to ask, stop and report the question.
    - The prompt also names the previous page: the last pushed one,
-     `git show origin/<branch>:<folder>/review.html`. It says that there is no previous page when that
-     one does not exist, when the folder has no page now, or when git does not find its snapshot
+     `git show origin/<branch>:<folder>/review.md`, or `review.html` there when it has no `review.md`. It says
+     that there is no previous page when neither one exists, when the folder has no page now, or when git does not find its snapshot
      (without `-wip`).
    - Wait for the report. Check each report in this order:
-     - If HEAD or the branch changed, or status lists any file but `<folder>/review.html`, do not
+     - If HEAD or the branch changed, or status lists any file but `<folder>/review.md`, do not
        retry. Stop and report what changed, so that the owner decides what happens to it.
      - If the report holds a question from the skill, ask the owner that question. Send the answer
        to the subagent with `SendMessage`, and wait for its next report. An answer that stops the
        build makes it a failed build.
-     - Otherwise the build passed only when the report gives exit code 0 and `missing anchors: 0`,
-       status lists `<folder>/review.html`, that file exists, and `git diff --cached --quiet`
+     - Otherwise the build passed only when the report gives exit code 0 and the last line
+       `wrote <folder>/review.md`, status lists that path, the file exists, and `git diff --cached --quiet`
        succeeds (nothing is staged).
    - Any other result is a failed build: read "A failed page build" in `RECOVERY.md`.
 2. Commit the page on its own: `workflow-commit` with the description `Refresh the spec review page`
-   and the file list `<folder>/review.html`. This rule is the request to commit that
+   and as the file list each of the two paths that status lists. When the folder has a `review.html` with the
+   skill's marker, `git rm -q` it first. This rule is the request to commit that
    `spec-review-page` Step 5 waits for.
 
 ## Blind plan

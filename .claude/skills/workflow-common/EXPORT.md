@@ -238,9 +238,9 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
   `docs/history/` and `docs/decisions/`.
 - **Where the checks run.**
   - Before each commit: each staged text file (a file is text by its content, not by
-    `.gitattributes`, so `review.html` is checked too), the staged path names
+    `.gitattributes`, so the review page is checked too), the staged path names
     (`git -c core.quotePath=false diff --cached --name-only`, written to a scratchpad file) and
-    the message file. A find in `review.html` is fixed in the files it is built from, and the
+    the message file. A find in the review page is fixed in the files it is built from, and the
     page is built again.
   - Before each text that the run writes to GitHub: an issue body or comment, a PR title, body
     or comment, a review reply, the release notes file, and the release run table. Before an
@@ -260,7 +260,7 @@ a PR body. What counts as a secret and as a private detail is in the constitutio
       `git diff --no-ext-diff --submodule=diff` (the staged and the unstaged changes, also removed
       lines), the same two with `--no-textconv` added (the raw lines of a file that a `textconv`
       driver converts), and `git status --short --untracked-files=all` (the path names).
-    - A binary file, and a file that `.gitattributes` marks `-diff` (such as `review.html`), shows
+    - A binary file, and a file that `.gitattributes` marks `-diff` (such as the review page), shows
       there only as `Binary files ... differ`, but the reviewer still gets it, its old text too. So
       also check in full each text file (text by its content) among: the staged copies
       (`git show :<path>` of each path from `git diff --cached --name-only -z --diff-filter=du`, not

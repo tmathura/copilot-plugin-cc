@@ -79,7 +79,7 @@ fix and test only for a ticket that used bug triage.
     the upstream-to-local file map from `UPSTREAM.md`. The proposed fix must be the upstream change.
   - Verdict `invalid` (the bug does not apply): do not run fix or test. Step 7 reviews
     `assessment.md` only. The PR holds `assessment.md` and the `UPSTREAM.md` row set to `skipped`
-    with the reason, and no `review.html` while the verdict is `invalid` ("Spec review page" in `REFERENCE.md`). Not
+    with the reason, and no `review.md` while the verdict is `invalid` ("Spec review page" in `REFERENCE.md`). Not
     a release.
   - Otherwise the PR sets the row to `ported`. Each difference from upstream gets a
     row, with its reason, in the README section "Differences from the Codex plugin", and its details go to
