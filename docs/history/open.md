@@ -13,7 +13,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#203 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-203.md) (`enhancement`)
 - [#204 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-204.md) (`enhancement`)
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
-- [#457 Accept a slow git in the SessionEnd tests with core.worktree](github/2026/12/issue-457.md) (`bug`)
 
 ## PRs
 
