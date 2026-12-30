@@ -11,8 +11,8 @@ keeps the same commands and layout, and calls the Copilot CLI instead of Codex.
 [![Node](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftmathura%2Fcopilot-plugin-cc%2Fmain%2Fpackage.json&query=%24.engines.node&label=node)](#requirements)
 
 > Claude Code writes the code. Other AI reviewers (as a rule Codex and Copilot) read each change, and CI runs
-> the tests on Ubuntu and Windows. The owner approves each plan and each merge, or starts a run that decides
-> both by the project's rules: [how the work is done](docs/development.md).
+> the tests on Ubuntu and Windows. The owner approves each merge, or starts a run that merges by the project's
+> rules: [how the work is done](docs/development.md).
 
 ## What you get
 
