@@ -15,12 +15,12 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#138 Say in the delta error which kind of previous page the builder found](github/2026/10/issue-138.md) (`bug`)
 - [#139 Use contextlib.suppress for the temp file cleanup in the builder](github/2026/10/issue-139.md) (`enhancement`)
 - [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
-- [#165 Add badges and a note on AI use to the README](github/2026/11/issue-165.md) (`documentation`)
 - [#177 Read only the changed items in a history export](github/2026/12/issue-177.md) (`enhancement`)
 - [#203 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-203.md) (`enhancement`)
 - [#204 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-204.md) (`enhancement`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
+- [#439 Wait for the end of the worker in the GH_TOKEN test](github/2026/12/issue-439.md) (`bug`)
 
 ## PRs
 
