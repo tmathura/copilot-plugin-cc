@@ -2,12 +2,12 @@
 kind: "issue"
 number: 457
 title: "Accept a slow git in the SessionEnd tests with core.worktree"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-30T08:14:17Z"
-closed_at: null
+closed_at: "2026-12-30T09:09:38Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/457"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
