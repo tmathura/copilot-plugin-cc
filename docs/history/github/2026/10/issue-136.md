@@ -2,12 +2,12 @@
 kind: "issue"
 number: 136
 title: "Read the previous spec review page once when --out names the same file"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T20:26:29Z"
-closed_at: null
+closed_at: "2026-12-30T04:56:38Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/136"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
