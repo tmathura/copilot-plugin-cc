@@ -179,6 +179,7 @@ Built by `npm run history`. Do not edit.
 - [PR #446: \[#136\] Read the previous review page only once](pull-446.md), merged
 - [PR #448: \[#137\] Do not count an empty snapshot as a previous page](pull-448.md), merged
 - [PR #450: \[#138\] Name the case in the error on a What moved section](pull-450.md), merged
+- [PR #452: \[#139\] Use contextlib.suppress for the temp file cleanup in the builder](pull-452.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
