@@ -186,12 +186,14 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
 
 - For an existing issue that has not been planned yet, plan it first (see "Input", a ticket id with
   no branch), and add the comparison to the issue (REFERENCE.md "Blind plan").
-- When the plan review of an existing issue has ended, also on a resume, and the ticket has no commit yet,
-  compare the issue with the reviewed plan. Where the plan changed what the issue asks for or decides, edit its text and
+- When a plan review of an existing issue has ended, also on a resume, compare the issue with the reviewed plan before
+  the next change of code. Where the plan changed what the issue asks for or decides, edit its text and
   its acceptance criteria, and add the dated scope line ("Tickets"). A plan that drops or weakens a criterion departs
   from the issue: ask the owner before you edit it, when the owner has not allowed it yet
   (`workflow-auto`: Not done). On a no, the plan gets the criterion back and is reviewed again.
-  When the owner changed the issue after that review, the issue wins: bring the plan in line with it, and review it again.
+  A difference that neither the comparison nor a record of the plan review explains can be a later edit of the owner:
+  ask which text holds (`workflow-auto`: Not done). Before a reviewed plan changes, take the `Plan review:` line (in an
+  older issue: `loop ended:`) out of the issue.
 - Before you write code, say in a few lines which files you will change and why.
 - The implementation (`tasks.md`, `/speckit-bug-fix` or the edits of a plan-mode plan) runs in a
   subagent with its model: read "Subagents" in REFERENCE.md. The decisions below stay in the main
