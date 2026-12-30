@@ -50,7 +50,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #84: Keep a stopped gate job cancelled when its companion saves it as failed first](issue-084.md), closed
 - [Issue #86: Judge review findings against the old behaviour and say when a repeat counts](issue-086.md), closed
 - [Issue #93: Escape backslashes in status table cells](issue-093.md), closed
-- [Issue #94: Handle Dependabot PRs as normal tickets](issue-094.md), open
+- [Issue #94: Handle Dependabot PRs as normal tickets](issue-094.md), closed
 - [Issue #95: Stop code-review from raising new points on each review round fix](issue-095.md), closed
 - [Issue #98: Stop the Copilot that a gate job kept when its companion ends by itself](issue-098.md), closed
 - [Issue #99: Leave no timer process running after a background call ends](issue-099.md), closed
