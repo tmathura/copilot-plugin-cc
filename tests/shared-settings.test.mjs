@@ -24,7 +24,6 @@ test("the shared settings allow and deny exactly these calls", () => {
   assert.deepEqual(settings.permissions.allow, [
     "Bash(gh api user --jq .login)",
     "Bash(gh issue list --author @me --state open --limit 1000)",
-    "Bash(gh pr view --json number,state,url,isDraft)",
     "Bash(gh repo view --json owner --jq .owner.login)"
   ]);
   const pushEnds = [

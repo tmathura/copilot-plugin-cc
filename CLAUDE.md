@@ -92,7 +92,7 @@ decisions and the round record ("Subagents" in `.claude/skills/workflow-common/R
   again, and when a check counts as run.
 - `permissions` has two lists. `deny` refuses a push to `main`, a force push, and an edit or `rm` of the Spec Kit
   files (`.specify/templates`, `.specify/scripts`, `.specify/extensions`, `.claude/skills/speckit-*`). `allow` lets
-  four fixed `gh` calls run that only read. The rules look at the text of a command and know only the usual
+  three fixed `gh` calls run that only read. The rules look at the text of a command and know only the usual
   spellings, so they are a help and not a safe wall. For example, a plain `git push` on `main`, `git push -uf`,
   `rm -rf ".specify"` and `rm -rf .specify/*` pass them. So does each `--force-with-lease=...`, also one with no
   commit: the history export needs `--force-with-lease=<ref>:<sha>`, and a rule cannot tell the two apart. The
