@@ -362,10 +362,10 @@ that no longer match. For each one, search open
 and closed issues for a duplicate. Add it to a related open ticket if one exists (check the new
 text, and the live issue text before an edit, as "Sensitive text" in `EXPORT.md` says), or else draft a
 ticket in the ticket standard and create it with `workflow-ticket`. This run approves its own
-draft, so pass it as approved. Put something only suspected under "Watch". In a backlog run, new
-tickets join the queue, and so do issues the owner opened during the run: list the issues "Input"
-takes again after each merge, and do "Dependabot" in `docs/development.md` again for new PRs. In a
-one-ticket run, new tickets are created but not fixed.
+draft, so pass it as approved. Put something only suspected under "Watch". Then do "Dependabot" in
+`docs/development.md` for new PRs, also in a one-ticket run. In a backlog run, new tickets join the
+queue, and so do issues the owner opened during the run: list the issues "Input" takes again after
+each merge. In a one-ticket run, new tickets are created but not fixed.
 
 **Ready for the next ticket.** Check this after the history export of the ticket has ended
 (merged, failed and cleaned up, or not needed):
