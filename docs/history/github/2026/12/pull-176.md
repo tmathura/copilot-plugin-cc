@@ -7,6 +7,7 @@ draft: false
 labels: ["dependencies","github_actions"]
 author: "dependabot[bot]"
 created_at: "2026-12-07T12:13:53Z"
+updated_at: "2026-12-30T10:00:37Z"
 closed_at: null
 merged_at: null
 merge_commit: null

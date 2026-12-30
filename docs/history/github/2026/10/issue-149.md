@@ -7,6 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-27T14:46:29Z"
+updated_at: "2026-10-28T00:44:16Z"
 closed_at: "2026-10-28T00:44:16Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/149"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
