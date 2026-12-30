@@ -2,12 +2,12 @@
 kind: "issue"
 number: 132
 title: "Say which scripts Principle V covers"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:50Z"
-closed_at: null
+closed_at: "2026-12-30T02:01:52Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/132"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
