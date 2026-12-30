@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-30T02:52:12Z
+- Newest event in the raw copies: 2026-12-30T03:32:06Z
 - Last release: [v1.0.63](github/2026/12/release-v1.0.63.md), published 2026-12-27
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
@@ -10,15 +10,14 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-30: [#439 Wait for the end of the worker in the GH_TOKEN test](2026/12/ticket-439.md), merged, not a release
 - 2026-12-30: [#165 Add badges and a note on AI use to the README](2026/12/ticket-165.md), merged, not a release
 - 2026-12-30: [#132 Say which scripts Principle V covers](2026/12/ticket-132.md), merged, not a release
 - 2026-12-30: [#129 Correct the small mistakes the documentation review found](2026/12/ticket-129.md), merged, not a release
 - 2026-12-30: [#195 Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings](2026/12/ticket-195.md), merged, not a release
-- 2026-12-29: [#182 Add a command that counts review rounds and findings per reviewer](2026/12/ticket-182.md), merged, not a release
 
-## Open (17 issues, 4 PRs)
+## Open (16 issues, 4 PRs)
 
-- [#439 Wait for the end of the worker in the GH_TOKEN test](github/2026/12/issue-439.md) (`bug`)
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
 - [PR #211 Bump typescript from 6.0.3 to 7.1.2](github/2026/12/pull-211.md) (`dependencies`, `javascript`)
@@ -28,5 +27,6 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#177 Read only the changed items in a history export](github/2026/12/issue-177.md) (`enhancement`)
 - [PR #176 build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](github/2026/12/pull-176.md) (`dependencies`, `github_actions`)
 - [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
+- [#139 Use contextlib.suppress for the temp file cleanup in the builder](github/2026/10/issue-139.md) (`enhancement`)
 
-The newest 10 of 21. All of them: [open issues and PRs](open.md).
+The newest 10 of 20. All of them: [open issues and PRs](open.md).
