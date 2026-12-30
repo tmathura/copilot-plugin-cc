@@ -65,7 +65,7 @@ Skip a finished record, also this session's own. For the others:
   - A line `false`: do the check after the create ("Result" in `RELEASE.md`).
   - Only `true`, or the command failed twice: set the result to `waits`. The release waits for the owner.
 
-  When this ends in `waits`, go on as after any release that waits: the history export, the report, and
+  When this ends in `waits`, go on as after any release that waits: the ticks and the history export, the report, and
   `workflow-auto` stops the run early.
 - Any record with paths whose table is not posted, whose PR is known, and whose run has ended (cleanup
   state `closed` or `manual`, or a last update more than 2 hours old): post its table as "Table" in
@@ -132,7 +132,7 @@ Skip a finished record, also this session's own. For the others:
    When the table is the proof, write no record, change no record and add no `hold:` line.
 
    When `workflow-manual` Step 9 called this step, a stop here returns there: Step 9 does its
-   point 9 (the history export) and then stops. At the start of `workflow-auto` it stops and
+   point 9 (the ticks and the history export) and then stops. At the start of `workflow-auto` it stops and
    reports as above. A public secret still stops at once.
 
 ## Step 9 of the release run
