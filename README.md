@@ -5,6 +5,15 @@ Use the GitHub Copilot CLI from Claude Code to review code or to hand off coding
 This plugin is a port of OpenAI's [codex-plugin-cc](https://github.com/openai/codex-plugin-cc). It
 keeps the same commands and layout, and calls the Copilot CLI instead of Codex.
 
+[![CI](https://github.com/tmathura/copilot-plugin-cc/actions/workflows/pull-request-ci.yml/badge.svg?branch=main)](https://github.com/tmathura/copilot-plugin-cc/actions/workflows/pull-request-ci.yml?query=branch%3Amain)
+[![Release](https://img.shields.io/github/v/release/tmathura/copilot-plugin-cc)](https://github.com/tmathura/copilot-plugin-cc/releases)
+[![License](https://img.shields.io/github/license/tmathura/copilot-plugin-cc)](LICENSE)
+[![Node](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftmathura%2Fcopilot-plugin-cc%2Fmain%2Fpackage.json&query=%24.engines.node&label=node)](#requirements)
+
+> Claude Code writes the code. Other AI reviewers (as a rule Codex and Copilot) read each change, and CI runs
+> the tests on Ubuntu and Windows. The owner approves each merge, or starts a run that merges by the project's
+> rules: [how the work is done](docs/development.md).
+
 ## What you get
 
 - `/copilot:review` for a normal read-only Copilot review.
