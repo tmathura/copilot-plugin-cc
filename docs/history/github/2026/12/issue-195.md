@@ -2,12 +2,12 @@
 kind: "issue"
 number: 195
 title: "Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:21Z"
-closed_at: null
+closed_at: "2026-12-30T00:38:58Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/195"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true

@@ -129,5 +129,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-29: [#210 Run speckit-analyze until it is clean, and stop to ask after three passes](ticket-210.md). Commit `0f6c646`, PR #427, merged, not a release.
 - 2026-12-29: [#193 Give workflow-manual resume a table of where each ticket state resumes](ticket-193.md). Commit `b63e5f4`, PR #429, merged, not a release.
 - 2026-12-29: [#182 Add a command that counts review rounds and findings per reviewer](ticket-182.md). Commit `2e63a8b`, PR #431, merged, not a release.
+- 2026-12-30: [#195 Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings](ticket-195.md). Commit `c65956f`, PR #433, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
