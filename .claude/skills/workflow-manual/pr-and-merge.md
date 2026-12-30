@@ -56,6 +56,10 @@ The PR is ready when all of these are true:
   ("The PR head" in `PR-REVIEW-LOOP.md`), and the base `main`. Read it after the checks have ended: while a required
   check runs, the state is `BLOCKED`.
 - The working tree is clean.
+- Not for an export PR: compare each acceptance criterion of the live issue with the diff and the runs, not with the
+  plan ("Each read of GitHub text" in `EXPORT.md`). The PR body names each one that the change does not meet
+  under **State**, with its reason, and so does the merge question (`workflow-auto` lists it under **To verify**).
+  One that can only become true after the merge is not such a case.
 
 **Wait for CI.** First run `git fetch origin`. When `git merge-base --is-ancestor origin/main HEAD` exits with 1, do
 not wait: the PR is not ready, and "Fix first" is "Bring the branch up to date" (below). GitHub starts no CI on a
@@ -187,12 +191,31 @@ To merge:
    after this answer. On **Not now**, set the record's result to `waits`. Otherwise follow "Result" in "Release run". A stop in
    `RELEASE-RECORD.md` Setup step 1 or "Table as proof" returns here: do point 9, then stop. A public
    secret still stops at once.
-9. Do the history export (`EXPORT.md`): the export PR for this ticket. Do it after point 8
+9. **Tick the criteria,** then do the history export (`EXPORT.md`): the export PR for this ticket.
+   - Tick only when the issue has no open work ("Input" in `SKILL.md`), and once for the issue, from all its merged PRs
+     together.
+   - Read the live body into `<scratchpad>/issue-body-live.md` and check it ("Sensitive text" in `EXPORT.md`).
+     Judge each open criterion now, by what the merged change, the runs and the release show. Write
+     `<scratchpad>/criteria-<n>.json`, a JSON list of `{"text": "<the text after - [ ]>", "met": true}` or
+     `{"text": "...", "met": false, "reason": "<why>"}`. In JSON, a backslash is `\\` and a double quote is `\"`.
+   - Run `node .claude/skills/workflow-common/tick-criteria.mjs "<scratchpad>/issue-body-live.md" "<scratchpad>/criteria-<n>.json" > "<scratchpad>/issue-body.md"`.
+     Exit 2 or 3: correct the list and run it again. Exit 1, or a read that fails: edit nothing, and say it in the
+     report.
+   - When the two files differ, read the live body again. If it is not the body that you judged, start this point again
+     with the new one. Otherwise run `gh issue edit <issue number> -R tmathura/copilot-plugin-cc --body-file "<scratchpad>/issue-body.md"`.
+     Then read the live body once more: apart from its line ends and the white space at its end, it must be equal to
+     the file that you sent. If not, say it in the report.
+   - When a criterion is not met, the issue has one comment of the owner's login with the first line
+     `Acceptance criteria that are not met`, and one line for each such criterion with its reason. Edit that comment
+     when it is there already. When no box under `## Acceptance criteria` of the live body is open
+     any more, the text after its first line is `All of them are met now.` Check the text first ("Sensitive text").
+
+   Do the export after point 8
    whatever the release run gave. Do not ask before its merge: the answer to the merge question above
    covers it. If it fails, the ticket is still done; only a public secret holds it ("A public secret"
    in `EXPORT.md`).
-10. Report the PR URL, the merge commit on `main`, the rounds of each loop, any rejected findings, the
-    issue that `Closes #<n>` closed, the release URL if there is one, and the fix ticket for a failed
+10. Report the PR URL, the merge commit on `main`, the rounds of each loop, any rejected findings, each
+    criterion that is not met with its reason, the issue that `Closes #<n>` closed, the release URL if there is one, and the fix ticket for a failed
     release. When a `release-run-*.md` record exists in `$WT_ROOT`, read `RELEASE-RECORD.md`, and report
     each release run record that is not finished ("Record" there), with what it asks of the owner. Report
     the export PR with its merge commit, or why there is none, a red CI run on the export's merge commit,
