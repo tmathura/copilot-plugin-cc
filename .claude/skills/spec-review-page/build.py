@@ -18,6 +18,7 @@ prints every cited line for checking, and prints the word count of the open sect
 from __future__ import annotations
 
 import argparse
+import contextlib
 import html
 import os
 import pathlib
@@ -402,10 +403,8 @@ def main() -> int:
                     raise
                 time.sleep(0.1)
     except OSError as e:
-        try:
+        with contextlib.suppress(OSError):
             tmp.unlink(missing_ok=True)
-        except OSError:
-            pass
         print(f"not written: {out}: {e.strerror or e}", file=sys.stderr)
         return 1
     print(f"\nwrote {out}  ({len(data):,} bytes)")
