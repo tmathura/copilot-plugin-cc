@@ -57,6 +57,9 @@ nothing and reports why. The one exception: on an open issue of the owner, it st
 branch or a worktree of its merged PR that is still here, and a version of it with no release and no record:
 `/workflow-manual <n>` finishes these. Check these rules again just before each ticket starts.
 
+In a backlog run, then do "Dependabot" in `docs/development.md`: make an issue for each open Dependabot PR that
+has none, bring the open ones up to date, and close a PR of Dependabot that is done. The new issues join the queue.
+
 Before the queue, run the readiness check of each local reviewer ("Reviewers" in REFERENCE.md). If one
 that the table marks as needed is not installed or not ready, stop before any branch is made, and list
 every ticket under "Not done", waiting for it.
@@ -229,6 +232,9 @@ At the start, read every issue that "Input" takes, and rank them:
    messages, then cosmetic, then rare edge cases;
 3. then the smaller first.
 
+A security update of Dependabot ranks with "wrong results", any other update with "rare edge cases". Within one
+rank, updates run the oldest PR first, whatever their size.
+
 Write the order to the report with one line of reason each. Rank again after each ticket that
 created or changed tickets.
 
@@ -303,6 +309,7 @@ secret is no such question: no answer lets the run go on ("A public secret" in `
 | The defect also exists upstream (Step 9, point 10) | List the issue and the command under "For you" |
 | The ticket needs a change of `.claude/settings.json` | Not done. This skill never edits that file: it holds the permission rules of the run itself. The owner runs the ticket with `/workflow-manual` |
 | Any other stop that has no (Recommended) option | Not done |
+| The issue of a Dependabot PR is closed or has `question` after the look before its branch ("Dependabot" in `docs/development.md`, point 1) | List it under "Not done", with none of the steps there: no comment and no label |
 | The issue leaves a requirement open or is too thin to plan, also a question of `/speckit-clarify` | Not done. The comment gives every open question. Do not start `/speckit-clarify` to find them: it shows only one |
 | The work must depart from the agreed plan (Step 4) | Not done. The comment gives the departure and the options |
 | A finding of a plan review, or of a review of the ticket's branch or PR, needs a change of the scope that only the owner decides | Not done at the end of the round, as "Checking review findings" in REFERENCE.md says. The comment gives each such finding and the options |
@@ -356,9 +363,10 @@ that no longer match. For each one, search open
 and closed issues for a duplicate. Add it to a related open ticket if one exists (check the new
 text, and the live issue text before an edit, as "Sensitive text" in `EXPORT.md` says), or else draft a
 ticket in the ticket standard and create it with `workflow-ticket`. This run approves its own
-draft, so pass it as approved. Put something only suspected under "Watch". In a backlog run, new
-tickets join the queue, and so do issues the owner opened during the run: list the issues "Input"
-takes again after each merge. In a one-ticket run, new tickets are created but not fixed.
+draft, so pass it as approved. Put something only suspected under "Watch". Then do "Dependabot" in
+`docs/development.md` for new PRs, also in a one-ticket run. In a backlog run, new tickets join the
+queue, and so do issues the owner opened during the run: list the issues "Input" takes again after
+each merge. In a one-ticket run, new tickets are created but not fixed.
 
 **Ready for the next ticket.** Check this after the history export of the ticket has ended
 (merged, failed and cleaned up, or not needed):
