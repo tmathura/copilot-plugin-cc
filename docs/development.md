@@ -178,13 +178,12 @@ through the ticket workflow. The PR of Dependabot itself is never merged.
    - only a closed issue has it: point 5;
    - in any other case: point 2.
 
-   To bring an issue up to date, set its link, versions and title to those of the PR. When the versions
-   changed, set the labels as point 3 says, but add `question` only when the major version is not the one that the
-   issue named before. When the ticket branch has commits already, leave the issue as it is and finish the ticket
-   with its versions. A newer PR then gets an issue of its own (point 2 or 5).
+   To bring an issue up to date, set its link, versions and title to those of the PR, and its labels as point 3
+   says. When its ticket has a branch, leave the issue as it is: the ticket goes on with the versions that the issue
+   names, and a newer PR gets an issue of its own (point 2 or 5).
 
-   When the PR of an open issue is closed, no other one took its place and the ticket branch has no commits, close
-   the issue as not planned, with a comment.
+   When the PR of an open issue is closed, no other one took its place and the ticket has no branch, close the issue
+   as not planned, with a comment.
 2. **Make the issue** with `workflow-ticket`. From the PR, take only its link, the packages with their
    old and new versions, and the links to the release notes. The title is
    `Update <dependency> to <version>`. For a group it is `Update the <npm or GitHub Actions> group`, and
@@ -200,22 +199,30 @@ through the ticket workflow. The PR of Dependabot itself is never merged.
    - Any other update: `enhancement`. When one of its packages moves to a new major version, add
      `question`: the owner decides, because such an update can break the build or need a newer Node.
 
-   At each look, compare the open issues with the alerts again. When one with `enhancement` is a security update now,
-   give it `bug` instead. Take `question` off too, but only when the new major version was its reason: an issue with
-   an open `workflow-auto: waits for the owner` comment keeps it.
-4. **Make the change** in Step 4 of `workflow-manual`, on the ticket branch. The main session does this itself. First
-   do point 1 for this issue. Fetch the branch of the PR. When its tip is not the PR's `headRefOid`, read the PR again.
-   Each commit in `gh api --paginate repos/tmathura/copilot-plugin-cc/pulls/<number>/commits` must have the
-   `author.login` `dependabot[bot]` and `commit.verification.verified` true. If not, the ticket waits for the owner.
-   Then run `git cherry-pick -n` with the commits of `origin/main..<head>`, the oldest first, and unstage the result
-   with `git reset`. When the pick stops on a conflict, undo it and make the same update yourself: install the
-   versions that the issue names with `npm`, or copy the new SHA and its version comment into the workflow file. For a
-   package that only `package-lock.json` names, change only that file (`npm update <package>`).
-5. **Its PR closes.** Dependabot closes its own PR when it sees the update on `main`. When the PR is still
-   open at a later look, and a merged PR closed its issue, compare each of its packages with `main`. When `main` has
-   that version or a newer one of all of them, close the PR with a comment that names the ticket's PR. If not, the PR
-   has a newer update: make a new issue for it. When its issue was closed with no merged PR, somebody decided against
-   the update: leave the PR alone.
+   At each look, read the alerts again and set `bug` or `enhancement` anew on each open issue whose ticket has no
+   branch. `question` changes only in two cases, so that an answer of the owner stays:
+   - the issue becomes an `enhancement`, or names another major version than before: add it when the rule above asks
+     for it;
+   - the issue becomes a `bug`: take it off, but not when the issue has an open `workflow-auto: waits for the owner`
+     comment.
+4. **Make the change.** Before the ticket gets its branch, do point 1 for its issue, and stop when the issue is
+   closed or has `question` now. In Step 4 of `workflow-manual`, the main session makes the change itself. Fetch the
+   branch of the PR, and take the commits of `origin/main..<head>`. Each of them must have, in
+   `gh api repos/tmathura/copilot-plugin-cc/commits/<sha>`, the `author.login` `dependabot[bot]` and
+   `commit.verification.verified` true. If not, the ticket waits for the owner. Then run `git cherry-pick -n` with
+   exactly these commits, the oldest first, and unstage the result with `git reset`.
+
+   When the PR is closed or no longer has the versions of the issue, or when the pick stops on a conflict (undo it
+   first), make the update of the issue yourself: install its versions with `npm`, or copy the new SHA and its version
+   comment into the workflow file. For a package that only `package-lock.json` names, change only that file
+   (`npm update <package>`). When `main` has the update already, close the issue with a comment, and remove the branch
+   and the worktree.
+5. **Its PR closes.** Dependabot closes its own PR when it sees the update on `main`. When a PR is still open at a
+   later look, the newest closed issue with its link decides:
+   - a merged PR closed it, and `main` has the version of each package of the PR, or a newer one: a week after that
+     merge (Dependabot runs once a week), close the PR with a comment that names the ticket's PR;
+   - a merged PR closed it, and `main` misses a version: the PR has a newer update, so make a new issue for it;
+   - it was closed with no merged PR: somebody decided against the update. Leave the PR alone.
 
 `.github/dependabot.yml` puts the minor and patch updates of each ecosystem in one PR. It ignores new
 major versions of `@types/node`, because the types must match the Node version that the plugin supports.
