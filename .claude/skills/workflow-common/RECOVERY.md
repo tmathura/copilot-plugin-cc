@@ -39,7 +39,8 @@ Before a retry:
 
 1. Run the first check of the report again (HEAD, the branch, and the files that status lists).
 2. Put the page back as the noted HEAD has it, and touch no other file. Do this for `<folder>/review.md`, and for
-   `<folder>/review.html` when status lists it. Run `git ls-tree --name-only <HEAD> -- <path>`.
+   `<folder>/review.html` when status lists it and it has the skill's marker (its copy in HEAD, when the file is
+   deleted). Run `git ls-tree --name-only <HEAD> -- <path>`.
    - It prints the path: run `git restore --source=<HEAD> --staged --worktree -- <path>`.
    - It prints nothing: run `git rm --cached -f --ignore-unmatch -q -- <path>`, and delete the file if it
      exists.

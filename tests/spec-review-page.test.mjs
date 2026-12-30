@@ -593,6 +593,15 @@ test("a gh with no login, and a PATH with no gh, stop the build", { skip }, () =
   assert.ok(!fs.existsSync(ctx.page));
 });
 
+test("a PATH folder that may not be read is passed over", { skip: unreadable }, () => {
+  const ctx = makeSpec({ "spec.md": SPEC_MD });
+  const locked = makeTempDir("locked-path-");
+  fs.chmodSync(locked, 0o000);
+  const result = build(ctx, GOOD, { env: envWithPath([locked, GH_DIR, ...OTHER_TOOLS], GH_ENV) });
+  fs.chmodSync(locked, 0o755);
+  assert.equal(result.status, 0, result.stderr);
+});
+
 // A checkout with a copy of the build and of the check, so a test can put files in it.
 function makeCheckout() {
   const repo = makeTempDir("spec-review-page-repo-");
@@ -718,5 +727,14 @@ for (const [name, files, before, message] of [
     const ctx = makeSpec({ ...files, "review.md": before });
     assertRefused(build(ctx, GOOD), message);
     assert.equal(fs.readFileSync(ctx.page, "utf8"), before);
+  });
+}
+
+for (const [name, files] of [["no page", {}], ["a generated page", { "review.md": GENERATED }]]) {
+  test(`a review.md saved by hand during a build that started with ${name} is kept`, { skip }, () => {
+    const ctx = makeSpec({ "spec.md": SPEC_MD, ...files });
+    assertRefused(build(ctx, GOOD, { env: { ...ENV, FAKE_GH_SAVES: ctx.page } }), /refusing to overwrite/);
+    assert.equal(fs.readFileSync(ctx.page, "utf8"), HAND_WRITTEN);
+    assert.deepEqual(fs.readdirSync(ctx.spec).sort(), ["review.md", "spec.md"]);
   });
 }

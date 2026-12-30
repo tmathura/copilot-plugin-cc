@@ -272,10 +272,10 @@ function current(folder, onDisk) {
   ) {
     return [];
   }
-  // review.html is the older form of the page. It counts only when there is no review.md.
-  const [read, exists] = onDisk ? [readDisk, statDisk] : [readHead, (name) => readHead(name) !== null];
-  const file = [`${folder}/review.md`, `${folder}/review.html`].find(exists) ?? `${folder}/review.md`;
-  const page = read(file);
+  // The older review.html counts only in HEAD with no review.md: the page step removes it in the commit of the new page.
+  const pages = [`${folder}/review.md`, `${folder}/review.html`];
+  const file = (!onDisk && pages.find((name) => readHead(name) !== null)) || pages[0];
+  const page = onDisk ? readDisk(file) : readHead(file);
   const head = page?.slice(0, PAGE_HEAD) ?? "";
   const isBuilt = head.includes(PAGE_MARKER);
   if (onDisk && !isBuilt) {

@@ -9,6 +9,7 @@ const isWindows = process.platform === "win32";
 // Answers `gh api markdown` with the few parts of GitHub's Markdown that the review page needs: comments,
 // code, links, images and headings. Every other line stays as it is, so raw HTML such as <details> goes
 // through. Each request is added to FAKE_GH_LOG. FAKE_GH=logged-out fails as gh does with no login.
+// FAKE_GH_SAVES names a file that is written by hand while gh runs.
 const SOURCE = `"use strict";
 const fs = require("node:fs");
 const path = require("node:path");
@@ -24,6 +25,9 @@ function answer(args) {
   }
   const request = JSON.parse(fs.readFileSync(0, "utf8"));
   fs.appendFileSync(process.env.FAKE_GH_LOG, JSON.stringify(request) + "\\n");
+  if (process.env.FAKE_GH_SAVES) {
+    fs.writeFileSync(process.env.FAKE_GH_SAVES, "Written by hand.\\n");
+  }
   const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const kept = [];
   const keep = (html) => "\\0" + (kept.push(html) - 1) + "\\0";

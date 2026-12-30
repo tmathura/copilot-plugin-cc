@@ -24,10 +24,10 @@ user is told the fix that its file gives.
 - For a spec and an assessment, a text of "Focus text by kind of review" (below) takes the place of this one.
 - **The spec review page is not reviewed.** It is a generated copy of the files in its folder. The
   skill built a page when every version of it that the branch has or had carries the skill's marker
-  (Step 1 of `spec-review-page` gives the marker test; read an old version with `git show`). When the
-  ticket's spec or bug folder has or had such a page, each focus text and each prompt file says, with
-  the real path:
-  `Skip <folder>/review.md and <folder>/review.html. Each is a page generated from the other files in its folder. Do not read it and
+  (Step 1 of `spec-review-page` gives the marker test; read an old version with `git show`). Test
+  `<folder>/review.md` and the older `<folder>/review.html` each on its own. For each of the two that is or was
+  such a page, each focus text and each prompt file says, with the real path:
+  `Skip <page>. It is generated from the other files in its folder. Do not read it and
   report no finding on it, also when the review context shows it.` `code-review` and the docs check
   get the same instruction in every round. Any other `review.md` or `review.html` is reviewed like the rest of the
   files.
@@ -378,8 +378,8 @@ skip only their part of the round. The PR names each of them as not available.
   git log --first-parent --format=%h <sha>^..HEAD -- ':(top)' ':(top,exclude)<folder>/review-rounds.md' ':(top,exclude)<folder>/review.md' ':(top,exclude)<folder>/review.html'
   ```
 
-  Leave out the last two excludes when the skill built no page in the folder ("The spec review page is not
-  reviewed", above). A round that reviews the whole branch never skips. The two then count as
+  Leave out the exclude of `review.md`, and that of `review.html`, when the skill did not build that page ("The spec
+  review page is not reviewed", above). A round that reviews the whole branch never skips. The two then count as
   `approve`. `/speckit-analyze` is not skipped. Their items in the verdict list are
   `code-review: skipped, no change in range` and `docs check: skipped, no change in range`. The PR body's
   **Review rounds** has them too when it is the last round.

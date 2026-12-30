@@ -202,4 +202,4 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
 Why: the agent trusts the spec folder at the start of each session. A copy of a fact can go stale
 when the fact changes, and reviews then find the stale copies one at a time.
 
-**Version**: 3.5.1 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-30
+**Version**: 3.5.1 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-31

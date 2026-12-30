@@ -455,13 +455,14 @@ The page is `<folder>/review.md`. A folder can still hold the old form, `<folder
 skill's marker, step 2 removes it with the commit of the new page. One with no marker was written by hand: leave it.
 The page is Markdown itself, but it is no source: it never counts as a changed Markdown file of the folder.
 
-If only these two paths have changes that are not committed, a page step was maybe cut off. First run
-`node .claude/skills/workflow-common/review-rounds.mjs current <folder> --disk`. Exit 0: the page on the disk is
-current. Commit it with step 2 below, with no new build. Exit 2: stop and report. Exit 1: look for the skill's
-marker in it (Step 1 of `spec-review-page`), or in its copy in HEAD when the file is deleted. With the marker, a page
-step was cut off: copy the changed file, if it exists, to the scratchpad and name the copy in the
+If only these two paths have changes that are not committed, a page step was maybe cut off. First look for the skill's
+marker (Step 1 of `spec-review-page`) in each of the two that has a change, or in its copy in HEAD when the file is
+deleted. When one has no marker, stop and report it. Then run
+`node .claude/skills/workflow-common/review-rounds.mjs current <folder> --disk`, which looks at `review.md` only.
+Exit 0: the page on the disk is current. Commit it with step 2 below, with no new build. Exit 2: stop and report.
+Exit 1: a page step was cut off. Copy each changed file that exists to the scratchpad and name the copies in the
 report. Then put the page back as point 2 of "A failed page build" in `RECOVERY.md` says, with the
-current HEAD, and go on. With no marker, stop and report it.
+current HEAD, and go on.
 
 Run `git fetch origin`, then `node .claude/skills/workflow-common/review-rounds.mjs current <folder>`. Exit 0: the
 step has nothing to do. That is so when no commit of the branch changed a Markdown file in the folder, for a page
