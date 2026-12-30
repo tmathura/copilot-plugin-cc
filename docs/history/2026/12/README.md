@@ -142,5 +142,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-30: [#250 Use the singular for a count of one in the history pages and the export message](ticket-250.md). Commit `056d592`, PR #454, merged, not a release.
 - 2026-12-30: [#121 Skip the symlink tests when the OS refuses to create a symlink](ticket-121.md). Commit `7a3898a`, PR #456, merged, not a release.
 - 2026-12-30: [#457 Accept a slow git in the SessionEnd tests with core.worktree](ticket-457.md). Commit `be1bc19`, PR #459, merged, not a release.
+- 2026-12-30: [#131 Run claude plugin validate in CI](ticket-131.md). Commit `f9e8a79`, PR #461, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
