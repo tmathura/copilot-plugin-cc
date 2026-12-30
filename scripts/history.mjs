@@ -316,6 +316,7 @@ const lf = (text) => (text ?? "").replace(/\r\n?/g, "\n");
 // check, so a long token is still found as a secret first.
 const leaveOutEncoded = (text) =>
   text.replace(/[A-Za-z0-9+/=_-]{1000,}/g, (run) => `[left out: ${run.length} characters of encoded text]`);
+export const countOf = (n, noun, plural = `${noun}s`) => `${n} ${n === 1 ? noun : plural}`;
 const posix = (p) => p.split(path.sep).join("/");
 // A file name from a tag or a version. Lower case, so that a tag that changes only in the case
 // of its letters keeps its file, on a disk that ignores case, on one that keeps it, and in git.
@@ -1864,9 +1865,9 @@ export function computeBuild(root) {
     const group = months.get(key);
     const entryPart =
       group.entries.length + group.runs.length > 0
-        ? `${link(indexFile, `${HISTORY}/${key}/README.md`, key.replace("/", "-"))}: ${group.entries.length} merged changes, ${group.runs.filter((run) => !run.gone).length} release runs`
+        ? `${link(indexFile, `${HISTORY}/${key}/README.md`, key.replace("/", "-"))}: ${countOf(group.entries.length, "merged change")}, ${countOf(group.runs.filter((run) => !run.gone).length, "release run")}`
         : `${key.replace("/", "-")}: no merged change`;
-    return `- ${entryPart}${group.raw.length > 0 ? `; ${link(indexFile, `${RAW}/${key}/README.md`, `${group.raw.length} raw copies`)}` : ""}`;
+    return `- ${entryPart}${group.raw.length > 0 ? `; ${link(indexFile, `${RAW}/${key}/README.md`, countOf(group.raw.length, "raw copy", "raw copies"))}` : ""}`;
   });
   files.set(
     indexFile,
@@ -2671,7 +2672,7 @@ export function exportHistory({
         const count = (group) => fresh.filter((find) => find.group === group).length;
         // The second message, after the kept copies, gives the total, not a number to add.
         log(
-          `${fresh.length} new sensitive finds${again ? " in all, with the kept copies" : ""} ` +
+          `${countOf(fresh.length, "new sensitive find")}${again ? " in all, with the kept copies" : ""} ` +
             `(${count("secret")} secret, ${count("private")} private): see the --finds file.`
         );
       } catch (error) {
