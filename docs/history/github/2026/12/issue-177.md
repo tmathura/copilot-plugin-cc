@@ -11,7 +11,7 @@ closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/177"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,48]
+body_lines: [10,53]
 ---
 
 # Issue #177: Read only the changed items in a history export
@@ -61,3 +61,8 @@ Depends on #162
 - Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
 
 loop ended: no finding changed a requirement or a contract
+
+Changed after planning, from an early review (`code-review`):
+
+- `--export-base` keeps a copy that differs from GitHub only by an older `updated_at`: each commit or PR that names an issue moves that time, so the proof before the merge would never end clean.
+- A full read keeps the one call that lists all comments of the repo, because it is cheaper than one call for each item.
