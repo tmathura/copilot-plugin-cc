@@ -342,7 +342,8 @@ Things to know:
   its "updated" time on GitHub is newer than the `updated_at` in the copy. It also does so when another
   value of the list differs from the copy (GitHub gives no new time for a renamed label or user), when the
   PR was merged after its copy was written, the copy is marked `gone`, the copy holds a new find,
-  or the copy cannot be used as it is (a broken top block, or a run table that is not clear). Any
+  or the copy cannot be used as it is (a broken top block, or a run table that is not clear or not the
+  one in its release run entry). Any
   other raw copy stays as it is.
   An export PR has no raw copy, so its details are read each time.
 - `export --full` reads every item again. Run it when a raw copy differs from GitHub and a normal export

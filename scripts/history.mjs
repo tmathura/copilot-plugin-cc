@@ -896,7 +896,9 @@ class Failure extends Error {
 // no release run, and null when the table is not clear. A comment can hold text in the form of a
 // raw copy, so a second match means that only GitHub can tell which one is the owner's table. The
 // pattern consumes nothing, because a false header could otherwise hide the real one in its text.
-function keptRuns(text, top) {
+// A header that the table itself quotes cuts the match off, so it must be the whole table of the
+// release run entry on disk.
+function keptRuns(root, text, top) {
   if (!Array.isArray(top.release_runs)) {
     return null;
   }
@@ -906,7 +908,16 @@ function keptRuns(text, top) {
   const found = [...text.matchAll(/(?=\n\*\*\*\n\n\*\*Comment\*\* by `([^`\n]+)`, (\S+), (\S+)\n\n([\s\S]*?)(?:\n\n\*\*\*\n\n\*\*[^\n]+\*\* by `|\n$))/g)]
     .map(([, author, created_at, url, body]) => ({ author, created_at, url, body }))
     .filter((comment) => comment.author === OWNER && comment.body.split("\n")[0] === `Release run ${top.release_runs[0]}`);
-  return found.length === 1 ? found : null;
+  if (found.length !== 1) {
+    return null;
+  }
+  const table = found[0].body.split("\n").slice(1).join("\n").trim();
+  try {
+    const entry = readText(path.join(root, runEntryFile(top, top.release_runs[0]))).replace(/\r\n/g, "\n");
+    return entry.endsWith(`rewrites this file.\n\n${table}\n`) ? found : null;
+  } catch {
+    return null; // no entry, or one that the loop over the files on disk names
+  }
 }
 
 // The fields of the top block of an issue or a PR that come from GitHub's list, without the time.
@@ -945,7 +956,7 @@ function copyOnDisk(root, kind, item, terms) {
   if (top.kind !== kind || top.number !== item.number || handLines(text).length > 0 || Object.entries(types).some(([key, type]) => !fieldIs(top[key], type))) {
     return null;
   }
-  const runs = kind === "pull" ? keptRuns(text, top) : [];
+  const runs = kind === "pull" ? keptRuns(root, text, top) : [];
   // A copy with no stored time is not `<=`, so it counts as changed. GitHub gives no new time for
   // a renamed label or user, so the values count too. A redacted value differs: one more read.
   const same =
@@ -1227,6 +1238,7 @@ export function raisedVersion(after, before) {
 const RAW_NOTE = "Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this file.";
 
 const rawFile = (kind, item) => `${RAW}/${month(item.created_at)}/${kind}-${pad(item.number)}.md`;
+const runEntryFile = (pull, version) => `${HISTORY}/${month(pull.merged_at)}/release-run-${safeTag(version)}.md`;
 
 // The stored form of a text: blank lines at the start and white space at the end go. The indent
 // of the first line stays, so the headings read from it are those that the copy holds.
@@ -1349,7 +1361,7 @@ export function renderRaw(data, clean, refused = []) {
     put(file, pull.kept ?? `${top}${raw.text}`);
 
     for (const run of runs) {
-      const runFile = `${HISTORY}/${month(pull.merged_at)}/release-run-${safeTag(run.version)}.md`;
+      const runFile = runEntryFile(pull, run.version);
       const ticket = /^\[#(\d+)\]/.exec(pull.title);
       const runTop = renderTop({
         kind: "release-run",

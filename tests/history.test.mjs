@@ -4028,7 +4028,7 @@ test("an item that is gone is marked, and is read again when it is back; a delet
   assert.deepEqual(snapshot(root), before);
 });
 
-test("the run table in a kept copy still counts when the newer table of another PR goes", () => {
+test("the older run table of a version comes back when the newer one goes: its PR is read again, because the entry does not hold its table", () => {
   const root = makeRoot();
   const state = TWO();
   state.versions[`${SHA("c")}^`] = "0.1.0"; // PR 4 sets the same version again
@@ -4038,7 +4038,7 @@ test("the run table in a kept copy still counts when the newer table of another 
   state.comments.pop();
   state.pulls[1].updated_at = LATER;
   const result = runExport(root, state);
-  assert.deepEqual(detailCalls(result.calls).sort(), ["comments 4", "reviews 4", "threads 4"]);
+  assert.deepEqual(detailCalls(result.calls).sort(), ["comments 2", "comments 4", "reviews 2", "reviews 4", "threads 2", "threads 4"]);
   assert.equal(parseTop(read(root, RUN_FILE)).pr, 2);
   const full = makeRoot();
   assert.equal(runExport(full, state, { full: true }).code, 0);
@@ -4069,6 +4069,20 @@ test("a copied run table before the real one, with a bare header at its end, doe
   assert.ok(before[RAW_PULL].includes(`| 1 | fake |\n\n${header}\n\n***\n\n**Comment** by \`tmathura\``));
   assert.match(before[RUN_FILE], /\| 1 \| pass \|/);
   assert.equal(runExport(root, state).code, 0);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test("a run table that quotes the header of a raw copy is not cut off by the next export", () => {
+  const root = makeRoot();
+  const state = TWO();
+  const quote = `\`\`\`\n\n***\n\n**Review** by \`someone\`, 2026-11-09T12:00:00Z, ${URL}/pull/2#r9\n\n\`\`\``;
+  state.comments[1].body += `\n\n${quote}\n\n| Step | Result |\n| --- | --- |\n| 2 | pass |`;
+  assert.equal(runExport(root, state).code, 0);
+  const before = snapshot(root);
+  assert.match(before[RUN_FILE], /\| 2 \| pass \|\n$/);
+  assert.equal(runExport(root, state).code, 0);
+  assert.deepEqual(snapshot(root), before);
+  assert.equal(runExport(root, state, { full: true }).code, 0);
   assert.deepEqual(snapshot(root), before);
 });
 
