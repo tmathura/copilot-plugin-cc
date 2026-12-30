@@ -94,8 +94,9 @@ decisions and the round record ("Subagents" in `.claude/skills/workflow-common/R
   files (`.specify/templates`, `.specify/scripts`, `.specify/extensions`, `.claude/skills/speckit-*`). `allow` lets
   four fixed `gh` calls run that only read. The rules look at the text of a command and know only the usual
   spellings, so they are a help and not a safe wall. For example, a plain `git push` on `main`, `git push -uf`,
-  `rm -rf ".specify"` and `rm -rf .specify/*` pass them. So does `--force-with-lease=<ref>:<sha>`, because the
-  history export needs it. The ruleset on GitHub is the guard of `main`. The `rm` rules hold for the Bash tool only.
+  `rm -rf ".specify"` and `rm -rf .specify/*` pass them. So does each `--force-with-lease=...`, also one with no
+  commit: the history export needs `--force-with-lease=<ref>:<sha>`, and a rule cannot tell the two apart. The
+  ruleset on GitHub is the guard of `main`. The `rm` rules hold for the Bash tool only.
 
 The hook text is inline in the settings file, not in a script. A hook runs in the session's
 current folder, so after `EnterWorktree` a relative path can run a PR worktree's copy of a

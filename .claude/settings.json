@@ -77,15 +77,19 @@
       "Bash(rm *.specify/templates*)",
       "Bash(rm *.specify/scripts*)",
       "Bash(rm *.specify/extensions*)",
+      "Bash(rm *.claude)",
+      "Bash(rm *.claude *)",
+      "Bash(rm *.claude/)",
+      "Bash(rm *.claude/ *)",
       "Bash(rm *.claude/skills)",
       "Bash(rm *.claude/skills *)",
       "Bash(rm *.claude/skills/)",
       "Bash(rm *.claude/skills/ *)",
       "Bash(rm *skills/speckit-*)",
-      "Edit(/.specify/templates/**)",
-      "Edit(/.specify/scripts/**)",
-      "Edit(/.specify/extensions/**)",
-      "Edit(/.claude/skills/speckit-*/**)"
+      "Edit(**/.specify/templates/**)",
+      "Edit(**/.specify/scripts/**)",
+      "Edit(**/.specify/extensions/**)",
+      "Edit(**/.claude/skills/speckit-*/**)"
     ]
   },
   "hooks": {
