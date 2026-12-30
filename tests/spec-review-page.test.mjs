@@ -160,9 +160,40 @@ test("a delta section with no previous page fails", { skip }, () => {
 
 test("a delta section is allowed when the previous page has an empty snapshot", { skip }, () => {
   const ctx = makeSpec({ "spec.md": SPEC_MD });
-  buildOk(ctx, GOOD, { snapshot: "" });
+  buildOk(ctx, GOOD);
+  const page = fs.readFileSync(ctx.page, "utf8");
+  fs.writeFileSync(ctx.page, page.replace('content="abc1234"', 'content=""'));
   buildOk(ctx, WITH_DELTA);
   assert.ok(fs.readFileSync(ctx.page, "utf8").includes('href="#delta"'));
+});
+
+for (const [name, options, option] of [
+  ["a --snapshot of only spaces", { snapshot: " " }, "--snapshot"],
+  ["an empty --title", { title: "" }, "--title"]
+]) {
+  test(`${name} is refused, and no page is written or changed`, { skip }, () => {
+    const ctx = makeSpec({ "spec.md": SPEC_MD });
+    const refused = () => {
+      const result = build(ctx, GOOD, options);
+      assert.equal(result.status, 2, result.stderr);
+      assert.ok(result.stderr.includes(`argument ${option}: must not be empty`), result.stderr);
+    };
+    refused();
+    assert.ok(!fs.existsSync(ctx.page));
+    buildOk(ctx, GOOD);
+    const before = fs.readFileSync(ctx.page, "utf8");
+    refused();
+    assert.equal(fs.readFileSync(ctx.page, "utf8"), before);
+  });
+}
+
+test("a header value is written without the spaces around it", { skip }, () => {
+  const ctx = makeSpec({ "spec.md": SPEC_MD });
+  buildOk(ctx, GOOD, { snapshot: " abc1234 ", title: `  ${TITLE} ` });
+  const trimmed = fs.readFileSync(ctx.page, "utf8");
+  buildOk(ctx, GOOD);
+  assert.equal(trimmed, fs.readFileSync(ctx.page, "utf8"));
+  assert.match(trimmed, /<meta name="spec-review-snapshot" content="abc1234">/);
 });
 
 test("an --out preview compares with the spec folder's page, not with the preview file", { skip }, () => {

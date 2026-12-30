@@ -209,15 +209,23 @@ def read_utf8(path: pathlib.Path) -> str | None:
         return None
 
 
+def filled(value: str) -> str:
+    """Strip a header value for argparse, and refuse one that is empty."""
+    value = value.strip()
+    if not value:
+        raise argparse.ArgumentTypeError("must not be empty")
+    return value
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("spec_dir")
     ap.add_argument("content")
     ap.add_argument("--out", help="output file; default <spec dir>/review.html")
-    ap.add_argument("--ticket", required=True)
-    ap.add_argument("--title", required=True)
-    ap.add_argument("--snapshot", required=True)
-    ap.add_argument("--date", required=True)
+    ap.add_argument("--ticket", required=True, type=filled)
+    ap.add_argument("--title", required=True, type=filled)
+    ap.add_argument("--snapshot", required=True, type=filled)
+    ap.add_argument("--date", required=True, type=filled)
     a = ap.parse_args()
 
     spec = pathlib.Path(a.spec_dir)
