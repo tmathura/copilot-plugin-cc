@@ -2,12 +2,12 @@
 kind: "issue"
 number: 137
 title: "Decide whether a page with an empty snapshot counts as a previous page"
-state: "open"
-state_reason: null
-labels: ["enhancement","question"]
+state: "closed"
+state_reason: "completed"
+labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T20:26:32Z"
-closed_at: null
+closed_at: "2026-12-30T05:37:22Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/137"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
