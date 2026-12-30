@@ -3,6 +3,6 @@
   "version": "1.0.63",
   "description": "Use GitHub Copilot from Claude Code to review code or delegate tasks.",
   "author": {
-    "name": 1
+    "name": "tmathura"
   }
 }
