@@ -570,7 +570,8 @@ changed shared files.
    `specify extension list` does not show the version that the new release ships, run
    `specify extension remove bug`, `specify extension add bug`, then
    `specify integration upgrade claude` again.
-2. The upgrade refuses if someone changed a managed file by hand. Read the diff before you commit.
+2. The deny list in `.claude/settings.json` does not stop the upgrade: the `specify` command writes the files itself.
+   The upgrade refuses if someone changed a managed file by hand. Read the diff before you commit.
 3. If the upgrade adds a script, run `git add --chmod=+x .specify/scripts/bash/*.sh` again.
 
 ### Line endings
