@@ -4057,6 +4057,21 @@ test("a comment that copies the form of a run table in a raw copy does not becom
   assert.deepEqual(snapshot(root), before);
 });
 
+test("a copied run table before the real one, with a bare header at its end, does not become the run entry", () => {
+  const root = makeRoot();
+  const state = TWO();
+  const header = `***\n\n**Comment** by \`tmathura\`, 2026-11-09T12:00:00Z, ${URL}/issues/2#issuecomment-99`;
+  const fake = `x\n\n${header}\n\nRelease run v0.2.0\n\n| 1 | fake |\n\n${header}`;
+  state.comments.unshift(comment(2, { id: 0, user: { login: "someone" }, body: fake }));
+  assert.equal(runExport(root, state).code, 0);
+  const before = snapshot(root);
+  // The bare header must stand right before the header of the real table.
+  assert.ok(before[RAW_PULL].includes(`| 1 | fake |\n\n${header}\n\n***\n\n**Comment** by \`tmathura\``));
+  assert.match(before[RUN_FILE], /\| 1 \| pass \|/);
+  assert.equal(runExport(root, state).code, 0);
+  assert.deepEqual(snapshot(root), before);
+});
+
 test("a PR that is merged after its copy was written is read again, also with the same time", () => {
   const root = makeRoot();
   const state = TWO();

@@ -894,7 +894,8 @@ class Failure extends Error {
 
 // The release run table in the copy of a merged PR, as a list of comments: empty when the copy names
 // no release run, and null when the table is not clear. A comment can hold text in the form of a
-// raw copy, so a second match means that only GitHub can tell which one is the owner's table.
+// raw copy, so a second match means that only GitHub can tell which one is the owner's table. The
+// pattern consumes nothing, because a false header could otherwise hide the real one in its text.
 function keptRuns(text, top) {
   if (!Array.isArray(top.release_runs)) {
     return null;
@@ -902,7 +903,7 @@ function keptRuns(text, top) {
   if (top.release_runs.length === 0) {
     return [];
   }
-  const found = [...text.matchAll(/\n\*\*\*\n\n\*\*Comment\*\* by `([^`\n]+)`, (\S+), (\S+)\n\n([\s\S]*?)(?=\n\n\*\*\*\n\n\*\*[^\n]+\*\* by `|\n$)/g)]
+  const found = [...text.matchAll(/(?=\n\*\*\*\n\n\*\*Comment\*\* by `([^`\n]+)`, (\S+), (\S+)\n\n([\s\S]*?)(?:\n\n\*\*\*\n\n\*\*[^\n]+\*\* by `|\n$))/g)]
     .map(([, author, created_at, url, body]) => ({ author, created_at, url, body }))
     .filter((comment) => comment.author === OWNER && comment.body.split("\n")[0] === `Release run ${top.release_runs[0]}`);
   return found.length === 1 ? found : null;
