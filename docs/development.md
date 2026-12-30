@@ -98,7 +98,8 @@ How work moves from an idea to `main`. The rules behind these steps are in the
 11. Remove the worktree and the branch, and pull `main`. CI
     (`.github/workflows/pull-request-ci.yml`) also runs on each push to `main`, so the merge commit
     gets its own run. If the PR raised the plugin version, do the release run and, only if it and
-    that CI run pass, publish the release ("Release", below).
+    that CI run pass, publish the release ("Release", below). Then tick the acceptance criteria of the issue
+    ("Closing" in "Tickets", below).
 12. Make the export PR: a second, small PR on the branch `export/<n>-history` that holds only the
     files that `npm run history -- export` wrote ("History", below). It needs no plan and no
     local review rounds; CI and the online reviewers still check it. The answer to the merge
