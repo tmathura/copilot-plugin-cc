@@ -145,5 +145,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-30: [#131 Run claude plugin validate in CI](ticket-131.md). Commit `f9e8a79`, PR #461, merged, not a release.
 - 2026-12-30: [#94 Handle Dependabot PRs as normal tickets](ticket-094.md). Commit `266c9b4`, PR #463, merged, not a release.
 - 2026-12-30: [#314 Read the release again when GitHub's list does not show it yet](ticket-314.md). Commit `61f14f1`, PR #470, merged, not a release.
+- 2026-12-30: [#133 Add a whole-repo audit to the workflow at a fixed interval](ticket-133.md). Commit `0ee7706`, PR #472, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
