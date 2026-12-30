@@ -2,12 +2,12 @@
 kind: "issue"
 number: 94
 title: "Handle Dependabot PRs as normal tickets"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-19T21:25:33Z"
-closed_at: null
+closed_at: "2026-12-30T11:42:57Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/94"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true

@@ -2,12 +2,12 @@
 kind: "pull"
 number: 178
 title: "Bump @types/node from 25.9.9 to 26.6.12"
-state: "open"
+state: "closed"
 draft: false
 labels: ["dependencies","javascript"]
 author: "dependabot[bot]"
 created_at: "2026-12-14T12:12:54Z"
-closed_at: null
+closed_at: "2026-12-30T11:43:00Z"
 merged_at: null
 merge_commit: null
 head: "dependabot/npm_and_yarn/types/node-26.6.12"
@@ -103,19 +103,8 @@ Thanks for using [CodeRabbit](https://coderabbit.ai?utm_source=oss&utm_medium=gi
 
 <!-- tips_end -->
 
-<!-- verify_invitation_start -->
-<details>
-<summary><strong>CodeRabbit Verify</strong></summary>
-<dl>
-<dd>
-<br>
+***
 
-<!-- verify-organization-approval -->
-<!-- verify-funding-notice:start -->
-Verify needs a billing update. Ask a billing admin to review Agent access. [Open billing](<https://app.coderabbit.ai/settings/billing?orgId=0b20bd7d-0a87-4a0b-9360-a3dc3b53d982&orgProvider=github>)
-<!-- verify-funding-notice:end -->
+**Comment** by `dependabot[bot]`, 2026-12-30T11:43:00Z, https://github.com/tmathura/copilot-plugin-cc/pull/178#issuecomment-8219739776
 
-</dd>
-</dl>
-</details>
-<!-- verify_invitation_end -->
+Looks like @types/node is no longer being updated by Dependabot, so this is no longer needed.

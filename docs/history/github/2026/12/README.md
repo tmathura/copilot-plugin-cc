@@ -79,7 +79,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #439: Wait for the end of the worker in the GH_TOKEN test](issue-439.md), closed
 - [Issue #457: Accept a slow git in the SessionEnd tests with core.worktree](issue-457.md), closed
 - [PR #176: Bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
-- [PR #178: Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
+- [PR #178: Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), closed
 - [PR #211: Bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
 - [PR #212: \[#162\] Keep the history of each change in the repo, and backfill it](pull-212.md), merged
 - [PR #214: \[#183\] End a review loop when no finding changes a contract](pull-214.md), merged
@@ -185,6 +185,8 @@ Built by `npm run history`. Do not edit.
 - [PR #456: \[#121\] Skip two symlink tests when the system refuses the link](pull-456.md), merged
 - [PR #459: \[#457\] Accept a slow git in the SessionEnd tests with core.worktree](pull-459.md), merged
 - [PR #461: \[#131\] Run claude plugin validate in CI](pull-461.md), merged
+- [PR #463: \[#94\] Handle Dependabot PRs as normal tickets](pull-463.md), merged
+- [PR #464: Bump @types/node from 25.9.9 to 25.9.13 in the npm group](pull-464.md), open
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
