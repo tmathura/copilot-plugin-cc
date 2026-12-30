@@ -111,7 +111,8 @@ that is done already:
    give the command `/workflow-manual <n>` in the report, when all of this is true for one of the merged PRs: it raised
    the version, that version has no release, this run did not do its release run, and the merge, the run table or the
    last update of the release run record is less than 2 hours old. A table or an update that this run made itself does
-   not count. Skip the export when
+   not count, and neither does a PR whose release run record has the result `failed` or `waits`: that run has ended.
+   Skip the export when
    `git -C "$MAIN" grep -lF -e "- PR: [#<PR number>]" origin/main -- docs/history` prints a file. Step 1 of
    `EXPORT.md` makes no second export. When this run has no answer yet that allows a merge for this ticket, ask
    before the export starts: **Make the export PR and merge it (Recommended)** / **Skip the export**. The first answer covers the
