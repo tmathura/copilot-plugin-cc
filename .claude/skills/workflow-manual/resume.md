@@ -106,11 +106,11 @@ that is done already:
    version ran in another checkout: claim nothing, run nothing, and report it. Do the same when there is no
    table and the PR was merged less than 2 hours ago, because another checkout can still be at work on it. A
    stop in this part ends only this part, but a public secret stops the run at once.
-5. The ticks and the history export: Step 9, point 9. Do both once for the issue: with its newest merged PR,
-   after part 4 of that PR. Do neither while another checkout or session can still be at work on the
-   release of one of its merged PRs: when part 4 says so, or when another session posted a run table less than 2 hours
-   ago and there is no release yet. The report then gives the command `/workflow-manual <n>` for a later run. In every
-   other case, do both, also with no release. Skip the export when
+5. The ticks and the history export: Step 9, point 9, by its rules. Do this once for the issue: with its newest merged
+   PR, after part 4 of that PR. Another session can still be at work on a release. So leave both for a later run, and
+   give the command `/workflow-manual <n>` in the report, when all of this is true for one of the merged PRs: it raised
+   the version, that version has no release, this run did not do its release run, and the merge, the run table or the
+   last update of the release run record is less than 2 hours old. Skip the export when
    `git -C "$MAIN" grep -lF -e "- PR: [#<PR number>]" origin/main -- docs/history` prints a file. Step 1 of
    `EXPORT.md` makes no second export. When this run has no answer yet that allows a merge for this ticket, ask
    before the export starts: **Make the export PR and merge it (Recommended)** / **Skip the export**. The first answer covers the
