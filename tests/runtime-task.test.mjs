@@ -16,6 +16,7 @@ import {
   gitLogEnv,
   isAlive,
   makeLargeRepo,
+  makeQueuedTask,
   makeRepo,
   readJobs,
   runReview,
@@ -519,16 +520,21 @@ test("status shows only the jobs of the current Claude session", () => {
   assert.equal([all.latestFinished, ...all.recent].length, 2);
 });
 
-test("no state, job or log file holds the value of GH_TOKEN", () => {
+test("no state, job or log file holds the value of GH_TOKEN", async () => {
   const marker = "gh-token-marker-6f1d";
-  const { companion, dataDir, runs } = setUpTasks("ok", { env: { GH_TOKEN: marker } });
+  const { companion, cwd, dataDir, env, runs } = setUpTasks("ok", { env: { GH_TOKEN: marker } });
 
   assert.equal(companion(["task", "--write", "fix it"]).status, 0);
-  const { jobId } = JSON.parse(companion(["task", "--background", "--json", "check it"]).stdout);
-  const waited = companion(["status", jobId, "--wait", "--timeout-ms", "30000", "--poll-interval-ms", "100", "--json"]);
-  assert.equal(JSON.parse(waited.stdout).job.status, "completed");
+  const { job, request } = makeQueuedTask(cwd, "check it");
+  await withCompanionEnv(env, ({ enqueueBackgroundTask }) =>
+    enqueueBackgroundTask(cwd, job, request, { spawnWorkerImpl: () => ({ pid: 424242 }) })
+  );
+  // The worker takes the state lock again after it saves `completed`, so it must have ended before the folder is read.
+  const worker = companion(["task-worker", "--job-id", job.id]);
+  assert.equal(worker.status, 0, worker.stderr);
+  assert.equal(findJob(dataDir, job.id).status, "completed");
 
-  assert.equal(runs()[0].env.GH_TOKEN, marker);
+  assert.deepEqual(runs().map((copilotRun) => copilotRun.env.GH_TOKEN), [marker, marker]);
   const files = Object.entries(snapshot(dataDir));
   assert.ok(files.some(([name]) => name.endsWith(".log")));
   for (const [name, data] of files) {
