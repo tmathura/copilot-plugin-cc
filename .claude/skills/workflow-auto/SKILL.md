@@ -309,7 +309,7 @@ secret is no such question: no answer lets the run go on ("A public secret" in `
 | The defect also exists upstream (Step 9, point 10) | List the issue and the command under "For you" |
 | The ticket needs a change of `.claude/settings.json` | Not done. This skill never edits that file: it holds the permission rules of the run itself. The owner runs the ticket with `/workflow-manual` |
 | Any other stop that has no (Recommended) option | Not done |
-| The issue of a Dependabot PR is closed or has `question` after the look before its branch ("Dependabot" in `docs/development.md`, point 1) | Skip the ticket and name it in the report. No comment and no label |
+| The issue of a Dependabot PR is closed or has `question` after the look before its branch ("Dependabot" in `docs/development.md`, point 1) | List it under "Not done", with none of the steps there: no comment and no label |
 | The issue leaves a requirement open or is too thin to plan, also a question of `/speckit-clarify` | Not done. The comment gives every open question. Do not start `/speckit-clarify` to find them: it shows only one |
 | The work must depart from the agreed plan (Step 4) | Not done. The comment gives the departure and the options |
 | A finding of a plan review, or of a review of the ticket's branch or PR, needs a change of the scope that only the owner decides | Not done at the end of the round, as "Checking review findings" in REFERENCE.md says. The comment gives each such finding and the options |
