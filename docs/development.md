@@ -224,7 +224,8 @@ through the ticket workflow. The PR of Dependabot itself is never merged.
 5. **Its PR closes.** Dependabot closes its own PR when it sees the update on `main`. When a PR is still open at a
    later look, compare it with `main` and with the newest closed issue that has its link:
    - `main` has each package of the PR in that version or a newer one: when the issue was closed a week ago or more
-     (Dependabot runs once a week), close the PR with a comment that names the PR that brought the update;
+     (Dependabot runs once a week), close the PR with a comment that names the PR that brought the update. Before
+     that, leave it open and make no issue;
    - `main` misses a version, the issue names the versions of the PR, and it was closed with no merged PR and without
      your comment of point 1: the owner decided against the update. Leave the PR alone, but not when an alert
      that opened after the issue was closed makes it a security update;
