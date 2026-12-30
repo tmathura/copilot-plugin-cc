@@ -192,6 +192,8 @@ To merge:
    `RELEASE-RECORD.md` Setup step 1 or "Table as proof" returns here: do point 9, then stop. A public
    secret still stops at once.
 9. **Tick the criteria,** then do the history export (`EXPORT.md`): the export PR for this ticket.
+   - Tick only when the issue has no open work ("Input" in `SKILL.md`), and once for the issue, from all its merged PRs
+     together.
    - Read the live body into `<scratchpad>/issue-body-live.md` and check it ("Sensitive text" in `EXPORT.md`).
      Judge each open criterion now, by what the merged change, the runs and the release show. Write
      `<scratchpad>/criteria-<n>.json`, a JSON list of `{"text": "<the text after - [ ]>", "met": true}` or

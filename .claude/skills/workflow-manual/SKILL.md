@@ -188,7 +188,8 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
   no branch), and add the comparison to the issue (REFERENCE.md "Blind plan"). When the plan review has ended,
   compare the issue with the reviewed plan. Where the plan changed what the issue asks for or decides, edit its text and
   its acceptance criteria, and add the dated scope line ("Tickets"). A plan that drops or weakens a criterion departs
-  from the issue: ask the owner before you edit it (`workflow-auto`: Not done).
+  from the issue: ask the owner before you edit it, when the owner has not allowed it yet
+  (`workflow-auto`: Not done). On a no, the plan gets the criterion back and is reviewed again.
 - Before you write code, say in a few lines which files you will change and why.
 - The implementation (`tasks.md`, `/speckit-bug-fix` or the edits of a plan-mode plan) runs in a
   subagent with its model: read "Subagents" in REFERENCE.md. The decisions below stay in the main
