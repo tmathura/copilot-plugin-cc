@@ -470,9 +470,9 @@ with no marker of the skill (it was written by hand), and for a page whose snaps
 change of that Markdown. `review-rounds.md` never counts as such a change. Exit 1: it prints what is missing. When
 `git fetch` fails, or for exit 2, stop and report. After exit 1, take the first case that fits:
 
-- **An upstream port whose `assessment.md` verdict is now `invalid`** has no page. If the folder
-  has a page the skill built, `git rm` it and commit with `workflow-commit`, the description
-  `Remove the spec review page` and the path of that page as the file list.
+- **An upstream port whose `assessment.md` verdict is now `invalid`** has no page. `git rm` each of
+  `<folder>/review.md` and `<folder>/review.html` that has the skill's marker, and commit with `workflow-commit`, the
+  description `Remove the spec review page` and the removed paths as the file list.
 - **No page:** build the first page with steps 1 and 2 below.
 - **Any other page:** refresh it with steps 1 and 2 below.
 

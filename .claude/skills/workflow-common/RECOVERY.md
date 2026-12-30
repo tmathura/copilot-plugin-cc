@@ -38,9 +38,10 @@ refresh would push a stale page.
 Before a retry:
 
 1. Run the first check of the report again (HEAD, the branch, and the files that status lists).
-2. Put the page back as the noted HEAD has it, and touch no other file. Do this for `<folder>/review.md`, and for
-   `<folder>/review.html` when status lists it and it has the skill's marker (its copy in HEAD, when the file is
-   deleted). Run `git ls-tree --name-only <HEAD> -- <path>`.
+2. Put the page back as the noted HEAD has it, and touch no other file. Do this for each of `<folder>/review.md` and
+   `<folder>/review.html` that status lists. First look for the skill's marker in each of them, or in its copy in HEAD
+   when the file is deleted. When one has no marker, a person wrote it: change nothing, stop and report it. Then run
+   `git ls-tree --name-only <HEAD> -- <path>`.
    - It prints the path: run `git restore --source=<HEAD> --staged --worktree -- <path>`.
    - It prints nothing: run `git rm --cached -f --ignore-unmatch -q -- <path>`, and delete the file if it
      exists.
