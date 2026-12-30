@@ -553,7 +553,7 @@ specify init --here --force --non-interactive --ignore-agent-tools --integration
 git add --chmod=+x .specify/scripts/bash/*.sh
 ```
 
-Use `--script sh`, because the constitution (Principle V) says repo scripts use bash. Most macOS and
+Use `--script sh`, because the constitution (Principle V) says shell commands use bash. Most macOS and
 Linux machines also have no PowerShell for `ps`. The `py` option installs the PowerShell scripts too,
 and needs `python`. Do not run `init` again on this repo: `--force` overwrites
 changed shared files.

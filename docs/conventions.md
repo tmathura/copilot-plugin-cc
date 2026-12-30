@@ -8,7 +8,8 @@ How to write code, tests, docs and commands in this repo. The
 Match the style of the upstream file you port. Upstream codex-plugin-cc has no style guide. Its code
 shows these rules:
 
-- ESM `.mjs` files. Imports use the `node:` prefix: built-ins first, then a blank line, then local
+- ESM `.mjs` files, for the plugin and for the Node tools of the repo (constitution, Principle V, says which
+  runtimes the repo tooling can use). Imports use the `node:` prefix: built-ins first, then a blank line, then local
   files (`scripts/lib/git.mjs`).
 - Double quotes, semicolons, 2-space indent, LF line endings.
 - Small functions with named exports. Helpers stay private to their module. A second caller is a reason to

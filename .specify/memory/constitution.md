@@ -76,8 +76,10 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
 - The plugin MUST work the same on macOS, Linux and Windows.
 - The runtime is Node ESM, version 22 or later, because the Copilot CLI needs Node 22. Paths go through `node:path`. The runtime has no
   shell-specific syntax.
-- Repo scripts and the workflow MUST use bash (Git Bash on Windows). They MUST NOT use PowerShell or
-  fixed paths.
+- Repo tooling is each script that this repo writes outside `plugins/copilot/`, and the shell commands of the
+  workflow and of CI. It MUST use bash for shell commands (Git Bash on Windows) and Node for programs. Python is
+  allowed for a tool that builds on Python's own libraries, as the builder of the spec review page does. Repo
+  tooling MUST NOT use PowerShell or fixed paths.
 
 ### VI. Tested, including failure paths
 
@@ -200,4 +202,4 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
 Why: the agent trusts the spec folder at the start of each session. A copy of a fact can go stale
 when the fact changes, and reviews then find the stale copies one at a time.
 
-**Version**: 3.4.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-26
+**Version**: 3.5.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-30
