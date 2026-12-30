@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-24T21:38:22Z"
-updated_at: "2026-12-26T08:55:41Z"
+updated_at: "2026-12-30T22:42:43Z"
 closed_at: "2026-12-26T08:55:41Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/268"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -49,11 +49,11 @@ A patch folder that cannot be removed never changes the result of a review. The 
 
 ## Acceptance criteria
 
-- [ ] When the removal fails after a Copilot that could not be stopped, the job keeps its `copilotPid` and shows the first error.
-- [ ] When the removal fails after a finished review, the review is shown and the job is `completed`.
-- [ ] When the removal fails in the signal handler, the companion still exits with the signal's exit code.
-- [ ] A test covers each case with a removal that fails.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes.
+- [x] When the removal fails after a Copilot that could not be stopped, the job keeps its `copilotPid` and shows the first error.
+- [x] When the removal fails after a finished review, the review is shown and the job is `completed`.
+- [x] When the removal fails in the signal handler, the companion still exits with the signal's exit code.
+- [x] A test covers each case with a removal that fails.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes.
 
 
 ## Plan comparison

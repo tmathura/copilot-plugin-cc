@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-26T07:09:13Z"
-updated_at: "2026-12-27T12:44:39Z"
+updated_at: "2026-12-30T22:43:05Z"
 closed_at: "2026-12-27T12:44:39Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/317"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -49,10 +49,10 @@ With a relative `GIT_WORK_TREE`, a review holds the same changes as without the 
 
 ## Acceptance criteria
 
-- [ ] A test proves that, with a relative `GIT_WORK_TREE`, a working tree review from a subfolder shows no false deletion and holds the text of a new file.
-- [ ] A test proves the same in a linked worktree.
-- [ ] A test proves the same for a review above the inline limit, which uses the patch folder.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test proves that, with a relative `GIT_WORK_TREE`, a working tree review from a subfolder shows no false deletion and holds the text of a new file.
+- [x] A test proves the same in a linked worktree.
+- [x] A test proves the same for a review above the inline limit, which uses the patch folder.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

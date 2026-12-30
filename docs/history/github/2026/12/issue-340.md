@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-26T19:35:24Z"
-updated_at: "2026-12-26T20:12:32Z"
+updated_at: "2026-12-30T22:43:14Z"
 closed_at: "2026-12-26T20:12:32Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/340"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,9 +44,9 @@ These tests pass when the stop needs longer than the hook waits. They still fail
 
 ## Acceptance criteria
 
-- [ ] A test run in which the hook keeps the cancelled job passes these tests.
-- [ ] A hook that looks in another folder still fails them.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test run in which the hook keeps the cancelled job passes these tests.
+- [x] A hook that looks in another folder still fails them.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Plan comparison
 

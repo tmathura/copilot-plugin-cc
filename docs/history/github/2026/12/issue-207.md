@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-19T01:13:29Z"
-updated_at: "2026-12-28T06:21:26Z"
+updated_at: "2026-12-30T22:41:41Z"
 closed_at: "2026-12-28T06:21:26Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/207"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -54,10 +54,10 @@ Another repo with a similar workflow holds the ticket in each of these cases, an
 
 ## Acceptance criteria
 
-- [ ] `workflow-manual` lists the three cases under "When to ask the user".
-- [ ] `workflow-auto` holds on a clarify question, on drift found while implementing, and on a scope-changing finding.
-- [ ] `REFERENCE.md` says a scope-changing finding is never applied without asking.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `workflow-manual` lists the three cases under "When to ask the user".
+- [x] `workflow-auto` holds on a clarify question, on drift found while implementing, and on a scope-changing finding.
+- [x] `REFERENCE.md` says a scope-changing finding is never applied without asking.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

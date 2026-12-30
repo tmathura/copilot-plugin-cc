@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-13T14:20:58Z"
-updated_at: "2026-10-13T17:06:14Z"
+updated_at: "2026-12-30T22:37:26Z"
 closed_at: "2026-10-13T17:06:14Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/57"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -44,7 +44,7 @@ The workflow skills live in `.claude/skills/` in the repo, with nothing personal
 Known older behaviour, left for follow-up tickets: no pagination in the PR review reads; the CodeRabbit "done" test can accept an older success status; `$MAIN` comes from the parent of `--git-common-dir`; dropping a pushed but unmerged ticket uses `git branch -D`.
 
 ## Acceptance criteria
-- [ ] A search of the moved files finds nothing personal: no `~/.claude/skills`, `Opus`, `logged in as` or fixed trailer
-- [ ] `poll-reviews.mjs` exits 2 for bad input, including when run inside a worktree
-- [ ] Each `SKILL.md` `name:` matches its folder
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass
+- [x] A search of the moved files finds nothing personal: no `~/.claude/skills`, `Opus`, `logged in as` or fixed trailer
+- [x] `poll-reviews.mjs` exits 2 for bad input, including when run inside a worktree
+- [x] Each `SKILL.md` `name:` matches its folder
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass

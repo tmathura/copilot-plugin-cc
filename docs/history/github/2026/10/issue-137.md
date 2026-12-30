@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T20:26:32Z"
-updated_at: "2026-12-30T05:37:22Z"
+updated_at: "2026-12-30T22:39:42Z"
 closed_at: "2026-12-30T05:37:22Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/137"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -42,9 +42,9 @@ The owner decides which rule holds, and both the code and the test say the same.
 
 ## Acceptance criteria
 
-- [ ] The decision is in this issue.
-- [ ] The code and `tests/spec-review-page.test.mjs` follow it.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The decision is in this issue.
+- [x] The code and `tests/spec-review-page.test.mjs` follow it.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 

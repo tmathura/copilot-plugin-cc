@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:26Z"
-updated_at: "2026-12-28T21:55:10Z"
+updated_at: "2026-12-30T22:40:39Z"
 closed_at: "2026-12-28T21:55:10Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/180"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -69,17 +69,17 @@ Every review round's record gives, for each reviewer, its verdict, each finding 
 
 ## Acceptance criteria
 
-- [ ] A new round commit has the first line with head and verdict list, and one line per finding, fixed ones included.
-- [ ] Each rejected line has a class from the fixed set.
-- [ ] A round that fixes nothing, and a PR review loop round, still commit their record.
-- [ ] A stopped loop and an unclear finding leave `not applied:` lines.
-- [ ] The PR body keeps a closing record for the review that ended the PR review loop.
-- [ ] `collect-rejected.mjs` returns old and new entries, with tests.
-- [ ] `REFERENCE.md` "PR body" says what the body names for bug triage and for the spec flow.
-- [ ] After a round with a `not applied:` line, or with a head that moved, the next round reviews the whole branch.
-- [ ] A loop ends only on a pass whose named head is its round commit's parent.
-- [ ] The record rules cover split findings and `verdict unknown`.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A new round commit has the first line with head and verdict list, and one line per finding, fixed ones included.
+- [x] Each rejected line has a class from the fixed set.
+- [x] A round that fixes nothing, and a PR review loop round, still commit their record.
+- [x] A stopped loop and an unclear finding leave `not applied:` lines.
+- [x] The PR body keeps a closing record for the review that ended the PR review loop.
+- [x] `collect-rejected.mjs` returns old and new entries, with tests.
+- [x] `REFERENCE.md` "PR body" says what the body names for bug triage and for the spec flow.
+- [x] After a round with a `not applied:` line, or with a head that moved, the next round reviews the whole branch.
+- [x] A loop ends only on a pass whose named head is its round commit's parent.
+- [x] The record rules cover split findings and `verdict unknown`.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 

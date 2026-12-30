@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-11T19:18:09Z"
-updated_at: "2026-10-13T19:50:59Z"
+updated_at: "2026-12-30T22:36:58Z"
 closed_at: "2026-10-12T18:21:42Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/28"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -44,9 +44,9 @@ The Git Status section shows each line exactly as `git status --short` prints it
 - Patch release (1.0.2) with its `CHANGELOG.md` entry.
 
 ## Acceptance criteria
-- [ ] A test with an unstaged change in the first status line shows ` M <file>` in the Git Status section, in the inline and the lightweight context.
-- [ ] An empty section still shows `(none)`.
-- [ ] `npm test` and `claude plugin validate .` pass.
+- [x] A test with an unstaged change in the first status line shows ` M <file>` in the Git Status section, in the inline and the lightweight context.
+- [x] An empty section still shows `(none)`.
+- [x] `npm test` and `claude plugin validate .` pass.
 
 Bug notes: .specify/bugs/028-keep-status-leading-column/
 

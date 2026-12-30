@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-13T17:36:02Z"
-updated_at: "2026-12-26T09:46:01Z"
+updated_at: "2026-12-30T22:37:33Z"
 closed_at: "2026-12-26T09:46:01Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/61"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -49,10 +49,10 @@ The review context shows an untracked file's content as it is on disk, apart fro
 
 ## Acceptance criteria
 
-- [ ] An untracked file whose last line ends in spaces shows those spaces in the review context.
-- [ ] The first line of a branch review's diff stat keeps its leading space.
-- [ ] With `color.ui=always` in the repo's git config, the review context and the patch files hold no colour codes, and a large diff still splits into one patch per file.
-- [ ] `npm test`, `npm run build` and `claude plugin validate .` pass.
+- [x] An untracked file whose last line ends in spaces shows those spaces in the review context.
+- [x] The first line of a branch review's diff stat keeps its leading space.
+- [x] With `color.ui=always` in the repo's git config, the review context and the patch files hold no colour codes, and a large diff still splits into one patch per file.
+- [x] `npm test`, `npm run build` and `claude plugin validate .` pass.
 
 2026-10-26: scope: added item 3 (colour codes in the review diff), found in #108. It is the same kind of problem: the review context does not show what git and the disk hold.
 

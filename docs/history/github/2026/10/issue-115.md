@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:01Z"
-updated_at: "2026-12-25T09:22:34Z"
+updated_at: "2026-12-30T22:38:49Z"
 closed_at: "2026-12-25T09:22:34Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/115"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,10 +44,10 @@ Text a user types after a slash command reaches the companion as typed. Nothing 
 
 ## Acceptance criteria
 
-- [ ] `/copilot:status $(id)` and a focus text with backticks, `$VAR` and `\n` reach the companion as typed and run nothing.
-- [ ] `setup.md` no longer passes `$ARGUMENTS` unquoted.
-- [ ] A test covers the chosen transport end to end with the fake copilot CLI.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `/copilot:status $(id)` and a focus text with backticks, `$VAR` and `\n` reach the companion as typed and run nothing.
+- [x] `setup.md` no longer passes `$ARGUMENTS` unquoted.
+- [x] A test covers the chosen transport end to end with the fake copilot CLI.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 

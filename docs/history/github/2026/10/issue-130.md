@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:45Z"
-updated_at: "2026-12-27T11:58:47Z"
+updated_at: "2026-12-30T22:39:28Z"
 closed_at: "2026-12-27T11:58:47Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/130"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -51,13 +51,13 @@ A contributor finds how to contribute, how to run and write tests, and what ever
 
 ## Acceptance criteria
 
-- [ ] `CONTRIBUTING.md` exists and links to the process and the conventions.
-- [ ] `docs/operations.md` has a troubleshooting section that covers the lock errors, orphan pids, a stuck queued job and the new-session rule.
-- [ ] One doc lists every state file and job field, and one doc lists every environment variable, each with its code location.
-- [ ] One doc lists the companion subcommands, flags and `--json` shapes.
-- [ ] One doc gives the limits above with their values.
-- [ ] A tests section says how to run one file and how the fake copilot CLI is driven.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `CONTRIBUTING.md` exists and links to the process and the conventions.
+- [x] `docs/operations.md` has a troubleshooting section that covers the lock errors, orphan pids, a stuck queued job and the new-session rule.
+- [x] One doc lists every state file and job field, and one doc lists every environment variable, each with its code location.
+- [x] One doc lists the companion subcommands, flags and `--json` shapes.
+- [x] One doc gives the limits above with their values.
+- [x] A tests section says how to run one file and how the fake copilot CLI is driven.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

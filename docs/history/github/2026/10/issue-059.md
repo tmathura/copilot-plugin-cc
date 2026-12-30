@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-10-13T17:25:16Z"
-updated_at: "2026-10-13T19:50:27Z"
+updated_at: "2026-12-30T22:37:28Z"
 closed_at: "2026-10-13T19:50:27Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/59"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Constitution Check"]
@@ -69,14 +69,14 @@ Each of the twelve bugs has a `.specify/bugs/<slug>/` folder in the format of th
 
 ## Acceptance criteria
 
-- [ ] The folder-name rule is in `docs/development.md`, `REFERENCE.md` and the workflow skills.
-- [ ] Each of the twelve bug issues ends with its `Bug notes:` line, and #5 with its `Spec:` line.
-- [ ] Twelve folders `.specify/bugs/NNN-<slug>/`, each with `assessment.md` (with a Constitution Check), `fix.md` and `test.md` in the bug skills' format.
-- [ ] Each `test.md` records the reproduction on the pre-fix code and the result on the fix commit.
-- [ ] No secrets in the folders.
-- [ ] `docs/development.md` names the exception.
-- [ ] #51 is `enhancement`, #29 is `documentation`.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The folder-name rule is in `docs/development.md`, `REFERENCE.md` and the workflow skills.
+- [x] Each of the twelve bug issues ends with its `Bug notes:` line, and #5 with its `Spec:` line.
+- [x] Twelve folders `.specify/bugs/NNN-<slug>/`, each with `assessment.md` (with a Constitution Check), `fix.md` and `test.md` in the bug skills' format.
+- [x] Each `test.md` records the reproduction on the pre-fix code and the result on the fix commit.
+- [x] No secrets in the folders.
+- [x] `docs/development.md` names the exception.
+- [x] #51 is `enhancement`, #29 is `documentation`.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Constitution Check
 

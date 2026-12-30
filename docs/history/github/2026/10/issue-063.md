@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-13T19:42:59Z"
-updated_at: "2026-10-14T20:20:39Z"
+updated_at: "2026-12-30T22:37:35Z"
 closed_at: "2026-10-14T20:20:39Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/63"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -46,10 +46,10 @@ Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this fil
 
 ## Acceptance criteria
 
-- [ ] After the PR merges, a CI run for the merge commit appears on `main` and passes on ubuntu, macOS and Windows.
-- [ ] `gh api repos/tmathura/copilot-plugin-cc/rulesets/24675567` shows a `required_status_checks` rule with the three CI jobs and `strict_required_status_checks_policy: true`.
-- [ ] A PR whose branch is behind `main` cannot be merged until it is updated.
-- [ ] The docs name both changes.
+- [x] After the PR merges, a CI run for the merge commit appears on `main` and passes on ubuntu, macOS and Windows.
+- [x] `gh api repos/tmathura/copilot-plugin-cc/rulesets/24675567` shows a `required_status_checks` rule with the three CI jobs and `strict_required_status_checks_policy: true`.
+- [x] A PR whose branch is behind `main` cannot be merged until it is updated.
+- [x] The docs name both changes.
 
 
 2026-10-13: skill names updated, because #66 renamed the `cpcc-workflow-*` skills to `workflow-*`.

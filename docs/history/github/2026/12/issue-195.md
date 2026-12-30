@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:21Z"
-updated_at: "2026-12-30T00:38:58Z"
+updated_at: "2026-12-30T22:41:17Z"
 closed_at: "2026-12-30T00:38:58Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/195"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -45,11 +45,11 @@ Claude Code refuses those actions in every clone, whatever the session's context
 
 ## Acceptance criteria
 
-- [ ] The deny list is in `.claude/settings.json`, and the test checks it.
-- [ ] No workflow step or release run step is blocked by it (listed in the PR body).
-- [ ] The allow list holds only read-only calls, and the test checks it.
-- [ ] `workflow-auto` says it never edits `.claude/settings.json`.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The deny list is in `.claude/settings.json`, and the test checks it.
+- [x] No workflow step or release run step is blocked by it (listed in the PR body).
+- [x] The allow list holds only read-only calls, and the test checks it.
+- [x] `workflow-auto` says it never edits `.claude/settings.json`.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 

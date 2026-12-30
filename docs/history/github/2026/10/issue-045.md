@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-12T19:36:14Z"
-updated_at: "2026-10-13T19:51:14Z"
+updated_at: "2026-12-30T22:37:17Z"
 closed_at: "2026-10-12T20:21:53Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/45"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -47,8 +47,8 @@ A run that fails because Copilot is not logged in says so, and names `/copilot:s
 
 ## Acceptance criteria
 
-- [ ] A run without a login shows Copilot's error and names `/copilot:setup`, in the foreground and in `/copilot:result`.
-- [ ] No new Copilot call is made for this.
-- [ ] `npm test`, `npm run build` and `claude plugin validate .` pass.
+- [x] A run without a login shows Copilot's error and names `/copilot:setup`, in the foreground and in `/copilot:result`.
+- [x] No new Copilot call is made for this.
+- [x] `npm test`, `npm run build` and `claude plugin validate .` pass.
 
 Bug notes: .specify/bugs/045-setup-hint-missing-login/

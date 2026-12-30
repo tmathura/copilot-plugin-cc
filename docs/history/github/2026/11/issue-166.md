@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-17T23:43:36Z"
-updated_at: "2026-11-18T03:48:18Z"
+updated_at: "2026-12-30T22:40:21Z"
 closed_at: "2026-11-18T03:48:18Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/166"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -78,13 +78,13 @@ each compaction, and `CLAUDE_CODE_AUTO_COMPACT_WINDOW=400000`, so a compaction h
 
 ## Acceptance criteria
 
-- [ ] `.claude/settings.json` is tracked and holds the `compact` hook and the 400k window.
-- [ ] The hook text is inline and names REFERENCE.md, the current skill's `SKILL.md`, the
+- [x] `.claude/settings.json` is tracked and holds the `compact` hook and the 400k window.
+- [x] The hook text is inline and names REFERENCE.md, the current skill's `SKILL.md`, the
       scratchpad files and the rule for checks.
-- [ ] The hook command prints the text and exits 0 from the repo root and from a subfolder (shown
+- [x] The hook command prints the text and exits 0 from the repo root and from a subfolder (shown
       in the PR body).
-- [ ] The root `CLAUDE.md` says what the two settings do.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The root `CLAUDE.md` says what the two settings do.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

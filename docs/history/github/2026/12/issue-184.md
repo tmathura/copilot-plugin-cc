@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:44Z"
-updated_at: "2026-12-22T22:58:44Z"
+updated_at: "2026-12-30T22:40:49Z"
 closed_at: "2026-12-22T22:58:44Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/184"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,9 +43,9 @@ No reviewer reviews the review page, and a commit that only refreshes the page g
 
 ## Acceptance criteria
 
-- [ ] The focus texts and the `code-review` prompt say to skip the review page.
-- [ ] A range of page commits only skips `code-review` and the docs check.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The focus texts and the `code-review` prompt say to skip the review page.
+- [x] A range of page commits only skips `code-review` and the docs check.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

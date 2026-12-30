@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:13Z"
-updated_at: "2026-12-28T02:27:29Z"
+updated_at: "2026-12-30T22:42:25Z"
 closed_at: "2026-12-28T02:27:29Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/249"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,10 +44,10 @@ claude-runway fixed this in tmathura/claude-runway#50 (PR tmathura/claude-runway
 
 ## Acceptance criteria
 
-- [ ] An export writes its record before it creates a branch, a folder or a PR.
-- [ ] A session after a summary resumes its own export from the record.
-- [ ] An export branch with no record of this run still stops.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] An export writes its record before it creates a branch, a folder or a PR.
+- [x] A session after a summary resumes its own export from the record.
+- [x] An export branch with no record of this run still stops.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

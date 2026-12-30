@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T08:29:23Z"
-updated_at: "2026-12-24T01:56:41Z"
+updated_at: "2026-12-30T22:41:50Z"
 closed_at: "2026-12-24T01:56:41Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/215"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -48,10 +48,10 @@ A read-only run that searches text goes on and gives its answer. Tools that can 
 
 ## Acceptance criteria
 
-- [ ] A read-only run in which Copilot starts its search tool, reported as `rg` or as `grep`, ends with an answer.
-- [ ] A read-only run still stops when Copilot starts a shell or write tool.
-- [ ] Tests with the fake Copilot cover both names and the refused tools.
-- [ ] A real `/copilot:adversarial-review` with the current Copilot CLI, with a prompt that asks for a text search, gives a verdict.
+- [x] A read-only run in which Copilot starts its search tool, reported as `rg` or as `grep`, ends with an answer.
+- [x] A read-only run still stops when Copilot starts a shell or write tool.
+- [x] Tests with the fake Copilot cover both names and the refused tools.
+- [x] A real `/copilot:adversarial-review` with the current Copilot CLI, with a prompt that asks for a text search, gives a verdict.
 
 
 ## Plan comparison

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:26Z"
-updated_at: "2026-12-28T20:01:37Z"
+updated_at: "2026-12-30T22:41:19Z"
 closed_at: "2026-12-28T20:01:37Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/196"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -47,9 +47,9 @@ Another repo with a similar workflow has a `new <task text>` form. It plans and 
 
 ## Acceptance criteria
 
-- [ ] `/workflow-auto new <text>` creates and runs one issue, with the approvals under "To verify".
-- [ ] `/workflow-auto new` alone stops with a message.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `/workflow-auto new <text>` creates and runs one issue, with the approvals under "To verify".
+- [x] `/workflow-auto new` alone stops with a message.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

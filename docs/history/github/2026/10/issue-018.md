@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-08T19:34:36Z"
-updated_at: "2026-10-13T20:23:52Z"
+updated_at: "2026-12-30T22:36:48Z"
 closed_at: "2026-10-12T18:41:19Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/18"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -37,9 +37,9 @@ An explicit reference is matched against all jobs of the workspace first: an exa
 - Add the change to the README section "Differences from the Codex plugin", with the reason (correctness).
 
 ## Acceptance criteria
-- [ ] A test with a running `task-abc` and a finished `task-abcdef` shows that `resolveResultJob(cwd, "task-abc")` reports that `task-abc` is still running.
-- [ ] A test shows that an exact id of a finished job still wins over a longer id that shares its prefix.
-- [ ] `npm test` and `claude plugin validate .` pass.
+- [x] A test with a running `task-abc` and a finished `task-abcdef` shows that `resolveResultJob(cwd, "task-abc")` reports that `task-abc` is still running.
+- [x] A test shows that an exact id of a finished job still wins over a longer id that shares its prefix.
+- [x] `npm test` and `claude plugin validate .` pass.
 
 Bug notes: .specify/bugs/018-match-result-reference-all-jobs/
 

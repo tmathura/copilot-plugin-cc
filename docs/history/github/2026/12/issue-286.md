@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-25T17:23:25Z"
-updated_at: "2026-12-25T18:45:37Z"
+updated_at: "2026-12-30T22:42:54Z"
 closed_at: "2026-12-25T18:45:37Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/286"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -48,10 +48,10 @@ A CodeRabbit that is out of free reviews does not hold a PR. The poll can wait f
 
 ## Acceptance criteria
 
-- [ ] A test covers `--no-coderabbit`: the poll ends with exit 0 when Copilot has reviewed the head and CodeRabbit is limited.
-- [ ] A test covers a dropped Copilot request with `--no-coderabbit` (exit 4), and both options together (exit 2).
-- [ ] The files named above give the same rule.
-- [ ] `npm test`, `npm run build` and `npm run check-version` pass.
+- [x] A test covers `--no-coderabbit`: the poll ends with exit 0 when Copilot has reviewed the head and CodeRabbit is limited.
+- [x] A test covers a dropped Copilot request with `--no-coderabbit` (exit 4), and both options together (exit 2).
+- [x] The files named above give the same rule.
+- [x] `npm test`, `npm run build` and `npm run check-version` pass.
 
 ## Plan comparison
 

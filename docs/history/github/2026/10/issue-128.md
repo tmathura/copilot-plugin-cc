@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:39Z"
-updated_at: "2026-12-27T09:41:16Z"
+updated_at: "2026-12-30T22:39:23Z"
 closed_at: "2026-12-27T09:41:16Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/128"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -49,10 +49,10 @@ Each fact lives in one file, and the other files link to it. The README differen
 
 ## Acceptance criteria
 
-- [ ] Each of the five facts above is stated in one file, and the others link to it.
-- [ ] The README differences section is a table with one row per difference, each with a reason and a link, and no difference is lost.
-- [ ] A reader can find the inline-diff limits, the stop waits and the state folder rules in `docs/` without the README.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] Each of the five facts above is stated in one file, and the others link to it.
+- [x] The README differences section is a table with one row per difference, each with a reason and a link, and no difference is lost.
+- [x] A reader can find the inline-diff limits, the stop waits and the state folder rules in `docs/` without the README.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

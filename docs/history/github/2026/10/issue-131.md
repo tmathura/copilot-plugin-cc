@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:48Z"
-updated_at: "2026-12-30T09:58:28Z"
+updated_at: "2026-12-30T22:39:30Z"
 closed_at: "2026-12-30T09:58:28Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/131"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -41,10 +41,10 @@ CI runs `claude plugin validate .` on every PR and on every push to `main`, and 
 
 ## Acceptance criteria
 
-- [ ] CI runs `claude plugin validate .` on ubuntu, macOS and Windows, or the issue records why it cannot.
-- [ ] A PR that breaks a manifest fails CI.
-- [ ] `docs/development.md` and `REFERENCE.md` say what CI runs.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] CI runs `claude plugin validate .` on ubuntu, macOS and Windows, or the issue records why it cannot.
+- [x] A PR that breaks a manifest fails CI.
+- [x] `docs/development.md` and `REFERENCE.md` say what CI runs.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 Scope, 2026-12-30: CI does not run the validation on macOS, because the macOS job is paused (#244). The step stands in the job that all systems share, so macOS gets it when that job is turned on again.
 

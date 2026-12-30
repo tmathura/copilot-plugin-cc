@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-08T01:11:48Z"
-updated_at: "2026-10-13T20:02:41Z"
+updated_at: "2026-12-30T22:36:29Z"
 closed_at: "2026-10-08T19:32:29Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/7"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -46,11 +46,11 @@ The shared modules exist in `plugins/copilot/scripts/lib/`, ported from upstream
 - Port the upstream tests for these modules, and add the new tests in T030 to T033.
 
 ## Acceptance criteria
-- [ ] Tests prove `runCommand` never uses a shell, and that arguments with spaces and shell characters (`&`, `|`, `;`, `$`, `%`, quotes) reach the child unchanged.
-- [ ] Tests cover a non-zero exit and a process tree kill.
-- [ ] Tests cover `resolveLauncher` on Windows: an `.exe`, an npm global-package shim, `npm.cmd`, an unknown `.cmd`, and paths with spaces; `binaryAvailable("npm")` finds npm with no shell.
-- [ ] Git tests pass in a repository path with spaces.
-- [ ] State tests: several processes that add jobs at the same time all keep their records and logs; a lock whose owner is dead is reclaimed; a lock held by a live process stays, however old, and the waiting update fails with a clear error without changing state; with 55 newer finished jobs an older running job keeps its record and can still be cancelled.
-- [ ] `claude plugin validate .` and `node --test tests/*.test.mjs` pass.
+- [x] Tests prove `runCommand` never uses a shell, and that arguments with spaces and shell characters (`&`, `|`, `;`, `$`, `%`, quotes) reach the child unchanged.
+- [x] Tests cover a non-zero exit and a process tree kill.
+- [x] Tests cover `resolveLauncher` on Windows: an `.exe`, an npm global-package shim, `npm.cmd`, an unknown `.cmd`, and paths with spaces; `binaryAvailable("npm")` finds npm with no shell.
+- [x] Git tests pass in a repository path with spaces.
+- [x] State tests: several processes that add jobs at the same time all keep their records and logs; a lock whose owner is dead is reclaimed; a lock held by a live process stays, however old, and the waiting update fails with a clear error without changing state; with 55 newer finished jobs an older running job keeps its record and can still be cancelled.
+- [x] `claude plugin validate .` and `node --test tests/*.test.mjs` pass.
 
 Spec: specs/005-copilot-plugin-port/

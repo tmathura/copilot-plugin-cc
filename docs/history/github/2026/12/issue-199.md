@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:35Z"
-updated_at: "2026-12-23T16:05:38Z"
+updated_at: "2026-12-30T22:41:26Z"
 closed_at: "2026-12-23T16:05:38Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/199"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -51,11 +51,11 @@ Another repo with a similar workflow cut its skill Markdown by about a fifth in 
 
 ## Acceptance criteria
 
-- [ ] The total size of the files in scope is at least 10% lower. The PR body gives both numbers.
-- [ ] Each workflow skill has the "stop and ask" sentence.
-- [ ] No rule about a merge, a push, a release or a cleanup was removed.
-- [ ] No skill text tells the story of an old ticket.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The total size of the files in scope is at least 10% lower. The PR body gives both numbers.
+- [x] Each workflow skill has the "stop and ask" sentence.
+- [x] No rule about a merge, a push, a release or a cleanup was removed.
+- [x] No skill text tells the story of an old ticket.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-27T14:46:29Z"
-updated_at: "2026-10-28T00:44:16Z"
+updated_at: "2026-12-30T22:39:55Z"
 closed_at: "2026-10-28T00:44:16Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/149"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -57,12 +57,12 @@ of such files. Copilot's own file tools cannot reach a file through a link in th
 
 ## Acceptance criteria
 
-- [ ] No name or text of a file reached only through a link appears in the prompt, the patch files
+- [x] No name or text of a file reached only through a link appears in the prompt, the patch files
       or the status lists.
-- [ ] A junction to a git-ignored folder inside the repo leaks nothing.
-- [ ] Copilot's file tools in a review cannot open a file through a link in the repo, or the README
+- [x] A junction to a git-ignored folder inside the repo leaks nothing.
+- [x] Copilot's file tools in a review cannot open a file through a link in the repo, or the README
       states the limit.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Plan comparison
 

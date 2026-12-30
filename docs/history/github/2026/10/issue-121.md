@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:19Z"
-updated_at: "2026-12-30T08:29:26Z"
+updated_at: "2026-12-30T22:39:07Z"
 closed_at: "2026-12-30T08:29:26Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/121"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -41,7 +41,7 @@ A developer runs `npm test` on any Windows setup and sees the two tests skipped 
 
 - [ ] On a Windows machine without the symlink right, `npm test` passes with the two tests skipped.
 - [ ] On CI (ubuntu, macOS, Windows) the two tests still run and pass.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison
@@ -52,3 +52,14 @@ A developer runs `npm test` on any Windows setup and sees the two tests skipped 
 - Plan review: 1 round, `needs-attention`.
 
 loop ended: no finding changed a requirement or a contract
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:39:07Z, https://github.com/tmathura/copilot-plugin-cc/issues/121#issuecomment-8236875256
+
+Acceptance criteria that are not met
+
+- On a Windows machine without the symlink right, `npm test` passes with the two tests skipped.
+  Reason: PR #456 says that a real Windows account without the right to make symlinks was not checked; the skip was only tried with a stand-in for the refused link.
+- On CI (ubuntu, macOS, Windows) the two tests still run and pass.
+  Reason: The CI logs show that the two tests ran and passed on Ubuntu and Windows, but macOS was not checked, because its CI job is paused.

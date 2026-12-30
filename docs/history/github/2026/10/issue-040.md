@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-12T18:17:25Z"
-updated_at: "2026-10-13T19:51:08Z"
+updated_at: "2026-12-30T22:37:11Z"
 closed_at: "2026-10-12T22:07:46Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/40"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -44,8 +44,8 @@ The review input of a large branch review shows the last changed file's name as 
 
 ## Acceptance criteria
 
-- [ ] A large branch review whose last changed file name ends in U+00A0 shows that name with the U+00A0 in the review input.
-- [ ] The README entry no longer names this exception.
-- [ ] `npm test`, `npm run build` and `claude plugin validate .` pass.
+- [x] A large branch review whose last changed file name ends in U+00A0 shows that name with the U+00A0 in the review input.
+- [x] The README entry no longer names this exception.
+- [x] `npm test`, `npm run build` and `claude plugin validate .` pass.
 
 Bug notes: .specify/bugs/040-keep-trailing-nbsp-branch/

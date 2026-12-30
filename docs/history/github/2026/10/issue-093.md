@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-19T21:24:59Z"
-updated_at: "2026-10-20T11:06:41Z"
+updated_at: "2026-12-30T22:38:10Z"
 closed_at: "2026-10-20T10:27:01Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/93"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -42,10 +42,10 @@ Any text in a status table cell stays in its own cell, also when it holds `\` or
 
 ## Acceptance criteria
 
-- [ ] `escapeMarkdownCell("a\\|b")` returns `a\\\\\\|b` (the text `a\\\|b`).
-- [ ] A test covers a value with `\|` in the status table.
-- [ ] The CodeQL alert for `render.mjs` is closed after the merge.
-- [ ] The README lists the difference from upstream, or the PR says upstream fixed it.
+- [x] `escapeMarkdownCell("a\\|b")` returns `a\\\\\\|b` (the text `a\\\|b`).
+- [x] A test covers a value with `\|` in the status table.
+- [x] The CodeQL alert for `render.mjs` is closed after the merge.
+- [x] The README lists the difference from upstream, or the PR says upstream fixed it.
 
 ## Plan comparison
 

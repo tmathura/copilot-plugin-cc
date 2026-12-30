@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-08T19:34:33Z"
-updated_at: "2026-10-13T19:50:46Z"
+updated_at: "2026-12-30T22:36:44Z"
 closed_at: "2026-10-11T19:13:29Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/16"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -38,9 +38,9 @@ An untracked file with a non-ASCII name, or with a tab or newline in its name, i
 - Add the change to the README section "Differences from the Codex plugin", with the reason (correctness).
 
 ## Acceptance criteria
-- [ ] A test with an untracked file named `café.js` shows its content in the inline context and in the lightweight context.
-- [ ] A file that is both staged and unstaged with a non-ASCII name is counted once.
-- [ ] `npm test` and `claude plugin validate .` pass.
+- [x] A test with an untracked file named `café.js` shows its content in the inline context and in the lightweight context.
+- [x] A file that is both staged and unstaged with a non-ASCII name is counted once.
+- [x] `npm test` and `claude plugin validate .` pass.
 
 Bug notes: .specify/bugs/016-quoted-untracked-file-names/
 

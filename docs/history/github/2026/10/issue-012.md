@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-08T01:11:55Z"
-updated_at: "2026-10-13T20:02:56Z"
+updated_at: "2026-12-30T22:36:41Z"
 closed_at: "2026-10-11T18:17:11Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/12"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -45,10 +45,10 @@ Version 1.0.0 installs with `claude plugin marketplace add tmathura/copilot-plug
 - Add `.claude/worktrees/` to `.gitignore`. The cpcc workflow now makes ticket worktrees there, because Claude Code enters a worktree in that folder without asking.
 
 ## Acceptance criteria
-- [ ] The manual run results are in the PR.
-- [ ] `npm run check-version` passes at 1.0.0.
-- [ ] `claude plugin validate .`, `npm run build` and `node --test tests/*.test.mjs` pass.
-- [ ] The PR gives the exact marketplace add and install commands.
-- [ ] `.gitignore` has `.claude/worktrees/`.
+- [x] The manual run results are in the PR.
+- [x] `npm run check-version` passes at 1.0.0.
+- [x] `claude plugin validate .`, `npm run build` and `node --test tests/*.test.mjs` pass.
+- [x] The PR gives the exact marketplace add and install commands.
+- [x] `.gitignore` has `.claude/worktrees/`.
 
 Spec: specs/005-copilot-plugin-port/

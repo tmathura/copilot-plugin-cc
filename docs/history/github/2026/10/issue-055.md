@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-10-13T13:31:06Z"
-updated_at: "2026-10-13T14:01:28Z"
+updated_at: "2026-12-30T22:37:23Z"
 closed_at: "2026-10-13T14:01:28Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/55"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -45,5 +45,5 @@ All in `docs/development.md`:
 - "Release": say that its file test is also the "touches the plugin" test.
 
 ## Acceptance criteria
-- [ ] Every section of `docs/development.md` agrees with the others and with the constitution
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass
+- [x] Every section of `docs/development.md` agrees with the others and with the constitution
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass

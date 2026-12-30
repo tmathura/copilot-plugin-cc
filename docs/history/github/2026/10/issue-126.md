@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:34Z"
-updated_at: "2026-10-27T19:52:48Z"
+updated_at: "2026-12-30T22:39:18Z"
 closed_at: "2026-10-27T19:52:48Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/126"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -41,10 +41,10 @@ The plugin's own state folder and job files are readable by the owner only, on m
 
 ## Acceptance criteria
 
-- [ ] On macOS and Linux, the state folder is 0700 and the job and log files are 0600, with and without `CLAUDE_PLUGIN_DATA`.
-- [ ] Windows behaviour is unchanged.
-- [ ] `docs/configuration.md` says so.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes on ubuntu, macOS and Windows.
+- [x] On macOS and Linux, the state folder is 0700 and the job and log files are 0600, with and without `CLAUDE_PLUGIN_DATA`.
+- [x] Windows behaviour is unchanged.
+- [x] `docs/configuration.md` says so.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes on ubuntu, macOS and Windows.
 
 ## Plan comparison
 

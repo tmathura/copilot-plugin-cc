@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:43Z"
-updated_at: "2026-12-26T06:14:55Z"
+updated_at: "2026-12-30T22:42:04Z"
 closed_at: "2026-12-26T06:14:55Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/222"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,9 +44,9 @@ A default branch that the plugin detects itself is always read as the branch.
 
 ## Acceptance criteria
 
-- [ ] A test proves that a tag named like the default branch does not change the review.
-- [ ] A test proves that `--base <tag>` still uses the tag.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test proves that a tag named like the default branch does not change the review.
+- [x] A test proves that `--base <tag>` still uses the tag.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

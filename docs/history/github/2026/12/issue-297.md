@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-25T21:55:56Z"
-updated_at: "2026-12-26T23:52:34Z"
+updated_at: "2026-12-30T22:42:56Z"
 closed_at: "2026-12-26T23:52:34Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/297"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,9 +44,9 @@ The text of a new file never ends its own block, whatever the file holds.
 
 ## Acceptance criteria
 
-- [ ] A test proves that a new file with a code block stays inside its own block, in the prompt and in `untracked.md`.
-- [ ] A test proves that a file with no backticks keeps the fence of three.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test proves that a new file with a code block stays inside its own block, in the prompt and in `untracked.md`.
+- [x] A test proves that a file with no backticks keeps the fence of three.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

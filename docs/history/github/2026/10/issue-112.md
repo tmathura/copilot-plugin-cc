@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:12:52Z"
-updated_at: "2026-10-27T08:59:09Z"
+updated_at: "2026-12-30T22:38:41Z"
 closed_at: "2026-10-27T08:59:09Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/112"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,10 +43,10 @@ A branch review works in a clone whose default branch exists only on the remote.
 
 ## Acceptance criteria
 
-- [ ] A branch review in a clone with `origin/HEAD` but no local default branch runs against `origin/<name>`.
-- [ ] A clone that has the local branch still uses `<name>`.
-- [ ] A test covers both.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A branch review in a clone with `origin/HEAD` but no local default branch runs against `origin/<name>`.
+- [x] A clone that has the local branch still uses `<name>`.
+- [x] A test covers both.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Plan comparison
 

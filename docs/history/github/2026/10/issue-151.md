@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-27T19:59:02Z"
-updated_at: "2026-10-27T23:21:14Z"
+updated_at: "2026-12-30T22:39:57Z"
 closed_at: "2026-10-27T23:21:14Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/151"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -63,12 +63,12 @@ prompt, so the user can find the session in Copilot.
 
 ## Acceptance criteria
 
-- [ ] A task whose prompt holds double quotes runs and completes, also as a background task.
-- [ ] The session name still starts with the start of the prompt, without the refused characters.
-- [ ] A test covers the refused characters, with the fake Copilot CLI refusing them as the real one
+- [x] A task whose prompt holds double quotes runs and completes, also as a background task.
+- [x] The session name still starts with the start of the prompt, without the refused characters.
+- [x] A test covers the refused characters, with the fake Copilot CLI refusing them as the real one
       does.
-- [ ] The `CHANGELOG.md` entry covers this fix and the v1.0.23 change.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and
+- [x] The `CHANGELOG.md` entry covers this fix and the v1.0.23 change.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and
       the release run passes step 4.
 
 Release fix: v1.0.23, step 4

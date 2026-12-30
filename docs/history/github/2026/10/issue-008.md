@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-08T01:11:49Z"
-updated_at: "2026-10-13T20:02:45Z"
+updated_at: "2026-12-30T22:36:32Z"
 closed_at: "2026-10-08T22:24:00Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/8"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -46,10 +46,10 @@ Follow the "Rules for every porting task" at the top of `tasks.md`: read each up
 - Never pass `--allow-all-tools`, `--allow-all`, `--yolo` or `--allow-all-paths`.
 
 ## Acceptance criteria
-- [ ] Tests cover a missing CLI, an old version, no login, a line that is not JSON, output cut off before `result`, a non-zero exit, a hang after `result` (still a success), and a 300 KB prompt on stdin.
-- [ ] Tests prove the exact arguments and environment of both profiles, with no allow-all flag.
-- [ ] Tests prove the adapter starts Copilot through `resolveLauncher`, never with a shell, and that setup reports npm as available on Windows when Copilot is missing.
-- [ ] `/copilot:setup` works against the real Copilot CLI.
-- [ ] `claude plugin validate .`, `npm run build` and `node --test tests/*.test.mjs` pass.
+- [x] Tests cover a missing CLI, an old version, no login, a line that is not JSON, output cut off before `result`, a non-zero exit, a hang after `result` (still a success), and a 300 KB prompt on stdin.
+- [x] Tests prove the exact arguments and environment of both profiles, with no allow-all flag.
+- [x] Tests prove the adapter starts Copilot through `resolveLauncher`, never with a shell, and that setup reports npm as available on Windows when Copilot is missing.
+- [x] `/copilot:setup` works against the real Copilot CLI.
+- [x] `claude plugin validate .`, `npm run build` and `node --test tests/*.test.mjs` pass.
 
 Spec: specs/005-copilot-plugin-port/

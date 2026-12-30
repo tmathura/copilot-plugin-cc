@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-15T19:24:42Z"
-updated_at: "2026-10-15T20:16:58Z"
+updated_at: "2026-12-30T22:38:01Z"
 closed_at: "2026-10-15T20:16:58Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/81"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -55,11 +55,11 @@ runs them at the same time. The local suite takes about 20 to 40 s.
 
 ## Acceptance criteria
 
-- [ ] `tests/runtime.test.mjs` is split into several files, and the test count is still 285 (271
+- [x] `tests/runtime.test.mjs` is split into several files, and the test count is still 285 (271
       pass, 14 skipped on Windows).
-- [ ] No test or assertion was removed or made weaker, and no timing limit was changed.
-- [ ] `npm test` takes less than 60 s on the owner's machine.
-- [ ] CI passes on ubuntu, macOS and Windows on at least three runs of the PR.
+- [x] No test or assertion was removed or made weaker, and no timing limit was changed.
+- [x] `npm test` takes less than 60 s on the owner's machine.
+- [x] CI passes on ubuntu, macOS and Windows on at least three runs of the PR.
 
 
 Scope change, 2026-10-15: the five gate tests that stop a gate run (a short limit, past its limit twice, a killed companion, SIGTERM) move to their own file, and the review tests are cut in two. With all gate and SessionEnd tests in one file, that file alone takes about 75 s, so the 60 s limit cannot be met. The SessionEnd tests stay in one file with the other gate tests. The owner chose this in the hold comment of this issue (option 1).

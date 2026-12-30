@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:12:48Z"
-updated_at: "2026-12-25T12:23:39Z"
+updated_at: "2026-12-30T22:38:39Z"
 closed_at: "2026-12-25T12:23:39Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/111"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -51,10 +51,10 @@ Focus text and a rescue prompt reach Copilot as the user typed them: backslashes
 
 ## Acceptance criteria
 
-- [ ] `/copilot:adversarial-review focus on C:\repo\x` sends `C:\repo\x` to Copilot.
-- [ ] A focus text or rescue prompt with an apostrophe, a quoted word and a line break reaches Copilot unchanged.
-- [ ] Tests cover the one-argument path with these cases.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `/copilot:adversarial-review focus on C:\repo\x` sends `C:\repo\x` to Copilot.
+- [x] A focus text or rescue prompt with an apostrophe, a quoted word and a line break reaches Copilot unchanged.
+- [x] Tests cover the one-argument path with these cases.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 

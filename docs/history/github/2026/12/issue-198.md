@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:32Z"
-updated_at: "2026-12-23T14:15:52Z"
+updated_at: "2026-12-30T22:41:24Z"
 closed_at: "2026-12-23T14:15:52Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/198"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -59,11 +59,11 @@ Another repo with a similar workflow moved implementation, builds, tests, the ch
 
 ## Acceptance criteria
 
-- [ ] Every Agent call in `.claude/skills/workflow-*` names its model.
-- [ ] Steps 4, 5 and 7 of `workflow-manual` run their implementation, tests and first finding checks in subagents.
-- [ ] A subagent that meets a question or a failing test returns it to the main session and changes nothing more.
-- [ ] The root `CLAUDE.md` and `REFERENCE.md` state the same rule.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] Every Agent call in `.claude/skills/workflow-*` names its model.
+- [x] Steps 4, 5 and 7 of `workflow-manual` run their implementation, tests and first finding checks in subagents.
+- [x] A subagent that meets a question or a failing test returns it to the main session and changes nothing more.
+- [x] The root `CLAUDE.md` and `REFERENCE.md` state the same rule.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 

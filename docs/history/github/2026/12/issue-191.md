@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:08Z"
-updated_at: "2026-12-27T23:05:06Z"
+updated_at: "2026-12-30T22:41:08Z"
 closed_at: "2026-12-27T23:05:06Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/191"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -51,10 +51,10 @@ Another repo with a similar workflow added a close step after the merge, and a r
 
 ## Acceptance criteria
 
-- [ ] A resume on a closed issue with no merged PR stops and changes nothing.
+- [x] A resume on a closed issue with no merged PR stops and changes nothing.
 - [ ] A resume after a merge finishes the cleanup, the pull and a release run that is due, and creates no worktree or branch.
-- [ ] After a merge, the run confirms the issue is closed, or closes it with a comment.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] After a merge, the run confirms the issue is closed, or closes it with a comment.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison
@@ -65,3 +65,12 @@ Another repo with a similar workflow added a close step after the merge, and a r
 - Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied.
 
 loop ended: no finding changed a requirement or a contract
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:41:08Z, https://github.com/tmathura/copilot-plugin-cc/issues/191#issuecomment-8236920865
+
+Acceptance criteria that are not met
+
+- A resume after a merge finishes the cleanup, the pull and a release run that is due, and creates no worktree or branch.
+  Reason: The resume finishes the cleanup, the pull and a release run that is due, and makes no ticket branch or ticket worktree, but the PR says that a release run or a history export in it still makes its own worktree.

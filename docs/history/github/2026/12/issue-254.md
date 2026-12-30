@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:27Z"
-updated_at: "2026-12-28T12:52:35Z"
+updated_at: "2026-12-30T22:42:34Z"
 closed_at: "2026-12-28T12:52:35Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/254"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,10 +44,10 @@ claude-runway met this and tracks it in tmathura/claude-runway#58. In this repo 
 
 ## Acceptance criteria
 
-- [ ] The workflow says how to see a missing CodeQL run and how to start it.
-- [ ] An empty commit made to start the scan gets no review round.
-- [ ] `workflow-auto` has a row for a scan that does not start.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The workflow says how to see a missing CodeQL run and how to start it.
+- [x] An empty commit made to start the scan gets no review round.
+- [x] `workflow-auto` has a row for a scan that does not start.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

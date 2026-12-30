@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-08T01:11:47Z"
-updated_at: "2026-10-13T20:02:38Z"
+updated_at: "2026-12-30T22:36:27Z"
 closed_at: "2026-10-08T15:56:56Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/6"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -48,10 +48,10 @@ The repo is a valid Claude Code marketplace (`tmathura-copilot`) with an empty `
 - Add `npm test` and `npm run check-version` to the Commands table in `CLAUDE.md`.
 
 ## Acceptance criteria
-- [ ] `npm run check-version` passes, and fails when one manifest version differs (tested).
-- [ ] CI runs on Ubuntu, macOS and Windows.
-- [ ] `UPSTREAM.md` records commit `db52e28`.
-- [ ] The README lists the differences known so far, each with its reason.
-- [ ] `claude plugin validate .` and `node --test tests/*.test.mjs` pass.
+- [x] `npm run check-version` passes, and fails when one manifest version differs (tested).
+- [x] CI runs on Ubuntu, macOS and Windows.
+- [x] `UPSTREAM.md` records commit `db52e28`.
+- [x] The README lists the differences known so far, each with its reason.
+- [x] `claude plugin validate .` and `node --test tests/*.test.mjs` pass.
 
 Spec: specs/005-copilot-plugin-port/

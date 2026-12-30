@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:40Z"
-updated_at: "2026-12-26T08:06:29Z"
+updated_at: "2026-12-30T22:42:02Z"
 closed_at: "2026-12-26T08:06:29Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/221"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -47,9 +47,9 @@ A nested repo alone does not count as a change. A review with `--base` or `--sco
 
 ## Acceptance criteria
 
-- [ ] A test proves that a branch with commits and an untracked nested repo gets a branch review.
-- [ ] A test proves that `--base` and `--scope branch` do not read the working tree to choose the target.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test proves that a branch with commits and an untracked nested repo gets a branch review.
+- [x] A test proves that `--base` and `--scope branch` do not read the working tree to choose the target.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

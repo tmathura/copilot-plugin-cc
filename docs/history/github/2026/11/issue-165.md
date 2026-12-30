@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-11-15T20:07:45Z"
-updated_at: "2026-12-30T02:52:12Z"
+updated_at: "2026-12-30T22:40:19Z"
 closed_at: "2026-12-30T02:52:12Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/165"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -59,13 +59,13 @@ Below the two intro paragraphs of `README.md`, and above `## What you get`:
 
 ## Acceptance criteria
 
-- [ ] The README shows four badges (CI, release, license, Node) between the intro and `## What you get`.
-- [ ] Each badge renders on github.com and its link opens the right page.
-- [ ] The CI badge shows the status of the `main` branch.
-- [ ] The Node badge shows `>=22` and reads it from `package.json`.
-- [ ] One quoted note on AI use follows the badges and links to `docs/development.md`.
-- [ ] Each statement in the note matches `docs/development.md` and the workflow skills.
-- [ ] `npm test` and `claude plugin validate .` pass.
+- [x] The README shows four badges (CI, release, license, Node) between the intro and `## What you get`.
+- [x] Each badge renders on github.com and its link opens the right page.
+- [x] The CI badge shows the status of the `main` branch.
+- [x] The Node badge shows `>=22` and reads it from `package.json`.
+- [x] One quoted note on AI use follows the badges and links to `docs/development.md`.
+- [x] Each statement in the note matches `docs/development.md` and the workflow skills.
+- [x] `npm test` and `claude plugin validate .` pass.
 
 Scope, 2026-12-30: the note leaves out what is not true today. The macOS CI job is paused, so the note names Ubuntu and Windows only. The owner approves a plan only when a ticket starts without an issue, so the note does not name the plan. The owner approves each merge, or starts a run that merges by the project's rules, and the note says so.
 

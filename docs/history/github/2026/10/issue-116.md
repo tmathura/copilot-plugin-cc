@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:04Z"
-updated_at: "2026-12-25T23:51:36Z"
+updated_at: "2026-12-30T22:38:54Z"
 closed_at: "2026-12-25T23:51:36Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/116"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,8 +43,8 @@ Every step of the SessionEnd hook, also the git calls, ends inside the hook's bu
 
 ## Acceptance criteria
 
-- [ ] With a `git` that blocks, the SessionEnd hook ends within 5 s and records the close.
-- [ ] A normal SessionEnd runs `git rev-parse` once, not twice.
+- [x] With a `git` that blocks, the SessionEnd hook ends within 5 s and records the close.
+- [x] A normal SessionEnd runs `git rev-parse` once, not twice.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes on ubuntu, macOS and Windows.
 
 
@@ -59,3 +59,12 @@ Every step of the SessionEnd hook, also the git calls, ends inside the hook's bu
 loop ended: no finding changed a requirement or a contract
 
 Bug notes: .specify/bugs/116-limit-git-in-session-end/
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:38:53Z, https://github.com/tmathura/copilot-plugin-cc/issues/116#issuecomment-8236870241
+
+Acceptance criteria that are not met
+
+- `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes on ubuntu, macOS and Windows.
+  Reason: The commands passed and CI passed on Ubuntu and Windows, but CI did not run on macOS because that job was paused, and the PR lists macOS as not checked.

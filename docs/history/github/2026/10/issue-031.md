@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-10-11T21:40:38Z"
-updated_at: "2026-10-13T20:03:02Z"
+updated_at: "2026-12-30T22:37:05Z"
 closed_at: "2026-10-11T22:01:15Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/31"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -44,7 +44,7 @@ The quickstart and T083 match what the plugin does and what is still open.
 
 ## Acceptance criteria
 
-- [ ] The quickstart failure check says `copilot: not found`.
-- [ ] Step 8 in the quickstart says the "Stop hook error occurred" notice is expected.
-- [ ] The T083 note names only macOS or Linux steps 2 and 3 as open.
-- [ ] `npm test` passes.
+- [x] The quickstart failure check says `copilot: not found`.
+- [x] Step 8 in the quickstart says the "Stop hook error occurred" notice is expected.
+- [x] The T083 note names only macOS or Linux steps 2 and 3 as open.
+- [x] `npm test` passes.

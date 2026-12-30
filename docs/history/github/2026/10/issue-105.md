@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-20T14:50:51Z"
-updated_at: "2026-10-21T07:10:02Z"
+updated_at: "2026-12-30T22:38:28Z"
 closed_at: "2026-10-21T07:10:02Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/105"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Constitution Check","Plan comparison"]
@@ -58,13 +58,13 @@ Constitution Principle II allows code from only three sources: this repo, upstre
 ## Acceptance criteria
 
 - [ ] `.claude/skills/spec-review-page/` holds the three kit files; `template.html` is identical to the kit's; `grep -ri [removed: private term]` on the folder prints nothing.
-- [ ] The rule is in REFERENCE.md "Checking review findings" once; `workflow-manual` Step 6, Step 7 point 3 and PR review loop step 6 point to it.
-- [ ] The skill, run on `specs/005-copilot-plugin-port/`, builds a page with `missing anchors: 0`, within the word and diagram budget. The page is not committed.
-- [ ] A refresh in a throwaway clone shows a clean snapshot (no `-wip`) and the previous snapshot as the delta start.
-- [ ] `tests/spec-review-page.test.mjs` covers a good build (non-ASCII text kept), the previous-snapshot line, and the failures: bad citation, hand-written page, no Markdown, colliding anchors. Each failure leaves the existing file unchanged.
-- [ ] A `--title` with `$(echo x)` and a `'` reaches the page literally.
-- [ ] The constitution is at 3.1.0 with the 4th source.
-- [ ] `npm run build`, `npm test`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The rule is in REFERENCE.md "Checking review findings" once; `workflow-manual` Step 6, Step 7 point 3 and PR review loop step 6 point to it.
+- [x] The skill, run on `specs/005-copilot-plugin-port/`, builds a page with `missing anchors: 0`, within the word and diagram budget. The page is not committed.
+- [x] A refresh in a throwaway clone shows a clean snapshot (no `-wip`) and the previous snapshot as the delta start.
+- [x] `tests/spec-review-page.test.mjs` covers a good build (non-ASCII text kept), the previous-snapshot line, and the failures: bad citation, hand-written page, no Markdown, colliding anchors. Each failure leaves the existing file unchanged.
+- [x] A `--title` with `$(echo x)` and a `'` reaches the page literally.
+- [x] The constitution is at 3.1.0 with the 4th source.
+- [x] `npm run build`, `npm test`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Constitution Check
 
@@ -96,3 +96,12 @@ Scope 2026-10-20 (owner, after PR review): make sure every part of the copied sk
 
 
 Scope 2026-10-21 (owner, before merge): the page also covers bug triage folders (`.specify/bugs/NNN-<slug>/`), because they are committed and reviewed too. This replaces "No match, so nothing is added: ... bug triage folders". The skill finds and maps a bug folder (`assessment.md`, `fix.md`, `test.md` into the same seven sections), `workflow-manual` Step 6 builds the first page for bug triage as for the spec flow, the refresh rule names both folder kinds, and `.gitattributes` marks a bug folder's page as generated. Checked on `.specify/bugs/093-escape-backslashes-status-table/`: 0 missing anchors, and the page renders in a browser.
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:38:28Z, https://github.com/tmathura/copilot-plugin-cc/issues/105#issuecomment-8236860771
+
+Acceptance criteria that are not met
+
+- The first criterion: the three files of the skill, and a `template.html` that is identical to the one of the kit.
+  Reason: The three files are there. `template.html` differs: the PR changed its legend chip, because a later scope line of the owner replaced that requirement.

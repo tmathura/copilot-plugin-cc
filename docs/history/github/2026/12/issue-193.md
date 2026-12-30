@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:14Z"
-updated_at: "2026-12-29T17:16:09Z"
+updated_at: "2026-12-30T22:41:12Z"
 closed_at: "2026-12-29T17:16:09Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/193"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -62,12 +62,12 @@ Another repo with a similar workflow resumes from fixed tables where the first m
 
 ## Acceptance criteria
 
-- [ ] Resume names the row that matched and the step it goes to.
-- [ ] Each planning mode and each git state listed above has a row.
-- [ ] A state with no row stops and asks.
-- [ ] A resume where only the review page is uncommitted goes to the page step, and commits a current page without a rebuild.
-- [ ] A resume with an uncommitted round entry finishes and commits that round as round `<k>`.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] Resume names the row that matched and the step it goes to.
+- [x] Each planning mode and each git state listed above has a row.
+- [x] A state with no row stops and asks.
+- [x] A resume where only the review page is uncommitted goes to the page step, and commits a current page without a rebuild.
+- [x] A resume with an uncommitted round entry finishes and commits that round as round `<k>`.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 

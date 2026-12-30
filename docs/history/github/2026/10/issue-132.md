@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:50Z"
-updated_at: "2026-12-30T02:01:53Z"
+updated_at: "2026-12-30T22:39:32Z"
 closed_at: "2026-12-30T02:01:52Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/132"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -39,10 +39,10 @@ Principle V says what counts as a repo script and which runtimes are allowed: ba
 
 ## Acceptance criteria
 
-- [ ] Principle V names the allowed runtimes for repo scripts and tooling, and the two existing scripts comply.
-- [ ] The constitution version and "Last Amended" date are raised.
-- [ ] `docs/conventions.md` and `REFERENCE.md` do not disagree with it.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] Principle V names the allowed runtimes for repo scripts and tooling, and the two existing scripts comply.
+- [x] The constitution version and "Last Amended" date are raised.
+- [x] `docs/conventions.md` and `REFERENCE.md` do not disagree with it.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

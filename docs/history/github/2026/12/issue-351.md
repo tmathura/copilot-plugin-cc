@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-26T23:43:28Z"
-updated_at: "2026-12-27T00:36:42Z"
+updated_at: "2026-12-30T22:43:19Z"
 closed_at: "2026-12-27T00:36:42Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/351"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,9 +44,9 @@ The three tests pass when the program has ended, also when another program has i
 
 ## Acceptance criteria
 
-- [ ] The three tests no longer use the number of a program that has ended.
-- [ ] Each of the three tests still fails when the program is not stopped.
-- [ ] Only the test file changes.
+- [x] The three tests no longer use the number of a program that has ended.
+- [x] Each of the three tests still fails when the program is not stopped.
+- [x] Only the test file changes.
 
 
 ## Plan comparison

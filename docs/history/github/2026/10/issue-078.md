@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-14T19:04:45Z"
-updated_at: "2026-10-20T09:55:36Z"
+updated_at: "2026-12-30T22:37:55Z"
 closed_at: "2026-10-20T09:55:36Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/78"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -61,11 +61,11 @@ also when text comes before or after the block.
 
 ## Acceptance criteria
 
-- [ ] A test with the fake Copilot CLI: a final message with a line of text, then a fenced JSON
+- [x] A test with the fake Copilot CLI: a final message with a line of text, then a fenced JSON
       verdict, gives that verdict.
-- [ ] Tests show that two fenced blocks, or a fenced block that is not valid JSON, still give the
+- [x] Tests show that two fenced blocks, or a fenced block that is not valid JSON, still give the
       "did not return valid structured JSON" error.
-- [ ] `npm test` passes, and CI passes on Windows, macOS and Linux.
+- [x] `npm test` passes, and CI passes on Windows, macOS and Linux.
 
 
 ## Plan comparison

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-14T11:37:14Z"
-updated_at: "2026-10-14T12:14:01Z"
+updated_at: "2026-12-30T22:37:50Z"
 closed_at: "2026-10-14T12:14:01Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/73"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -40,11 +40,11 @@ The skill is `workflow-manual`, and you run it with `/workflow-manual`. The name
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "workflow-start\|workflow: start" --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=worktrees .` prints nothing.
-- [ ] `.claude/skills/workflow-manual/SKILL.md` exists with `name: workflow-manual`, and `.claude/skills/workflow-start/` does not exist.
-- [ ] `/workflow-manual` loads, and `/workflow-auto` points to it.
-- [ ] No open issue body names `workflow-start`.
-- [ ] `npm test` passes.
+- [x] `grep -rn "workflow-start\|workflow: start" --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=worktrees .` prints nothing.
+- [x] `.claude/skills/workflow-manual/SKILL.md` exists with `name: workflow-manual`, and `.claude/skills/workflow-start/` does not exist.
+- [x] `/workflow-manual` loads, and `/workflow-auto` points to it.
+- [x] No open issue body names `workflow-start`.
+- [x] `npm test` passes.
 
 
 2026-10-14: scope widened by the owner. In the `workflow-auto` answer table, the row "More than 3 hand-written files" no longer holds the ticket: a `workflow-auto` run goes on with any number of files. A `workflow-start` run still stops and asks. This adds no file, because `.claude/skills/workflow-auto/SKILL.md` is already in the list.

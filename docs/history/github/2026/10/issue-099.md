@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-20T00:38:56Z"
-updated_at: "2026-10-20T04:53:36Z"
+updated_at: "2026-12-30T22:38:22Z"
 closed_at: "2026-10-20T04:53:36Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/99"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -42,9 +42,9 @@ A stopped timer leaves no process. Release-run cleanup does not find leftover ti
 
 ## Acceptance criteria
 
-- [ ] REFERENCE.md "Background calls" and the release run's "Commands" use a limit that leaves no process once the call ends or is stopped.
-- [ ] On Windows, after a round with both reviewers, no `sleep.exe` started by the round is still running.
-- [ ] The release-run rules do not depend on a timer process that can reuse a recorded pid.
+- [x] REFERENCE.md "Background calls" and the release run's "Commands" use a limit that leaves no process once the call ends or is stopped.
+- [x] On Windows, after a round with both reviewers, no `sleep.exe` started by the round is still running.
+- [x] The release-run rules do not depend on a timer process that can reuse a recorded pid.
 
 
 

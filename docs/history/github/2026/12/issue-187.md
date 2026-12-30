@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:53Z"
-updated_at: "2026-12-27T17:15:28Z"
+updated_at: "2026-12-30T22:40:57Z"
 closed_at: "2026-12-27T17:15:28Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/187"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,8 +43,8 @@ A short `gh` outage does not end the poll. A long one ends it with the last erro
 
 ## Acceptance criteria
 
-- [ ] Tests: one failed read then a success goes on; 10 minutes of failures give exit 2 with the error; a hung call is cut off.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] Tests: one failed read then a success goes on; 10 minutes of failures give exit 2 with the error; a hung call is cut off.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

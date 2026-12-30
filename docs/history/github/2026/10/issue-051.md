@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-13T08:38:46Z"
-updated_at: "2026-10-13T17:25:23Z"
+updated_at: "2026-12-30T22:37:19Z"
 closed_at: "2026-10-13T11:41:48Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/51"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -36,7 +36,7 @@ The repo's Spec Kit files and docs match the v1.1.3 release. The docs install an
 - Leave the shared files the upgrade skipped as they are, because they match a clean 1.1.3 install.
 
 ## Acceptance criteria
-- [ ] `.specify/integration.json` and `.specify/init-options.json` say 1.1.3
-- [ ] The manifest hashes match the files
-- [ ] `docs/development.md` names 1.1.3 and installs from a release tag
-- [ ] `npm test`, `npm run build` and `npm run check-version` pass
+- [x] `.specify/integration.json` and `.specify/init-options.json` say 1.1.3
+- [x] The manifest hashes match the files
+- [x] `docs/development.md` names 1.1.3 and installs from a release tag
+- [x] `npm test`, `npm run build` and `npm run check-version` pass

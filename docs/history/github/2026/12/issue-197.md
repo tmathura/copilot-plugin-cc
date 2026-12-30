@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:29Z"
-updated_at: "2026-12-28T18:15:50Z"
+updated_at: "2026-12-30T22:41:21Z"
 closed_at: "2026-12-28T18:15:50Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/197"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -41,9 +41,9 @@ A question the owner already answered on this ticket is not held again. The run 
 
 ## Acceptance criteria
 
-- [ ] A resumed ticket that reaches an answered question does not hold again.
-- [ ] The listed holds that depend on the current state still hold each time.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A resumed ticket that reaches an answered question does not hold again.
+- [x] The listed holds that depend on the current state still hold each time.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:33Z"
-updated_at: "2026-12-25T16:27:07Z"
+updated_at: "2026-12-30T22:41:57Z"
 closed_at: "2026-12-25T16:27:07Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/219"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -47,9 +47,9 @@ Found while the same code was ported in tmathura/antigravity-plugin-cc (PR #14),
 
 ## Acceptance criteria
 
-- [ ] A test proves that a finished job is not `running` when its job file could not be written.
-- [ ] A test proves that a damaged job file does not lose the pid of a Copilot that still runs.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test proves that a finished job is not `running` when its job file could not be written.
+- [x] A test proves that a damaged job file does not lose the pid of a Copilot that still runs.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

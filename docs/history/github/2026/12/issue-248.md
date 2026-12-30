@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:10Z"
-updated_at: "2026-12-26T03:23:47Z"
+updated_at: "2026-12-30T22:42:23Z"
 closed_at: "2026-12-26T03:23:47Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/248"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -45,10 +45,10 @@ claude-runway fixed this in tmathura/claude-runway#43 (PR tmathura/claude-runway
 
 ## Acceptance criteria
 
-- [ ] A failed fix-ticket creation and a "Not now" answer each stop a backlog run.
-- [ ] The record has the `ready` result and the `publish answer` line, and a resume reads them.
-- [ ] An older version is published with `--latest=false` when a newer release exists.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A failed fix-ticket creation and a "Not now" answer each stop a backlog run.
+- [x] The record has the `ready` result and the `publish answer` line, and a resume reads them.
+- [x] An older version is published with `--latest=false` when a newer release exists.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

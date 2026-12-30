@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:04Z"
-updated_at: "2026-12-27T15:28:13Z"
+updated_at: "2026-12-30T22:41:04Z"
 closed_at: "2026-12-27T15:28:13Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/190"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -40,8 +40,8 @@ Another repo with a similar workflow lists only open PRs (`gh pr list --head <br
 
 ## Acceptance criteria
 
-- [ ] A branch with only a closed PR does not get that PR edited.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A branch with only a closed PR does not get that PR edited.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

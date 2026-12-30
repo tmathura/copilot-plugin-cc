@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-11-18T10:17:23Z"
-updated_at: "2026-12-25T20:01:45Z"
+updated_at: "2026-12-30T22:40:34Z"
 closed_at: "2026-12-25T20:01:45Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/173"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -67,11 +67,11 @@ was staged before the check. A commit never silently leaves out files from the p
 
 ## Acceptance criteria
 
-- [ ] The rule says to check the staged text of the bug folder before each commit.
-- [ ] After a removal, the commit does not hold the removed text, in each path named above.
-- [ ] No step stages a change that was left out of the commit on purpose.
-- [ ] `workflow-commit` does not silently leave out files from a passed file list.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The rule says to check the staged text of the bug folder before each commit.
+- [x] After a removal, the commit does not hold the removed text, in each path named above.
+- [x] No step stages a change that was left out of the commit on purpose.
+- [x] `workflow-commit` does not silently leave out files from a passed file list.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

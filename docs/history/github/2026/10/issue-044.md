@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-12T19:25:48Z"
-updated_at: "2026-10-13T19:51:11Z"
+updated_at: "2026-12-30T22:37:15Z"
 closed_at: "2026-10-12T23:56:44Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/44"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -46,8 +46,17 @@ When a cancel fails because a child process stays alive, a later `/copilot:cance
 
 ## Acceptance criteria
 
-- [ ] A cancel whose root exits while a child stays alive either stops that child on the retry, or names it in the error with what to do.
+- [x] A cancel whose root exits while a child stays alive either stops that child on the retry, or names it in the error with what to do.
 - [ ] A pid that has exited is not signalled again.
-- [ ] `npm test`, `npm run build` and `claude plugin validate .` pass.
+- [x] `npm test`, `npm run build` and `claude plugin validate .` pass.
 
 Bug notes: .specify/bugs/044-name-surviving-child-pids/
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:37:15Z, https://github.com/tmathura/copilot-plugin-cc/issues/44#issuecomment-8236833554
+
+Acceptance criteria that are not met
+
+- A pid that has exited is not signalled again.
+  Reason: An exited process id is normally cleared, but when the job record cannot be saved the id stays and the next cancel signals it again; the PR lists this case as a rejected finding.

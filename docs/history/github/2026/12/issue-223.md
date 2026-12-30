@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:47Z"
-updated_at: "2026-12-25T22:20:17Z"
+updated_at: "2026-12-30T22:42:06Z"
 closed_at: "2026-12-25T22:20:17Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/223"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -45,9 +45,9 @@ The text of new files counts toward the limit of the inline context, and reading
 
 ## Acceptance criteria
 
-- [ ] A test proves that many small new files above the limit are not put in the prompt.
-- [ ] A test proves that such a review still gets the content of each file.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test proves that many small new files above the limit are not put in the prompt.
+- [x] A test proves that such a review still gets the content of each file.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Plan comparison
 

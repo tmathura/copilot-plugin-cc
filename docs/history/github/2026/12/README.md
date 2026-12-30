@@ -194,6 +194,7 @@ Built by `npm run history`. Do not edit.
 - [PR #470: \[#314\] Read the release again when GitHub's list does not show it yet](pull-470.md), merged
 - [PR #472: \[#133\] Add a whole-repo audit to the workflow at a fixed interval](pull-472.md), merged
 - [PR #474: \[#177\] Read only the changed items in a history export](pull-474.md), merged
+- [PR #476: \[#109\] Tick the acceptance criteria when a ticket is done](pull-476.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

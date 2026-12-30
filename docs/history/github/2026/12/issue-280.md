@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-25T13:28:24Z"
-updated_at: "2026-12-27T16:04:01Z"
+updated_at: "2026-12-30T22:42:50Z"
 closed_at: "2026-12-27T16:04:01Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/280"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -42,9 +42,9 @@ The poll waits until CodeRabbit has reviewed the head. A reply in a thread does 
 
 ## Acceptance criteria
 
-- [ ] A CodeRabbit review that holds only replies in threads does not end the wait, with a test.
-- [ ] A real CodeRabbit review of the head ends the wait, with a test.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A CodeRabbit review that holds only replies in threads does not end the wait, with a test.
+- [x] A real CodeRabbit review of the head ends the wait, with a test.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

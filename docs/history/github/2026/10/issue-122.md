@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:22Z"
-updated_at: "2026-10-27T11:05:59Z"
+updated_at: "2026-12-30T22:39:08Z"
 closed_at: "2026-10-27T11:05:59Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/122"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,10 +43,10 @@ A review or comment with no user is skipped. The poll keeps waiting for the revi
 
 ## Acceptance criteria
 
-- [ ] A review or comment with `user: null` does not crash the poll.
-- [ ] `tests/poll-reviews.test.mjs` covers it.
-- [ ] A clean CodeRabbit review that reports only a successful check run ends the wait.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A review or comment with `user: null` does not crash the poll.
+- [x] `tests/poll-reviews.test.mjs` covers it.
+- [x] A clean CodeRabbit review that reports only a successful check run ends the wait.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 Scope change 2026-10-27: added the CodeRabbit check run. On PR #145 and PR #146, CodeRabbit finished
 a clean review of the head ("No actionable comments", its `CodeRabbit` check run `success`), but it

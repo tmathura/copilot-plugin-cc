@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:31Z"
-updated_at: "2026-12-27T01:51:49Z"
+updated_at: "2026-12-30T22:39:16Z"
 closed_at: "2026-12-27T01:51:49Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/125"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -41,9 +41,9 @@ On a volume without hard links, the plugin fails fast with an error that names t
 
 ## Acceptance criteria
 
-- [ ] With a `linkSync` that always fails with `EPERM` and no lock file, `updateState` fails within one retry with an error that names the volume problem and the fix.
-- [ ] A real busy lock on Windows still waits and reclaims as today.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] With a `linkSync` that always fails with `EPERM` and no lock file, `updateState` fails within one retry with an error that names the volume problem and the fix.
+- [x] A real busy lock on Windows still waits and reclaims as today.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

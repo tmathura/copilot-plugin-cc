@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-08T01:11:52Z"
-updated_at: "2026-10-13T20:02:50Z"
+updated_at: "2026-12-30T22:36:37Z"
 closed_at: "2026-10-09T06:57:41Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/10"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -45,11 +45,11 @@ Follow the "Rules for every porting task" at the top of `tasks.md`: read each up
 - Write `docs/operations.md`, with the warning never to run Copilot by hand with the plugin `COPILOT_HOME`.
 
 ## Acceptance criteria
-- [ ] Tests: a read-only task cannot write; the write profile includes `--sandbox`; `--model` and `--effort` reach Copilot; a bad `--effort` fails.
-- [ ] Tests: resume does not cross modes in either direction.
-- [ ] Tests: cancel kills the worker, the fake Copilot and the fake's own child within 10 s; `status --wait --timeout-ms` times out; jobs are filtered by session.
-- [ ] Tests: no state, job or log file contains a `GH_TOKEN` marker.
-- [ ] `claude plugin validate .`, `npm run build` and `node --test tests/*.test.mjs` pass.
+- [x] Tests: a read-only task cannot write; the write profile includes `--sandbox`; `--model` and `--effort` reach Copilot; a bad `--effort` fails.
+- [x] Tests: resume does not cross modes in either direction.
+- [x] Tests: cancel kills the worker, the fake Copilot and the fake's own child within 10 s; `status --wait --timeout-ms` times out; jobs are filtered by session.
+- [x] Tests: no state, job or log file contains a `GH_TOKEN` marker.
+- [x] `claude plugin validate .`, `npm run build` and `node --test tests/*.test.mjs` pass.
 
 Spec: specs/005-copilot-plugin-port/
 

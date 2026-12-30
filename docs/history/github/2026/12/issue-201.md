@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:42Z"
-updated_at: "2026-12-23T19:38:15Z"
+updated_at: "2026-12-30T22:41:31Z"
 closed_at: "2026-12-23T19:38:15Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/201"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -50,10 +50,10 @@ Another repo with a similar workflow added a "state each fact once" rule and a "
 
 ## Acceptance criteria
 
-- [ ] The constitution, `docs/development.md` and `docs/conventions.md` state the same rule.
-- [ ] The sweep steps say to replace a restatement with a reference, and to keep the dated record.
-- [ ] Runbook detail is named, and its place is `docs/operations.md`.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The constitution, `docs/development.md` and `docs/conventions.md` state the same rule.
+- [x] The sweep steps say to replace a restatement with a reference, and to keep the dated record.
+- [x] Runbook detail is named, and its place is `docs/operations.md`.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

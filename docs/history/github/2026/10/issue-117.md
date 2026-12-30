@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:07Z"
-updated_at: "2026-10-27T04:36:55Z"
+updated_at: "2026-12-30T22:38:55Z"
 closed_at: "2026-10-27T04:36:55Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/117"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,9 +43,9 @@ A reclaim lock whose owner is dead is freed the same way as a dead main lock. No
 
 ## Acceptance criteria
 
-- [ ] A dead main lock beside a dead reclaim lock is freed, and `updateState` succeeds.
-- [ ] An unreadable reclaim file still gives the error that names it.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A dead main lock beside a dead reclaim lock is freed, and `updateState` succeeds.
+- [x] An unreadable reclaim file still gives the error that names it.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Plan comparison
 

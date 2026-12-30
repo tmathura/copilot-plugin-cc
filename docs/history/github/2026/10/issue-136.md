@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T20:26:29Z"
-updated_at: "2026-12-30T04:56:38Z"
+updated_at: "2026-12-30T22:39:39Z"
 closed_at: "2026-12-30T04:56:38Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/136"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -42,9 +42,9 @@ When `out` and the spec folder's `review.html` are the same file, the builder re
 
 ## Acceptance criteria
 
-- [ ] With `--out` omitted or equal to the spec folder's page, the page is read once (a stub or a count in the test proves it).
-- [ ] An `--out` preview still compares with the spec folder's page, as the test "an --out preview compares with the spec folder's page" says.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] With `--out` omitted or equal to the spec folder's page, the page is read once (a stub or a count in the test proves it).
+- [x] An `--out` preview still compares with the spec folder's page, as the test "an --out preview compares with the spec folder's page" says.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

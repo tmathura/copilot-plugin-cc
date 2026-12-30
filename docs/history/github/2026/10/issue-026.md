@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-10-11T18:22:17Z"
-updated_at: "2026-10-13T20:02:59Z"
+updated_at: "2026-12-30T22:36:55Z"
 closed_at: "2026-10-12T17:30:10Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/26"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -73,20 +73,20 @@ The "Ticket workflow" list gives the same steps, in the same order, as the workf
 
 **Ticket workflow**
 
-- [ ] The list plans before it opens the issue, and the plan gets a Codex and Copilot review.
-- [ ] The list has a test step and a diff review before each commit.
-- [ ] The branch review names both Codex and Copilot, and repeats until both approve or only rejected findings are left.
-- [ ] The PR review step repeats until no reviewer has findings and no thread is open.
-- [ ] The merge step needs every CI check to pass, and no longer says "Until the repo has CI".
-- [ ] The list ends with the cleanup after the merge, and links to "Release".
-- [ ] No other file outside `specs/` still says the branch gets only a Codex review.
+- [x] The list plans before it opens the issue, and the plan gets a Codex and Copilot review.
+- [x] The list has a test step and a diff review before each commit.
+- [x] The branch review names both Codex and Copilot, and repeats until both approve or only rejected findings are left.
+- [x] The PR review step repeats until no reviewer has findings and no thread is open.
+- [x] The merge step needs every CI check to pass, and no longer says "Until the repo has CI".
+- [x] The list ends with the cleanup after the merge, and links to "Release".
+- [x] No other file outside `specs/` still says the branch gets only a Codex review.
 
 **Release**
 
-- [ ] Principle VI matches what the owner can run, and the constitution version is raised.
-- [ ] `docs/development.md` "Release" says when a ticket is a release and how to pick the level, and lists the manual run, the `CHANGELOG.md` entry, the tag and the GitHub release (summary plus generated notes).
+- [x] Principle VI matches what the owner can run, and the constitution version is raised.
+- [x] `docs/development.md` "Release" says when a ticket is a release and how to pick the level, and lists the manual run, the `CHANGELOG.md` entry, the tag and the GitHub release (summary plus generated notes).
 
 **Both**
 
-- [ ] `specs/005-copilot-plugin-port/` is unchanged.
-- [ ] `npm test` passes.
+- [x] `specs/005-copilot-plugin-port/` is unchanged.
+- [x] `npm test` passes.

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:35Z"
-updated_at: "2026-12-29T23:06:58Z"
+updated_at: "2026-12-30T22:40:44Z"
 closed_at: "2026-12-29T23:06:58Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/182"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -47,11 +47,11 @@ One command prints, per reviewer, for one ticket or all tickets: rounds reviewed
 
 ## Acceptance criteria
 
-- [ ] The command prints the eight columns per reviewer for one issue and for all issues.
-- [ ] Closing bot reviews from the PR are counted.
-- [ ] Old records without names show as unknown, and `--unknowns` lists them.
-- [ ] For old records, fixed findings are worked out from the counts and the not-fixed lines, before anything counts as unknown.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The command prints the eight columns per reviewer for one issue and for all issues.
+- [x] Closing bot reviews from the PR are counted.
+- [x] Old records without names show as unknown, and `--unknowns` lists them.
+- [x] For old records, fixed findings are worked out from the counts and the not-fixed lines, before anything counts as unknown.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 

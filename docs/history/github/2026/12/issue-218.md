@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:28Z"
-updated_at: "2026-12-26T14:32:35Z"
+updated_at: "2026-12-30T22:41:55Z"
 closed_at: "2026-12-26T14:32:35Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/218"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,8 +43,8 @@ The status lists every job. A job whose log cannot be read has no progress lines
 
 ## Acceptance criteria
 
-- [ ] A test proves that the status shows all jobs when one log cannot be read.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test proves that the status shows all jobs when one log cannot be read.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

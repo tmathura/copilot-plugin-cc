@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-14T11:26:25Z"
-updated_at: "2026-10-14T19:19:46Z"
+updated_at: "2026-12-30T22:37:48Z"
 closed_at: "2026-10-14T16:33:34Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/72"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -55,10 +55,10 @@ Both tests pass on every run on Windows, macOS and Linux, and still test the beh
 
 ## Acceptance criteria
 
-- [ ] The cause of each failure is written in the PR.
-- [ ] `node --test tests/runtime.test.mjs` passes 20 runs in a row on Windows.
-- [ ] `node --test tests/state.test.mjs` passes 20 runs in a row on Windows.
-- [ ] `npm test` passes, and CI passes on Windows, macOS and Linux.
+- [x] The cause of each failure is written in the PR.
+- [x] `node --test tests/runtime.test.mjs` passes 20 runs in a row on Windows.
+- [x] `node --test tests/state.test.mjs` passes 20 runs in a row on Windows.
+- [x] `npm test` passes, and CI passes on Windows, macOS and Linux.
 
 Scope, 2026-10-14: also the test "SessionEnd still closes the session and stops a job whose job file
 cannot be written" (`tests/runtime.test.mjs:2216`). It fails about 1 run in 7 on Windows, also on

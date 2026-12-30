@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-20T19:57:44Z"
-updated_at: "2026-10-26T23:48:42Z"
+updated_at: "2026-12-30T22:38:30Z"
 closed_at: "2026-10-26T23:48:42Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/107"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -53,10 +53,10 @@ An event line splits only at LF (a CR before it is dropped). A raw U+2028 or U+2
 
 ## Acceptance criteria
 
-- [ ] An event whose JSON string holds a raw U+2028 or U+2029 is read as one event, and the run succeeds.
-- [ ] A line that is not JSON still fails the run with an error that quotes the line.
-- [ ] CRLF line ends from Copilot still work.
-- [ ] `npm test` covers both separator characters.
+- [x] An event whose JSON string holds a raw U+2028 or U+2029 is read as one event, and the run succeeds.
+- [x] A line that is not JSON still fails the run with an error that quotes the line.
+- [x] CRLF line ends from Copilot still work.
+- [x] `npm test` covers both separator characters.
 
 ## Plan comparison
 

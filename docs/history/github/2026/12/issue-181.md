@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:31Z"
-updated_at: "2026-12-29T14:49:12Z"
+updated_at: "2026-12-30T22:40:41Z"
 closed_at: "2026-12-29T14:49:12Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/181"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -55,16 +55,16 @@ Each spec and bug folder holds all its review records in `review-rounds.md`. A p
 
 ## Acceptance criteria
 
-- [ ] Each round on a spec or bug ticket adds its entry to `review-rounds.md` in the round commit.
-- [ ] Plan review rounds of a spec or bug ticket are in the file. A plan-mode ticket has them in its first commit body.
-- [ ] The issue's `## Plan comparison` ends with the `Plan review:` line.
-- [ ] A record-only commit gets no review round and no page refresh. The script has tests.
-- [ ] The script's `current` command finds a missing or stale review page, and the page step and the push check use it. It has tests.
-- [ ] A push with a missing or different entry stops.
-- [ ] Past folders hold their copied rounds.
-- [ ] Each plan review round is a comment on the issue, and a resumed plan loop numbers from them.
-- [ ] Each `speckit-analyze` run has an entry in `review-rounds.md`.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] Each round on a spec or bug ticket adds its entry to `review-rounds.md` in the round commit.
+- [x] Plan review rounds of a spec or bug ticket are in the file. A plan-mode ticket has them in its first commit body.
+- [x] The issue's `## Plan comparison` ends with the `Plan review:` line.
+- [x] A record-only commit gets no review round and no page refresh. The script has tests.
+- [x] The script's `current` command finds a missing or stale review page, and the page step and the push check use it. It has tests.
+- [x] A push with a missing or different entry stops.
+- [x] Past folders hold their copied rounds.
+- [x] Each plan review round is a comment on the issue, and a resumed plan loop numbers from them.
+- [x] Each `speckit-analyze` run has an entry in `review-rounds.md`.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 
