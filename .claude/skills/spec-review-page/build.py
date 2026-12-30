@@ -257,7 +257,7 @@ def main() -> int:
     # The spec page matters only for the hint and the delta check, so a read error is a note here;
     # it fails the build only when a delta section needs the page.
     page_error = None
-    if out == page_path or same_file(out, page_path):
+    if out is page_path or same_file(out, page_path):
         prev = out_prev
     else:
         try:
