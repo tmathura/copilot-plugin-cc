@@ -327,7 +327,7 @@ repo already holds; link to it.
 
 | Purpose | Command |
 | --- | --- |
-| Read GitHub, write the raw copies, then build | `npm run history -- export --finds <file outside the repo>` |
+| Read GitHub, write the raw copies, then build | `npm run history -- export --finds <file outside the repo>`; `--full` to read every item again |
 | Build the entries and pages from the raw copies, with no network | `npm run history -- build` |
 | Fail when a page is stale, an entry is malformed, a link is dead or text is sensitive | `npm run history -- check` (`npm test` runs it) |
 | The sensitive-text check for any file | `npm run history -- scan <file>...`; `--place <url> --public true\|false` for text read from GitHub; `--merge-message` for a commit message or PR text |
@@ -337,8 +337,24 @@ Node for the other commands.
 
 Things to know:
 
-- `export` reads all issues, PRs and releases each time. A file whose content did not change
-  stays the same, so git shows only real changes.
+- `export` reads the full lists of issues, PRs and releases each time, and checks their text. It
+  reads the comments, reviews and review threads of an item only when the item has no raw copy, or
+  its "updated" time on GitHub is newer than the `updated_at` in the copy. It also does so when another
+  value of the list differs from the copy (GitHub gives no new time for a renamed label or user), when the
+  PR was merged after its copy was written, the copy is marked `gone`, the copy holds a new find,
+  or the copy cannot be used as it is (a broken top block, or a run table that is not clear or not the
+  one in its release run entry). Any
+  other raw copy stays as it is.
+  An export PR has no raw copy, so its details are read each time.
+- `export --full` reads every item again. Run it when a raw copy differs from GitHub and a normal export
+  does not change it, because GitHub does not count each change as an update of the item. Examples are an
+  edited review comment, a resolved thread, and a word that is no longer on the private list. Run it
+  also after a ticket that changes the form of the raw copies. When GitHub did not change, both ways give
+  the same files. `--export-base`, the proof before the merge of an export PR, always reads every item, so it finds a raw copy that was
+  changed by hand. The export after a run that was cut off reads every item too.
+- With `--export-base`, a raw copy stays as it is when only its `updated_at` differs and is older
+  than the time on GitHub. GitHub moves the time of an issue each time a commit or a PR names it, so
+  each push of the export PR does that. The next normal export reads the item again.
 - An export PR is left out of the copies: a PR from this repo into `main`, on the branch
   `export/<n>-history`, with the title `[#<n>] Export the history of #<n>`, that changes only
   `docs/history/` and `docs/decisions/README.md`. Its text is still checked. A copy that an
@@ -389,14 +405,16 @@ Things to know:
 - When a write stops half-way (a full disk, a locked file), no old file is changed, or the next
   run of `export` or `build` finishes the work. Run the command again.
 - The resolved state of each review thread is in the raw copy of its PR.
-- A raw copy holds no "updated" time of GitHub, because that time also changes when an export PR
-  refers to the issue. The current-state page gives the time of the newest event in the raw
+- The raw copy of an issue or a PR holds GitHub's "updated" time (`updated_at`), only to tell
+  whether the item changed. No built page uses it, because it also changes when an export PR refers
+  to the issue. The current-state page gives the time of the newest event in the raw
   copies: an item created, closed, merged or published, or a release run table posted. It lists
   the 10 newest open issues and PRs; `open.md` lists them all.
 - The raw copies are a reading copy. They cannot be loaded back into GitHub.
 
-After an edit of an old issue, PR or release, the export of the next ticket carries the edit: an
-export copies every change since the last one. An export sooner would not take the old text out
+After an edit of an old issue, PR or release, the export of the next ticket carries the edit. An edit
+that GitHub does not count as an update of the item, such as one of a review comment, needs an export
+with `--full`. An export sooner would not take the old text out
 of the history of `main`, so a secret in it must be revoked ("A public secret" in
 `.claude/skills/workflow-common/EXPORT.md`). In a ticket, a PR, a commit message or a record, do
 not name the edited item or say why it was edited: GitHub keeps the edit history of a text, so the

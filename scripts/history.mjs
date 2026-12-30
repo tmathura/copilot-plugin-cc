@@ -1,7 +1,8 @@
 // Keep the history of each change in the repo ("History" in docs/development.md).
 // Usage: node scripts/history.mjs <command>
-//   export [--finds <path>] [--acknowledged <path>] [--terms <path>] [--export-base <ref>]
-//          read GitHub, write the raw copies under docs/history/github/, then build
+//   export [--full] [--finds <path>] [--acknowledged <path>] [--terms <path>] [--export-base <ref>]
+//          read GitHub, write the raw copies under docs/history/github/, then build; it reads the
+//          comments and reviews of the changed items only, or of all with --full or --export-base
 //   build  write the entries and the generated pages from the raw copies (no network)
 //   check [--terms <path>]
 //          fail when a page is stale, an entry is malformed, a link is dead or text is sensitive
@@ -764,7 +765,7 @@ const OWN_BLOCK = /^kind: "(?:issue|pull|release|release-run)"$/;
 // The key names that this script writes. A line with another key was added by a person.
 export const OWN_KEYS = new Set(
   (
-    "kind number id title state state_reason labels author created_at closed_at merged_at merge_commit head base url " +
+    "kind number id title state state_reason labels author created_at updated_at closed_at merged_at merge_commit head base url " +
     "headings body_text body_lines version_set release_runs tag name draft prerelease published_at target tag_commit version pr ticket date gone"
   ).split(" ")
 );
@@ -891,6 +892,96 @@ class Failure extends Error {
   }
 }
 
+// The release run table in the copy of a merged PR, as a list of comments: empty when the copy names
+// no release run, and null when the table is not clear. A comment can hold text in the form of a
+// raw copy, so a second match means that only GitHub can tell which one is the owner's table. The
+// pattern consumes nothing, because a false header could otherwise hide the real one in its text.
+// A header that the table itself quotes cuts the match off, so it must be the whole table of the
+// release run entry on disk.
+function keptRuns(root, text, top) {
+  if (!Array.isArray(top.release_runs)) {
+    return null;
+  }
+  if (top.release_runs.length === 0) {
+    return [];
+  }
+  const found = [...text.matchAll(/(?=\n\*\*\*\n\n\*\*Comment\*\* by `([^`\n]+)`, (\S+), (\S+)\n\n([\s\S]*?)(?:\n\n\*\*\*\n\n\*\*[^\n]+\*\* by `|\n$))/g)]
+    .map(([, author, created_at, url, body]) => ({ author, created_at, url, body }))
+    .filter((comment) => comment.author === OWNER && comment.body.split("\n")[0] === `Release run ${top.release_runs[0]}`);
+  if (found.length !== 1) {
+    return null;
+  }
+  const table = found[0].body.split("\n").slice(1).join("\n").trim();
+  try {
+    const entry = readText(path.join(root, runEntryFile(top, top.release_runs[0]))).replace(/\r\n/g, "\n");
+    return entry.endsWith(`rewrites this file.\n\n${table}\n`) ? found : null;
+  } catch {
+    return null; // no entry, or one that the loop over the files on disk names
+  }
+}
+
+// The fields of the top block of an issue or a PR that come from GitHub's list, without the time.
+const listFields = (kind, item) => ({
+  title: item.title,
+  labels: item.labels.map((label) => label.name).sort(),
+  author: item.user?.login ?? "ghost",
+  created_at: item.created_at,
+  closed_at: item.closed_at,
+  url: item.html_url,
+  ...(kind === "issue"
+    ? { state: item.state, state_reason: item.state_reason ?? null }
+    : {
+        state: item.merged_at ? "merged" : item.state,
+        draft: item.draft,
+        merged_at: item.merged_at,
+        merge_commit: item.merged_at ? item.merge_commit_sha : null,
+        head: item.head.ref,
+        base: item.base.ref
+      })
+});
+
+// A copy can be changed by hand, and a pattern alone also accepts a list with one time.
+const isTime = (value) => typeof value === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value);
+
+// The raw copy on disk of an issue or a PR in GitHub's list: its top block, its release run table,
+// and its `text` when the item did not change, so that its details need no read (else null). Null
+// when there is no copy that this script can use; the export then writes it again.
+function copyOnDisk(root, kind, item, terms) {
+  let text;
+  let top;
+  try {
+    text = readText(path.join(root, rawFile(kind, item))).replace(/\r\n/g, "\n");
+    top = parseTop(text);
+  } catch {
+    return null; // the loop over the files on disk names a file that cannot be read
+  }
+  const types = { ...TOP_FIELDS[kind], ...(kind === "pull" ? { version_set: "string?" } : {}) };
+  if (top.kind !== kind || top.number !== item.number || handLines(text).length > 0 || Object.entries(types).some(([key, type]) => !fieldIs(top[key], type))) {
+    return null;
+  }
+  const runs = kind === "pull" ? keptRuns(root, text, top) : [];
+  // A copy with no real stored time counts as changed. GitHub gives no new time for
+  // a renamed label or user, so the values count too. A redacted value differs: one more read.
+  const same =
+    isTime(top.updated_at) &&
+    item.updated_at <= top.updated_at &&
+    !top.gone &&
+    Object.entries(listFields(kind, item)).every(([key, value]) => JSON.stringify(top[key]) === JSON.stringify(value));
+  return { top, runs, text: same && runs !== null && scanFile(text, terms).length === 0 ? text : null };
+}
+
+// The raw copy on disk when it differs from `text`, its new text, only by an older `updated_at`; else null.
+function olderCopy(root, file, text) {
+  try {
+    const disk = readText(path.join(root, file));
+    const [was, now] = [parseTop(disk).updated_at, parseTop(text).updated_at];
+    const older = isTime(was) && was < now;
+    return older && text.replace(`\nupdated_at: "${now}"\n`, `\nupdated_at: "${was}"\n`) === disk ? disk : null;
+  } catch {
+    return null; // no copy, or one that the loop over the files on disk names
+  }
+}
+
 // ---------------------------------------------------------------------------------------------
 // Read GitHub
 
@@ -918,7 +1009,9 @@ function isExportPull(pull, files) {
 // return the output text, or throw.
 // `find(text)` gives the sensitive finds of a text, with the private word list of the caller. A
 // tag with a find is not looked up, and each error text is cleaned with the same rule.
-export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
+// `copyOf(kind, item)` gives the raw copy of a listed item (`copyOnDisk`), or null when it has none.
+// With no `copyOf`, every item is read.
+export function readGitHub({ gh, git, find = (text) => findSensitive(text), copyOf = null }) {
   const safe = (error) => errorText(error, find);
   const json = (args, what) => {
     let out;
@@ -944,34 +1037,35 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
     }
   };
 
-  const comments = new Map();
-  for (const comment of pages("issues/comments?per_page=100")) {
+  // Both lists are read before any comment, so a stored time is never newer than the comments.
+  const listedIssues = pages("issues?state=all&per_page=100").filter((item) => !item.pull_request);
+  const listed = pages("pulls?state=all&per_page=100");
+  // A read of every item takes all comments of the repo in one call.
+  const all = new Map();
+  for (const comment of copyOf === null ? pages("issues/comments?per_page=100") : []) {
     const number = Number(comment.issue_url.split("/").pop());
-    const list = comments.get(number) ?? [];
-    list.push({
+    all.set(number, [...(all.get(number) ?? []), comment]);
+  }
+  const commentsOf = (number) =>
+    (copyOf === null ? (all.get(number) ?? []) : pages(`issues/${number}/comments?per_page=100`)).map((comment) => ({
       id: comment.id,
       author: comment.user?.login ?? "ghost",
       created_at: comment.created_at,
       url: comment.html_url,
       body: lf(comment.body)
-    });
-    comments.set(number, list);
-  }
-  const common = (item) => ({
+    }));
+  // `kept` is the text of a copy that stays as it is. The time is that of the list, which is read
+  // before the details: an item that changes in between is read again by the next export.
+  const common = (kind, item, copy) => ({
     number: item.number,
-    title: item.title,
-    labels: item.labels.map((label) => label.name).sort(),
-    author: item.user?.login ?? "ghost",
-    created_at: item.created_at,
-    closed_at: item.closed_at,
-    url: item.html_url,
+    ...listFields(kind, item),
+    updated_at: item.updated_at,
     body: lf(item.body),
-    comments: comments.get(item.number) ?? []
+    kept: copy?.text ?? null,
+    comments: copy?.text ? copy.runs : commentsOf(item.number)
   });
 
-  const issues = pages("issues?state=all&per_page=100")
-    .filter((item) => !item.pull_request)
-    .map((item) => ({ ...common(item), state: item.state, state_reason: item.state_reason ?? null }));
+  const issues = listedIssues.map((item) => common("issue", item, copyOf?.("issue", item)));
 
   // The early commits of this repo have no package.json: that is no version, not a failure.
   const version = (ref) => {
@@ -986,20 +1080,18 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
     }
   };
   const pulls = [];
-  const listed = pages("pulls?state=all&per_page=100");
   // After the list: a PR merged while the export reads GitHub then has its commit here too.
   gitText(["fetch", "origin", "main"], "fetch origin main");
   for (const item of listed) {
+    const copy = copyOf?.("pull", item);
     const pull = {
-      ...common(item),
-      state: item.merged_at ? "merged" : item.state,
-      draft: item.draft,
-      merged_at: item.merged_at,
-      merge_commit: item.merged_at ? item.merge_commit_sha : null,
-      head: item.head.ref,
+      ...common("pull", item, copy),
       head_repo: item.head.repo?.full_name ?? null,
-      base: item.base.ref
+      reviews: [],
+      threads: [],
+      version_set: null
     };
+    pulls.push(pull);
     // An export PR is left out of the copies, but its text is read and checked as any PR's: a
     // secret posted on it later is public too.
     if (exportCandidate(pull)) {
@@ -1008,6 +1100,14 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
         file.previous_filename ? [file.filename, file.previous_filename] : [file.filename]
       );
       pull.exported = isExportPull(pull, files);
+    }
+    // Only `main` is fetched. A PR that merged into another branch has no commit here to read.
+    if (pull.merge_commit && pull.base === "main" && !pull.exported) {
+      pull.version_set =
+        copy?.top.merge_commit === pull.merge_commit ? copy.top.version_set : raisedVersion(version(pull.merge_commit), version(`${pull.merge_commit}^`));
+    }
+    if (pull.kept !== null) {
+      continue;
     }
     // A pending review is a draft that only its author can see. It is checked as text that is
     // not public, and is not copied.
@@ -1065,12 +1165,6 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
         pending: comment.state === "PENDING"
       }))
     }));
-    pull.version_set = null;
-    // Only `main` is fetched. A PR that merged into another branch has no commit here to read.
-    if (pull.merge_commit && pull.base === "main" && !pull.exported) {
-      pull.version_set = raisedVersion(version(pull.merge_commit), version(`${pull.merge_commit}^`));
-    }
-    pulls.push(pull);
   }
 
   // The tags on GitHub, to tell whether the tag of a draft release is public already.
@@ -1147,6 +1241,9 @@ export function raisedVersion(after, before) {
 
 const RAW_NOTE = "Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this file.";
 
+const rawFile = (kind, item) => `${RAW}/${month(item.created_at)}/${kind}-${pad(item.number)}.md`;
+const runEntryFile = (pull, version) => `${HISTORY}/${month(pull.merged_at)}/release-run-${safeTag(version)}.md`;
+
 // The stored form of a text: blank lines at the start and white space at the end go. The indent
 // of the first line stays, so the headings read from it are those that the copy holds.
 const stored = (text) => text.replace(/^(?:[ \t]*\n)+/, "").trimEnd();
@@ -1188,7 +1285,7 @@ export function renderRaw(data, clean, refused = []) {
   const hidden = { public: false };
   const runDates = new Map();
   for (const issue of data.issues) {
-    const file = `${RAW}/${month(issue.created_at)}/issue-${pad(issue.number)}.md`;
+    const file = rawFile("issue", issue);
     const title = clean(issue.title, issue.url);
     const body = stored(clean(issue.body, issue.url));
     const author = clean(issue.author, issue.url);
@@ -1203,16 +1300,17 @@ export function renderRaw(data, clean, refused = []) {
       labels: issue.labels.map((name) => clean(name, issue.url)),
       author,
       created_at: issue.created_at,
+      updated_at: issue.updated_at,
       closed_at: issue.closed_at,
       url: issue.url,
       ...filled(body),
       body_lines: raw.body_lines
     });
-    put(file, `${top}${raw.text}`);
+    put(file, issue.kept ?? `${top}${raw.text}`);
   }
 
   for (const pull of data.pulls) {
-    const file = `${RAW}/${month(pull.created_at)}/pull-${pad(pull.number)}.md`;
+    const file = rawFile("pull", pull);
     const title = clean(pull.title, pull.url);
     const body = stored(clean(pull.body, pull.url));
     const author = clean(pull.author, pull.url);
@@ -1252,6 +1350,7 @@ export function renderRaw(data, clean, refused = []) {
       labels,
       author,
       created_at: pull.created_at,
+      updated_at: pull.updated_at,
       closed_at: pull.closed_at,
       merged_at: pull.merged_at,
       merge_commit: pull.merge_commit,
@@ -1263,10 +1362,10 @@ export function renderRaw(data, clean, refused = []) {
       version_set: pull.version_set,
       release_runs: runs.map((run) => run.version)
     });
-    put(file, `${top}${raw.text}`);
+    put(file, pull.kept ?? `${top}${raw.text}`);
 
     for (const run of runs) {
-      const runFile = `${HISTORY}/${month(pull.merged_at)}/release-run-${safeTag(run.version)}.md`;
+      const runFile = runEntryFile(pull, run.version);
       const ticket = /^\[#(\d+)\]/.exec(pull.title);
       const runTop = renderTop({
         kind: "release-run",
@@ -2471,6 +2570,7 @@ export function exportHistory({
   acknowledged: acknowledgedPath = null,
   terms: termsPath = null,
   exportBase = null,
+  full = false,
   write = defaultWrite,
   rename = fs.renameSync,
   log: print = console.error
@@ -2496,7 +2596,16 @@ export function exportHistory({
       throw new Failure(2, `cannot read the --terms or --acknowledged file: ${unquoted(error)}`);
     }
 
-    const data = readGitHub({ gh, git, find: (text) => findSensitive(text, terms) });
+    const finishing = fs.existsSync(path.join(root, MARKER));
+    // The proof for an export PR reads all, so that it finds a copy that was changed by hand. A
+    // cut-off run can have left newer copies than those at their paths, so then all is read too.
+    const readAll = full || exportBase !== null || finishing;
+    const data = readGitHub({
+      gh,
+      git,
+      find: (text) => findSensitive(text, terms),
+      copyOf: readAll ? null : (kind, item) => copyOnDisk(root, kind, item, terms)
+    });
     const fresh = [];
     const reportKeys = new Set();
     let blocked = false;
@@ -2626,7 +2735,6 @@ export function exportHistory({
     // built from that copy: the copy stays, written again from GitHub as for any merged PR. When
     // the marker of a cut-off run is there, `dropLeftovers` below finishes that run: a `.pending`
     // copy counts, and a copy that the marker lists for deletion does not.
-    const finishing = fs.existsSync(path.join(root, MARKER));
     let deleting = [];
     try {
       deleting = finishing ? JSON.parse(fs.readFileSync(path.join(root, MARKER), "utf8")) : [];
@@ -2646,6 +2754,13 @@ export function exportHistory({
     const renderFailure = failureOf(() => {
       files = renderRaw(data, clean, refused);
     });
+    // GitHub moves the time of an issue when a commit or a PR names it, so each push of an export PR
+    // does. The proof for that PR keeps such a copy, or it would never end with no change.
+    if (exportBase !== null) {
+      for (const [file, text] of files) {
+        files.set(file, olderCopy(root, file, text) ?? text);
+      }
+    }
 
     // Lists every new find, then stops on a secret. It runs again when a kept copy adds a find.
     let reported = 0;
@@ -2997,8 +3112,8 @@ function main(argv) {
         return usage();
       }
       options[match[1]] = rest[index];
-    } else if (rest[index] === "--merge-message") {
-      options["merge-message"] = true;
+    } else if (rest[index] === "--merge-message" || rest[index] === "--full") {
+      options[rest[index].slice(2)] = true;
     } else if (rest[index].startsWith("--")) {
       return usage();
     } else {
@@ -3050,7 +3165,8 @@ function main(argv) {
         finds: options.finds ?? null,
         acknowledged: options.acknowledged ?? null,
         terms: options.terms ?? null,
-        exportBase: options["export-base"] ?? null
+        exportBase: options["export-base"] ?? null,
+        full: options.full === true
       });
     }
     if (command === "build" && rest.length === 0) {
@@ -3062,7 +3178,7 @@ function main(argv) {
       problems.forEach((problem) => console.error(problem));
       return problems.length > 0 ? 1 : 0;
     }
-    if (command === "scan" && names.length > 0 && options["export-base"] === undefined) {
+    if (command === "scan" && names.length > 0 && options["export-base"] === undefined && !options.full) {
       return scanCommand(names, options, termsOf(), outside);
     }
     return usage();
@@ -3158,7 +3274,7 @@ function scanCommand(names, options, terms, outside) {
 
 function usage() {
   console.error(
-    "usage: node scripts/history.mjs export [--finds <path>] [--acknowledged <path>] [--terms <path>] [--export-base <ref>]\n" +
+    "usage: node scripts/history.mjs export [--full] [--finds <path>] [--acknowledged <path>] [--terms <path>] [--export-base <ref>]\n" +
       "       node scripts/history.mjs build\n" +
       "       node scripts/history.mjs check [--terms <path>]\n" +
       "       node scripts/history.mjs scan [--terms <path>] [--merge-message]\n" +
