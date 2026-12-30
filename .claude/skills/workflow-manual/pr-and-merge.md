@@ -207,9 +207,8 @@ To merge:
      the file that you sent. If not, say it in the report.
    - When a criterion is not met, the issue has one comment of the owner's login with the first line
      `Acceptance criteria that are not met`, and one line for each such criterion with its reason. Edit that comment
-     when it is there already. When no box of the live body is open any more, the text after its first line is
-     `All of them are met now.`
-     Check the text first ("Sensitive text").
+     when it is there already. When no box under `## Acceptance criteria` of the live body is open
+     any more, the text after its first line is `All of them are met now.` Check the text first ("Sensitive text").
 
    Do the export after point 8
    whatever the release run gave. Do not ask before its merge: the answer to the merge question above

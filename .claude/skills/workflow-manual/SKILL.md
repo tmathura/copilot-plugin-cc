@@ -191,6 +191,7 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
   its acceptance criteria, and add the dated scope line ("Tickets"). A plan that drops or weakens a criterion departs
   from the issue: ask the owner before you edit it, when the owner has not allowed it yet
   (`workflow-auto`: Not done). On a no, the plan gets the criterion back and is reviewed again.
+  When the owner changed the issue after that review, the issue wins: bring the plan in line with it, and review it again.
 - Before you write code, say in a few lines which files you will change and why.
 - The implementation (`tasks.md`, `/speckit-bug-fix` or the edits of a plan-mode plan) runs in a
   subagent with its model: read "Subagents" in REFERENCE.md. The decisions below stay in the main

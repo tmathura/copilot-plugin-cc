@@ -107,8 +107,8 @@ that is done already:
    table and the PR was merged less than 2 hours ago, because another checkout can still be at work on it. A
    stop in this part ends only this part, but a public secret stops the run at once.
 5. The ticks and the history export: Step 9, point 9. Do both once for the issue: with its newest merged PR,
-   after part 4 of that PR. When part 4 stopped because another checkout can still be at work on the release, do neither,
-   and say in the report that a later run does them. Skip the export when
+   after part 4 of that PR. When another session or checkout can still be at work on the release run or on the publish,
+   do neither, and say in the report that a later run does them. Skip the export when
    `git -C "$MAIN" grep -lF -e "- PR: [#<PR number>]" origin/main -- docs/history` prints a file. Step 1 of
    `EXPORT.md` makes no second export. When this run has no answer yet that allows a merge for this ticket, ask
    before the export starts: **Make the export PR and merge it (Recommended)** / **Skip the export**. The first answer covers the
