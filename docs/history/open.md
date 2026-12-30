@@ -19,7 +19,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
 - [#165 Add badges and a note on AI use to the README](github/2026/11/issue-165.md) (`documentation`)
 - [#177 Read only the changed items in a history export](github/2026/12/issue-177.md) (`enhancement`)
-- [#195 Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings](github/2026/12/issue-195.md) (`enhancement`)
 - [#203 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-203.md) (`enhancement`)
 - [#204 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-204.md) (`enhancement`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
