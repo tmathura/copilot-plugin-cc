@@ -133,5 +133,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-30: [#129 Correct the small mistakes the documentation review found](ticket-129.md). Commit `a1c249d`, PR #435, merged, not a release.
 - 2026-12-30: [#132 Say which scripts Principle V covers](ticket-132.md). Commit `caaf9e5`, PR #437, merged, not a release.
 - 2026-12-30: [#165 Add badges and a note on AI use to the README](ticket-165.md). Commit `3fbb00f`, PR #440, merged, not a release.
+- 2026-12-30: [#439 Wait for the end of the worker in the GH_TOKEN test](ticket-439.md). Commit `281767e`, PR #442, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
