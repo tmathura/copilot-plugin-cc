@@ -11,7 +11,9 @@ First read the repo's `.claude/skills/workflow-common/REFERENCE.md`, as its "Rea
 says. Read `EXPORT.md` next to it too ("Sensitive text"). Only the owner starts this skill, because an
 audit costs a lot. `workflow-auto` only says when one is due.
 
-Keep the state of the audit in `<scratchpad>/workflow-audit.md`: the commit, the file lists, each finding with its mark, and the owner's answer. After
+Keep the state of the audit in `<scratchpad>/workflow-audit.md`: the commit, the file lists, each finding with its mark, each draft, and the owner's
+answer. Write there before each issue, comment or close that it starts, and right after it, with the number or the link. When a start has no result,
+look on GitHub if it is done before you do it again. After
 a summary of the conversation, first read this file, the `REFERENCE.md` and `EXPORT.md` of the workflow, and that state file again.
 
 A case not covered here: stop and ask.
@@ -54,7 +56,7 @@ with no proof apart from the findings. When a file of a list was not read, send 
 Check each finding against the code yourself, as "Checking review findings" in REFERENCE.md says, but not the rule there on the behaviour of `main`:
 an audit looks for defects of `main`. Drop what is not true, and say why.
 
-For each one that is left, search the open and the closed issues. A closed duplicate points to another issue: follow it. Then the finding is one of these:
+For each one that is left, search the open and the closed issues, and check their text before you read it ("Each read of GitHub text" in `EXPORT.md`). A closed duplicate points to another issue: follow it. Then the finding is one of these:
 
 - **new:** one issue, in the ticket standard ("Tickets" in `docs/development.md`);
 - **a new fact on an open issue:** one comment there;
@@ -66,16 +68,16 @@ A defect that could be used to attack users goes in no public issue. Tell only t
 
 ## 5. Ask the owner
 
-Show the findings, the drafts of the issues and comments, the suspicions and what was dropped. Ask: **Create all as drafted (Recommended)** /
-**Choose which** / **Stop**. Post nothing before this answer. Then make each issue with `workflow-ticket`, and post the comments.
+Show the findings, the drafts of the issues, the comments and the record (step 6), the suspicions and what was dropped. Ask: **Create all as drafted (Recommended)** /
+**Choose which** / **Stop**. Post nothing before this answer. Then make each issue with `workflow-ticket`, and post the comments, each one after both checks of "Sensitive text".
 
 ## 6. Write the record
 
 Do this when the last issue and comment is posted. Make one more issue with `workflow-ticket`, with the label `documentation` and the title
 `Audit the whole repo at vX.Y.Z`. The owner's answer in step 5 approves its draft too, so pass it as approved. It has the four sections of a ticket, and
 it names the commit, the areas, the number of files read, the issue numbers, and what was not read. Say nothing in it of a defect that went to the owner
-only. Close it at once: `gh issue close <n> -R tmathura/copilot-plugin-cc`. The next count starts from there. After **Stop**, ask if the audit counts. If
-it does, make the record.
+only. Close it at once: `gh issue close <n> -R tmathura/copilot-plugin-cc`. The next count starts from there. After **Stop**, show the draft of the
+record as it is then, and ask if the audit counts. If it does, make the record.
 
 Report the record, the issues, and each read that did not end.
 
