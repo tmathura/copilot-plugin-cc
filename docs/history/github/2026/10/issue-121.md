@@ -2,12 +2,12 @@
 kind: "issue"
 number: 121
 title: "Skip the symlink tests when the OS refuses to create a symlink"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:19Z"
-closed_at: null
+closed_at: "2026-12-30T08:29:26Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/121"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
