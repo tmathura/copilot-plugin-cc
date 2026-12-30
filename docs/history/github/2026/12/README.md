@@ -76,6 +76,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #345: Do not wait in the SessionEnd tests for a program that the hook kept](issue-345.md), closed
 - [Issue #351: Do not ask by process number whether a stopped program has ended](issue-351.md), closed
 - [Issue #354: Stop a test when a git command of its setup fails](issue-354.md), closed
+- [Issue #439: Wait for the end of the worker in the GH_TOKEN test](issue-439.md), open
 - [PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
 - [PR #178: Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), open
 - [PR #211: Bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
@@ -172,6 +173,7 @@ Built by `npm run history`. Do not edit.
 - [PR #433: \[#195\] Deny unsafe git calls in the shared settings](pull-433.md), merged
 - [PR #435: \[#129\] Correct the small mistakes the documentation review found](pull-435.md), merged
 - [PR #437: \[#132\] Say which scripts Principle V covers](pull-437.md), merged
+- [PR #440: \[#165\] Add badges and a note on AI use to the README](pull-440.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

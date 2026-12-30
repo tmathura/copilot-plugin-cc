@@ -2,16 +2,16 @@
 kind: "issue"
 number: 165
 title: "Add badges and a note on AI use to the README"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-11-15T20:07:45Z"
-closed_at: null
+closed_at: "2026-12-30T02:52:12Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/165"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,62]
+body_lines: [10,63]
 ---
 
 # Issue #165: Add badges and a note on AI use to the README
@@ -66,6 +66,7 @@ Below the two intro paragraphs of `README.md`, and above `## What you get`:
 - [ ] Each statement in the note matches `docs/development.md` and the workflow skills.
 - [ ] `npm test` and `claude plugin validate .` pass.
 
+Scope, 2026-12-30: the note leaves out what is not true today. The macOS CI job is paused, so the note names Ubuntu and Windows only. The owner approves a plan only when a ticket starts without an issue, so the note does not name the plan. The owner approves each merge, or starts a run that merges by the project's rules, and the note says so.
 
 ## Plan comparison
 
