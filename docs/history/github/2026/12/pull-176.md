@@ -1,7 +1,7 @@
 ---
 kind: "pull"
 number: 176
-title: "build(deps): bump actions/setup-node from 6.3.0 to 7.2.0"
+title: "Bump actions/setup-node from 6.3.0 to 7.2.0"
 state: "open"
 draft: false
 labels: ["dependencies","github_actions"]
@@ -20,7 +20,7 @@ version_set: null
 release_runs: []
 ---
 
-# PR #176: build(deps): bump actions/setup-node from 6.3.0 to 7.2.0
+# PR #176: Bump actions/setup-node from 6.3.0 to 7.2.0
 
 Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this file.
 
@@ -140,7 +140,7 @@ Bumps [actions/setup-node](https://github.com/actions/setup-node) from 6.3.0 to 
 > - **Layers**: Organization UI
 > - **Review profile**: CHILL
 > - **Plan**: Advanced
-> - **Run ID**: `89266ff0-86c3-42c4-9cd3-5bdb1d1f7f96`
+> - **Run ID**: `f279a96a-e47d-40cc-bf7a-41c707489089`
 > 
 > </dd>
 > </dl>
