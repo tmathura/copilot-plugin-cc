@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-30T05:37:22Z
+- Newest event in the raw copies: 2026-12-30T06:17:18Z
 - Last release: [v1.0.63](github/2026/12/release-v1.0.63.md), published 2026-12-27
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-30: [#138 Say in the delta error which kind of previous page the builder found](2026/12/ticket-138.md), merged, not a release
 - 2026-12-30: [#137 Decide whether a page with an empty snapshot counts as a previous page](2026/12/ticket-137.md), merged, not a release
 - 2026-12-30: [#136 Read the previous spec review page once when --out names the same file](2026/12/ticket-136.md), merged, not a release
 - 2026-12-30: [#135 Reject empty header values in the spec review page builder](2026/12/ticket-135.md), merged, not a release
 - 2026-12-30: [#439 Wait for the end of the worker in the GH_TOKEN test](2026/12/ticket-439.md), merged, not a release
-- 2026-12-30: [#165 Add badges and a note on AI use to the README](2026/12/ticket-165.md), merged, not a release
 
-## Open (13 issues, 4 PRs)
+## Open (12 issues, 4 PRs)
 
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
@@ -29,4 +29,4 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
 - [#139 Use contextlib.suppress for the temp file cleanup in the builder](github/2026/10/issue-139.md) (`enhancement`)
 
-The newest 10 of 17. All of them: [open issues and PRs](open.md).
+The newest 10 of 16. All of them: [open issues and PRs](open.md).

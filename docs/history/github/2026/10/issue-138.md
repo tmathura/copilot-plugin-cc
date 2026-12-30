@@ -2,12 +2,12 @@
 kind: "issue"
 number: 138
 title: "Say in the delta error which kind of previous page the builder found"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T20:26:35Z"
-closed_at: null
+closed_at: "2026-12-30T06:17:18Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/138"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true

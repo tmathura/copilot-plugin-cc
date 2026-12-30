@@ -9,7 +9,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#121 Skip the symlink tests when the OS refuses to create a symlink](github/2026/10/issue-121.md) (`enhancement`)
 - [#131 Run claude plugin validate in CI](github/2026/10/issue-131.md) (`enhancement`)
 - [#133 Add a whole-repo audit to the workflow at a fixed interval](github/2026/10/issue-133.md) (`enhancement`, `question`): waits for the owner
-- [#138 Say in the delta error which kind of previous page the builder found](github/2026/10/issue-138.md) (`bug`)
 - [#139 Use contextlib.suppress for the temp file cleanup in the builder](github/2026/10/issue-139.md) (`enhancement`)
 - [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
 - [#177 Read only the changed items in a history export](github/2026/12/issue-177.md) (`enhancement`)
