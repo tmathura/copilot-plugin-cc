@@ -58,7 +58,7 @@ Another repo with a similar workflow added fixed box colours and GitHub alert bo
 - [ ] The skill says the build cannot check boxes or colours, and who checks them.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
-
+Scope, 2026-12-30: the build can check alert boxes after all. GitHub's renderer API gives a box that it draws its own element, and leaves the marker of a wrong box as text. So the build refuses a page with such a marker, and the skill says that. Colours and the drawing of a diagram are still checked by eye. This replaces the part on boxes in "What the build cannot check" and in the fourth criterion.
 
 ## Plan comparison
 

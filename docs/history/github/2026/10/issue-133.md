@@ -4,7 +4,7 @@ number: 133
 title: "Add a whole-repo audit to the workflow at a fixed interval"
 state: "open"
 state_reason: null
-labels: ["enhancement","question"]
+labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:53Z"
 closed_at: null
