@@ -70,7 +70,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #118: Leave a queued job unclaimed when its session is closed](issue-118.md), closed
 - [Issue #119: Remove the job and log files of a background launch that fails](issue-119.md), closed
 - [Issue #120: Keep the answer of a finished run whose Copilot could not be stopped](issue-120.md), closed
-- [Issue #121: Skip the symlink tests when the OS refuses to create a symlink](issue-121.md), open
+- [Issue #121: Skip the symlink tests when the OS refuses to create a symlink](issue-121.md), closed
 - [Issue #122: Handle a review or comment with no user in poll-reviews](issue-122.md), closed
 - [Issue #123: List every accepted flag in the command hints and the companion usage text](issue-123.md), closed
 - [Issue #124: Decide what to do with code that has no caller or runs twice](issue-124.md), closed

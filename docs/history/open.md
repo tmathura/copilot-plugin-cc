@@ -6,7 +6,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 
 - [#94 Handle Dependabot PRs as normal tickets](github/2026/10/issue-094.md) (`enhancement`)
 - [#109 Tick the acceptance criteria when a ticket is done](github/2026/10/issue-109.md) (`enhancement`)
-- [#121 Skip the symlink tests when the OS refuses to create a symlink](github/2026/10/issue-121.md) (`enhancement`)
 - [#131 Run claude plugin validate in CI](github/2026/10/issue-131.md) (`enhancement`)
 - [#133 Add a whole-repo audit to the workflow at a fixed interval](github/2026/10/issue-133.md) (`enhancement`, `question`): waits for the owner
 - [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
@@ -14,6 +13,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#203 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-203.md) (`enhancement`)
 - [#204 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-204.md) (`enhancement`)
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
+- [#457 Accept a slow git in the SessionEnd tests with core.worktree](github/2026/12/issue-457.md) (`bug`)
 
 ## PRs
 

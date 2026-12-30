@@ -11,7 +11,7 @@ closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/131"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,42]
+body_lines: [10,43]
 ---
 
 # Issue #131: Run claude plugin validate in CI
@@ -45,6 +45,7 @@ CI runs `claude plugin validate .` on every PR and on every push to `main`, and 
 - [ ] `docs/development.md` and `REFERENCE.md` say what CI runs.
 - [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
+Scope, 2026-12-30: CI does not run the validation on macOS, because the macOS job is paused (#244). The step stands in the job that all systems share, so macOS gets it when that job is turned on again.
 
 ## Plan comparison
 
