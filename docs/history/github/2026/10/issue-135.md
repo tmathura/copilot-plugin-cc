@@ -2,12 +2,12 @@
 kind: "issue"
 number: 135
 title: "Reject empty header values in the spec review page builder"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T20:26:25Z"
-closed_at: null
+closed_at: "2026-12-30T04:11:20Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/135"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
