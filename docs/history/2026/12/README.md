@@ -136,5 +136,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-30: [#439 Wait for the end of the worker in the GH_TOKEN test](ticket-439.md). Commit `281767e`, PR #442, merged, not a release.
 - 2026-12-30: [#135 Reject empty header values in the spec review page builder](ticket-135.md). Commit `972dd3f`, PR #444, merged, not a release.
 - 2026-12-30: [#136 Read the previous spec review page once when --out names the same file](ticket-136.md). Commit `f905e04`, PR #446, merged, not a release.
+- 2026-12-30: [#137 Decide whether a page with an empty snapshot counts as a previous page](ticket-137.md). Commit `2be0010`, PR #448, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

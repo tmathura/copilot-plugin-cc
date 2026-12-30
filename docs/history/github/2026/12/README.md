@@ -177,6 +177,7 @@ Built by `npm run history`. Do not edit.
 - [PR #442: \[#439\] Wait for the end of the worker in the GH_TOKEN test](pull-442.md), merged
 - [PR #444: \[#135\] Reject empty header values in the spec review page builder](pull-444.md), merged
 - [PR #446: \[#136\] Read the previous review page only once](pull-446.md), merged
+- [PR #448: \[#137\] Do not count an empty snapshot as a previous page](pull-448.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
