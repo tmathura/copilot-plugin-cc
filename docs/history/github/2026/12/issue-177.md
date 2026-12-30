@@ -2,12 +2,13 @@
 kind: "issue"
 number: 177
 title: "Read only the changed items in a history export"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-09T09:47:16Z"
-closed_at: null
+updated_at: "2026-12-30T17:10:20Z"
+closed_at: "2026-12-30T17:10:20Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/177"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true

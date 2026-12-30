@@ -7,6 +7,7 @@ state_reason: "reopened"
 labels: ["documentation","duplicate"]
 author: "tmathura"
 created_at: "2026-11-15T00:28:57Z"
+updated_at: "2026-12-21T21:10:31Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/163"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Sensitive information"]

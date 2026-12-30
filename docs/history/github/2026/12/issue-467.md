@@ -7,6 +7,7 @@ state_reason: null
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-30T12:12:47Z"
+updated_at: "2026-12-30T13:01:56Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/467"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]

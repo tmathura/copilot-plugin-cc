@@ -7,6 +7,7 @@ draft: false
 labels: ["dependencies","javascript"]
 author: "dependabot[bot]"
 created_at: "2026-11-30T12:15:20Z"
+updated_at: "2026-12-14T12:13:01Z"
 closed_at: "2026-12-14T12:12:57Z"
 merged_at: null
 merge_commit: null
