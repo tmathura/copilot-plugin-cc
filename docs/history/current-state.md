@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-30T00:38:58Z
+- Newest event in the raw copies: 2026-12-30T01:18:03Z
 - Last release: [v1.0.63](github/2026/12/release-v1.0.63.md), published 2026-12-27
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-30: [#129 Correct the small mistakes the documentation review found](2026/12/ticket-129.md), merged, not a release
 - 2026-12-30: [#195 Deny pushes to main, force-pushes and edits of Spec Kit managed files in the shared settings](2026/12/ticket-195.md), merged, not a release
 - 2026-12-29: [#182 Add a command that counts review rounds and findings per reviewer](2026/12/ticket-182.md), merged, not a release
 - 2026-12-29: [#193 Give workflow-manual resume a table of where each ticket state resumes](2026/12/ticket-193.md), merged, not a release
 - 2026-12-29: [#210 Run speckit-analyze until it is clean, and stop to ask after three passes](2026/12/ticket-210.md), merged, not a release
-- 2026-12-29: [#181 Keep every review record of a spec or bug folder in a review-rounds.md file](2026/12/ticket-181.md), merged, not a release
 
-## Open (19 issues, 4 PRs)
+## Open (18 issues, 4 PRs)
 
 - [#314 Read the release again when GitHub's list does not show it yet](github/2026/12/issue-314.md) (`bug`)
 - [#250 Use the singular for a count of one in the history pages and the export message](github/2026/12/issue-250.md) (`bug`)
@@ -29,4 +29,4 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#165 Add badges and a note on AI use to the README](github/2026/11/issue-165.md) (`documentation`)
 - [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
 
-The newest 10 of 23. All of them: [open issues and PRs](open.md).
+The newest 10 of 22. All of them: [open issues and PRs](open.md).

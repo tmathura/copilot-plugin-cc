@@ -170,6 +170,7 @@ Built by `npm run history`. Do not edit.
 - [PR #429: \[#193\] Give the resume a table of where each state goes on](pull-429.md), merged
 - [PR #431: \[#182\] Add a command that counts review rounds and findings per reviewer](pull-431.md), merged
 - [PR #433: \[#195\] Deny unsafe git calls in the shared settings](pull-433.md), merged
+- [PR #435: \[#129\] Correct the small mistakes the documentation review found](pull-435.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

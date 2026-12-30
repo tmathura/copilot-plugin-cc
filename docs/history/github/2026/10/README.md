@@ -78,7 +78,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #126: Create the state folder with mode 0700 under CLAUDE_PLUGIN_DATA too](issue-126.md), closed
 - [Issue #127: Remove the patch folder when cancel stops a job on Windows](issue-127.md), closed
 - [Issue #128: Keep each fact in one doc and shorten the README differences section](issue-128.md), closed
-- [Issue #129: Correct the small mistakes the documentation review found](issue-129.md), open
+- [Issue #129: Correct the small mistakes the documentation review found](issue-129.md), closed
 - [Issue #130: Add the docs a new contributor and a user need](issue-130.md), closed
 - [Issue #131: Run claude plugin validate in CI](issue-131.md), open
 - [Issue #132: Say which scripts Principle V covers](issue-132.md), open
