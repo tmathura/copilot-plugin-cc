@@ -176,7 +176,8 @@ an old one) whose first lines give the argument, the instructions in force ("Own
    decided, also if you merge the PR yourself); upstream reports, with the command from
    `workflow-manual` Step 9, point 10; the issues this run skipped, with the reason; review comments
    and `decision:` comments from other people; each failed history export, and an export worktree or
-   branch that another run owns; and each new sensitive find with its kind and exact place, never its
+   branch that another run owns; "an audit is due", when "When an audit is due" in the `SKILL.md` of
+   `workflow-audit` says so (this skill never starts one); and each new sensitive find with its kind and exact place, never its
    value.
 4. **Done:** the issue, PR, merge commit, the release URL (or "not published" and why) and the
    run-table link if any, the rounds of each loop, and rejected findings with their reasons; the

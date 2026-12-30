@@ -173,7 +173,7 @@ function namesSection(text, section) {
 
 test("each workflow skill says once to stop and ask in a case it does not cover", () => {
   const skills = skillFiles.filter((name) => name.endsWith("/SKILL.md"));
-  assert.equal(skills.length, 7);
+  assert.equal(skills.length, 8);
   for (const file of skills) {
     const text = flat(readFileSync(new URL(file, SKILLS), "utf8"));
     assert.equal(text.split("A case not covered here: stop and ask.").length - 1, 1, file);
