@@ -517,7 +517,7 @@ test("collectReviewContext skips untracked directories in working tree review", 
   assert.match(context.content, /### \.claude\/worktrees\/agent-test\/\n\(skipped: directory\)/);
 });
 
-// Windows can refuse a file link without extra rights. Then the test is skipped and this gives false.
+// Windows can refuse a file link without extra rights.
 function makeFileLink(t, target, link) {
   try {
     fs.symlinkSync(target, link);
