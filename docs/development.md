@@ -412,8 +412,9 @@ Things to know:
   the 10 newest open issues and PRs; `open.md` lists them all.
 - The raw copies are a reading copy. They cannot be loaded back into GitHub.
 
-After an edit of an old issue, PR or release, the export of the next ticket carries the edit: an
-export copies every change since the last one. An export sooner would not take the old text out
+After an edit of an old issue, PR or release, the export of the next ticket carries the edit. An edit
+that GitHub does not count as an update of the item, such as one of a review comment, needs an export
+with `--full`. An export sooner would not take the old text out
 of the history of `main`, so a secret in it must be revoked ("A public secret" in
 `.claude/skills/workflow-common/EXPORT.md`). In a ticket, a PR, a commit message or a record, do
 not name the edited item or say why it was edited: GitHub keeps the edit history of a text, so the

@@ -4012,6 +4012,22 @@ test("a copy with no stored time, or one that a person broke, is read again", ()
   }
 });
 
+test("a copy whose stored time is no time of GitHub is read again, and gets the real time and a new comment", () => {
+  for (const time of ['"unknown"', '["2099-01-01T00:00:00Z"]']) {
+    const root = makeRoot();
+    const state = TWO();
+    assert.equal(runExport(root, state).code, 0);
+    fs.writeFileSync(path.join(root, RAW_ISSUE), read(root, RAW_ISSUE).replace(/^updated_at: .*$/m, `updated_at: ${time}`));
+    state.comments.push(comment(1, { id: 60, body: "A new comment." }));
+    state.issues[0].updated_at = LATER;
+    const result = runExport(root, state);
+    assert.equal(result.code, 0, result.log);
+    assert.deepEqual(detailCalls(result.calls), ["comments 1"], time);
+    assert.equal(parseTop(read(root, RAW_ISSUE)).updated_at, LATER);
+    assert.match(read(root, RAW_ISSUE), /A new comment\./);
+  }
+});
+
 test("an item that is gone is marked, and is read again when it is back; a deleted release is marked", () => {
   const root = makeRoot();
   const state = TWO();

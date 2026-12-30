@@ -940,6 +940,9 @@ const listFields = (kind, item) => ({
       })
 });
 
+// A copy can be changed by hand, and a pattern alone also accepts a list with one time.
+const isTime = (value) => typeof value === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value);
+
 // The raw copy on disk of an issue or a PR in GitHub's list: its top block, its release run table,
 // and its `text` when the item did not change, so that its details need no read (else null). Null
 // when there is no copy that this script can use; the export then writes it again.
@@ -957,9 +960,10 @@ function copyOnDisk(root, kind, item, terms) {
     return null;
   }
   const runs = kind === "pull" ? keptRuns(root, text, top) : [];
-  // A copy with no stored time is not `<=`, so it counts as changed. GitHub gives no new time for
+  // A copy with no real stored time counts as changed. GitHub gives no new time for
   // a renamed label or user, so the values count too. A redacted value differs: one more read.
   const same =
+    isTime(top.updated_at) &&
     item.updated_at <= top.updated_at &&
     !top.gone &&
     Object.entries(listFields(kind, item)).every(([key, value]) => JSON.stringify(top[key]) === JSON.stringify(value));
@@ -971,7 +975,7 @@ function olderCopy(root, file, text) {
   try {
     const disk = readText(path.join(root, file));
     const [was, now] = [parseTop(disk).updated_at, parseTop(text).updated_at];
-    const older = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(was) && was < now;
+    const older = isTime(was) && was < now;
     return older && text.replace(`\nupdated_at: "${now}"\n`, `\nupdated_at: "${was}"\n`) === disk ? disk : null;
   } catch {
     return null; // no copy, or one that the loop over the files on disk names
