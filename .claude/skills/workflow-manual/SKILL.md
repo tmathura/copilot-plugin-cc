@@ -186,8 +186,8 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
 
 - For an existing issue that has not been planned yet, plan it first (see "Input", a ticket id with
   no branch), and add the comparison to the issue (REFERENCE.md "Blind plan").
-- When the plan review of an existing issue has ended, also on a resume, and the ticket has no commit yet, compare the
-  issue with the reviewed plan. Only where the plan changed what the issue asks for or decides, edit its text and
+- When the plan review of an existing issue has ended, also on a resume, and the branch has no commit of the ticket yet,
+  compare the issue with the reviewed plan. Only where the plan changed what the issue asks for or decides, edit its text and
   its acceptance criteria, and add the dated scope line ("Tickets"). A plan that drops or weakens a criterion departs
   from the issue: ask the owner before you edit it, when the owner has not allowed it yet
   (`workflow-auto`: Not done). On a no, take the end line of the plan review out of the issue, give
