@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-19T01:13:32Z"
-updated_at: "2026-12-28T11:46:00Z"
+updated_at: "2026-12-30T22:41:43Z"
 closed_at: "2026-12-28T11:46:00Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/208"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -51,10 +51,10 @@ Another repo with a similar workflow has all three rules in its bug triage.
 
 ## Acceptance criteria
 
-- [ ] `BUG-TRIAGE.md` asks for a reproducing test that fails before a logic bug fix.
-- [ ] The Constitution Check ends with a `Mode:` line, and `Mode: spec flow` sends the ticket to the spec flow.
-- [ ] A later fix deletes `test.md` before it changes the code.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `BUG-TRIAGE.md` asks for a reproducing test that fails before a logic bug fix.
+- [x] The Constitution Check ends with a `Mode:` line, and `Mode: spec flow` sends the ticket to the spec flow.
+- [x] A later fix deletes `test.md` before it changes the code.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

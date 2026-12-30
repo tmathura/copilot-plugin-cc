@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-24T20:26:23Z"
-updated_at: "2026-10-26T22:19:03Z"
+updated_at: "2026-12-30T22:39:49Z"
 closed_at: "2026-10-26T22:19:03Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/140"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -92,19 +92,19 @@ The timeline does show a start here. On PR #106, each of the 6 Copilot requests 
 
 ## Acceptance criteria
 
-- [ ] A dropped Copilot request is reported within about two minutes of the request, not after
+- [x] A dropped Copilot request is reported within about two minutes of the request, not after
       the 30-minute budget.
-- [ ] After a drop, the loop requests Copilot once more and waits again.
-- [ ] A second drop is recorded as "Copilot: not available" in the PR body's Review rounds, and
+- [x] After a drop, the loop requests Copilot once more and waits again.
+- [x] A second drop is recorded as "Copilot: not available" in the PR body's Review rounds, and
       the loop ends for that head without asking and without stopping a `workflow-auto` run.
-- [ ] A request that Copilot started on still waits for its review, and a review on the head
+- [x] A request that Copilot started on still waits for its review, and a review on the head
       still ends the wait with exit 0.
-- [ ] `REFERENCE.md`, `workflow-auto` and the script's usage comment say the same thing about the
+- [x] `REFERENCE.md`, `workflow-auto` and the script's usage comment say the same thing about the
       exit codes.
-- [ ] Tests cover the drop, the start then review, and the start with no review, with no call to
+- [x] Tests cover the drop, the start then review, and the start with no review, with no call to
       GitHub.
-- [ ] A CodeRabbit `success` status "Review rate limited" on the head does not end the wait.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A CodeRabbit `success` status "Review rate limited" on the head does not end the wait.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Plan comparison
 

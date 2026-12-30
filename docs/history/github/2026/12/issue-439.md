@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-30T02:35:08Z"
-updated_at: "2026-12-30T03:32:06Z"
+updated_at: "2026-12-30T22:43:24Z"
 closed_at: "2026-12-30T03:32:06Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/439"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,10 +43,10 @@ The test passes also when the worker has not removed its lock file yet at the mo
 
 ## Acceptance criteria
 
-- [ ] The test does not read the data folder while the lock file of the worker is there.
-- [ ] The test still fails when a file of the data folder holds the token.
-- [ ] Only the test file changes.
-- [ ] `npm test` passes.
+- [x] The test does not read the data folder while the lock file of the worker is there.
+- [x] The test still fails when a file of the data folder holds the token.
+- [x] Only the test file changes.
+- [x] `npm test` passes.
 
 Scope, 2026-12-30: the worker takes the state lock a second time after it has saved `completed` (`failWorkerJob` in `plugins/copilot/scripts/copilot-companion.mjs`). So a wait for the lock file is not enough: the test must wait until the worker process has ended. It queues the job with the start code of the plugin, runs the worker itself, and goes on when the worker has exited, as tests in `tests/runtime-jobs.test.mjs` do. This takes the place of the first solution requirement, and no poll is needed.
 

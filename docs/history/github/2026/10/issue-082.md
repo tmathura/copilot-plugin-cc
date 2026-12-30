@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-15T19:24:46Z"
-updated_at: "2026-10-19T19:23:19Z"
+updated_at: "2026-12-30T22:38:03Z"
 closed_at: "2026-10-19T19:23:19Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/82"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -65,13 +65,13 @@ Two parts of the ticket workflow cost more than they need to.
 
 ## Acceptance criteria
 
-- [ ] Each planning mode runs the blind plan before Claude's plan is shown, and the plan for approval
+- [x] Each planning mode runs the blind plan before Claude's plan is shown, and the plan for approval
       includes the comparison.
-- [ ] The reviewers' blind plans get only the issue text, not Claude's plan.
-- [ ] `code-review`, Codex and Copilot run in one parallel round on the committed branch, and Step 6
+- [x] The reviewers' blind plans get only the issue text, not Claude's plan.
+- [x] `code-review`, Codex and Copilot run in one parallel round on the committed branch, and Step 6
       and Step 7b are no longer separate stages.
-- [ ] `workflow-auto`, `REFERENCE.md` and `docs/development.md` match the new steps.
-- [ ] One ticket runs end to end with the new workflow.
+- [x] `workflow-auto`, `REFERENCE.md` and `docs/development.md` match the new steps.
+- [x] One ticket runs end to end with the new workflow.
 
 ## Plan comparison
 

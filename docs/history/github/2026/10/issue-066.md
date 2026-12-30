@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-13T21:15:41Z"
-updated_at: "2026-10-13T21:59:03Z"
+updated_at: "2026-12-30T22:37:39Z"
 closed_at: "2026-10-13T21:59:03Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/66"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -39,9 +39,9 @@ The workflow starts with `/workflow-start`. The other skills are `workflow-branc
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "cpcc-workflow\|cpcc workflow" --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=worktrees .` prints nothing.
-- [ ] The 6 folders in `.claude/skills/` are named `workflow-*`, and each `name:` field matches its folder.
-- [ ] `/workflow-start` loads, and the skills it calls resolve by their new names.
-- [ ] `npm test` passes.
+- [x] `grep -rn "cpcc-workflow\|cpcc workflow" --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=worktrees .` prints nothing.
+- [x] The 6 folders in `.claude/skills/` are named `workflow-*`, and each `name:` field matches its folder.
+- [x] `/workflow-start` loads, and the skills it calls resolve by their new names.
+- [x] `npm test` passes.
 
 2026-10-13: scope widened by the owner. The 6 headings `# cpcc workflow: ...` (5 `SKILL.md` and `REFERENCE.md`) become `# workflow: ...`, and the `.gitignore` comment "made by the cpcc workflow" becomes "made by the ticket workflow", so no old name is left. `workflow-common` has no `SKILL.md`, so 5 `name:` fields change.

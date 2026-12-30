@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-19T01:03:23Z"
-updated_at: "2026-12-22T23:50:57Z"
+updated_at: "2026-12-30T22:41:36Z"
 closed_at: "2026-12-22T23:50:57Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/205"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -53,11 +53,11 @@ Another repo with a similar workflow split its manual skill the same way it spli
 
 ## Acceptance criteria
 
-- [ ] `workflow-manual/SKILL.md` holds only the input, the ask rules, the short steps and a stub for each moved part.
-- [ ] Each moved part is in its own file, with its text unchanged except for pointers.
-- [ ] `REFERENCE.md` "Reading these files", `workflow-auto` and the after-compaction hook name the new files, and the hook test passes.
-- [ ] The PR body gives the size of `SKILL.md` before and after.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `workflow-manual/SKILL.md` holds only the input, the ask rules, the short steps and a stub for each moved part.
+- [x] Each moved part is in its own file, with its text unchanged except for pointers.
+- [x] `REFERENCE.md` "Reading these files", `workflow-auto` and the after-compaction hook name the new files, and the hook test passes.
+- [x] The PR body gives the size of `SKILL.md` before and after.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

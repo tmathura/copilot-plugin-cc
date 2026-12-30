@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:25Z"
-updated_at: "2026-12-27T02:50:16Z"
+updated_at: "2026-12-30T22:39:11Z"
 closed_at: "2026-12-27T02:50:16Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/123"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -46,10 +46,10 @@ Each command's `argument-hint` and the companion usage text list every flag the 
 
 ## Acceptance criteria
 
-- [ ] `review.md`, `adversarial-review.md` and `status.md` hints list `--model`/`-m`, and `--json`/`--poll-interval-ms`, as the parser accepts them.
-- [ ] The companion usage text lists `--model` for both review commands.
-- [ ] A test compares the hints with the parser for every command.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `review.md`, `adversarial-review.md` and `status.md` hints list `--model`/`-m`, and `--json`/`--poll-interval-ms`, as the parser accepts them.
+- [x] The companion usage text lists `--model` for both review commands.
+- [x] A test compares the hints with the parser for every command.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

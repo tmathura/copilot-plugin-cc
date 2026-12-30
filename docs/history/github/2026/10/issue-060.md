@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-13T17:35:58Z"
-updated_at: "2026-10-19T23:55:32Z"
+updated_at: "2026-12-30T22:37:30Z"
 closed_at: "2026-10-19T23:55:32Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/60"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -48,8 +48,8 @@ In a new ticket worktree, `npm run build` works without a manual step.
 
 ## Acceptance criteria
 
-- [ ] A new worktree made by `workflow-branch` passes `npm run build` with no manual step.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A new worktree made by `workflow-branch` passes `npm run build` with no manual step.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 2026-10-13: skill names updated, because #66 renamed the `cpcc-workflow-*` skills to `workflow-*`.

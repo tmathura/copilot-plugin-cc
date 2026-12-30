@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:12:58Z"
-updated_at: "2026-12-24T13:38:01Z"
+updated_at: "2026-12-30T22:38:48Z"
 closed_at: "2026-12-24T13:01:12Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/114"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -46,10 +46,10 @@ A stop signal goes only to a process that is still the job's companion or Copilo
 ## Acceptance criteria
 
 - [ ] A job whose stored pid now belongs to another process is cleared without killing that process, on Windows, macOS and Linux.
-- [ ] Cancel and SessionEnd still stop a live companion and its Copilot within their deadlines.
-- [ ] Tests cover the mismatch and the match.
-- [ ] No test uses the pid of an ended process as a dead pid.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes on Ubuntu and Windows.
+- [x] Cancel and SessionEnd still stop a live companion and its Copilot within their deadlines.
+- [x] Tests cover the mismatch and the match.
+- [x] No test uses the pid of an ended process as a dead pid.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes on Ubuntu and Windows.
 
 Scope change, 2026-12-24: added the two tests that use the pid of an ended process as a dead pid. The first one failed the Windows job of the CI run on `main` for #263 (run 51561999282, attempt 1: "outside Git, the gate runs with a note that there is no diff, and still removes stale folders"). The second one is in the test that #103 names as failed once. It is the same cause, pid reuse, so it belongs here.
 
@@ -101,3 +101,12 @@ Until this is fixed, the same test can still fail on rare occasions under heavy 
 **Comment** by `tmathura`, 2026-12-24T13:38:01Z, https://github.com/tmathura/copilot-plugin-cc/issues/114#issuecomment-8034718202
 
 Reported upstream: openai/codex-plugin-cc#881
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:38:48Z, https://github.com/tmathura/copilot-plugin-cc/issues/114#issuecomment-8236868025
+
+Acceptance criteria that are not met
+
+- A job whose stored pid now belongs to another process is cleared without killing that process, on Windows, macOS and Linux.
+  Reason: Tests with real processes ran on Windows and Linux, but the macOS check was tested only with simulated ps output, and the PR lists macOS as not checked, so it is not known that it works on a real macOS system.

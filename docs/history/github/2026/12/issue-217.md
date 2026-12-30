@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:25Z"
-updated_at: "2026-12-25T18:04:39Z"
+updated_at: "2026-12-30T22:41:53Z"
 closed_at: "2026-12-25T18:04:39Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/217"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,9 +44,9 @@ The run goes on and gives its result. The user can see that the log is incomplet
 
 ## Acceptance criteria
 
-- [ ] A test proves that a run completes when its log cannot be written.
-- [ ] A test proves that the first log error is shown on stderr, once.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test proves that a run completes when its log cannot be written.
+- [x] A test proves that the first log error is shown on stderr, once.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

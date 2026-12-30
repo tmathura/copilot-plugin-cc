@@ -2,13 +2,13 @@
 kind: "issue"
 number: 109
 title: "Tick the acceptance criteria when a ticket is done"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T08:04:22Z"
-updated_at: "2026-12-25T19:47:31Z"
-closed_at: null
+updated_at: "2026-12-30T22:45:56Z"
+closed_at: "2026-12-30T22:33:21Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/109"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
@@ -45,10 +45,10 @@ When a ticket's PR merges, every acceptance criterion it met is ticked on the is
 
 ## Acceptance criteria
 
-- [ ] `docs/development.md` "Tickets" says when to tick the boxes and when to leave them unticked.
-- [ ] `workflow-manual` Step 9 checks the criteria before the merge question and ticks them after the merge.
-- [ ] Every closed issue follows the new rule, and the audit passes for every issue.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `docs/development.md` "Tickets" says when to tick the boxes and when to leave them unticked.
+- [x] `workflow-manual` Step 9 checks the criteria before the merge question and ticks them after the merge.
+- [x] Every closed issue follows the new rule, and the audit passes for every issue.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

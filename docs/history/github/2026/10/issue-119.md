@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:13Z"
-updated_at: "2026-12-27T03:38:24Z"
+updated_at: "2026-12-30T22:39:00Z"
 closed_at: "2026-12-27T03:38:24Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/119"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -40,9 +40,9 @@ A background launch that fails leaves no job file and no log file behind.
 
 ## Acceptance criteria
 
-- [ ] After a failed background launch, `jobs/` holds no file for the job that was not recorded.
-- [ ] A successful launch still writes both files.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] After a failed background launch, `jobs/` holds no file for the job that was not recorded.
+- [x] A successful launch still writes both files.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

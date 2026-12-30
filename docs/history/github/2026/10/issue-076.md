@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-14T16:39:30Z"
-updated_at: "2026-10-14T19:19:44Z"
+updated_at: "2026-12-30T22:37:52Z"
 closed_at: "2026-10-14T18:57:56Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/76"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -56,11 +56,11 @@ and still runs its last state update.
 
 ## Acceptance criteria
 
-- [ ] A test with a `taskkill` runner that never ends shows that `cleanupSessionJobs` ends before its
+- [x] A test with a `taskkill` runner that never ends shows that `cleanupSessionJobs` ends before its
       budget and keeps the job with its pids.
-- [ ] A test with a slow `taskkill` that names a live child shows that the wait after it ends at the
+- [x] A test with a slow `taskkill` that names a live child shows that the wait after it ends at the
       deadline.
-- [ ] `npm test` passes, and CI passes on Windows, macOS and Linux.
+- [x] `npm test` passes, and CI passes on Windows, macOS and Linux.
 
 Scope change, 2026-10-14: a `taskkill` that runs out of time keeps the pid only while that process
 is still alive. A pid whose process has exited is cleared, as the hook and cancel already do,

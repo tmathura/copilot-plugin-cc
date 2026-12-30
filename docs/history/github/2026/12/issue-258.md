@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T21:51:08Z"
-updated_at: "2026-12-23T23:06:23Z"
+updated_at: "2026-12-30T22:42:41Z"
 closed_at: "2026-12-23T23:06:23Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/258"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -56,11 +56,11 @@ antigravity-plugin-cc plans the same change in tmathura/antigravity-plugin-cc#30
 
 ## Acceptance criteria
 
-- [ ] A ticket with several local rounds builds the page once, just before the push.
-- [ ] No push can leave a page older than the folder's Markdown.
-- [ ] A resume that stopped before the push runs the page step.
-- [ ] `workflow-manual`, `REFERENCE.md`, `PR-REVIEW-LOOP.md`, `docs/development.md` and the constitution give the same rule.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A ticket with several local rounds builds the page once, just before the push.
+- [x] No push can leave a page older than the folder's Markdown.
+- [x] A resume that stopped before the push runs the page step.
+- [x] `workflow-manual`, `REFERENCE.md`, `PR-REVIEW-LOOP.md`, `docs/development.md` and the constitution give the same rule.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

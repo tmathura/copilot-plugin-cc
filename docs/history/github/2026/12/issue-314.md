@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-26T06:05:28Z"
-updated_at: "2026-12-30T12:29:25Z"
+updated_at: "2026-12-30T22:43:03Z"
 closed_at: "2026-12-30T12:29:25Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/314"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -42,9 +42,9 @@ A release that is published counts as published, also when GitHub's list shows i
 
 ## Acceptance criteria
 
-- [ ] "Result" in `RELEASE.md` says what to do when the call after the create works and prints nothing, with the wait and the limit of tries.
-- [ ] The rule says that this holds only after a create that ended with success.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] "Result" in `RELEASE.md` says what to do when the call after the create works and prints nothing, with the wait and the limit of tries.
+- [x] The rule says that this holds only after a create that ended with success.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

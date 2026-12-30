@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:24Z"
-updated_at: "2026-12-27T21:58:40Z"
+updated_at: "2026-12-30T22:42:32Z"
 closed_at: "2026-12-27T21:58:40Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/253"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -45,10 +45,10 @@ Each red CI run on `main` is checked once and gets at most one fix ticket, whate
 
 ## Acceptance criteria
 
-- [ ] A release run at the start and a Setup that stops early get the red-CI check.
-- [ ] One red run never gets two fix tickets.
-- [ ] A failed CI fix ticket is not retried by itself.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A release run at the start and a Setup that stops early get the red-CI check.
+- [x] One red run never gets two fix tickets.
+- [x] A failed CI fix ticket is not retried by itself.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

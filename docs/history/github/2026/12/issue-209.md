@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-19T01:13:35Z"
-updated_at: "2026-12-29T13:30:20Z"
+updated_at: "2026-12-30T22:41:45Z"
 closed_at: "2026-12-29T13:30:20Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/209"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,9 +44,9 @@ Another repo with a similar workflow has a rule in its root `CLAUDE.md`: at sess
 
 ## Acceptance criteria
 
-- [ ] The hook text tells the session to read the ticket's planning folder after a summary, and the test checks it.
-- [ ] `CLAUDE.md` has the session-start rule and the "spec is not the source of truth" sentence.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The hook text tells the session to read the ticket's planning folder after a summary, and the test checks it.
+- [x] `CLAUDE.md` has the session-start rule and the "spec is not the source of truth" sentence.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:50Z"
-updated_at: "2026-12-26T00:38:44Z"
+updated_at: "2026-12-30T22:42:09Z"
 closed_at: "2026-12-26T00:38:44Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/224"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -45,9 +45,9 @@ A lock file that is busy for a moment is still freed, and a failed release does 
 
 ## Acceptance criteria
 
-- [ ] A test on Windows proves that a lock whose read or delete fails once is freed.
-- [ ] A test proves that the lock of an ended process that is busy once is taken over.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test on Windows proves that a lock whose read or delete fails once is freed.
+- [x] A test proves that the lock of an ended process that is busy once is taken over.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-27T23:42:15Z"
-updated_at: "2026-12-25T00:35:55Z"
+updated_at: "2026-12-30T22:39:59Z"
 closed_at: "2026-12-25T00:35:55Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/153"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -55,9 +55,9 @@ job files through the plugin.
 
 ## Acceptance criteria
 
-- [ ] A review cannot read `.git/config` with Copilot's tools, or the README states that it can.
-- [ ] The plan says which Copilot CLI option was checked, and what it does.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A review cannot read `.git/config` with Copilot's tools, or the README states that it can.
+- [x] The plan says which Copilot CLI option was checked, and what it does.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:22Z"
-updated_at: "2026-12-27T20:35:24Z"
+updated_at: "2026-12-30T22:40:37Z"
 closed_at: "2026-12-27T20:35:24Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/179"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,8 +43,8 @@ A malformed entry is named loudly once per round, as #141 asks. The round goes o
 
 ## Acceptance criteria
 
-- [ ] Tests: a malformed entry gives exit 3 with the full list on stdout; a git failure still gives exit 2.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] Tests: a malformed entry gives exit 3 with the full list on stdout; a git failure still gives exit 2.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-11T22:01:57Z"
-updated_at: "2026-10-13T19:51:04Z"
+updated_at: "2026-12-30T22:37:07Z"
 closed_at: "2026-10-12T17:51:19Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/33"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -45,9 +45,9 @@ A lock file never exists without a readable owner. A process killed at any point
 
 ## Acceptance criteria
 
-- [ ] `tryCreateLock` creates the lock with its owner already in it.
-- [ ] A leftover temporary file does not block or break a later lock.
-- [ ] New tests cover both cases; `npm test` passes on Windows, macOS and Linux in CI.
-- [ ] Version 1.0.2 with its `CHANGELOG.md` entry.
+- [x] `tryCreateLock` creates the lock with its owner already in it.
+- [x] A leftover temporary file does not block or break a later lock.
+- [x] New tests cover both cases; `npm test` passes on Windows, macOS and Linux in CI.
+- [x] Version 1.0.2 with its `CHANGELOG.md` entry.
 
 Bug notes: .specify/bugs/033-state-lock-owner-written/

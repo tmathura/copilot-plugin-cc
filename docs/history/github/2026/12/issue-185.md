@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:47Z"
-updated_at: "2026-12-27T18:24:33Z"
+updated_at: "2026-12-30T22:40:53Z"
 closed_at: "2026-12-27T18:24:33Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/185"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,9 +43,9 @@ The loop reads every thread and every finding in a Copilot review body.
 
 ## Acceptance criteria
 
-- [ ] The thread query uses `last:100` and checks `totalCount`.
+- [x] The thread query uses `last:100` and checks `totalCount`.
 - [ ] `PR-REVIEW-LOOP.md` lists what counts as a Copilot body finding and what does not.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison
@@ -56,3 +56,12 @@ The loop reads every thread and every finding in a Copilot review body.
 - Plan review: 1 round, Codex and Copilot `needs-attention`. Each finding is applied, but the copy of the list in the loop file (Codex, see above).
 
 loop ended: no finding changed a requirement or a contract
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:40:53Z, https://github.com/tmathura/copilot-plugin-cc/issues/185#issuecomment-8236914987
+
+Acceptance criteria that are not met
+
+- `PR-REVIEW-LOOP.md` lists what counts as a Copilot body finding and what does not.
+  Reason: The list is in `reviewers/copilot-github.md`. `PR-REVIEW-LOOP.md` points to that file, as the plan decided.

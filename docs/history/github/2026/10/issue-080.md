@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-14T20:46:09Z"
-updated_at: "2026-10-19T21:23:26Z"
+updated_at: "2026-12-30T22:37:59Z"
 closed_at: "2026-10-19T21:23:26Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/80"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -60,13 +60,13 @@ The GitHub repo is missing some settings and files:
 
 ## Acceptance criteria
 
-- [ ] `gh api repos/tmathura/copilot-plugin-cc` shows `allow_squash_merge: true`, `allow_merge_commit: false`, `allow_rebase_merge: false`, `delete_branch_on_merge: true`, `has_wiki: false` and `has_projects: false`.
-- [ ] Dependabot security updates and private vulnerability reporting are on.
+- [x] `gh api repos/tmathura/copilot-plugin-cc` shows `allow_squash_merge: true`, `allow_merge_commit: false`, `allow_rebase_merge: false`, `delete_branch_on_merge: true`, `has_wiki: false` and `has_projects: false`.
+- [x] Dependabot security updates and private vulnerability reporting are on.
 - [ ] `.github/dependabot.yml`, `SECURITY.md` and the bug template exist, and GitHub shows the template on the "New issue" page.
-- [ ] `gh api repos/tmathura/copilot-plugin-cc/code-scanning/default-setup` shows `state: configured`, and the PR for this ticket shows a CodeQL check.
-- [ ] `gh api repos/tmathura/copilot-plugin-cc/rulesets/24675567` shows a `code_scanning` rule for `CodeQL`, and the existing rules are unchanged.
-- [ ] The same ruleset's `pull_request` rule shows `allowed_merge_methods: ["squash"]` and `required_review_thread_resolution: true`.
-- [ ] `CLAUDE.md` no longer says "hands".
+- [x] `gh api repos/tmathura/copilot-plugin-cc/code-scanning/default-setup` shows `state: configured`, and the PR for this ticket shows a CodeQL check.
+- [x] `gh api repos/tmathura/copilot-plugin-cc/rulesets/24675567` shows a `code_scanning` rule for `CodeQL`, and the existing rules are unchanged.
+- [x] The same ruleset's `pull_request` rule shows `allowed_merge_methods: ["squash"]` and `required_review_thread_resolution: true`.
+- [x] `CLAUDE.md` no longer says "hands".
 
 2026-10-14: added CodeQL default setup, so the repo gets a security scan on each PR without a new workflow step.
 2026-10-14: CodeQL is now a required check, through a code_scanning rule in the ruleset.
@@ -84,3 +84,12 @@ Codex and Copilot each wrote a plan from the issue text alone.
 - Order of the CodeQL rule: Copilot would add it after the merge. The plan adds it while the PR is open, but only after both the first scan on `main` and this PR's own CodeQL check have passed. So the rule never waits for a scan that does not come, and it still checks this PR at merge.
 
 The plan review (8 rounds, both reviewers approve at the end) added: a saved copy of every setting and the ruleset before any change, as the rollback source; a check that the ruleset did not change between read and write, and a safe retry after a lost response; a time limit and a stop for the owner on every wait (the CodeQL run on `main` from the `run_id` that turning on default setup returns, and the CodeQL check on this PR); a read-back of each setting; a stop when any `gh` call fails twice. Rejected, with reasons in the review: a YAML schema tool before the merge (no tool on the allowed list; a downloaded package is unreviewed code), a dummy code change to force a CodeQL scan (out of scope; the owner decides), and keeping #80 open after the merge for the YAML checks (a fault found then gets its own ticket).
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:37:59Z, https://github.com/tmathura/copilot-plugin-cc/issues/80#issuecomment-8236849706
+
+Acceptance criteria that are not met
+
+- `.github/dependabot.yml`, `SECURITY.md` and the bug template exist, and GitHub shows the template on the "New issue" page.
+  Reason: The three files exist. No record shows that somebody looked at the "New issue" page.

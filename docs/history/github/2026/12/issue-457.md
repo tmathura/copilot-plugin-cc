@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-30T08:14:17Z"
-updated_at: "2026-12-30T09:09:38Z"
+updated_at: "2026-12-30T22:43:26Z"
 closed_at: "2026-12-30T09:09:38Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/457"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,9 +44,9 @@ These tests do not fail because the computer is slow. They still fail when the h
 
 ## Acceptance criteria
 
-- [ ] With a second git call that takes longer than the limit, the changed tests do not fail for that reason.
-- [ ] A hook that gets both answers in time and uses the first one fails them.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] With a second git call that takes longer than the limit, the changed tests do not fail for that reason.
+- [x] A hook that gets both answers in time and uses the first one fails them.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Plan comparison
 

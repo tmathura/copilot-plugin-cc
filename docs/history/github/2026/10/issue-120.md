@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:16Z"
-updated_at: "2026-12-26T11:07:04Z"
+updated_at: "2026-12-30T22:39:02Z"
 closed_at: "2026-12-26T11:07:04Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/120"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,9 +44,9 @@ A run that has its result keeps that result. The job still keeps the Copilot pid
 
 ## Acceptance criteria
 
-- [ ] A run whose Copilot cannot be stopped after its result shows that result in `/copilot:result`.
-- [ ] The job keeps its `copilotPid`, and `/copilot:cancel <id>` can still stop it.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A run whose Copilot cannot be stopped after its result shows that result in `/copilot:result`.
+- [x] The job keeps its `copilotPid`, and `/copilot:cancel <id>` can still stop it.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

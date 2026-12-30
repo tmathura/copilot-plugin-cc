@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T07:18:04Z"
-updated_at: "2026-10-26T17:38:00Z"
+updated_at: "2026-12-30T22:38:34Z"
 closed_at: "2026-10-26T17:38:00Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/108"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -70,15 +70,15 @@ outside the repo.
 
 ## Acceptance criteria
 
-- [ ] The test of the cause is in the PR body: the files Copilot read with the old and the new input.
-- [ ] A branch review of 3 or more files and at most 256 KB puts the whole diff in the prompt.
-- [ ] A review above 256 KB writes one patch per changed file and a list of them, for branch and
+- [x] The test of the cause is in the PR body: the files Copilot read with the old and the new input.
+- [x] A branch review of 3 or more files and at most 256 KB puts the whole diff in the prompt.
+- [x] A review above 256 KB writes one patch per changed file and a list of them, for branch and
       working-tree scope, and for the stop-time review gate.
-- [ ] Tests cover both paths with the fake copilot CLI, and the patch folder is still removed after
+- [x] Tests cover both paths with the fake copilot CLI, and the patch folder is still removed after
       the run and on a signal.
 - [ ] The README differences section and the spec 005 folder say what changed and why.
-- [ ] The "Blind plan" rule says how to pass files that are outside the repo.
-- [ ] The version is raised and `CHANGELOG.md` has the entry.
+- [x] The "Blind plan" rule says how to pass files that are outside the repo.
+- [x] The version is raised and `CHANGELOG.md` has the entry.
 
 ## Plan comparison
 
@@ -126,3 +126,12 @@ Review notes from a code read on 2026-10-21 (main at 960d3c1).
 - **`writeReviewPatches` runs `getWorkingTreeState` again** (`git.mjs:356`). Its untracked list can differ from the one the context used if a file appears between the two calls. Reuse `context.changedFiles` instead.
 - **Tests that assume "3 small files force self-collect".** `tests/git.test.mjs:163` and `makeLargeRepo` in `tests/runtime-helpers.mjs` ("three files above the inline limit of two"), plus the gate tests built on it, flip to inline under a bytes-only rule. Either pass `maxInlineFiles` there (the plan keeps that option) or give them a fixture above 256 KB.
 - **If a per-path `git diff -- <file>` route is ever taken instead of the planned `diff --git` split:** do not take names from `--name-only`. Even with `core.quotePath=false`, git quotes a name with a tab, newline, quote or backslash (`git.mjs:17-18`), so the pathspec matches nothing. Use `-z`. And `--name-only` lists a rename under its new name only, so a per-path diff loses rename detection. The planned split at `diff --git` lines avoids both.
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:38:34Z, https://github.com/tmathura/copilot-plugin-cc/issues/108#issuecomment-8236862854
+
+Acceptance criteria that are not met
+
+- The README differences section and the spec 005 folder say what changed and why.
+  Reason: The README differences section says what changed and why, but the spec 005 folder was not changed, because the constitution treats a merged spec folder as history; the change is recorded in the spec folder of #108 instead.

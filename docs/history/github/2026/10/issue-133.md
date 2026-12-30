@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:53Z"
-updated_at: "2026-12-30T14:07:24Z"
+updated_at: "2026-12-30T22:39:34Z"
 closed_at: "2026-12-30T14:07:24Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/133"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -42,10 +42,10 @@ The workflow has one whole-repo audit at a fixed interval (for example every ten
 
 ## Acceptance criteria
 
-- [ ] The owner has decided the interval in this issue.
-- [ ] `docs/development.md` describes the audit, its scope and where its findings go.
-- [ ] A skill or a `workflow-auto` rule runs it at the interval.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The owner has decided the interval in this issue.
+- [x] `docs/development.md` describes the audit, its scope and where its findings go.
+- [x] A skill or a `workflow-auto` rule runs it at the interval.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

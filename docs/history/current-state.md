@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-30T17:10:20Z
+- Newest event in the raw copies: 2026-12-30T22:33:21Z
 - Last release: [v1.0.63](github/2026/12/release-v1.0.63.md), published 2026-12-27
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-30: [#109 Tick the acceptance criteria when a ticket is done](2026/12/ticket-109.md), merged, not a release
 - 2026-12-30: [#177 Read only the changed items in a history export](2026/12/ticket-177.md), merged, not a release
 - 2026-12-30: [#133 Add a whole-repo audit to the workflow at a fixed interval](2026/12/ticket-133.md), merged, not a release
 - 2026-12-30: [#314 Read the release again when GitHub's list does not show it yet](2026/12/ticket-314.md), merged, not a release
 - 2026-12-30: [#94 Handle Dependabot PRs as normal tickets](2026/12/ticket-094.md), merged, not a release
-- 2026-12-30: [#131 Run claude plugin validate in CI](2026/12/ticket-131.md), merged, not a release
 
-## Open (8 issues, 4 PRs)
+## Open (7 issues, 4 PRs)
 
 - [#469 Update the npm group](github/2026/12/issue-469.md) (`enhancement`)
 - [#468 Update typescript to 7.1.2](github/2026/12/issue-468.md) (`enhancement`)
@@ -29,4 +29,4 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [PR #176 Bump actions/setup-node from 6.3.0 to 7.2.0](github/2026/12/pull-176.md) (`dependencies`, `github_actions`)
 - [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
 
-The newest 10 of 12. All of them: [open issues and PRs](open.md).
+The newest 10 of 11. All of them: [open issues and PRs](open.md).

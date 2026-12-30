@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-08T19:34:34Z"
-updated_at: "2026-10-13T19:50:48Z"
+updated_at: "2026-12-30T22:36:46Z"
 closed_at: "2026-10-12T18:03:07Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/17"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -37,8 +37,8 @@ This bug comes from upstream codex-plugin-cc (commit `db52e28`). #7 copied `args
 - `args.mjs` is no longer an unchanged copy: add the change notice at the top of the file, and add the change to the README section "Differences from the Codex plugin" with the reason (correctness).
 
 ## Acceptance criteria
-- [ ] A test shows that `--option=a=b` gives `a=b`, and that `--option=` gives an empty string.
-- [ ] Existing argument behaviour (`--flag`, `--flag=false`, `--option value`, `-x value`, `--`) is unchanged and tested.
-- [ ] `npm test` and `claude plugin validate .` pass.
+- [x] A test shows that `--option=a=b` gives `a=b`, and that `--option=` gives an empty string.
+- [x] Existing argument behaviour (`--flag`, `--flag=false`, `--option value`, `-x value`, `--`) is unchanged and tested.
+- [x] `npm test` and `claude plugin validate .` pass.
 
 Bug notes: .specify/bugs/017-keep-equals-option-values/

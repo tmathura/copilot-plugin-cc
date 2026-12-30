@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-10-07T23:41:46Z"
-updated_at: "2026-10-11T20:34:14Z"
+updated_at: "2026-12-30T22:36:24Z"
 closed_at: "2026-10-08T00:09:09Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/3"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -40,8 +40,8 @@ A ratified constitution and a small set of docs that every plan and PR is checke
 - Nothing else. Architecture, design decision, configuration and operations docs come with the port ticket.
 
 ## Acceptance criteria
-- [ ] `constitution.md` has no placeholder tokens, template comments or TODOs, and the version line is `1.0.0 | 2026-10-08 | 2026-10-08`
-- [ ] A plan's Constitution Check can evaluate every MUST rule
-- [ ] Every upstream citation names a real upstream file
-- [ ] Every Spec Kit fact kept from the old README is in `docs/development.md`
-- [ ] Only the 5 files change and the 2 workflow files are deleted
+- [x] `constitution.md` has no placeholder tokens, template comments or TODOs, and the version line is `1.0.0 | 2026-10-08 | 2026-10-08`
+- [x] A plan's Constitution Check can evaluate every MUST rule
+- [x] Every upstream citation names a real upstream file
+- [x] Every Spec Kit fact kept from the old README is in `docs/development.md`
+- [x] Only the 5 files change and the 2 workflow files are deleted

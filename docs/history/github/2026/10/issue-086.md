@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-19T19:32:59Z"
-updated_at: "2026-10-19T19:58:30Z"
+updated_at: "2026-12-30T22:38:08Z"
 closed_at: "2026-10-19T19:58:30Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/86"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -60,10 +60,10 @@ The rules for judging a review finding are in the repo, so every PC and every se
 
 ## Acceptance criteria
 
-- [ ] REFERENCE.md "Checking review findings" has the rule about the behaviour before the ticket.
-- [ ] REFERENCE.md "Checking review findings" says when a finding that comes back is checked again
+- [x] REFERENCE.md "Checking review findings" has the rule about the behaviour before the ticket.
+- [x] REFERENCE.md "Checking review findings" says when a finding that comes back is checked again
       and when it is rejected with the earlier reason.
-- [ ] No other workflow step changes.
+- [x] No other workflow step changes.
 
 ## Plan comparison
 

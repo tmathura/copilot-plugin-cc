@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-19T21:25:33Z"
-updated_at: "2026-12-30T11:42:57Z"
+updated_at: "2026-12-30T22:38:15Z"
 closed_at: "2026-12-30T11:42:57Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/94"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -47,11 +47,11 @@ Each Dependabot update goes through the normal ticket workflow: an issue, a tick
 
 ## Acceptance criteria
 
-- [ ] `docs/development.md` says that each Dependabot PR gets an issue and goes through the ticket workflow on a ticket branch.
-- [ ] `workflow-auto` makes an issue for each open Dependabot PR by `app/dependabot` that has none, with the type label, and `question` for a major update.
-- [ ] `workflow-auto` "Order" gives Dependabot issues their place (security updates with wrong results, version updates with rare edge cases), and its after-merge step checks for new Dependabot PRs.
-- [ ] `.github/dependabot.yml` groups minor and patch updates per ecosystem and ignores semver-major updates of `@types/node`.
-- [ ] The constitution and the docs do not disagree about Dependabot PRs.
+- [x] `docs/development.md` says that each Dependabot PR gets an issue and goes through the ticket workflow on a ticket branch.
+- [x] `workflow-auto` makes an issue for each open Dependabot PR by `app/dependabot` that has none, with the type label, and `question` for a major update.
+- [x] `workflow-auto` "Order" gives Dependabot issues their place (security updates with wrong results, version updates with rare edge cases), and its after-merge step checks for new Dependabot PRs.
+- [x] `.github/dependabot.yml` groups minor and patch updates per ecosystem and ignores semver-major updates of `@types/node`.
+- [x] The constitution and the docs do not disagree about Dependabot PRs.
 - [ ] #89 to #92 are handled as the last requirement says.
 
 2026-10-19: the owner decided that Dependabot PRs are handled with issues like normal tickets, and left the details to the recommendations above. The constitution stays as it is.
@@ -66,3 +66,12 @@ Each Dependabot update goes through the normal ticket workflow: an issue, a tick
 - Plan review: 1 round, Codex and Copilot `needs-attention`. Each other finding is applied.
 
 loop ended: no finding changed a requirement or a contract
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:38:14Z, https://github.com/tmathura/copilot-plugin-cc/issues/94#issuecomment-8236855589
+
+Acceptance criteria that are not met
+
+- #89 to #92 are handled as the last requirement says.
+  Reason: The @types/node PR is closed and the typescript update got its issue with the question label, but the tickets for actions/checkout (#466) and actions/setup-node (#467) are still open, so these two updates have not run to a merge yet.

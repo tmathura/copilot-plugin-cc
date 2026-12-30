@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-11-14T23:05:24Z"
-updated_at: "2026-12-24T21:31:09Z"
+updated_at: "2026-12-30T22:40:09Z"
 closed_at: "2026-12-24T21:31:09Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/159"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -67,12 +67,12 @@ A review that Copilot can finish gives a verdict in one call of the command. The
 
 ## Acceptance criteria
 
-- [ ] The PR gives the count of empty last turns in at least 20 review calls before the change and 20 after it.
-- [ ] When the last turn has no message and the run ended with status 0, the command makes one more try and returns the verdict if that try gives one.
-- [ ] When the second try also has no answer, the command exits with code 1 and the message of today.
-- [ ] The output says when a second try was made.
-- [ ] A test covers both cases with a fake Copilot session.
-- [ ] `docs` or the command's help says that one second try is made.
+- [x] The PR gives the count of empty last turns in at least 20 review calls before the change and 20 after it.
+- [x] When the last turn has no message and the run ended with status 0, the command makes one more try and returns the verdict if that try gives one.
+- [x] When the second try also has no answer, the command exits with code 1 and the message of today.
+- [x] The output says when a second try was made.
+- [x] A test covers both cases with a fake Copilot session.
+- [x] `docs` or the command's help says that one second try is made.
 
 
 

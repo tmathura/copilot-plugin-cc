@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:36Z"
-updated_at: "2026-12-26T23:07:31Z"
+updated_at: "2026-12-30T22:41:59Z"
 closed_at: "2026-12-26T23:07:31Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/220"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,9 +44,9 @@ A process that has already ended counts as ended, whatever the language of the s
 
 ## Acceptance criteria
 
-- [ ] A test with a German answer for an ended process gives no error.
-- [ ] A test proves that a real failure is still an error.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test with a German answer for an ended process gives no error.
+- [x] A test proves that a real failure is still an error.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

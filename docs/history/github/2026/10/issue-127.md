@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:36Z"
-updated_at: "2026-12-27T06:03:48Z"
+updated_at: "2026-12-30T22:39:21Z"
 closed_at: "2026-12-27T06:03:48Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/127"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,10 +43,10 @@ After a cancel, the job's patch folder is gone on Windows as it is on macOS and 
 
 ## Acceptance criteria
 
-- [ ] After `/copilot:cancel` on Windows, `jobs/<id>.patches` does not exist.
-- [ ] A cancel whose stop failed leaves the folder and keeps the pids, as today.
-- [ ] The README no longer lists the leftover folder as accepted.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes on Windows.
+- [x] After `/copilot:cancel` on Windows, `jobs/<id>.patches` does not exist.
+- [x] A cancel whose stop failed leaves the folder and keeps the pids, as today.
+- [x] The README no longer lists the leftover folder as accepted.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes on Windows.
 
 
 ## Plan comparison

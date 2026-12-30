@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:28Z"
-updated_at: "2026-12-27T07:02:15Z"
+updated_at: "2026-12-30T22:39:15Z"
 closed_at: "2026-12-27T07:02:15Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/124"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Decisions","Plan comparison"]
@@ -57,10 +57,10 @@ The owner has decided, item by item, what is removed and what stays for upstream
 
 ## Acceptance criteria
 
-- [ ] Each item above has a decision in this issue: remove, or keep with the reason.
-- [ ] The approved removals are done, with their tests.
+- [x] Each item above has a decision in this issue: remove, or keep with the reason.
+- [x] The approved removals are done, with their tests.
 - [ ] A review runs `resolveReviewTarget` once, and a background task probes the Copilot version once.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Decisions
@@ -82,3 +82,12 @@ The owner gave the permission on 2026-12-25 to take the recommendations. The rul
 loop ended: no finding changed a requirement or a contract
 
 Spec: .specify/specs/124-remove-unused-and-repeated-code/
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:39:15Z, https://github.com/tmathura/copilot-plugin-cc/issues/124#issuecomment-8236878265
+
+Acceptance criteria that are not met
+
+- A review runs `resolveReviewTarget` once, and a background task probes the Copilot version once.
+  Reason: A review looks up its target once, but a background task that is started with `--cwd` for another folder still checks the Copilot version twice, once in the launcher and once in the worker; only a task in the launcher's own folder checks it once.

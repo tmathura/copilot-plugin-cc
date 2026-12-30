@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-19T01:16:10Z"
-updated_at: "2026-12-29T16:03:03Z"
+updated_at: "2026-12-30T22:41:48Z"
 closed_at: "2026-12-29T16:03:03Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/210"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -50,10 +50,10 @@ Another repo with a similar workflow makes `speckit-analyze` required in the spe
 
 ## Acceptance criteria
 
-- [ ] `REFERENCE.md` says `speckit-analyze` runs until clean, and when to stop and ask.
-- [ ] `docs/development.md` matches.
-- [ ] A clean run leaves a record that a resume can read.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `REFERENCE.md` says `speckit-analyze` runs until clean, and when to stop and ask.
+- [x] `docs/development.md` matches.
+- [x] A clean run leaves a record that a resume can read.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

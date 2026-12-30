@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:11Z"
-updated_at: "2026-12-27T23:57:43Z"
+updated_at: "2026-12-30T22:41:10Z"
 closed_at: "2026-12-27T23:57:43Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/192"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -49,10 +49,10 @@ Another repo with a similar workflow looks for any branch of the ticket, local o
 
 ## Acceptance criteria
 
-- [ ] A branch that exists only on `origin` is found and reused on resume.
-- [ ] A worktree behind `origin/<branch>` is fast-forwarded before any step runs.
-- [ ] A branch that has diverged stops and asks.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A branch that exists only on `origin` is found and reused on resume.
+- [x] A worktree behind `origin/<branch>` is fast-forwarded before any step runs.
+- [x] A branch that has diverged stops and asks.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

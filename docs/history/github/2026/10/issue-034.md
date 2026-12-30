@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-11T22:05:31Z"
-updated_at: "2026-10-13T19:51:06Z"
+updated_at: "2026-12-30T22:37:09Z"
 closed_at: "2026-10-12T19:06:27Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/34"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -50,10 +50,10 @@ A review that Copilot finishes gives a verdict, or a clear error that says why i
 
 ## Acceptance criteria
 
-- [ ] The issue records the examples collected and the fix chosen.
-- [ ] A review where Copilot ends with no final message, or calls a `json` tool, gives a verdict or a clear error.
-- [ ] Tests cover each case that the fix handles; `npm test` passes.
-- [ ] The README differences list and `CHANGELOG.md` are updated.
+- [x] The issue records the examples collected and the fix chosen.
+- [x] A review where Copilot ends with no final message, or calls a `json` tool, gives a verdict or a clear error.
+- [x] Tests cover each case that the fix handles; `npm test` passes.
+- [x] The README differences list and `CHANGELOG.md` are updated.
 
 Bug notes: .specify/bugs/034-verdict-without-valid-json/
 

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:07Z"
-updated_at: "2026-12-26T01:22:37Z"
+updated_at: "2026-12-30T22:42:20Z"
 closed_at: "2026-12-26T01:22:37Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/247"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -41,9 +41,9 @@ Right before each `gh release create`, the run checks again that the tag `vX.Y.Z
 
 ## Acceptance criteria
 
-- [ ] "Publishing" checks the tag right before `gh release create`.
-- [ ] A tag on another commit stops the publish and names the commit.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] "Publishing" checks the tag right before `gh release create`.
+- [x] A tag on another commit stops the publish and names the commit.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

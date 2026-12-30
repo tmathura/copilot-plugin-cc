@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:30Z"
-updated_at: "2026-12-27T16:39:47Z"
+updated_at: "2026-12-30T22:42:38Z"
 closed_at: "2026-12-27T16:39:47Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/255"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,9 +43,9 @@ A successful CodeRabbit check run on the head whose summary starts "Result: Succ
 
 ## Acceptance criteria
 
-- [ ] A carried-forward CodeRabbit run on the head ends the wait, with a test.
-- [ ] Other CodeRabbit results are counted as before.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A carried-forward CodeRabbit run on the head ends the wait, with a test.
+- [x] Other CodeRabbit results are counted as before.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

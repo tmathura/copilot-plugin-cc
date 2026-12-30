@@ -147,5 +147,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-30: [#314 Read the release again when GitHub's list does not show it yet](ticket-314.md). Commit `61f14f1`, PR #470, merged, not a release.
 - 2026-12-30: [#133 Add a whole-repo audit to the workflow at a fixed interval](ticket-133.md). Commit `0ee7706`, PR #472, merged, not a release.
 - 2026-12-30: [#177 Read only the changed items in a history export](ticket-177.md). Commit `500d540`, PR #474, merged, not a release.
+- 2026-12-30: [#109 Tick the acceptance criteria when a ticket is done](ticket-109.md). Commit `4620c8c`, PR #476, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

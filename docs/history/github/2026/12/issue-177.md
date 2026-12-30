@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-09T09:47:16Z"
-updated_at: "2026-12-30T17:10:20Z"
+updated_at: "2026-12-30T22:45:21Z"
 closed_at: "2026-12-30T17:10:20Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/177"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,12 +43,12 @@ A normal export reads the full issue and PR lists, and reads the reviews, review
 
 ## Acceptance criteria
 
-- [ ] A test with a fake `gh` shows that an export with no change on GitHub reads no reviews and no review threads, and changes no file.
-- [ ] A test shows that a new comment on one PR makes the export read that PR only, and update only its raw copy and the pages built from it.
-- [ ] A test shows that `--full` reads every item, and gives the same files as a normal export when GitHub did not change.
-- [ ] A test shows that an item that GitHub no longer has is still marked `gone`.
-- [ ] `docs/development.md` ("History") says what a normal export reads, and when to run `--full`.
-- [ ] `npm run build`, `npm test`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test with a fake `gh` shows that an export with no change on GitHub reads no reviews and no review threads, and changes no file.
+- [x] A test shows that a new comment on one PR makes the export read that PR only, and update only its raw copy and the pages built from it.
+- [x] A test shows that `--full` reads every item, and gives the same files as a normal export when GitHub did not change.
+- [x] A test shows that an item that GitHub no longer has is still marked `gone`.
+- [x] `docs/development.md` ("History") says what a normal export reads, and when to run `--full`.
+- [x] `npm run build`, `npm test`, `npm run check-version` and `claude plugin validate .` pass.
 
 Depends on #162
 

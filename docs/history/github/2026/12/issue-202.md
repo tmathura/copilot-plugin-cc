@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:45Z"
-updated_at: "2026-12-28T14:23:33Z"
+updated_at: "2026-12-30T22:41:33Z"
 closed_at: "2026-12-28T14:23:33Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/202"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -49,11 +49,11 @@ Another repo with a similar workflow added both rules (2026-12-08). Before that,
 
 ## Acceptance criteria
 
-- [ ] The constitution, `docs/conventions.md`, `docs/development.md` and `workflow-manual` state the same rules.
-- [ ] The reuse rule names the upstream exception.
-- [ ] A needed refactor must be named in the planning file, with its callers and reason.
-- [ ] `workflow-auto` lists a needed refactor under "To verify".
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The constitution, `docs/conventions.md`, `docs/development.md` and `workflow-manual` state the same rules.
+- [x] The reuse rule names the upstream exception.
+- [x] A needed refactor must be named in the planning file, with its callers and reason.
+- [x] `workflow-auto` lists a needed refactor under "To verify".
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 

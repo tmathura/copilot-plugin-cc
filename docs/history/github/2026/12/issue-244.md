@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:02:08Z"
-updated_at: "2026-12-23T20:17:32Z"
+updated_at: "2026-12-30T22:42:18Z"
 closed_at: "2026-12-23T20:17:32Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/244"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -37,7 +37,7 @@ For now, CI runs on Ubuntu and Windows only, and a PR can merge without a macOS 
 - Say how to turn the job on again.
 
 ## Acceptance criteria
-- [ ] A PR gets the jobs `CI (ubuntu-latest)` and `CI (windows-latest)`, and no macOS job.
-- [ ] The ruleset requires these two jobs, and nothing else in it changed.
-- [ ] No rule or doc says that CI runs on macOS today.
-- [ ] `docs/development.md` says how to turn the macOS job on again.
+- [x] A PR gets the jobs `CI (ubuntu-latest)` and `CI (windows-latest)`, and no macOS job.
+- [x] The ruleset requires these two jobs, and nothing else in it changed.
+- [x] No rule or doc says that CI runs on macOS today.
+- [x] `docs/development.md` says how to turn the macOS job on again.

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-10-11T19:26:42Z"
-updated_at: "2026-10-13T20:03:07Z"
+updated_at: "2026-12-30T22:37:00Z"
 closed_at: "2026-10-12T18:21:42Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/29"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -45,7 +45,7 @@ Recommendation: option 1, unless the owner wants the defence. Then option 3, bec
 Whichever is chosen: keep the safe git options, keep `-z` for untracked files, and, if code changes, a patch release with its `CHANGELOG.md` entry.
 
 ## Acceptance criteria
-- [ ] The choice and its reason are recorded in the README section "Differences from the Codex plugin".
-- [ ] With option 2 or 3, a test with a file name containing U+202E checks what the review context shows.
-- [ ] With option 2 or 3, the tests from #16 (`café.js`, `café.js` + U+00A0, tab name) still pass.
-- [ ] `npm test` and `claude plugin validate .` pass.
+- [x] The choice and its reason are recorded in the README section "Differences from the Codex plugin".
+- [x] With option 2 or 3, a test with a file name containing U+202E checks what the review context shows.
+- [x] With option 2 or 3, the tests from #16 (`café.js`, `café.js` + U+00A0, tab name) still pass.
+- [x] `npm test` and `claude plugin validate .` pass.

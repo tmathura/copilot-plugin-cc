@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-13T20:00:57Z"
-updated_at: "2026-10-13T21:12:22Z"
+updated_at: "2026-12-30T22:37:37Z"
 closed_at: "2026-10-13T21:12:22Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/64"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Constitution Check"]
@@ -60,10 +60,10 @@ An audit of all 35 issues (#1 to #63) found:
 
 ## Acceptance criteria
 
-- [ ] `docs/development.md` has a "Tickets" section with the rules above, and the other files point to it.
-- [ ] `cpcc-workflow-ticket` requires exactly one type label.
-- [ ] The audit passes for every issue.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `docs/development.md` has a "Tickets" section with the rules above, and the other files point to it.
+- [x] `cpcc-workflow-ticket` requires exactly one type label.
+- [x] The audit passes for every issue.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Constitution Check
 

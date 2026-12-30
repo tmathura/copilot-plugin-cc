@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-25T10:31:57Z"
-updated_at: "2026-12-25T14:23:30Z"
+updated_at: "2026-12-30T22:42:47Z"
 closed_at: "2026-12-25T14:23:30Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/277"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -45,8 +45,8 @@ The test passes on a slow computer, and still fails when a reclaimer does not ta
 
 ## Acceptance criteria
 
-- [ ] The "released" case does not depend on 200 ms of real time.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The "released" case does not depend on 200 ms of real time.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Plan comparison
 

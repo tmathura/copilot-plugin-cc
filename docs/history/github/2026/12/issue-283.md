@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-25T15:26:55Z"
-updated_at: "2026-12-25T21:30:27Z"
+updated_at: "2026-12-30T22:42:52Z"
 closed_at: "2026-12-25T21:30:27Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/283"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -47,9 +47,9 @@ A cancel stops the processes of the job also when the job file cannot be written
 
 ## Acceptance criteria
 
-- [ ] A test proves that a cancel stops the processes and marks the job `cancelled` when its job file cannot be written.
-- [ ] A test proves that a worker that stops early leaves its job `failed` when its job file cannot be written.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test proves that a cancel stops the processes and marks the job `cancelled` when its job file cannot be written.
+- [x] A test proves that a worker that stops early leaves its job `failed` when its job file cannot be written.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Plan comparison
 

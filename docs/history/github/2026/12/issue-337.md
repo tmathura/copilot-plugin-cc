@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-26T17:20:06Z"
-updated_at: "2026-12-26T19:19:32Z"
+updated_at: "2026-12-30T22:43:12Z"
 closed_at: "2026-12-26T19:19:32Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/337"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,10 +43,10 @@ The problem in the advisory is fixed and released, and the advisory is published
 
 ## Acceptance criteria
 
-- [ ] The test that the advisory describes is in the test suite and passes.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
-- [ ] The fixed version is released.
-- [ ] The advisory is published.
+- [x] The test that the advisory describes is in the test suite and passes.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The fixed version is released.
+- [x] The advisory is published.
 
 
 ## Plan comparison

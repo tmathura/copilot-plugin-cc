@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-21T20:26:38Z"
-updated_at: "2026-12-30T06:57:42Z"
+updated_at: "2026-12-30T22:39:47Z"
 closed_at: "2026-12-30T06:57:42Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/139"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -41,9 +41,9 @@ The cleanup says in code that its failure is ignored on purpose, and behaves as 
 
 ## Acceptance criteria
 
-- [ ] The temp file cleanup uses `contextlib.suppress`, and no `except ...: pass` is left in the builder.
-- [ ] A failed write still reports the write error and leaves no temp file behind (existing test).
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The temp file cleanup uses `contextlib.suppress`, and no `except ...: pass` is left in the builder.
+- [x] A failed write still reports the write error and leaves no temp file behind (existing test).
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

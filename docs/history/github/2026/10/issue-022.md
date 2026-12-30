@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-09T07:00:20Z"
-updated_at: "2026-10-13T20:23:54Z"
+updated_at: "2026-12-30T22:36:51Z"
 closed_at: "2026-10-12T19:56:48Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/22"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -44,11 +44,11 @@ When `/copilot:rescue` cannot run Copilot because the CLI is missing, too old or
 - Add the change to the README section "Differences from the Codex plugin", with the reason (correctness).
 
 ## Acceptance criteria
-- [ ] With the CLI missing (fake CLI not on `PATH`), the rescue path gives a message that names `/copilot:setup`.
-- [ ] With an old CLI version, the same.
-- [ ] A normal rescue still returns Copilot's output verbatim.
-- [ ] `tests/commands.test.mjs` checks the new rules in the three files.
-- [ ] `npm test`, `npm run build` and `claude plugin validate .` pass.
+- [x] With the CLI missing (fake CLI not on `PATH`), the rescue path gives a message that names `/copilot:setup`.
+- [x] With an old CLI version, the same.
+- [x] A normal rescue still returns Copilot's output verbatim.
+- [x] `tests/commands.test.mjs` checks the new rules in the three files.
+- [x] `npm test`, `npm run build` and `claude plugin validate .` pass.
 
 Bug notes: .specify/bugs/022-rescue-setup-step/
 

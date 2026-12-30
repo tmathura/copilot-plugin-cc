@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:10Z"
-updated_at: "2026-12-26T13:53:16Z"
+updated_at: "2026-12-30T22:38:57Z"
 closed_at: "2026-12-26T13:53:16Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/118"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -42,9 +42,9 @@ A worker never claims a job whose session is closed. The job stays `queued` unti
 
 ## Acceptance criteria
 
-- [ ] A worker started for a queued job of a closed session leaves the job `queued` and exits.
-- [ ] The behaviour in `docs/architecture.md:130` is true.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A worker started for a queued job of a closed session leaves the job `queued` and exits.
+- [x] The behaviour in `docs/architecture.md:130` is true.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

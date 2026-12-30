@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-19T21:25:42Z"
-updated_at: "2026-10-20T06:00:18Z"
+updated_at: "2026-12-30T22:38:16Z"
 closed_at: "2026-10-20T06:00:18Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/95"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -39,9 +39,9 @@ The review round ends in a few rounds once Codex and Copilot approve. A `code-re
 
 ## Acceptance criteria
 
-- [ ] REFERENCE.md "Code review round" says how earlier rejected findings reach `code-review`, or how its later rounds are limited.
-- [ ] `workflow-manual` Step 7 follows that rule.
-- [ ] The PR names the round counts of the next ticket that uses the rule, or says it was not tried yet.
+- [x] REFERENCE.md "Code review round" says how earlier rejected findings reach `code-review`, or how its later rounds are limited.
+- [x] `workflow-manual` Step 7 follows that rule.
+- [x] The PR names the round counts of the next ticket that uses the rule, or says it was not tried yet.
 
 
 ## Plan comparison

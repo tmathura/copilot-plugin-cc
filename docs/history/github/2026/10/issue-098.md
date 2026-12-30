@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-20T00:38:34Z"
-updated_at: "2026-12-26T12:56:32Z"
+updated_at: "2026-12-30T22:38:20Z"
 closed_at: "2026-12-26T12:56:32Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/98"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -42,8 +42,8 @@ When the gate's companion ends by itself, any Copilot that its job still names i
 
 ## Acceptance criteria
 
-- [ ] A test: the companion ends by itself with its job `failed` and a live `copilotPid`; after the gate, that pid is gone and the job is still `failed`.
-- [ ] A job that ended with no pids is left as it is (no "nothing to cancel" error on stderr).
+- [x] A test: the companion ends by itself with its job `failed` and a live `copilotPid`; after the gate, that pid is gone and the job is still `failed`.
+- [x] A job that ended with no pids is left as it is (no "nothing to cancel" error on stderr).
 - [ ] `npm test`, `npm run build` and `claude plugin validate .` pass, and CI passes on ubuntu, macOS and Windows.
 
 
@@ -68,3 +68,12 @@ Review notes from a code read on 2026-10-21 (main at 960d3c1).
 - The fix is one condition. In `cancelCompanionJob` (`stop-review-gate-hook.mjs:180`) the finder is `entry.status === "running" || (overrideFailed && entry.status === "failed")`. Add `|| hasPendingStop(entry)`. `cancelJob` (`copilot-companion.mjs:1168`) already accepts a pending-stop job without `overrideFailed` and keeps its status, so nothing else changes.
 - Keep `hasPendingStop(entry)` as the condition, not a plain `status === "failed"`. For a `failed` job with no pids, `cancelJob` throws "Job ... is already failed, so there is nothing to cancel." (`copilot-companion.mjs:1171`). A plain status check would hit that and fail the third acceptance criterion (no error on stderr).
 - The reason text in the normal-exit branch is "The stop-time review's companion ended before its job did." For a pending-stop job that is not true: the job did end, only its Copilot lived on. The reason only goes to the log line, so it is harmless, but a second reason string for this case would read right.
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:38:20Z, https://github.com/tmathura/copilot-plugin-cc/issues/98#issuecomment-8236857794
+
+Acceptance criteria that are not met
+
+- `npm test`, `npm run build` and `claude plugin validate .` pass, and CI passes on ubuntu, macOS and Windows.
+  Reason: The commands passed and CI passed on Ubuntu and Windows, but CI did not run on macOS because that job was paused, and the PR lists macOS as not checked.

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-11T21:40:23Z"
-updated_at: "2026-10-13T19:51:02Z"
+updated_at: "2026-12-30T22:37:02Z"
 closed_at: "2026-10-12T21:56:09Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/30"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -53,10 +53,10 @@ A job's summary is the first line that says something. A line that is only a hea
 
 ## Acceptance criteria
 
-- [ ] Output that starts with `## Review` gives the next line with real content as the summary.
-- [ ] Output that starts with `**Review findings**` or `**Findings**` gives the next line with real content.
-- [ ] Output that starts with a bold full sentence gives that sentence, without the `**` markers.
-- [ ] Output with only headings gives the caller's fallback.
-- [ ] Tests cover each case. `npm test` and `npm run build` pass.
+- [x] Output that starts with `## Review` gives the next line with real content as the summary.
+- [x] Output that starts with `**Review findings**` or `**Findings**` gives the next line with real content.
+- [x] Output that starts with a bold full sentence gives that sentence, without the `**` markers.
+- [x] Output with only headings gives the caller's fallback.
+- [x] Tests cover each case. `npm test` and `npm run build` pass.
 
 Bug notes: .specify/bugs/030-skip-headings-job-summary/

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-14T23:11:25Z"
-updated_at: "2026-11-14T23:55:08Z"
+updated_at: "2026-12-30T22:40:13Z"
 closed_at: "2026-11-14T23:55:08Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/160"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -56,11 +56,11 @@ When a release exists and this checkout has no record for its version, the run r
 
 ## Acceptance criteria
 
-- [ ] `REFERENCE.md` says that, with no local record, the owner's all-`pass` `Release run vX.Y.Z` table on the merged PR is enough for a release that is not a draft and has its tag on the merge commit.
-- [ ] `REFERENCE.md` says that a table with a `fail` or `unsure` row, a missing step, no table, or a comment from another login makes the release wait for the owner.
-- [ ] `REFERENCE.md` says what a run does with a no-paths `waits` record that the old rule made, so that v1.0.26 no longer blocks a run on the second machine.
-- [ ] The rule for a local record that exists is unchanged.
-- [ ] No text in `workflow-auto`, `workflow-manual` or `docs/development.md` contradicts the changed rule.
+- [x] `REFERENCE.md` says that, with no local record, the owner's all-`pass` `Release run vX.Y.Z` table on the merged PR is enough for a release that is not a draft and has its tag on the merge commit.
+- [x] `REFERENCE.md` says that a table with a `fail` or `unsure` row, a missing step, no table, or a comment from another login makes the release wait for the owner.
+- [x] `REFERENCE.md` says what a run does with a no-paths `waits` record that the old rule made, so that v1.0.26 no longer blocks a run on the second machine.
+- [x] The rule for a local record that exists is unchanged.
+- [x] No text in `workflow-auto`, `workflow-manual` or `docs/development.md` contradicts the changed rule.
 - [ ] In a checkout with no record for v1.0.26, the start check of `workflow-auto` passes the release check without a change by the owner.
 
 
@@ -86,3 +86,12 @@ Codex and Copilot each wrote a plan from the issue text alone. Claude planned at
 
 - From Copilot: give the `gh api` command that reads the body of the comment, so the run does not guess it.
 - From Codex: the list of cases to walk through as the check (a comment from another login or for another version, a newer comment with a failed step, a missing step, a draft release, a tag on another commit, a `gh` call that fails once and one that fails twice, and a record of a run that is not finished).
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:40:13Z, https://github.com/tmathura/copilot-plugin-cc/issues/160#issuecomment-8236899986
+
+Acceptance criteria that are not met
+
+- In a checkout with no record for v1.0.26, the start check of `workflow-auto` passes the release check without a change by the owner.
+  Reason: The PR says that a full start of workflow-auto on a second machine was not run; only the calls of the new rule were tried by hand for v1.0.26.

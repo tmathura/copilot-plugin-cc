@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-27T00:29:04Z"
-updated_at: "2026-12-27T13:56:42Z"
+updated_at: "2026-12-30T22:43:22Z"
 closed_at: "2026-12-27T13:56:42Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/354"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,10 +44,10 @@ When a git command in the set-up of a test fails, the test stops at that line an
 
 ## Acceptance criteria
 
-- [ ] No line in `tests/` starts a git command for the set-up and ignores its result.
-- [ ] A test whose set-up command fails shows the command's error text. Checked by hand with a wrong git command.
-- [ ] All tests pass on Windows and Linux.
-- [ ] Only files in `tests/` change.
+- [x] No line in `tests/` starts a git command for the set-up and ignores its result.
+- [x] A test whose set-up command fails shows the command's error text. Checked by hand with a wrong git command.
+- [x] All tests pass on Windows and Linux.
+- [x] Only files in `tests/` change.
 
 
 ## Plan comparison

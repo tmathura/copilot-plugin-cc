@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:48:20Z"
-updated_at: "2026-12-23T21:00:56Z"
+updated_at: "2026-12-30T22:42:15Z"
 closed_at: "2026-12-23T21:00:56Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/227"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -43,10 +43,10 @@ The problem in the advisory is fixed and released, and the advisory is published
 
 ## Acceptance criteria
 
-- [ ] The test that the advisory describes is in the test suite and passes.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
-- [ ] The fixed version is released.
-- [ ] The advisory is published.
+- [x] The test that the advisory describes is in the test suite and passes.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The fixed version is released.
+- [x] The advisory is published.
 
 
 Bug notes: .specify/bugs/227-fix-draft-security-advisory/

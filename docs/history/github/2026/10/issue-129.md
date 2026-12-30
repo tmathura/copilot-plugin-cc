@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-10-21T09:13:42Z"
-updated_at: "2026-12-30T01:18:03Z"
+updated_at: "2026-12-30T22:39:25Z"
 closed_at: "2026-12-30T01:18:03Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/129"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -46,11 +46,11 @@ Every statement in `docs/`, `README.md` and `UPSTREAM.md` matches the code and t
 
 ## Acceptance criteria
 
-- [ ] `docs/configuration.md` names the three variables that are removed.
-- [ ] `docs/operations.md` and the README give the log line count and the job states it applies to, and the default job count of `/copilot:status`.
-- [ ] `docs/conventions.md` names this repo's fake fixture.
-- [ ] `UPSTREAM.md` has no stale date.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `docs/configuration.md` names the three variables that are removed.
+- [x] `docs/operations.md` and the README give the log line count and the job states it applies to, and the default job count of `/copilot:status`.
+- [x] `docs/conventions.md` names this repo's fake fixture.
+- [x] `UPSTREAM.md` has no stale date.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

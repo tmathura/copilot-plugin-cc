@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:01Z"
-updated_at: "2026-12-25T20:51:19Z"
+updated_at: "2026-12-30T22:41:02Z"
 closed_at: "2026-12-25T20:51:19Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/189"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -45,10 +45,10 @@ Another repo with a similar workflow has this rule in its PR skill: it never com
 
 ## Acceptance criteria
 
-- [ ] `workflow-pr` has no path that commits.
-- [ ] A ticket change left uncommitted stops the push, and the report names it.
-- [ ] An unrelated untracked file does not stop the push.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `workflow-pr` has no path that commits.
+- [x] A ticket change left uncommitted stops the push, and the report names it.
+- [x] An unrelated untracked file does not stop the push.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

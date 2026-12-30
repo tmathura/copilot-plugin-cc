@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T20:26:25Z"
-updated_at: "2026-12-30T04:11:20Z"
+updated_at: "2026-12-30T22:39:37Z"
 closed_at: "2026-12-30T04:11:20Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/135"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -42,9 +42,9 @@ Each of the four header values is stripped, and an empty result fails the build 
 
 ## Acceptance criteria
 
-- [ ] `--snapshot ' '` fails with an error that names `--snapshot`, and no page is written.
-- [ ] A value with outer spaces is written trimmed.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `--snapshot ' '` fails with an error that names `--snapshot`, and no page is written.
+- [x] A value with outer spaces is written trimmed.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

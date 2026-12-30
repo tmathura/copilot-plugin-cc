@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-26T01:10:07Z"
-updated_at: "2026-12-26T21:37:44Z"
+updated_at: "2026-12-30T22:43:01Z"
 closed_at: "2026-12-26T21:37:44Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/305"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -47,9 +47,9 @@ When Copilot has exited, the run ends at the latest after the grace time or the 
 
 ## Acceptance criteria
 
-- [ ] A test proves that a run with a result ends soon after the grace time when Copilot has exited and a child of it holds the output pipe.
-- [ ] A test proves the same for the time limit of a run that gave no result, with the error of the time limit.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test proves that a run with a result ends soon after the grace time when Copilot has exited and a child of it holds the output pipe.
+- [x] A test proves the same for the time limit of a run that gave no result, with the error of the time limit.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

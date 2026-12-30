@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-11-02T20:02:28Z"
-updated_at: "2026-11-09T19:28:42Z"
+updated_at: "2026-12-30T22:40:03Z"
 closed_at: "2026-11-09T19:28:42Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/156"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -146,14 +146,14 @@ is kept in the credential store and found there. `docs/operations.md:64-65` says
 - [ ] On Linux with the token in the OS keyring and Copilot CLI 1.0.105, `/copilot:setup` reports
       `ready: true` after `copilot login`, with no step by hand.
 - [ ] A review and a read-only task run on that system.
-- [ ] The plugin's `copilot-home/config.json` never holds a token, and keeps the keys Copilot
+- [x] The plugin's `copilot-home/config.json` never holds a token, and keeps the keys Copilot
       wrote there.
-- [ ] A logout or account switch in the user's Copilot folder is picked up on the next run.
+- [x] A logout or account switch in the user's Copilot folder is picked up on the next run.
 - [ ] The "no credential store" next step does not show on a system that has a credential store.
 - [ ] Setup on Windows with Copilot CLI 1.0.101 still reports "logged in".
-- [ ] `docs/configuration.md` and `docs/operations.md` describe what the plugin's Copilot folder
+- [x] `docs/configuration.md` and `docs/operations.md` describe what the plugin's Copilot folder
       holds.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass,
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass,
       and CI passes on ubuntu, macOS and Windows.
 
 
@@ -188,3 +188,18 @@ text.
   temp folder.
 
 Bug notes: .specify/bugs/156-copy-logged-in-accounts/
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:40:03Z, https://github.com/tmathura/copilot-plugin-cc/issues/156#issuecomment-8236896385
+
+Acceptance criteria that are not met
+
+- On Linux with the token in the OS keyring and Copilot CLI 1.0.105, `/copilot:setup` reports `ready: true` after `copilot login`, with no step by hand.
+  Reason: The PR says that the Linux keyring reproduction was not run, so no run shows that setup reports ready there after a login.
+- A review and a read-only task run on that system.
+  Reason: The PR says that the Linux keyring system was not used, so no review and no read-only task ran on it.
+- The "no credential store" next step does not show on a system that has a credential store.
+  Reason: Setup still shows the step with every "not logged in" result, also on a system that has a credential store; the PR only changed its wording to a condition that the user can check.
+- Setup on Windows with Copilot CLI 1.0.101 still reports "logged in".
+  Reason: The PR shows a real setup run on Windows that reports "logged in", but neither the PR nor the bug notes say that this run used Copilot CLI 1.0.101.

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-13T12:06:42Z"
-updated_at: "2026-10-13T13:02:14Z"
+updated_at: "2026-12-30T22:37:21Z"
 closed_at: "2026-10-13T13:02:14Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/53"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -39,7 +39,7 @@ The repo has the extension. The three skills work in Claude Code, and the docs e
 - `CLAUDE.md`: the `.specify/` layout line also names extensions.
 
 ## Acceptance criteria
-- [ ] `specify extension list` shows `bug` 1.0.1 enabled
-- [ ] After a fresh checkout, the registry and manifest hashes match the files
-- [ ] Running both upgrade commands again changes only `installed_at`
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass
+- [x] `specify extension list` shows `bug` 1.0.1 enabled
+- [x] After a fresh checkout, the registry and manifest hashes match the files
+- [x] Running both upgrade commands again changes only `installed_at`
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-26T11:11:18Z"
-updated_at: "2026-12-27T13:23:27Z"
+updated_at: "2026-12-30T22:43:07Z"
 closed_at: "2026-12-27T13:23:27Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/327"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -51,9 +51,9 @@ A `--cwd` that is not an existing folder ends the command at once with an error 
 
 ## Acceptance criteria
 
-- [ ] A test proves that `review`, `setup`, `status` and `task` with a `--cwd` that does not exist end with an error that names the folder, and that no Copilot starts.
-- [ ] A test proves the same for a `--cwd` that is a file.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test proves that `review`, `setup`, `status` and `task` with a `--cwd` that does not exist end with an error that names the folder, and that no Copilot starts.
+- [x] A test proves the same for a `--cwd` that is a file.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

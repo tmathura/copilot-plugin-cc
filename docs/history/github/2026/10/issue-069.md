@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-13T22:18:45Z"
-updated_at: "2026-10-14T11:25:41Z"
+updated_at: "2026-12-30T22:37:46Z"
 closed_at: "2026-10-14T11:25:41Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/69"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -112,12 +112,23 @@ Scope change (2026-10-14): the owner chose to let Claude do the release run and 
 ## Acceptance criteria
 
 - [ ] `/workflow-auto`, `/workflow-auto <n>` and `--ask-merge` work as "Expected behaviour" says.
-- [ ] `workflow-auto` copies no workflow step. It gives exactly one answer for each question in `workflow-start` "When to ask the user" and in `REFERENCE.md`, and no question is left without one.
-- [ ] A ticket that plans with Claude plan mode is planned and reviewed without `EnterPlanMode`.
-- [ ] `workflow-start` and `REFERENCE.md` point to `workflow-auto` as the requirements say, and `docs/development.md` names it.
-- [ ] A release is published only after a release run on its merge commit passed every step, and the run's table is a comment on the merged PR. A failed step creates a fix ticket; an `unsure` step lists the release under "For you".
-- [ ] Principle VI allows the run by the owner or by Claude, and the constitution version is 3.0.0.
-- [ ] `docs/development.md` "Release" and `REFERENCE.md` describe the release run once, and `workflow-start` Step 9 uses it.
-- [ ] The report has the sections in the order given, with "Not done" first.
+- [x] `workflow-auto` copies no workflow step. It gives exactly one answer for each question in `workflow-start` "When to ask the user" and in `REFERENCE.md`, and no question is left without one.
+- [x] A ticket that plans with Claude plan mode is planned and reviewed without `EnterPlanMode`.
+- [x] `workflow-start` and `REFERENCE.md` point to `workflow-auto` as the requirements say, and `docs/development.md` names it.
+- [x] A release is published only after a release run on its merge commit passed every step, and the run's table is a comment on the merged PR. A failed step creates a fix ticket; an `unsure` step lists the release under "For you".
+- [x] Principle VI allows the run by the owner or by Claude, and the constitution version is 3.0.0.
+- [x] `docs/development.md` "Release" and `REFERENCE.md` describe the release run once, and `workflow-start` Step 9 uses it.
+- [x] The report has the sections in the order given, with "Not done" first.
 - [ ] A test run of `/workflow-auto <n>` on a small docs ticket goes from the issue to a merged PR with no question. A test run with `--ask-merge` asks before the merge.
-- [ ] `npm test` passes.
+- [x] `npm test` passes.
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:37:46Z, https://github.com/tmathura/copilot-plugin-cc/issues/69#issuecomment-8236844997
+
+Acceptance criteria that are not met
+
+- `/workflow-auto`, `/workflow-auto <n>` and `--ask-merge` work as "Expected behaviour" says.
+  Reason: Runs with no question took place in later tickets, but no record shows that a run with `--ask-merge` was tried.
+- A test run of `/workflow-auto <n>` on a small docs ticket goes from the issue to a merged PR with no question. A test run with `--ask-merge` asks before the merge.
+  Reason: The two test runs were not done before the merge. Later runs merged tickets with no question, but no record shows a run with `--ask-merge`.

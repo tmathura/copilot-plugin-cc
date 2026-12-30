@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:18Z"
-updated_at: "2026-12-26T02:11:02Z"
+updated_at: "2026-12-30T22:42:30Z"
 closed_at: "2026-12-26T02:11:02Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/251"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,9 +43,9 @@ claude-runway tracks the same problem in tmathura/claude-runway#48.
 
 ## Acceptance criteria
 
-- [ ] The tag is pushed on the merge commit before the release is made, and the release uses `--verify-tag`.
-- [ ] A tag on another commit stops the publish, and no tag is moved.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The tag is pushed on the merge commit before the release is made, and the release uses `--verify-tag`.
+- [x] A tag on another commit stops the publish, and no tag is moved.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

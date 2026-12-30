@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:18Z"
-updated_at: "2026-12-28T03:31:22Z"
+updated_at: "2026-12-30T22:41:15Z"
 closed_at: "2026-12-28T03:31:22Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/194"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,9 +44,9 @@ Another repo with a similar workflow runs the check wait with a 30-minute backgr
 
 ## Acceptance criteria
 
-- [ ] The Step 9 CI wait has a time limit and a stated outcome when it runs out.
-- [ ] A manual run reruns an unrelated failed job once before it asks.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The Step 9 CI wait has a time limit and a stated outcome when it runs out.
+- [x] A manual run reruns an unrelated failed job once before it asks.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

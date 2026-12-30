@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-26T17:58:54Z"
-updated_at: "2026-10-26T18:40:53Z"
+updated_at: "2026-12-30T22:39:52Z"
 closed_at: "2026-10-26T18:40:53Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/141"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -114,16 +114,16 @@ every entry is in the right form, so the silent failure has not happened here ye
 
 ## Acceptance criteria
 
-- [ ] Each of the six `workflow-*` skills says to read REFERENCE.md again after each summary of
+- [x] Each of the six `workflow-*` skills says to read REFERENCE.md again after each summary of
       the conversation.
-- [ ] The four review steps above each have their pointer line at the step, and no other text
+- [x] The four review steps above each have their pointer line at the step, and no other text
       moved or changed (word diff in the PR).
-- [ ] REFERENCE.md calls `collect-rejected.mjs` instead of the inline command, with the sentence
+- [x] REFERENCE.md calls `collect-rejected.mjs` instead of the inline command, with the sentence
       on exit 1.
-- [ ] The PR body shows the script run three ways: a wrong-form entry fails and names the
+- [x] The PR body shows the script run three ways: a wrong-form entry fails and names the
       commit; correct entries print and exit 0; no entries print nothing and exit 0.
-- [ ] `tests/collect-rejected.test.mjs` covers the four cases above.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `tests/collect-rejected.test.mjs` covers the four cases above.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Plan comparison
 

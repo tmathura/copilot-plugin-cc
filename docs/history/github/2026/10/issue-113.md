@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:12:55Z"
-updated_at: "2026-12-26T07:16:03Z"
+updated_at: "2026-12-30T22:38:44Z"
 closed_at: "2026-12-26T07:16:03Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/113"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -44,10 +44,10 @@ Scope `auto` sees the same untracked files whatever folder the command runs from
 
 ## Acceptance criteria
 
-- [ ] From a subfolder, scope `auto` picks `working-tree` when the repo has an untracked file outside that subfolder.
-- [ ] The review context and the patch files list that file.
-- [ ] A test covers the companion and the stop gate.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] From a subfolder, scope `auto` picks `working-tree` when the repo has an untracked file outside that subfolder.
+- [x] The review context and the patch files list that file.
+- [x] A test covers the companion and the stop gate.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-15T20:17:29Z"
-updated_at: "2026-10-20T00:30:02Z"
+updated_at: "2026-12-30T22:38:05Z"
 closed_at: "2026-10-20T00:30:02Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/84"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -67,10 +67,10 @@ with the gate's reason as its error message, on every OS.
 
 ## Acceptance criteria
 
-- [ ] The gate's job is `cancelled` with "The stop-time review timed out." (or "was stopped") even
+- [x] The gate's job is `cancelled` with "The stop-time review timed out." (or "was stopped") even
       when the companion saved it as `failed` while it was being stopped.
-- [ ] A test covers the case where the job is already `failed` when the gate cancels it.
-- [ ] CI passes on ubuntu, macOS and Windows.
+- [x] A test covers the case where the job is already `failed` when the gate cancels it.
+- [x] CI passes on ubuntu, macOS and Windows.
 
 
 ## Plan comparison

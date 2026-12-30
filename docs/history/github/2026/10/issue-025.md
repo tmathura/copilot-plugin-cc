@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-11T18:17:01Z"
-updated_at: "2026-10-13T19:50:57Z"
+updated_at: "2026-12-30T22:36:53Z"
 closed_at: "2026-10-12T19:26:33Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/25"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -35,8 +35,8 @@ Cancel reports success when every process of the tree has stopped. It still repo
 - Add a test for both cases.
 
 ## Acceptance criteria
-- [ ] A cancel during Copilot's startup on Windows reports the job cancelled, with exit 0.
-- [ ] A process that really stays alive is still reported, and its pid is kept for a retry.
-- [ ] `npm test`, `npm run build` and `claude plugin validate .` pass.
+- [x] A cancel during Copilot's startup on Windows reports the job cancelled, with exit 0.
+- [x] A process that really stays alive is still reported, and its pid is kept for a retry.
+- [x] `npm test`, `npm run build` and `claude plugin validate .` pass.
 
 Bug notes: .specify/bugs/025-cancel-taskkill-exited-children/

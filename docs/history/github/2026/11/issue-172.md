@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-18T10:17:20Z"
-updated_at: "2026-12-23T08:23:59Z"
+updated_at: "2026-12-30T22:40:31Z"
 closed_at: "2026-12-23T08:23:59Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/172"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -56,12 +56,12 @@ and "Publishing". It loads only the parts that it uses.
 
 ## Acceptance criteria
 
-- [ ] An auto start for a ticket that is not a release does not load the release run steps,
+- [x] An auto start for a ticket that is not a release does not load the release run steps,
       "Cleanup", "Table", "Result" or "Publishing".
-- [ ] The PR body gives the tokens loaded before and after for an auto start and a manual start.
-- [ ] The word diff in the PR shows that no rule text changed, only pointers.
-- [ ] No pointer to a moved part names the old place (search result in the PR).
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The PR body gives the tokens loaded before and after for an auto start and a manual start.
+- [x] The word diff in the PR shows that no rule text changed, only pointers.
+- [x] No pointer to a moved part names the old place (search result in the PR).
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

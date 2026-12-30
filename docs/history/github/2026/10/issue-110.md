@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-10-21T09:12:44Z"
-updated_at: "2026-10-27T14:45:30Z"
+updated_at: "2026-12-30T22:38:37Z"
 closed_at: "2026-10-27T14:45:30Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/110"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -46,10 +46,10 @@ A review never reads a file whose real path is outside the repo root, on every p
 
 ## Acceptance criteria
 
-- [ ] A file behind a directory junction (Windows) or a symlinked directory (macOS, Linux) is skipped with a note, and its content is not in the prompt or in `untracked.md`.
+- [x] A file behind a directory junction (Windows) or a symlinked directory (macOS, Linux) is skipped with a note, and its content is not in the prompt or in `untracked.md`.
 - [ ] A test proves it on Windows and on POSIX, with the fake copilot CLI.
-- [ ] The README says that a review reads no file whose real path is outside the repo.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes on ubuntu, macOS and Windows.
+- [x] The README says that a review reads no file whose real path is outside the repo.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and CI passes on ubuntu, macOS and Windows.
 
 ## Plan comparison
 
@@ -73,3 +73,12 @@ A review never reads a file whose real path is outside the repo root, on every p
   tests (no file listed; a loop).
 
 Bug notes: .specify/bugs/110-skip-files-behind-junction/
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:38:37Z, https://github.com/tmathura/copilot-plugin-cc/issues/110#issuecomment-8236864226
+
+Acceptance criteria that are not met
+
+- A test proves it on Windows and on POSIX, with the fake copilot CLI.
+  Reason: The PR says that this is met in full on Windows only: on macOS and Linux the test with the fake Copilot CLI also passes without the fix, because git lists a folder link there as one entry that was skipped already.

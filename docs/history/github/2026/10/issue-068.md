@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-10-13T22:18:12Z"
-updated_at: "2026-10-13T23:09:21Z"
+updated_at: "2026-12-30T22:37:42Z"
 closed_at: "2026-10-13T23:09:21Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/68"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -46,9 +46,9 @@ The person's manual run comes after the merge and before the GitHub release `vX.
 
 ## Acceptance criteria
 
-- [ ] Principle VI puts the person's manual run after the merge and before the GitHub release is published.
-- [ ] The constitution names the risk of a marketplace update before the manual run, and says what happens when the run fails.
-- [ ] The constitution version is raised, and the change is recorded as its Governance section says.
-- [ ] `docs/development.md` "Release" lists the manual run after the merge and before `gh release create`, and no longer lists it in the PR steps.
-- [ ] No other file still says the manual run comes before the merge.
-- [ ] `npm test` passes.
+- [x] Principle VI puts the person's manual run after the merge and before the GitHub release is published.
+- [x] The constitution names the risk of a marketplace update before the manual run, and says what happens when the run fails.
+- [x] The constitution version is raised, and the change is recorded as its Governance section says.
+- [x] `docs/development.md` "Release" lists the manual run after the merge and before `gh release create`, and no longer lists it in the PR steps.
+- [x] No other file still says the manual run comes before the merge.
+- [x] `npm test` passes.

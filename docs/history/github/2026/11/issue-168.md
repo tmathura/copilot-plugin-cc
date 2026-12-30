@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-17T23:43:43Z"
-updated_at: "2026-11-18T14:31:30Z"
+updated_at: "2026-12-30T22:40:27Z"
 closed_at: "2026-11-18T14:31:30Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/168"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -60,12 +60,12 @@ session keeps only the missing-anchor count and makes the commit.
 
 ## Acceptance criteria
 
-- [ ] REFERENCE.md "Spec review page" step 1 runs the build in a subagent with `model: sonnet`,
+- [x] REFERENCE.md "Spec review page" step 1 runs the build in a subagent with `model: sonnet`,
       and the main session checks the count and commits.
-- [ ] The PR body shows one page built this way with `missing anchors: 0`, and that the subagent
+- [x] The PR body shows one page built this way with `missing anchors: 0`, and that the subagent
       made no commit.
-- [ ] No other rule of the page step changed (word diff in the PR).
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] No other rule of the page step changed (word diff in the PR).
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Plan comparison
 

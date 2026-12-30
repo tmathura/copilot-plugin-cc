@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-10-08T01:10:11Z"
-updated_at: "2026-10-13T20:02:35Z"
+updated_at: "2026-12-30T22:36:06Z"
 closed_at: "2026-10-08T13:12:31Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/5"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -38,10 +38,19 @@ The repo holds the Spec Kit feature `specs/005-copilot-plugin-port/`. It records
 - No plugin code.
 
 ## Acceptance criteria
-- [ ] `research.md` compares both transports on every Principle III point, with the docs and live checks as evidence, and records the owner's decision.
-- [ ] `call-site-map.md` covers every upstream file under `plugins/codex/` and the repo root files.
-- [ ] `plan.md` marks every constitution principle as met, with the planned proof.
+- [x] `research.md` compares both transports on every Principle III point, with the docs and live checks as evidence, and records the owner's decision.
+- [x] `call-site-map.md` covers every upstream file under `plugins/codex/` and the repo root files.
+- [x] `plan.md` marks every constitution principle as met, with the planned proof.
 - [ ] `tasks.md` has one phase per ticket 2 to 8, each with failure-path test tasks and the closing `claude plugin validate .` and `node --test` checks.
-- [ ] `/speckit-analyze` finds no critical issue.
+- [x] `/speckit-analyze` finds no critical issue.
 
 Spec: specs/005-copilot-plugin-port/
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:36:06Z, https://github.com/tmathura/copilot-plugin-cc/issues/5#issuecomment-8236807757
+
+Acceptance criteria that are not met
+
+- `tasks.md` has one phase per ticket 2 to 8, each with failure-path test tasks and the closing `claude plugin validate .` and `node --test` checks.
+  Reason: Phase 8 in tasks.md (ticket 8, the release) has the closing checks but no failure-path test task; phases 2 to 7 have both.

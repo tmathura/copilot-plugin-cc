@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-08T01:11:54Z"
-updated_at: "2026-10-13T20:02:52Z"
+updated_at: "2026-12-30T22:36:39Z"
 closed_at: "2026-10-11T15:17:40Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/11"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -42,9 +42,9 @@ When the gate is on, Copilot reviews Claude's last turn with the read-only profi
 - Use an 840 s gate run limit (upstream 900 s) so the hook can clean up and answer inside its 900 s timeout, and make it an option so that tests can use a short one. `SessionEnd` first, inside one `updateState`, adds the session to `closedSessions`, marks the session's queued and running jobs `cancelled` and reads the running jobs' `pid` and `copilotPid` (job creation, the worker claim and the Copilot start all happen inside `updateState` and refuse a closed session), then signals them, waits once (up to 2 s), sends `SIGKILL` to survivors, and removes only the job ids captured in that first step through `updateState` on fresh state with the lock wait limited to the time left, inside its 5 s timeout (`research.md` §7, hook time budgets). On macOS and Linux, start the companion as its own process group. On the limit, kill its whole process tree, then the `copilotPid` of its job record (found by the companion `pid`), so no Copilot process is left even when Copilot ignores `SIGTERM`.
 
 ## Acceptance criteria
-- [ ] Tests: the gate is off by default; it blocks on `BLOCK:`; it lets Claude stop on `ALLOW:`; an unexpected answer blocks; a missing Copilot gives a note and no block; a timeout blocks with upstream's message and leaves no companion or Copilot process.
-- [ ] Tests: a 100 KB last Claude message reaches the companion on stdin; the gate prompt holds the working-tree context, and the patch folder above the inline limit.
-- [ ] Tests: after `SessionEnd`, a resumed session with the same id can start new jobs, while a companion from the old launch is refused. `SessionStart` writes `COPILOT_COMPANION_SESSION_ID`; `SessionEnd` kills and removes the session's jobs.
-- [ ] `claude plugin validate .`, `npm run build` and `node --test tests/*.test.mjs` pass.
+- [x] Tests: the gate is off by default; it blocks on `BLOCK:`; it lets Claude stop on `ALLOW:`; an unexpected answer blocks; a missing Copilot gives a note and no block; a timeout blocks with upstream's message and leaves no companion or Copilot process.
+- [x] Tests: a 100 KB last Claude message reaches the companion on stdin; the gate prompt holds the working-tree context, and the patch folder above the inline limit.
+- [x] Tests: after `SessionEnd`, a resumed session with the same id can start new jobs, while a companion from the old launch is refused. `SessionStart` writes `COPILOT_COMPANION_SESSION_ID`; `SessionEnd` kills and removes the session's jobs.
+- [x] `claude plugin validate .`, `npm run build` and `node --test tests/*.test.mjs` pass.
 
 Spec: specs/005-copilot-plugin-port/

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:50Z"
-updated_at: "2026-12-27T19:24:37Z"
+updated_at: "2026-12-30T22:40:54Z"
 closed_at: "2026-12-27T19:24:37Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/186"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,8 +43,8 @@ A re-trigger that Copilot drops is reported as exit 4 about 2 minutes after the 
 
 ## Acceptance criteria
 
-- [ ] Tests in `tests/poll-reviews.test.mjs`: a dropped re-trigger gives exit 4 near 2 minutes; a review between the requests gives exit 0; without the option nothing changes.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] Tests in `tests/poll-reviews.test.mjs`: a dropped re-trigger gives exit 4 near 2 minutes; a review between the requests gives exit 0; without the option nothing changes.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

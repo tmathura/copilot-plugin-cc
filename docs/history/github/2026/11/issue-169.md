@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-17T23:50:48Z"
-updated_at: "2026-12-28T16:54:32Z"
+updated_at: "2026-12-30T22:40:29Z"
 closed_at: "2026-12-28T16:54:32Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/169"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -81,15 +81,15 @@ repo does not need that part, because each ticket merges before the next one sta
 
 ## Acceptance criteria
 
-- [ ] `/workflow-auto <n> <instructions>` is an accepted form, with and without `--ask-merge`.
-- [ ] The skill says what an instruction wins over and lists what it never moves.
-- [ ] The instructions are stored in a comment by the owner's login and loaded again on a resume
+- [x] `/workflow-auto <n> <instructions>` is an accepted form, with and without `--ask-merge`.
+- [x] The skill says what an instruction wins over and lists what it never moves.
+- [x] The instructions are stored in a comment by the owner's login and loaded again on a resume
       and in a backlog run; a comment in that form from another login is ignored.
-- [ ] An instruction on the "never moves" list holds the ticket before a branch is made.
-- [ ] The report lists the instructions in force in its first lines and each one followed under
+- [x] An instruction on the "never moves" list holds the ticket before a branch is made.
+- [x] The report lists the instructions in force in its first lines and each one followed under
       "To verify".
-- [ ] `docs/development.md`, the `description` and the `argument-hint` match the new form.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `docs/development.md`, the `description` and the `argument-hint` match the new form.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

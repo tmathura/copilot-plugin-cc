@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-23T20:39:15Z"
-updated_at: "2026-12-30T07:34:03Z"
+updated_at: "2026-12-30T22:42:27Z"
 closed_at: "2026-12-30T07:34:02Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/250"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -45,9 +45,9 @@ A count of one uses the singular ("1 release run", "1 merged change", "1 raw cop
 
 ## Acceptance criteria
 
-- [ ] The index line and the export message use the singular for one.
-- [ ] Tests cover 0, 1 and 2.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The index line and the export message use the singular for one.
+- [x] Tests cover 0, 1 and 2.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-26T21:52:37Z"
-updated_at: "2026-12-26T22:32:39Z"
+updated_at: "2026-12-30T22:43:18Z"
 closed_at: "2026-12-26T22:32:39Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/345"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -51,10 +51,10 @@ These tests pass when a stop needs longer than the hook waits. They still fail w
 
 ## Acceptance criteria
 
-- [ ] A test run in which the hook keeps the cancelled job and its program still runs passes these tests.
-- [ ] A hook that removes the job but leaves its program running fails them.
+- [x] A test run in which the hook keeps the cancelled job and its program still runs passes these tests.
+- [x] A hook that removes the job but leaves its program running fails them.
 - [ ] No program that a test started still runs after the test.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison
@@ -66,3 +66,12 @@ These tests pass when a stop needs longer than the hook waits. They still fail w
 - Plan review: 1 round, Codex `needs-attention`, Copilot `approve`. Rejected: do not use the existing `waitFor`, because it looks again every 20 ms (Codex; `main` uses it in the same places, and no new wait is added); wait in `finally` for each killed worker, and a clean-up in the test with three jobs (Codex; as on `main`, and the second matters only when that test fails).
 
 loop ended: no finding changed a requirement or a contract
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:43:18Z, https://github.com/tmathura/copilot-plugin-cc/issues/345#issuecomment-8236970310
+
+Acceptance criteria that are not met
+
+- No program that a test started still runs after the test.
+  Reason: The changed tests end their programs in a finally block, but the test "SessionEnd stops three running jobs within 5 s" has no clean-up, so its programs can still run when that test fails, and the PR says that this clean-up was left out.

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-13T21:55:40Z"
-updated_at: "2026-11-15T07:20:25Z"
+updated_at: "2026-12-30T22:40:07Z"
 closed_at: "2026-11-15T07:20:25Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/158"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -103,20 +103,20 @@ changes.
 
 ## Acceptance criteria
 
-- [ ] `specs/` at the repo root is gone, and both folders are in `.specify/specs/`.
-- [ ] `git log --follow` on one moved file shows commits from before the move.
+- [x] `specs/` at the repo root is gone, and both folders are in `.specify/specs/`.
+- [x] `git log --follow` on one moved file shows commits from before the move.
 - [ ] A search of the tracked files for the old path finds it only in the managed Spec Kit files.
       The PR lists those mentions with the reason for each.
-- [ ] No managed Spec Kit file changed: `git diff main --stat` shows none of them.
-- [ ] A script checks every relative link in the moved specs, and none is broken.
-- [ ] `/speckit-specify SPECIFY_FEATURE_DIRECTORY=.specify/specs/<name>`, run in a temporary copy,
+- [x] No managed Spec Kit file changed: `git diff main --stat` shows none of them.
+- [x] A script checks every relative link in the moved specs, and none is broken.
+- [x] `/speckit-specify SPECIFY_FEATURE_DIRECTORY=.specify/specs/<name>`, run in a temporary copy,
       writes `spec.md` there and writes that path to `.specify/feature.json`. `setup-plan.sh --json`
       then gives the same folder. The PR shows the output.
-- [ ] `workflow-ticket` adds the issue number to a folder in `.specify/specs/` and writes the line
+- [x] `workflow-ticket` adds the issue number to a folder in `.specify/specs/` and writes the line
       `Spec: .specify/specs/NNN-<name>/`.
-- [ ] `git check-attr` shows `linguist-generated` for a `review.html` under `.specify/specs/`.
-- [ ] `npm test` and `npm run build` pass.
-- [ ] The PR says what was not checked, and what breaks for a branch that still has files in
+- [x] `git check-attr` shows `linguist-generated` for a `review.html` under `.specify/specs/`.
+- [x] `npm test` and `npm run build` pass.
+- [x] The PR says what was not checked, and what breaks for a branch that still has files in
       `specs/`.
 
 
@@ -147,3 +147,12 @@ Codex and Copilot each wrote a plan from the issue text alone, before they saw C
   script proves that the spec, bug-note and constitution diffs hold only the path change;
   `rmdir specs` after the moves; the merge of an older branch that still has a folder in `specs/`
   is tested, not assumed.
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:40:07Z, https://github.com/tmathura/copilot-plugin-cc/issues/158#issuecomment-8236897800
+
+Acceptance criteria that are not met
+
+- A search of the tracked files for the old path finds it only in the managed Spec Kit files. The PR lists those mentions with the reason for each.
+  Reason: The PR lists every mention with a reason, but its table shows that the old path is also in docs/development.md and in the workflow-ticket skill, which are not managed Spec Kit files.

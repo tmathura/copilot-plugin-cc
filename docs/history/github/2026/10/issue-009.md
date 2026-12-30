@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-10-08T01:11:51Z"
-updated_at: "2026-10-13T20:02:47Z"
+updated_at: "2026-12-30T22:36:34Z"
 closed_at: "2026-10-09T05:00:47Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/9"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
@@ -44,10 +44,10 @@ Both review commands work like upstream: working-tree and branch targets, `--bas
 - Port the review commands, the schema and `skills/copilot-result-handling`. The size-estimate git commands in the two command files get `--no-optional-locks -c core.fsmonitor=false`, and the diffs also `--no-textconv` (`research.md` §4b); `tests/commands.test.mjs` checks it.
 
 ## Acceptance criteria
-- [ ] Tests: a write attempt is blocked and no file changes; the read-only arguments and environment are used, even with `--write`; both refusal cases.
-- [ ] Tests: broken JSON, and valid JSON with the wrong shape, both fail the job.
-- [ ] Tests: the patch folder holds the exact patches for a deleted file, for different staged and unstaged versions, and for a branch with unrelated local edits.
-- [ ] Manual: a repository hook in `.github/hooks/` does not run during a review.
-- [ ] `claude plugin validate .`, `npm run build` and `node --test tests/*.test.mjs` pass.
+- [x] Tests: a write attempt is blocked and no file changes; the read-only arguments and environment are used, even with `--write`; both refusal cases.
+- [x] Tests: broken JSON, and valid JSON with the wrong shape, both fail the job.
+- [x] Tests: the patch folder holds the exact patches for a deleted file, for different staged and unstaged versions, and for a branch with unrelated local edits.
+- [x] Manual: a repository hook in `.github/hooks/` does not run during a review.
+- [x] `claude plugin validate .`, `npm run build` and `node --test tests/*.test.mjs` pass.
 
 Spec: specs/005-copilot-plugin-port/

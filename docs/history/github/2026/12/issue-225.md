@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T15:29:53Z"
-updated_at: "2026-12-26T05:38:53Z"
+updated_at: "2026-12-30T22:42:11Z"
 closed_at: "2026-12-26T05:38:53Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/225"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -46,10 +46,10 @@ One workspace has one state folder, whatever name it is opened by. A very long f
 
 ## Acceptance criteria
 
-- [ ] A test proves that a link and its target use the same state folder.
-- [ ] A test proves that a folder name of 250 characters works.
-- [ ] Jobs of an older version are kept, or the changelog says why not.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test proves that a link and its target use the same state folder.
+- [x] A test proves that a folder name of 250 characters works.
+- [x] Jobs of an older version are kept, or the changelog says why not.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison

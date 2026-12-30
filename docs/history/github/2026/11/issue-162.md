@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-15T00:11:49Z"
-updated_at: "2026-12-21T20:19:11Z"
+updated_at: "2026-12-30T22:40:17Z"
 closed_at: "2026-12-21T20:19:11Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/162"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Sensitive information","The devlog video","Plan comparison"]
@@ -143,32 +143,32 @@ Must not:
 
 ## Acceptance criteria
 
-- [ ] The repo holds the comparison of the standards that were looked at, each with its source link, the choice, the reason and the rejected options.
-- [ ] The comparison says, for each point of "The devlog video", whether the chosen form covers it, and how.
-- [ ] After this ticket, a merged ticket leaves in the repo: the problem, the change, the reason, the dropped options, what was tested, and the review result. The PR of this ticket is the first example.
-- [ ] The workflow skills and `docs/development.md` describe the new step, and no text in them contradicts it.
-- [ ] The record has a place for the release run result and for a decision with no ticket, and each has one real entry (the v1.0.26 run table, and the decision that led to this ticket).
-- [ ] Each merged PR up to this ticket has a backfilled entry, or is listed in the PR as not backfilled with the reason.
+- [x] The repo holds the comparison of the standards that were looked at, each with its source link, the choice, the reason and the rejected options.
+- [x] The comparison says, for each point of "The devlog video", whether the chosen form covers it, and how.
+- [x] After this ticket, a merged ticket leaves in the repo: the problem, the change, the reason, the dropped options, what was tested, and the review result. The PR of this ticket is the first example.
+- [x] The workflow skills and `docs/development.md` describe the new step, and no text in them contradicts it.
+- [x] The record has a place for the release run result and for a decision with no ticket, and each has one real entry (the v1.0.26 run table, and the decision that led to this ticket).
+- [x] Each merged PR up to this ticket has a backfilled entry, or is listed in the PR as not backfilled with the reason.
 - [ ] Each backfilled entry names its sources and is marked as backfilled. A fact with no source says `not recorded`.
-- [ ] Each entry has the same fields in the same order, and the repo holds one list of all `not recorded` gaps that are left after Part 5.
-- [ ] `gh api repos/tmathura/copilot-plugin-cc --jq .squash_merge_commit_message` prints `PR_BODY`, the "Merge style" row says so, and the squash commit of this ticket's PR holds its PR body with each rejected finding.
-- [ ] `docs/decisions/` holds one ADR file for each decision, in the template that Part 1 chose, and the workflow says who adds a record and when. The first records are the decisions of this ticket (the form of the record, the split by time, no database).
-- [ ] No file in the record is a shared log that each ticket adds to. Each entry is its own file, in a folder for the year and month of its event.
-- [ ] The index lists every entry, old and new, and a command or a check shows when it is stale. Each line points to the ticket's file and names its commit on `main`.
-- [ ] The constitution allows the export PR in so many words, with its limits, and its version is raised. No other rule in the constitution, `REFERENCE.md`, `docs/development.md` or the workflow skills forbids what the export PR does.
-- [ ] The workflow skills make the export PR as their last step, with the rules of Part 1: the same issue number, no export of an export PR, CI and bot reviews, no second merge question, and a catch-up for items that were missed. This ticket's own export PR is the first example, and it is merged.
-- [ ] The record of the decisions (`main` is not rewritten; one text in the PR body; the export PR as the last step) gives what other projects do, with source links.
-- [ ] The current-state page exists, gives its date, fits on about one screen, and a new session is told to read it first (`CLAUDE.md`).
-- [ ] The repo holds one exported file for each issue, each PR and each release that existed when the export ran, and the count of each matches GitHub.
-- [ ] The commands that made the export are in the repo, and `docs/development.md` says when to run it again.
-- [ ] A check of the backfill and the export finds no token, password or signed URL.
+- [x] Each entry has the same fields in the same order, and the repo holds one list of all `not recorded` gaps that are left after Part 5.
+- [x] `gh api repos/tmathura/copilot-plugin-cc --jq .squash_merge_commit_message` prints `PR_BODY`, the "Merge style" row says so, and the squash commit of this ticket's PR holds its PR body with each rejected finding.
+- [x] `docs/decisions/` holds one ADR file for each decision, in the template that Part 1 chose, and the workflow says who adds a record and when. The first records are the decisions of this ticket (the form of the record, the split by time, no database).
+- [x] No file in the record is a shared log that each ticket adds to. Each entry is its own file, in a folder for the year and month of its event.
+- [x] The index lists every entry, old and new, and a command or a check shows when it is stale. Each line points to the ticket's file and names its commit on `main`.
+- [x] The constitution allows the export PR in so many words, with its limits, and its version is raised. No other rule in the constitution, `REFERENCE.md`, `docs/development.md` or the workflow skills forbids what the export PR does.
+- [x] The workflow skills make the export PR as their last step, with the rules of Part 1: the same issue number, no export of an export PR, CI and bot reviews, no second merge question, and a catch-up for items that were missed. This ticket's own export PR is the first example, and it is merged.
+- [x] The record of the decisions (`main` is not rewritten; one text in the PR body; the export PR as the last step) gives what other projects do, with source links.
+- [x] The current-state page exists, gives its date, fits on about one screen, and a new session is told to read it first (`CLAUDE.md`).
+- [x] The repo holds one exported file for each issue, each PR and each release that existed when the export ran, and the count of each matches GitHub.
+- [x] The commands that made the export are in the repo, and `docs/development.md` says when to run it again.
+- [x] A check of the backfill and the export finds no token, password or signed URL.
 - [ ] With the network off, a reader can find for a past ticket (test with #156 and #160) what changed, why, and what was checked, from the clone alone.
 - [ ] The PR says which machine ran Part 5, and how many transcripts and memory files it read, and which tickets have no transcript.
 - [ ] Each memory note is in the project guidance, or the PR says why it was left out (not true any more, already stated, or private).
-- [ ] Each `not recorded` gap is filled with its source, or is in the list of gaps that are still open.
+- [x] Each `not recorded` gap is filled with its source, or is in the list of gaps that are still open.
 - [ ] Each decision with no ticket that the transcript search found has a decision record with its date and the source "session transcript".
-- [ ] No entry holds pasted transcript text, and no transcript or memory file is in a commit.
-- [ ] `npm run build`, `npm test`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] No entry holds pasted transcript text, and no transcript or memory file is in a commit.
+- [x] `npm run build`, `npm test`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Sensitive information
 
@@ -1218,3 +1218,20 @@ decision: Before round 80, change the author of the branch commits that use the 
 **Do not rewrite `main`**
 - The five squash commits named above keep their `Co-authored-by:` line. The owner accepted this on 2026-12-11.
 - Reasons: a ruleset forbids a force-push to `main`; the five commits would lose their "Verified" mark; and `scripts/history.mjs` takes each `merge_commit` from GitHub, which keeps the old hash of a merged PR, so the history files would name commits that are not on `main`.
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:40:17Z, https://github.com/tmathura/copilot-plugin-cc/issues/162#issuecomment-8236901609
+
+Acceptance criteria that are not met
+
+- Each backfilled entry names its sources and is marked as backfilled. A fact with no source says `not recorded`.
+  Reason: The 65 ticket entries are marked as backfilled and name their sources, but the 14 backfilled release run entries have no such mark in the merge commit.
+- With the network off, a reader can find for a past ticket (test with #156 and #160) what changed, why, and what was checked, from the clone alone.
+  Reason: The PR says that reading the record with the network off was not tried by a person, so the test with #156 and #160 did not happen.
+- The PR says which machine ran Part 5, and how many transcripts and memory files it read, and which tickets have no transcript.
+  Reason: Part 5 was not done in this PR, so the PR gives no count of transcripts and memory files and no list of tickets without a transcript; the work was left for #163.
+- Each memory note is in the project guidance, or the PR says why it was left out (not true any more, already stated, or private).
+  Reason: Part 5 was not done in this PR, so the memory notes were not moved into the project guidance and the PR gives no reason for each note; the work was left for #163.
+- Each decision with no ticket that the transcript search found has a decision record with its date and the source "session transcript".
+  Reason: Part 5 was not done in this PR, so the transcripts were not searched and no decision record has the source "session transcript"; the work was left for #163.

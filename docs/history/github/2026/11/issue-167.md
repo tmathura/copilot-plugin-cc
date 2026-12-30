@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-17T23:43:40Z"
-updated_at: "2026-11-18T10:16:53Z"
+updated_at: "2026-12-30T22:40:25Z"
 closed_at: "2026-11-18T10:16:53Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/167"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -82,14 +82,14 @@ step that needs them (2026-10-30). Its start of a manual run went from about 16,
 
 ## Acceptance criteria
 
-- [ ] REFERENCE.md holds the shared rules and an index; the Release section, the two review loops
+- [x] REFERENCE.md holds the shared rules and an index; the Release section, the two review loops
       and bug triage are each in their own file.
-- [ ] Each step that needs a split-out file names it at the step.
-- [ ] The word diff in the PR shows that no rule text changed, only pointers.
-- [ ] No pointer to a moved section is left that names the old place (search result in the PR).
+- [x] Each step that needs a split-out file names it at the step.
+- [x] The word diff in the PR shows that no rule text changed, only pointers.
+- [x] No pointer to a moved section is left that names the old place (search result in the PR).
 - [ ] The PR body gives the tokens loaded before and after for a new manual run, a resume and an
       auto start, and a run of a ticket that is not a release does not load the Release file.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 ## Plan comparison
@@ -127,3 +127,12 @@ the after-compaction hook names the new files. "Is this ticket a release?" stays
 because Step 4 uses it for every ticket. The code review rounds removed three things that the plan
 had: a rule for a checkout from before the split, `RELEASE.md` as a second marker file in
 `workflow-manual` Resume step 4, and a repair step in the hook. No such checkout exists.
+
+***
+
+**Comment** by `tmathura`, 2026-12-30T22:40:25Z, https://github.com/tmathura/copilot-plugin-cc/issues/167#issuecomment-8236904714
+
+Acceptance criteria that are not met
+
+- The PR body gives the tokens loaded before and after for a new manual run, a resume and an auto start, and a run of a ticket that is not a release does not load the Release file.
+  Reason: The PR gives the token counts, but it says that workflow-auto reads RELEASE.md at its start, so an auto run of a ticket that is not a release still loads the Release file.

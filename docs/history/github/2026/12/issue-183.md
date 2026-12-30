@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:41Z"
-updated_at: "2026-12-22T08:39:25Z"
+updated_at: "2026-12-30T22:40:46Z"
 closed_at: "2026-12-22T08:39:25Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/183"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -53,11 +53,11 @@ A round whose verified findings change no requirement and no contract applies it
 
 ## Acceptance criteria
 
-- [ ] `REVIEW-LOOP.md` has the new rule, its test order and the head check.
-- [ ] `workflow-manual` asks the question. `workflow-auto` ends the loop and lists the findings under "To verify".
-- [ ] The wording-only rule is gone.
-- [ ] The PR body shows where the new rule would have ended the longest past loops.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `REVIEW-LOOP.md` has the new rule, its test order and the head check.
+- [x] `workflow-manual` asks the question. `workflow-auto` ends the loop and lists the findings under "To verify".
+- [x] The wording-only rule is gone.
+- [x] The PR body shows where the new rule would have ended the longest past loops.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 

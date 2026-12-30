@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:40:57Z"
-updated_at: "2026-12-23T09:30:38Z"
+updated_at: "2026-12-30T22:40:59Z"
 closed_at: "2026-12-23T09:30:38Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/188"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -56,13 +56,13 @@ Another repo with a similar workflow put all its reviewers in one list in its re
 
 ## Acceptance criteria
 
-- [ ] `REFERENCE.md` has the "Reviewers" section with the local and online tables, the add and remove steps, and a **Removed reviewers** list (empty for now).
-- [ ] Each of the four reviewers has its own file with the fixed sections, including "Outside this file".
-- [ ] Outside the Reviewers section and the reviewer files, no loop file names a reviewer tool as the one a step runs.
-- [ ] The PR review loop runs request, wait and read per online reviewer file, with no Copilot-only text in the shared steps.
-- [ ] A grep over `.claude/skills/workflow-*`, `docs/development.md` and `CLAUDE.md` finds no reviewer tool named as the one a step runs, outside the allowed places. The PR body shows the grep.
-- [ ] Each local reviewer file has the recovery steps for a call that hits the time limit.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `REFERENCE.md` has the "Reviewers" section with the local and online tables, the add and remove steps, and a **Removed reviewers** list (empty for now).
+- [x] Each of the four reviewers has its own file with the fixed sections, including "Outside this file".
+- [x] Outside the Reviewers section and the reviewer files, no loop file names a reviewer tool as the one a step runs.
+- [x] The PR review loop runs request, wait and read per online reviewer file, with no Copilot-only text in the shared steps.
+- [x] A grep over `.claude/skills/workflow-*`, `docs/development.md` and `CLAUDE.md` finds no reviewer tool named as the one a step runs, outside the allowed places. The PR body shows the grep.
+- [x] Each local reviewer file has the recovery steps for a call that hits the time limit.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 

@@ -7,7 +7,7 @@ state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-25T00:39:43Z"
-updated_at: "2026-12-25T02:36:52Z"
+updated_at: "2026-12-30T22:42:45Z"
 closed_at: "2026-12-25T02:36:52Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/271"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
@@ -43,10 +43,10 @@ After the fix of step 7, the diff in the throwaway repo shows the fix, and the m
 
 ## Acceptance criteria
 
-- [ ] After the fix of step 7, `git diff` in the throwaway repo shows the fixed code, and the hook input describes what the diff shows.
-- [ ] Step 6 still blocks with a reason that names the planted bug.
-- [ ] A block in step 7 is still `unsure`.
-- [ ] The Stop hook gives no block for the new step 7 setup in three runs with the real Copilot CLI.
+- [x] After the fix of step 7, `git diff` in the throwaway repo shows the fixed code, and the hook input describes what the diff shows.
+- [x] Step 6 still blocks with a reason that names the planted bug.
+- [x] A block in step 7 is still `unsure`.
+- [x] The Stop hook gives no block for the new step 7 setup in three runs with the real Copilot CLI.
 
 
 ## Plan comparison
