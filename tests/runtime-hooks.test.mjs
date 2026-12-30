@@ -842,13 +842,40 @@ test("SessionEnd in a workspace with no state yet still refuses a companion that
 
 // Stands in for git in the hook's process, and logs each start of git there.
 const FAKE_GIT_SOURCE = `import childProcess from "node:child_process";
+import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 
 const { FAKE_GIT_MODE: mode, FAKE_GIT_LOG: log, FAKE_GIT_ROOT: otherRoot } = process.env;
+const { spawnSync } = childProcess;
+const now = Date.now;
 let starts = 0;
+let gitMs = 0;
+// The speed of the real git must not use up the hook's time limit.
+Date.now = () => now() - gitMs;
+
+function spawnFinished(command, args, options) {
+  const startedAt = now();
+  const { status, signal, stdout, stderr, error } = spawnSync(command, args, options);
+  gitMs += now() - startedAt;
+  const stream = () => Object.assign(new EventEmitter(), { setEncoding() {}, destroy() {} });
+  const child = Object.assign(new EventEmitter(), { stdout: stream(), stderr: stream(), kill() {}, unref() {} });
+  // After a call that blocks, the timer of the time limit can be due before any later callback.
+  process.nextTick(() => {
+    if (error) {
+      child.emit("error", error);
+      return;
+    }
+    child.stdout.emit("data", String(stdout));
+    child.stderr.emit("data", String(stderr));
+    child.emit("close", status, signal);
+  });
+  return child;
+}
+
 for (const name of ["spawn", "spawnSync"]) {
   const real = childProcess[name];
+  const answer = name === "spawn" ? spawnFinished : real;
   childProcess[name] = (command, args, options) => {
     if (command !== "git") {
       return real(command, args, options);
@@ -872,9 +899,9 @@ for (const name of ["spawn", "spawnSync"]) {
       return real("copilot-plugin-missing-git", args, options);
     }
     if (mode === "prints nothing") {
-      return real("git", ["rev-parse"], options);
+      return answer("git", ["rev-parse"], options);
     }
-    return real("git", mode === "prints another folder" ? ["-C", otherRoot, ...args] : args, options);
+    return answer("git", mode === "prints another folder" ? ["-C", otherRoot, ...args] : args, options);
   };
 }
 syncBuiltinESMExports();
