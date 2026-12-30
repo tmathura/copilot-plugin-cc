@@ -158,7 +158,9 @@ Shows the running and recent Copilot jobs of this Claude session.
 /copilot:status task-abc123
 ```
 
-`--all` lists every job of the session, not only the newest ones. With a job id, `--wait` waits for the job to finish, up to
+Without a job id, it shows the queued and running jobs of the session, the last finished one, and the other finished
+ones among the 8 newest jobs. `--all` lists every job of the session. With a job id, a queued, running or failed
+job also shows up to 4 of its last progress lines, and `--wait` waits for the job to finish, up to
 `--timeout-ms <ms>` (4 minutes by default). It looks at the job every `--poll-interval-ms <ms>` (2 seconds by default).
 With `--timeout-ms 0` it looks once and does not wait.
 

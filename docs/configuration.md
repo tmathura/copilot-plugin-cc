@@ -73,7 +73,8 @@ other `COPILOT_PROVIDER_*` variables. Codex reads its provider from its config f
 The plugin starts `copilot --output-format json` once for each run, with the prompt on stdin and
 never through a shell. Each run passes `--no-ask-user`, `--no-auto-update` and
 `--secret-env-vars=GH_TOKEN,COPILOT_PROVIDER_API_KEY,COPILOT_PROVIDER_BEARER_TOKEN`. The plugin
-removes `COPILOT_ALLOW_ALL` and the `GITHUB_COPILOT_PROMPT_MODE_*` variables from Copilot's
+removes `COPILOT_ALLOW_ALL`, `GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS`,
+`GITHUB_COPILOT_PROMPT_MODE_WORKSPACE_MCP` and `GITHUB_COPILOT_PROMPT_MODE_EXTENSIONS` from Copilot's
 environment. For a read-only run it also removes `RIPGREP_CONFIG_PATH`, because a ripgrep config file
 can make a text search run a program.
 
