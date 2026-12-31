@@ -1461,7 +1461,7 @@ const releasePlace = (id, createdAt) =>
 
 // The newest release run table on a merged PR, for the version that this PR set. Only the
 // owner's comments count. A table for another version, or on a PR that set no version, is no
-// release run of this PR. As in RELEASE.md "Table": the whole first line matches, and the newest
+// release run of this PR. The whole first line matches, and the newest
 // is the highest comment id (two comments can share a second).
 function releaseRuns(pull) {
   if (pull.state !== "merged" || !pull.version_set) {

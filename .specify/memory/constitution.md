@@ -125,10 +125,10 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
 - Each change has one GitHub issue and one branch, `<type>/<n>-<slug>`, in its own worktree. Commit
   subjects are `[#n] Imperative description`. PRs are squash-merged into `main`, and the squash
   commit holds the PR body.
-- One exception, the export PR: after its own PR is merged, a ticket MAY have one more branch,
-  `export/<n>-history`, and one more PR. An export PR MUST hold only files that the history
-  export command wrote (`docs/development.md`, "History"). A PR that holds a hand-written change
-  is not an export PR and follows every rule of this section.
+- Two exceptions. A Dependabot PR needs no issue and no branch of ours. An export PR brings the history of one or
+  more merged tickets to `main` ("History" in `docs/development.md`). It MUST hold only files that the history export
+  command wrote.
+- The rules MUST stay few. They say how the plugin is built. A case that has not happened gets no rule.
 - A change holds one concern: a feature, a fix, a refactor or a chore. It MAY also hold a refactor that it
   needs: existing code moves or changes shape so that a new caller can use it, and each present caller keeps
   its behaviour. The planning notes MUST name that refactor: the callers that change or are new, and the
@@ -144,12 +144,9 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
 - Test proof is checked at merge and at release, not at plan time.
 - A PR is merged only when:
   - tests and CI pass, where they exist;
-  - the Codex and Copilot review loop and the review loop of every bot reviewer on the PR have
-    finished, or the PR says a reviewer was not available;
+  - Codex, Copilot and every bot reviewer on the PR have reviewed it, or the PR says which one was not available;
   - each finding is fixed, or recorded with the reason it was rejected.
-- An export PR is merged without the Codex and Copilot review loop, because it holds no
-  hand-written change. Tests and CI MUST still pass, the review loop of every bot reviewer on the
-  PR MUST still finish, and the PR MUST say which loop did not run and why.
+- An export PR and a Dependabot PR need no local review. Tests and CI MUST still pass.
 - Private details MUST NOT reach the repo, a spec or bug folder, the history record, a commit
   message or a PR: an email address, a phone number, a home folder path that holds a user name,
   a machine name, and a name or data of an employer, a customer or another project. Credentials
@@ -159,8 +156,7 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
   status: ported, pending, or skipped with a reason. The checked commit moves forward only when every
   change has a status.
 - Pushes need the owner's approval. So does `--allow-all-tools` outside the test repo. Starting the
-  ticket workflow counts as approval for that ticket's own pushes and PR, and for the pushes and
-  the PR of its export PR. A merge needs the owner's answer, or a run of `workflow-auto` that the
+  ticket workflow counts as approval for the pushes and the PR of that ticket, and of its export PR. A merge needs the owner's answer, or a run of `workflow-auto` that the
   owner started without `--ask-merge`. The answer for a ticket's PR also covers its export PR.
 
 ## Governance
@@ -194,7 +190,6 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
   the commands for it) MUST NOT be in it, also not in `quickstart.md`. A task writes them to
   `docs/operations.md` during implementation. The setup and test commands in `quickstart.md` that
   prove that the feature works are not operating steps.
-- A page built from the spec folder MUST match the folder's Markdown at each push of the branch.
 - `/speckit-analyze` MUST run on the result.
 - A change recorded only in a PR body or a commit message is a silent change. It is not allowed.
 - Once the feature has merged, its spec folder is history. Later work does not update it.
@@ -202,4 +197,4 @@ Why: the owner follows upstream releases. An upstream change must land in the sa
 Why: the agent trusts the spec folder at the start of each session. A copy of a fact can go stale
 when the fact changes, and reviews then find the stale copies one at a time.
 
-**Version**: 3.5.1 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-31
+**Version**: 4.0.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-31

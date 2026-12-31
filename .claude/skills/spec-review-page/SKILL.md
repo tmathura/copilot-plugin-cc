@@ -184,7 +184,7 @@ its line before you hand the page over.
 
 The build sends the page to GitHub to see how it shows. Read `content.md` first for a secret or a private
 detail: a plain password matches no pattern. The build runs the pattern check itself, before it sends
-anything ("Sensitive text" in `.claude/skills/workflow-common/EXPORT.md`).
+anything ("Sensitive text" in `docs/development.md`).
 
 ```bash
 uv run --no-project --python '>=3.9' python .claude/skills/spec-review-page/build.py '<spec dir>' '<scratchpad>/content.md' --ticket '#<n>' --title '<spec title>' --snapshot <hash> --date <yyyy-mm-dd>

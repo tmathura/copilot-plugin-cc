@@ -11,3 +11,4 @@ Built by `npm run history`. Do not edit. The rules for a record are in [docs/dev
 - [0007. Export in its own PR, as the last step of the workflow](0007-export-in-its-own-pr-as-the-last-step.md): accepted, 2026-11-15
 - [0008. Reject rare edge cases in one PR only](0008-reject-edge-cases-in-one-pr-only.md): accepted, 2026-12-21
 - [0009. Finish the stuck history exports of #188 and #258](0009-finish-two-stuck-history-exports.md): accepted, 2026-12-23
+- [0010. Keep the workflow rules few](0010-keep-the-workflow-rules-few.md): accepted, 2026-12-31

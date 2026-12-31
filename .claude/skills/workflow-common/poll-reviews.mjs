@@ -8,15 +8,15 @@
 //   error that cannot go away, such as a wrong PR number or a missing login, also takes the 10 minutes.
 // Exit 4: Copilot dropped its request (prints the request time): 2 minutes after this poll started, or
 //   after the time of --requested-at, the PR timeline has no copilot_work_started event since the request.
-//   Ends the poll at once.
+//   Ends the poll at once. Ask again with: gh pr edit <pr> --add-reviewer "@copilot"
 // Exit 5: CodeRabbit reached its review limit on this head and has no review at work. Ends the poll at
 //   once. Never with --no-copilot: an old limited run can still be on the head after a new request.
 // --no-copilot: wait for CodeRabbit only (after Copilot dropped a second request for this head).
 // --no-coderabbit: wait for Copilot only (after exit 5 for this head). Not together with --no-copilot.
 // --requested-at: the GitHub time just before Copilot was asked again for this head. Not together with
-//   --no-copilot. reviewers/copilot-github.md says how to get it and which polls take it.
+//   --no-copilot.
 //
-// Reviewers (keep in step with the online table in "Reviewers" in REFERENCE.md):
+// Reviewers:
 // - copilot: done when it has a review on the head SHA. Its request time is the later of its newest
 //   review_requested event and the head's first check suite (made at the push), because a dropped
 //   request leaves no event. Both are GitHub times; the 2-minute window uses only the local clock.
@@ -35,7 +35,7 @@
 //   also makes one when CodeRabbit only answers in a thread. No path counts while a CodeRabbit
 //   comment says "Currently processing". A paused or limited status or run never counts. A "Review finished"
 //   from before this poll started does not count, also when an earlier poll for the same head saw
-//   none. reviewers/coderabbit.md gives triggers and where findings live.
+//   none.
 //   Limits: a success on the head counts also while a re-run of the same head is going, and a status
 //   that skipped the review for another reason than a pause or a limit counts too.
 import fs from "node:fs";

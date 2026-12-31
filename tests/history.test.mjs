@@ -720,8 +720,8 @@ test("after a changed title of an open export PR is set back, removing the copy 
   assert.equal(copy.length, 1);
   // An open PR has no entry.
   assert.ok(!named(/\.md$/).some((name) => !name.startsWith("github") && fs.readFileSync(path.join(history, name), "utf8").includes("- PR: [#9]")));
-  // EXPORT.md step 11: the title is set back, and the export removes the copy, also when `main`
-  // holds it (another export merged it while the title was another); step 10 then passes.
+  // The title is set back, and the export removes the copy, also when `main`
+  // holds it (another export merged it while the title was another).
   const copyPath = `docs/history/${copy[0].replace(/\\/g, "/")}`;
   const copyText = read(root, copyPath);
   exportPull.title = "[#1] Export the history of #1";

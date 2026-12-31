@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-latest is paused; docs/development.md, step 10, says how to turn it on again.
+        # macos-latest is paused; "CI" in docs/development.md says how to turn it on again.
         os: [ubuntu-latest, windows-latest]
     defaults:
       run:
