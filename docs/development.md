@@ -163,9 +163,12 @@ port, or one filed by hand) is made to match before its branch is made.
   - The report has the form of openai/codex-plugin-cc#807. The title names the exact cause. `## Problem` gives the
     function, the file and the faulty line. `## Example` shows the wrong output next to the right one.
     `## Suggested fix` gives the code and the tests for it. The last line gives the full commit sha where the
-    defect was found, and the related issues and PRs. (Source: memory, 2026-10-11.)
-- **Follow-up work:** add it to a related open ticket, with the dated line of "Scope change", before you open a new
-  one. Work that is not related gets its own ticket. (Source: memory, 2026-10-14.)
+    defect was found, and the related issues and PRs. The report is public under the owner's name, so show the
+    draft to the owner before it is posted. (Source: memory, 2026-10-11.)
+- **Follow-up work:** propose to add it to a related open ticket before you propose a new one. The owner approves the
+  larger scope, and the ticket gets the dated line of "Scope change". A run of `workflow-auto` follows its own rule. A
+  fix ticket that a workflow rule asks for, such as the one for a red CI run on `main`, always stays its own ticket.
+  (Source: memory, 2026-10-14.)
 - **Closing:** for an issue with its own change, the PR body has `Closes #n`, so the merge closes the
   issue. After the merge, tick each acceptance criterion that the change met. A criterion that it did not
   meet stays open, and one comment on the issue, with the first line `Acceptance criteria that are not
