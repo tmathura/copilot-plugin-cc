@@ -2,13 +2,13 @@
 kind: "issue"
 number: 468
 title: "Update typescript to 7.1.2"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-30T12:12:51Z"
-updated_at: "2026-12-30T13:02:07Z"
-closed_at: null
+updated_at: "2026-12-31T03:18:35Z"
+closed_at: "2026-12-31T03:18:15Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/468"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
@@ -41,8 +41,8 @@ The repo uses `typescript` 7.1.2, and all commands pass as before.
 
 ## Acceptance criteria
 
-- [ ] `typescript` 7.1.2 is on `main`.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and so does CI.
+- [x] `typescript` 7.1.2 is on `main`.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and so does CI.
 
 Scope, 2026-12-30: The update to the new major version is taken, on these conditions: the type check and all tests pass, and the type check still finds errors that are put in on purpose. When a condition fails, the ticket waits for the owner. The owner allowed the run to decide this.
 
