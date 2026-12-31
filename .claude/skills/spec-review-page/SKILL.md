@@ -142,7 +142,7 @@ classDef changed fill:#fff8c5,stroke:#9a6700,color:#1f2328
 class A,B added
 ```
 
-- The words in the box or the caption still say what changed. The colour never replaces them.
+- The words in the box still say what changed. The colour never replaces them.
 - Write `classDef`, `class` and `style` lines with `,` between the parts, never with `;`.
 - Give a `sequenceDiagram` no colours: GitHub shows a syntax error for them.
 
@@ -201,7 +201,7 @@ wrote nothing, and it says why. It fails when:
 - the check for sensitive text finds something;
 - `node` or `gh` is not in an absolute `PATH` folder outside the checkout, or `gh` is not signed in;
 - GitHub does not show a citation as a link, or does not show the list of sources as an open part;
-- GitHub does not draw an alert box;
+- GitHub does not draw an alert box, or a text outside code looks like its marker, such as `[!INFO]`;
 - there is a delta section, but no previous page, or one with an empty snapshot.
 
 It prints every cited line, so read each one against the claim it supports. It also prints the word count
