@@ -2,13 +2,13 @@
 kind: "pull"
 number: 464
 title: "Bump @types/node from 25.9.9 to 25.9.13 in the npm group across 1 directory"
-state: "open"
+state: "closed"
 draft: false
 labels: ["dependencies","javascript"]
 author: "dependabot[bot]"
 created_at: "2026-12-30T11:43:47Z"
-updated_at: "2026-12-31T03:20:37Z"
-closed_at: null
+updated_at: "2026-12-31T04:04:14Z"
+closed_at: "2026-12-31T04:04:10Z"
 merged_at: null
 merge_commit: null
 head: "dependabot/npm_and_yarn/npm-24a7348977"
@@ -106,19 +106,8 @@ Thanks for using [CodeRabbit](https://coderabbit.ai?utm_source=oss&utm_medium=gi
 
 <!-- tips_end -->
 
-<!-- verify_invitation_start -->
-<details>
-<summary><strong>CodeRabbit Verify</strong></summary>
-<dl>
-<dd>
-<br>
+***
 
-<!-- verify-organization-approval -->
-<!-- verify-funding-notice:start -->
-Verify needs a billing update. Ask a billing admin to review Agent access. [Open billing](<https://app.coderabbit.ai/settings/billing?orgId=0b20bd7d-0a87-4a0b-9360-a3dc3b53d982&orgProvider=github>)
-<!-- verify-funding-notice:end -->
+**Comment** by `dependabot[bot]`, 2026-12-31T04:04:08Z, https://github.com/tmathura/copilot-plugin-cc/pull/464#issuecomment-8243712690
 
-</dd>
-</dl>
-</details>
-<!-- verify_invitation_end -->
+Looks like @types/node is no longer updatable, so this is no longer needed.
