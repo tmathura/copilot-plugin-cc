@@ -1,6 +1,6 @@
 # 0008. Reject rare edge cases in one PR only
 
-- Status: accepted
+- Status: superseded by [0010](0010-keep-the-workflow-rules-few.md)
 - Date: 2026-12-21
 - Source: the owner, session transcript of 2026-12-21. Written on 2026-12-31, in the work on #163.
 

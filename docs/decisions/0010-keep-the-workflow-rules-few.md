@@ -18,8 +18,10 @@ could happen, and each case became a rule. A cleanup (#199) was undone within ei
 ## Decision
 
 The rules say how we want the plugin to be built. A case that has not happened gets no rule. A review finding on rule
-or doc text that only asks "what if" is rejected. For that text, this replaces
-[0008](0008-reject-edge-cases-in-one-pr-only.md). The history is exported once for each run, not for each ticket as in
+or doc text that only asks "what if" is rejected. This replaces [0008](0008-reject-edge-cases-in-one-pr-only.md). For
+plugin code, a rare case still counts when it loses data, breaks security or gives a user a wrong result.
+
+The history is still exported in its own PR, but once for each run and not for each ticket. This replaces
 [0007](0007-export-in-its-own-pr-as-the-last-step.md).
 
 ## Consequences

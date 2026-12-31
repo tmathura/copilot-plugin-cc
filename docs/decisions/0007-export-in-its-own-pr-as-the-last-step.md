@@ -1,6 +1,6 @@
 # 0007. Export in its own PR, as the last step of the workflow
 
-- Status: accepted
+- Status: superseded by [0010](0010-keep-the-workflow-rules-few.md)
 - Date: 2026-11-15
 - Source: the owner, 2026-11-15, on Claude's advice, in [issue #162](../history/github/2026/11/issue-162.md).
   The same design was built first in tmathura/claude-runway (#24 there, PR #26), and ported
