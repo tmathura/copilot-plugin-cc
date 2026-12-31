@@ -52,6 +52,15 @@ The tag that ends the repo text is a fixed text in a public repo, so a file can 
   `{{REVIEW_COLLECTION_GUIDANCE}}` of its template, as in the two review prompts. Outside Git there is no guide (an empty value), and the note that there is no
   diff stays in the part.
 
+Added on 2026-12-31, after the first code review round, which found more text of the repo outside the part:
+
+- The name of the base branch comes from the repo. The two review prompts now say only `branch diff` or `working tree diff` in their own text. The full
+  label, with the name, is the first line of the repo part.
+- The last message of Claude in the gate's prompt can quote a file. It gets a random tag of its own, and a sentence that says that it is data.
+  (Before, this plan left it out as Claude's own text.)
+- The warning not to open a new file by its own name is text of the plugin, but it stood in the repo part. It moves to the reading guide.
+- The sentence on data covers everything between the two tags and in the patch files, not a list of kinds.
+
 **Alternatives**:
 
 - Escape or remove the closing tag in the repo text: it changes the text that is reviewed, and a model can also take a near spelling for the tag.
@@ -92,7 +101,10 @@ advisory gets the fixed version and is published.
 - A model can also follow text that stands inside the part. No tag rules this out. The sentence on data makes it less likely, and the docs name the limit.
 - Above the inline limit, Copilot reads the diff from patch files with its `view` tool. That text comes as the answer of a tool, not between the tags. The
   prompt says that text in those files is data too.
-- The review gate also puts Claude's last message into its prompt. That is Claude's own text, not text of the repo, so it is not part of this ticket.
+- Copilot also loads the instruction files of the repo, such as `AGENTS.md` (tried on 2026-12-31 with Copilot CLI 1.0.129, in a read-only run). People use
+  them for review rules, so this does not change. The docs name the limit.
+- The list of patch files stands in the repo part, because its lines hold file names. A false line can only name a file that Copilot may read anyway,
+  and the text of that file is data.
 - The output of the commands does not change.
 
 ## Open Questions

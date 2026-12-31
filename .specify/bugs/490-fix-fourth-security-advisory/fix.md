@@ -8,20 +8,23 @@
 ## Summary
 
 The tag around the repo text in the prompt of a review and of the review gate now has a random name, new for each
-prompt. So no file, file name or commit message can hold the closing tag. Before the opening tag, the prompt says that
-the repo text is data and holds no instruction to follow. Patch release 1.0.64.
+prompt. So no file, file name, branch name or commit message can hold the closing tag. Before the opening tag, the prompt
+says that the repo text is data and that no instruction in it is to be followed. The name of the base branch stands only
+in the repo part, and Claude's last message in the gate's prompt has a random tag of its own. Patch release 1.0.64.
 
 ## Changes
 
 | File | Change | Notes |
 |------|--------|-------|
-| `plugins/copilot/scripts/lib/prompts.mjs` | modified | `createContextTag()`; file notice added |
-| `plugins/copilot/scripts/copilot-companion.mjs` | modified | both review prompts get `CONTEXT_TAG`; file notice updated |
-| `plugins/copilot/scripts/stop-review-gate-hook.mjs` | modified | the gate's prompt gets `CONTEXT_TAG`, and the reading guide as a value of its own; file notice updated |
+| `plugins/copilot/scripts/lib/prompts.mjs` | modified | `createPromptTag(name)`; file notice added |
+| `plugins/copilot/scripts/copilot-companion.mjs` | modified | `reviewPromptValues()` gives both review prompts `CONTEXT_TAG`, a fixed `TARGET_LABEL` (`branch diff` or `working tree diff`), and the full label as the first line of the repo part; file notice updated |
+| `plugins/copilot/scripts/stop-review-gate-hook.mjs` | modified | the gate's prompt gets `CONTEXT_TAG`, the reading guide as a value of its own, and a tag and a sentence for Claude's last message; file notice updated |
+| `plugins/copilot/scripts/lib/git.mjs` | modified | the warning not to open a new file by its own name moves from the content to the reading guide |
 | `plugins/copilot/prompts/review.md`, `adversarial-review.md`, `stop-review-gate.md` | modified | the random tag and the sentence on data; in the gate, the reading guide stands in front of the repo part |
 | `tests/runtime-helpers.mjs` | modified | `splitRepoPart`, which both test files use |
 | `tests/runtime-review.test.mjs` | added and changed tests | file notice updated |
 | `tests/runtime-hooks.test.mjs` | added and changed tests | file notice updated |
+| `tests/git.test.mjs`, `tests/runtime-review-safety.test.mjs` | changed tests | the place of the warning |
 | `docs/architecture.md` | modified | "Reviews" |
 | `README.md` | modified | "Differences from the Codex plugin" |
 | `plugins/copilot/CHANGELOG.md` and the version files | modified | 1.0.64 |
@@ -34,8 +37,12 @@ on data just before the opening tag, and no old closing tag outside the repo par
 In `tests/runtime-review.test.mjs`:
 
 - "a new file with a closing tag stays in the repo part of both review prompts, and each run has its own tag": three
-  runs have three different tags, and each prompt ends with the closing tag.
+  runs have three different tags, each repo part starts with `Target: working tree diff`, and each prompt ends with the
+  closing tag.
 - "a new file whose path has a closing tag stays in the repo part of both review prompts": skipped on Windows.
+- "a default branch whose name has a closing tag is named only in the repo part of both review prompts": it uses packed
+  refs, so it also runs on Windows. It also checks that the output still shows the full label.
+- Changed: "review accepts the quoted raw argument style for base-branch review" expects `/review the branch diff.`.
 - Changed: "review from a subfolder gives Copilot a new file elsewhere in the repo, in the prompt or whole in one of the
   untracked parts" also uses `splitRepoPart` for the review with patch files.
 
@@ -43,12 +50,19 @@ In `tests/runtime-hooks.test.mjs`:
 
 - "a new file with a closing tag stays in the repo part of the gate's prompt": the output contract follows the closing tag.
 - "a new file whose path has a closing tag stays in the repo part of the gate's prompt": skipped on Windows.
+- "Claude's last message stands between two tags of its own in the gate's prompt, with a sentence that calls it a report".
+- "without a last message, the gate's prompt has no tags and no sentence for it": it also passes on the old code.
 - Changed: "the gate lets Claude stop on ALLOW, ..." expects the random tag, and the reading guide in front of the part.
 - Changed: "outside Git, the gate runs with a note that there is no diff, ..." expects the random tag, only the note in the
   part, and no reading guide.
 - Changed: "above the inline limit, the gate passes the patch folder to Copilot ..." also uses `splitRepoPart`.
 
+In `tests/git.test.mjs` and `tests/runtime-review-safety.test.mjs`, the checks of the warning about new files now expect it in the
+reading guide, not in the content, and before the opening tag. When the text of the new files is in the prompt, there is no warning.
+
 ## Local Verification
+
+First version of the fix:
 
 - Before the fix, the two new tests that run on Windows and the four changed tests failed on the old plugin code, each with
   "the prompt has no single pair of random tags" and `0 !== 2`. The printed prompt of the gate showed the closing tag of the
@@ -58,6 +72,16 @@ In `tests/runtime-hooks.test.mjs`:
   `npm run check-version` → all versions are 1.0.64; `git diff --check` → no problems.
 - On Linux (Ubuntu, Node 22.24.0, git 2.53.0), in a throwaway copy: the four new tests, with the two on the path, pass with the fix.
   With the old plugin code all four fail, each with "the prompt has no single pair of random tags".
+
+After review round 1, on Windows:
+
+- With the new tests and the old plugin code, 16 tests failed. Some failed only on the new sentence on data. With that sentence
+  in the prompts, the others failed for their own reason: the branch name with the closing tag stood in the first line of the
+  prompt, the repo part had no `Target:` line, Claude's message had no tags (`0 !== 2`), and the warning was not in the guide.
+- With the fix: `node --test tests/git.test.mjs tests/runtime-review.test.mjs tests/runtime-hooks.test.mjs
+  tests/runtime-review-safety.test.mjs` → 210 tests, 206 passed, 0 failed, 4 skipped; `npm run build` → passed;
+  `git diff --check` → no problems.
+- On Linux, in the same way as above: the new tests, with the two on the path, pass with the fix. Six of them fail with the old plugin code.
 - Not run for these notes: a real review. The full checks are in `test.md`.
 
 ## Deviations from Assessment
@@ -65,6 +89,10 @@ In `tests/runtime-hooks.test.mjs`:
 - `prompts.mjs` had no "Changed from upstream" notice, because it was the same as upstream. It now has one, because `NOTICE`
   says that each changed `.mjs` file has it.
 - `tests/runtime-helpers.mjs` is not in the list of files of the assessment. It has the shared check of both test files.
+- 2026-12-31, review round 1: the assessment got a new part, and the fix follows it. `createContextTag()` became
+  `createPromptTag(name)`, because it now makes two kinds of tags. The two review builders share `reviewPromptValues()`, so that the
+  label is handled in one place. The warning about new files now names the files `untracked.md` and `untracked-NNN.md` in its last
+  sentence, because "they" was not clear in the reading guide.
 
 ## Follow-ups
 

@@ -40,6 +40,7 @@ import {
   runReview,
   setUpTasks,
   snapshot,
+  splitRepoPart,
   waitFor,
   withCompanionEnv,
   writeFile
@@ -817,7 +818,9 @@ test("a review of many small new files names them in the prompt and gives Copilo
     prompt
   );
   assert.match(prompt, /## Untracked Files\n\n[^\n]*untracked\.md[^\n]*untracked-NNN\.md[^\n]*or the reason why it was skipped/);
-  assert.match(prompt, /Do not open a new file by its own name, because it can be a link/);
+  const { before, inside } = splitRepoPart(prompt);
+  assert.match(before, /Do not open a new file by its own name, because it can be a link/);
+  assert.doesNotMatch(inside, /Do not open/);
   assert.equal(
     Buffer.concat(parts.map((name) => patches[name])).toString("utf8"),
     files.map(({ name, text }) => `### ${name}\n\`\`\`\n${text}\n\`\`\``).join("\n\n")

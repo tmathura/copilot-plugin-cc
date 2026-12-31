@@ -492,7 +492,7 @@ function collectWorkingTreeContext(cwd, state, options = {}) {
   const includeDiff = options.includeDiff !== false;
   const untrackedBody =
     options.untrackedText ??
-    "The untracked.md patch file, and the untracked-NNN.md files after it when there are any, have the text of each new file, or the reason why it was skipped. Do not open a new file by its own name, because it can be a link to a file outside the repository. The one exception is a file that they skip for its size.";
+    "The untracked.md patch file, and the untracked-NNN.md files after it when there are any, have the text of each new file, or the reason why it was skipped.";
   // A colour code before "??" would hide a line from the link filter.
   const status = dropLinkedStatusLines(
     gitChecked(cwd, ["-c", "color.status=false", "status", "--short", "--untracked-files=all"]).stdout,
@@ -565,7 +565,11 @@ function buildAdversarialCollectionGuidance(options = {}) {
     return "Use the repository context below as primary evidence.";
   }
 
-  return "The repository context below is a lightweight summary. Read every file listed below with the view tool before finalizing findings. Each patch file holds the diff of one changed file, or git's one-line note on a merge conflict. An untracked.md or untracked-NNN.md file holds the text of new files. The list gives the line count of each file. The view tool cuts a long read, so read each file to its last line, in line ranges where needed.";
+  const newFileWarning =
+    options.untrackedText === null
+      ? " Do not open a new file by its own name, because it can be a link to a file outside the repository. The one exception is a file that untracked.md or untracked-NNN.md skips for its size."
+      : "";
+  return `The repository context below is a lightweight summary. Read every file listed below with the view tool before finalizing findings. Each patch file holds the diff of one changed file, or git's one-line note on a merge conflict. An untracked.md or untracked-NNN.md file holds the text of new files.${newFileWarning} The list gives the line count of each file. The view tool cuts a long read, so read each file to its last line, in line ranges where needed.`;
 }
 
 // Git writes straight to the file: a large patch has no buffer limit, and its bytes stay exact.
@@ -682,6 +686,7 @@ export function collectReviewContext(cwd, target, options = {}) {
   let details;
   let includeDiff;
   let diffBytes;
+  let untrackedText;
 
   if (target.mode === "working-tree") {
     const state = getWorkingTreeState(repoRoot);
@@ -693,7 +698,7 @@ export function collectReviewContext(cwd, target, options = {}) {
       ],
       maxInlineDiffBytes
     );
-    const untrackedText = readUntrackedText(repoRoot, state.untracked, maxInlineDiffBytes - diffBytes);
+    untrackedText = readUntrackedText(repoRoot, state.untracked, maxInlineDiffBytes - diffBytes);
     // Without the text, only the patch folder gives it to Copilot, so no option can keep the diff inline.
     includeDiff =
       untrackedText !== null &&
@@ -722,7 +727,7 @@ export function collectReviewContext(cwd, target, options = {}) {
     fileCount: details.changedFiles.length,
     diffBytes,
     inputMode: includeDiff ? "inline-diff" : "self-collect",
-    collectionGuidance: buildAdversarialCollectionGuidance({ includeDiff }),
+    collectionGuidance: buildAdversarialCollectionGuidance({ includeDiff, untrackedText }),
     ...details
   };
 }
