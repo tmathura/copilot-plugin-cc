@@ -67,7 +67,8 @@ Added on 2026-12-31, after the second code review round:
 - Each of the two sentences on data names its random tag. The one on the repo text also covers each file that Copilot opens.
 
 Added on 2026-12-31, after the third code review round: the sentence on the repo text covers all that a tool returns, also the lines that a
-search finds. Project rules that Copilot's own instructions or the user's focus name can still serve as criteria for the review.
+search finds. Project rules that Copilot's own instructions name can still add checks to the review. (After the fourth
+round: they never excuse a problem or decide the answer, because the change under review can edit them.)
 
 **Alternatives**:
 

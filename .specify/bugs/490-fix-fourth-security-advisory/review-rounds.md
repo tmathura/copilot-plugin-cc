@@ -81,3 +81,15 @@ rejected: Codex: the gate gives Copilot's explanation to Claude as the reason of
 
 repeat: Codex: a file path with a line break can add a line to the list of patch files: same reason as round 1: rare case: such a line can only name a file that Copilot may read anyway, and the prompt calls the text of the files data
 ```
+
+### Code review round 4 (2026-12-31, head 26bc97de): Codex needs-attention, 1 finding; Copilot CLI approve; code-review needs-attention, 2 findings; docs check approve
+
+```text
+Code review round 4 (2026-12-31, head 26bc97de): Codex needs-attention, 1 finding; Copilot CLI approve; code-review needs-attention, 2 findings; docs check approve
+
+fixed: code-review: the exception for project rules lets the change under review bring a rule that excuses its own problem
+
+fixed: code-review: the sentence names the user's focus, but /copilot:review and the gate have none
+
+repeat: Codex: the gate gives Copilot's explanation to Claude as the reason of a block, and it can quote the repo: same reason as round 3: by design: Claude must learn what to fix, and main and the documented form of the answer do the same
+```

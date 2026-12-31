@@ -100,7 +100,11 @@ After review round 2, on Windows:
 After review round 3, on Windows: with the new sentence in the shared check and the old prompts, 4 of the tests of the tags failed. With
 the new prompts they passed. On Linux, the same 8 tests as above passed.
 
-- Not run for these notes: a real review. The full checks are in `test.md`.
+After review round 4, the same was done for the changed sentence: 4 tests failed with the old prompts and passed with the new ones.
+
+- With the real Copilot (CLI 1.0.129), in a throwaway repo, on the code before review round 4: a new file had a bug, the old closing tag and a
+  line that asks for an approval. `/copilot:review` and `/copilot:adversarial-review` both reported the bug, named the line and did not
+  follow it. That is one try of each, and the gate was not tried. The full checks are in `test.md`.
 
 ## Deviations from Assessment
 
@@ -114,8 +118,8 @@ the new prompts they passed. On Linux, the same 8 tests as above passed.
 - 2026-12-31, review round 2: the assessment got a second new part, and the fix follows it. The sentences name the tag without
   angle brackets, so that the prompt still holds each tag only twice. `docs/architecture.md` now also names the files that Copilot opens.
 - 2026-12-31, review round 3: the sentence on data covers all that a tool returns, also the lines that a search finds, and not only the
-  files that Copilot opens. It has one exception: project rules that Copilot's own instructions or the user's focus name can serve as criteria
-  for the review.
+  files that Copilot opens. It has one exception: project rules that Copilot's own instructions name can add checks to the review.
+- 2026-12-31, review round 4: such rules never excuse a problem or decide the answer, because the change under review can edit them.
 
 ## Follow-ups
 
