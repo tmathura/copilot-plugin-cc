@@ -1,4 +1,4 @@
-# 0009. Finish a stuck history export when the owner asks
+# 0009. Finish the two stuck history exports of 2026-12-23
 
 - Status: accepted
 - Date: 2026-12-23
