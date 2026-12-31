@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-31T03:20:22Z
+- Newest event in the raw copies: 2026-12-31T04:04:10Z
 - Last release: [v1.0.63](github/2026/12/release-v1.0.63.md), published 2026-12-27
 - Decision records: 7 ([list](../decisions/README.md))
 - Gaps in the record: 4 ([list](gaps.md))
@@ -10,17 +10,15 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-31: [#469 Update the npm group](2026/12/ticket-469.md), merged, not a release
 - 2026-12-31: [#468 Update typescript to 7.1.2](2026/12/ticket-468.md), merged, not a release
 - 2026-12-31: [#467 Update actions/setup-node to 7.2.0](2026/12/ticket-467.md), merged, not a release
 - 2026-12-31: [#466 Update actions/checkout to 7.0.1](2026/12/ticket-466.md), merged, not a release
 - 2026-12-31: [#204 Colour the changed diagram boxes and add alert boxes to the spec review page](2026/12/ticket-204.md), merged, not a release
-- 2026-12-30: [#203 Build the spec review page as Markdown that GitHub shows](2026/12/ticket-203.md), merged, not a release
 
-## Open (2 issues, 2 PRs)
+## Open (1 issues, 1 PRs)
 
-- [#469 Update the npm group](github/2026/12/issue-469.md) (`enhancement`)
-- [PR #464 Bump @types/node from 25.9.9 to 25.9.13 in the npm group across 1 directory](github/2026/12/pull-464.md) (`dependencies`, `javascript`)
 - [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
 - [PR #89 Bump actions/checkout from 6.0.2 to 7.0.1](github/2026/10/pull-089.md) (`dependencies`, `github_actions`)
 
-The newest 4 of 4. All of them: [open issues and PRs](open.md).
+The newest 2 of 2. All of them: [open issues and PRs](open.md).
