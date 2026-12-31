@@ -2,13 +2,13 @@
 kind: "issue"
 number: 204
 title: "Colour the changed diagram boxes and add alert boxes to the spec review page"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:51Z"
-updated_at: "2026-12-30T12:21:47Z"
-closed_at: null
+updated_at: "2026-12-31T01:11:11Z"
+closed_at: "2026-12-31T01:10:45Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/204"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
@@ -53,11 +53,11 @@ Another repo with a similar workflow added fixed box colours and GitHub alert bo
 
 ## Acceptance criteria
 
-- [ ] The skill lists the three colours and when to use each alert box.
-- [ ] A page built with them shows correctly on GitHub in light and dark themes.
-- [ ] The skill states the alert-box writing rules and the `,` rule for colour lines.
-- [ ] The skill says the build cannot check boxes or colours, and who checks them.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] The skill lists the three colours and when to use each alert box.
+- [x] A page built with them shows correctly on GitHub in light and dark themes.
+- [x] The skill states the alert-box writing rules and the `,` rule for colour lines.
+- [x] The skill says the build cannot check boxes or colours, and who checks them.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 Scope, 2026-12-30: the build can check alert boxes after all. GitHub's renderer API gives a box that it draws its own element, and leaves the marker of a wrong box as text. So the build refuses a page with such a marker, and the skill says that. Colours and the drawing of a diagram are still checked by eye. This replaces the part on boxes in "What the build cannot check" and in the fourth criterion.
 
