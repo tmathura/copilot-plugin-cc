@@ -7,7 +7,7 @@ draft: false
 labels: ["dependencies","github_actions"]
 author: "dependabot[bot]"
 created_at: "2026-12-07T12:13:53Z"
-updated_at: "2026-12-30T10:00:37Z"
+updated_at: "2026-12-31T01:57:33Z"
 closed_at: null
 merged_at: null
 merge_commit: null
@@ -141,7 +141,7 @@ Bumps [actions/setup-node](https://github.com/actions/setup-node) from 6.3.0 to 
 > - **Layers**: Organization UI
 > - **Review profile**: CHILL
 > - **Plan**: Advanced
-> - **Run ID**: `f279a96a-e47d-40cc-bf7a-41c707489089`
+> - **Run ID**: `73377069-77b9-4b24-b56a-2ec424f0918e`
 > 
 > </dd>
 > </dl>
