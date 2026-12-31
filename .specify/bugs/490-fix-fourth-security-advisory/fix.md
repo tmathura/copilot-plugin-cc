@@ -9,7 +9,7 @@
 
 The tag around the repo text in the prompt of a review and of the review gate now has a random name, new for each
 prompt. So no file, file name, branch name or commit message can hold the closing tag. Before the opening tag, the prompt
-names the tag and says that the repo text, the patch files and each file that Copilot opens are data, and that no
+names the tag and says that the repo text, the patch files and all else that a tool returns are data, and that no
 instruction in them is to be followed. The name of the base branch stands only in the repo part. Claude's last message in
 the gate's prompt has a random tag of its own and stands after the `<task>` block. Patch release 1.0.64.
 
@@ -96,6 +96,10 @@ After review round 2, on Windows:
   SessionEnd with a time limit of 5 s, another one in each run. The computer had about 1000 processes, and one `taskkill` took 1.5 s.
   The 21 SessionEnd tests then ran twice with this fix and twice with the code of `main`: each run passed, in about the same time.
 - On Linux, in the same way as above: the same 8 tests pass with the fix, and 6 of them fail with the old plugin code.
+
+After review round 3, on Windows: with the new sentence in the shared check and the old prompts, 4 of the tests of the tags failed. With
+the new prompts they passed. On Linux, the same 8 tests as above passed.
+
 - Not run for these notes: a real review. The full checks are in `test.md`.
 
 ## Deviations from Assessment
@@ -109,6 +113,9 @@ After review round 2, on Windows:
   sentence, because "they" was not clear in the reading guide.
 - 2026-12-31, review round 2: the assessment got a second new part, and the fix follows it. The sentences name the tag without
   angle brackets, so that the prompt still holds each tag only twice. `docs/architecture.md` now also names the files that Copilot opens.
+- 2026-12-31, review round 3: the sentence on data covers all that a tool returns, also the lines that a search finds, and not only the
+  files that Copilot opens. It has one exception: project rules that Copilot's own instructions or the user's focus name can serve as criteria
+  for the review.
 
 ## Follow-ups
 

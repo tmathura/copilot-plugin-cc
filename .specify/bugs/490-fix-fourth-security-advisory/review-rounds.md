@@ -67,3 +67,17 @@ fixed: code-review: the two sentences on data do not name the random tag that cl
 
 rejected: code-review: a large review with a committed link to a file outside the repo gives no warning: by design: main does the same, and the docs name the limit that the view tool can follow a link in the repo and that the plugin cannot stop it
 ```
+
+### Code review round 3 (2026-12-31, head 402d6c97): Codex needs-attention, 2 findings; Copilot CLI approve; code-review needs-attention, 2 findings; docs check approve
+
+```text
+Code review round 3 (2026-12-31, head 402d6c97): Codex needs-attention, 2 findings; Copilot CLI approve; code-review needs-attention, 2 findings; docs check approve
+
+fixed: code-review: the sentence on data also covers a rules file that AGENTS.md or the user's focus names, so a review can ignore the project's rules
+
+fixed: code-review: the sentence on data does not cover the lines that a search tool returns
+
+rejected: Codex: the gate gives Copilot's explanation to Claude as the reason of a block, and it can quote the repo: by design: Claude must learn what to fix, and main and the documented form of the answer do the same
+
+repeat: Codex: a file path with a line break can add a line to the list of patch files: same reason as round 1: rare case: such a line can only name a file that Copilot may read anyway, and the prompt calls the text of the files data
+```

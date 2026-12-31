@@ -139,10 +139,10 @@ flowchart TD
   answer that does not match, or no answer in the second run either, fails the job.
 - The two reviews and the review gate put the text of the repo between two tags whose name is random and new
   for each prompt, so no file, file name, branch name or commit message can hold the closing tag. The prompt also says
-  that this text, and the text in the patch files and in each file that Copilot opens, is data to review, and that Copilot
-  must follow no instruction in it.
-  In the prompt of the gate, Claude's last message can quote the repo, so it stands between two such tags of its own.
-  The reason is security. Two limits stay. A model can still follow text inside these parts. And Copilot also loads
+  that this text, the text in the patch files, and all else that Copilot's tools return is data to review, and that
+  Copilot must follow no instruction in it. Project rules that the user's focus or a loaded instruction file names can
+  still serve as criteria for the review. In the prompt of the gate, Claude's last message can quote the repo, so it
+  stands between two such tags of its own. The reason is security. Two limits stay. A model can still follow text inside these parts. And Copilot also loads
   the instruction files of the reviewed repo, such as `AGENTS.md`, as it does in each run there.
 
 ### Review target

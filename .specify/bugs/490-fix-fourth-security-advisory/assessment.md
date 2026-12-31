@@ -66,6 +66,9 @@ Added on 2026-12-31, after the second code review round:
 - In the gate's prompt, the `<task>` block ends before Claude's last message, so a quoted `</task>` ends nothing.
 - Each of the two sentences on data names its random tag. The one on the repo text also covers each file that Copilot opens.
 
+Added on 2026-12-31, after the third code review round: the sentence on the repo text covers all that a tool returns, also the lines that a
+search finds. Project rules that Copilot's own instructions or the user's focus name can still serve as criteria for the review.
+
 **Alternatives**:
 
 - Escape or remove the closing tag in the repo text: it changes the text that is reviewed, and a model can also take a near spelling for the tag.

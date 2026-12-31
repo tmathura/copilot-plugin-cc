@@ -9,7 +9,8 @@
 ## Summary
 
 The bug does not reproduce in the tests, which use a fake Copilot. The full run passed: 1248 tests, 1205 pass, 0 fail,
-43 skipped. The tested code is the branch with its uncommitted changes (version 1.0.64).
+43 skipped. The tested code is the branch with its uncommitted changes, which hold the fix of review round 3 (version
+1.0.64).
 
 ## Checks Performed
 
@@ -19,9 +20,9 @@ The bug does not reproduce in the tests, which use a fake Copilot. The full run 
 | Reproduction, case of the path | the two tests with a file path that holds the closing tag | skipped | Windows allows no such file name. See the Linux run. |
 | Base branch name | "a default branch whose name has a closing tag is named only in the repo part of both review prompts" | pass | The name stands only in the repo part. The output still shows the full label. |
 | Claude's last message in the gate | "Claude's last message stands between two tags of its own ..." and "without a last message, the gate's prompt has no tags and no sentence for it" | pass | The message has its own tags, after the `<task>` block. The second test also passes on the old code. |
-| Sentences that name the tag | `splitRepoPart`, on each prompt that the review and gate tests give it | pass | The sentence on data stands just before the opening tag and names the same tag as the pair. |
+| Sentences that name the tag | `splitRepoPart`, on each prompt that the review and gate tests give it | pass | The sentence on data stands just before the opening tag and names the same tag as the pair. Since review round 3 it covers all that a tool returns, with one exception for named project rules. |
 | Warning about new files | the checks in `tests/git.test.mjs` and `tests/runtime-review-safety.test.mjs` | pass | The warning stands in the reading guide, before the opening tag, not in the repo part. There is none when the text of the new files is in the prompt. |
-| Linux run (by the main session) | 8 tests chosen by name, on Ubuntu (Node 22.24.0, git 2.53.0), in a throwaway copy | pass | Run by the main session, not for this report. With the fix 8 pass. With the old plugin code 6 fail. |
+| Linux run (by the main session) | 8 tests chosen by name, on Ubuntu (Node 22.24.0, git 2.53.0), in a throwaway copy | pass | Run by the main session, not for this report, with the code of review round 3. With the fix 8 pass. With the old plugin code 6 fail. |
 | New / updated tests | `git`, `runtime-review`, `runtime-review-safety` and `runtime-hooks` test files, as part of the full run | pass | `git`: 109 tests, 108 pass, 1 skipped. `runtime-review`: 22 tests, 21 pass, 1 skipped. `runtime-review-safety`: 32 tests, 31 pass, 1 skipped. `runtime-hooks`: 47 tests, 46 pass, 1 skipped. |
 | Regression suite | `npm ci --include=dev`, then every test file with `node --test` | pass | 1248 tests: 1205 pass, 0 fail, 43 skipped. 46 test runs, all ended. |
 | Type check | `npm run build` | pass | Exit 0. |
@@ -46,6 +47,8 @@ Full run (exit 0):
   saw one of them fail in each of its runs of three test files, when the computer was busy. `fix.md` has the details.
 - No real review with Copilot was run. The prompts were checked through the fake Copilot only.
 - A model can still follow text that stands inside the repo part. The random tag does not rule this out.
+- The exception for project rules in the sentence on data is text for the model. The tests check only that the sentence is
+  in the prompt, not how a model reads it.
 - The full run was on Windows only. On Linux only the 8 chosen tests ran. macOS was not tested.
 - 43 tests were skipped.
 
