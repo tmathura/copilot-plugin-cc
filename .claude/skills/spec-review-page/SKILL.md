@@ -22,8 +22,8 @@ The page answers, in order: what is this, what changed since I last looked, how 
 does it look like in practice, who does it break, what should I check. Everything else is collapsed
 until needed. Do not relax these rules:
 
-- **No review controls.** No dropdowns, checkboxes, note boxes, verdicts, progress counters or
-  exports.
+- **No review controls.** No dropdowns, checkboxes, note fields for the reviewer, verdicts, progress
+  counters or exports.
 - **Budget.** Sections 1 to 6 together stay under about 1800 words. At most three diagrams open on
   the page. At most five worked examples. At most ten things to check. If there is more, cut, or
   collapse into section 7.
@@ -130,6 +130,46 @@ Markup to use:
 - Write tables, lists and quotes as Markdown, not as HTML: a citation in raw HTML is no link.
 - Do not use footnotes.
 
+### Colours in a diagram
+
+In a `flowchart`, give each box that the change removes, adds or changes its class. A box that stays the same gets
+no colour. Copy the lines that the diagram needs:
+
+```text
+classDef removed fill:#ffebe9,stroke:#cf222e,color:#1f2328
+classDef added fill:#dafbe1,stroke:#1a7f37,color:#1f2328
+classDef changed fill:#fff8c5,stroke:#9a6700,color:#1f2328
+class A,B added
+```
+
+- The words in the box still say what changed. The colour never replaces them.
+- Write `classDef`, `class` and `style` lines with `,` between the parts, never with `;`.
+- Give a `sequenceDiagram` no colours: GitHub shows a syntax error for them.
+
+### Alert boxes
+
+Use at most two on a page, each only where it fits:
+
+| Box | Use it for |
+| --- | --- |
+| `WARNING` or `CAUTION` | What breaks. Put it at the top of that section. |
+| `IMPORTANT` | The one decision that the reviewer must judge. It can also stand at the top of "What to check before approving": then it names the item by its number, and the item stays in the list. |
+| `NOTE` | A promise that nothing changes for someone. The row in the table of "What breaks for someone else" stays. |
+| `TIP` | Where to start reading. |
+
+```text
+> [!WARNING]
+> The first paragraph, with its citation whole on one line [[cite spec.md:142]].
+>
+> The second paragraph.
+```
+
+- Put the marker alone on the first line, and start each next line with `>`. Put a line with only `>` between
+  paragraphs: an empty line ends the box.
+- Put a box only at the top level of a section. In a list item, a `<details>` or a table cell, GitHub shows it as
+  plain text.
+- Put no heading and no second box in a box.
+
 ### Citations
 
 Write each citation as `[[cite <file>:<line>]]`, or as `[[cite <file>:<line> <label>]]` to show another text.
@@ -161,10 +201,14 @@ wrote nothing, and it says why. It fails when:
 - the check for sensitive text finds something;
 - `node` or `gh` is not in an absolute `PATH` folder outside the checkout, or `gh` is not signed in;
 - GitHub does not show a citation as a link, or does not show the list of sources as an open part;
+- GitHub does not draw an alert box, or a text outside code looks like its marker, such as `[!INFO]`;
 - there is a delta section, but no previous page, or one with an empty snapshot.
 
 It prints every cited line, so read each one against the claim it supports. It also prints the word count
 and the diagram count of the sections outside `<details>`, so check the budget.
+
+The build cannot check colours or whether a diagram draws: the answer it gets from GitHub shows a diagram as
+code. The owner looks at them in GitHub's view of the file.
 
 ## Step 5: Hand over
 
