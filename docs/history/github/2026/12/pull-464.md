@@ -1,13 +1,13 @@
 ---
 kind: "pull"
 number: 464
-title: "Bump @types/node from 25.9.9 to 25.9.13 in the npm group"
+title: "Bump @types/node from 25.9.9 to 25.9.13 in the npm group across 1 directory"
 state: "open"
 draft: false
 labels: ["dependencies","javascript"]
 author: "dependabot[bot]"
 created_at: "2026-12-30T11:43:47Z"
-updated_at: "2026-12-30T11:43:53Z"
+updated_at: "2026-12-31T03:20:37Z"
 closed_at: null
 merged_at: null
 merge_commit: null
@@ -16,12 +16,12 @@ base: "main"
 url: "https://github.com/tmathura/copilot-plugin-cc/pull/464"
 headings: []
 body_text: true
-body_lines: [10,46]
+body_lines: [10,19]
 version_set: null
 release_runs: []
 ---
 
-# PR #464: Bump @types/node from 25.9.9 to 25.9.13 in the npm group
+# PR #464: Bump @types/node from 25.9.9 to 25.9.13 in the npm group across 1 directory
 
 Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this file.
 
@@ -29,7 +29,7 @@ Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this fil
 
 **Body** by `dependabot[bot]`, 2026-12-30T11:43:47Z, https://github.com/tmathura/copilot-plugin-cc/pull/464
 
-Bumps the npm group with 1 update: [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/node).
+Bumps the npm group with 1 update in the / directory: [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/node).
 
 Updates `@types/node` from 25.9.9 to 25.9.13
 <details>
@@ -39,33 +39,6 @@ Updates `@types/node` from 25.9.9 to 25.9.13
 </ul>
 </details>
 <br />
-
-
-[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=@types/node&package-manager=npm_and_yarn&previous-version=25.9.9&new-version=25.9.13)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)
-
-Dependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.
-
-[//]: # (dependabot-automerge-start)
-[//]: # (dependabot-automerge-end)
-
----
-
-<details>
-<summary>Dependabot commands and options</summary>
-<br />
-
-You can trigger Dependabot actions by commenting on this PR:
-- `@dependabot rebase` will rebase this PR
-- `@dependabot recreate` will recreate this PR, overwriting any edits that have been made to it
-- `@dependabot show <dependency name> ignore conditions` will show all of the ignore conditions of the specified dependency
-- `@dependabot ignore <dependency name> major version` will close this group update PR and stop Dependabot creating any more for the specific dependency's major version (unless you unignore this specific dependency's major version or upgrade to it yourself)
-- `@dependabot ignore <dependency name> minor version` will close this group update PR and stop Dependabot creating any more for the specific dependency's minor version (unless you unignore this specific dependency's minor version or upgrade to it yourself)
-- `@dependabot ignore <dependency name>` will close this group update PR and stop Dependabot creating any more for the specific dependency (unless you unignore this specific dependency or upgrade to it yourself)
-- `@dependabot unignore <dependency name>` will remove all of the ignore conditions of the specified dependency
-- `@dependabot unignore <dependency name> <ignore condition>` will remove the ignore condition of the specified dependency and ignore conditions
-
-
-</details>
 
 ***
 
@@ -97,7 +70,7 @@ You can trigger Dependabot actions by commenting on this PR:
 > - **Layers**: Organization UI
 > - **Review profile**: CHILL
 > - **Plan**: Advanced
-> - **Run ID**: `4f51cf84-fa2e-4979-b050-24082b53e739`
+> - **Run ID**: `2b792f76-5d2c-4bca-aefa-6fcfbc51c2af`
 > 
 > </dd>
 > </dl>

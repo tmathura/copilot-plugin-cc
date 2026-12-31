@@ -2,13 +2,13 @@
 kind: "pull"
 number: 211
 title: "Bump typescript from 6.0.3 to 7.1.2"
-state: "open"
+state: "closed"
 draft: false
 labels: ["dependencies","javascript"]
 author: "dependabot[bot]"
 created_at: "2026-12-21T12:13:03Z"
-updated_at: "2026-12-27T13:25:49Z"
-closed_at: null
+updated_at: "2026-12-31T03:20:28Z"
+closed_at: "2026-12-31T03:20:22Z"
 merged_at: null
 merge_commit: null
 head: "dependabot/npm_and_yarn/typescript-7.1.2"
@@ -135,19 +135,8 @@ Thanks for using [CodeRabbit](https://coderabbit.ai?utm_source=oss&utm_medium=gi
 
 <!-- tips_end -->
 
-<!-- verify_invitation_start -->
-<details>
-<summary><strong>CodeRabbit Verify</strong></summary>
-<dl>
-<dd>
-<br>
+***
 
-<!-- verify-organization-approval -->
-<!-- verify-funding-notice:start -->
-Verify needs a billing update. Ask a billing admin to review Agent access. [Open billing](<https://app.coderabbit.ai/settings/billing?orgId=0b20bd7d-0a87-4a0b-9360-a3dc3b53d982&orgProvider=github>)
-<!-- verify-funding-notice:end -->
+**Comment** by `dependabot[bot]`, 2026-12-31T03:20:21Z, https://github.com/tmathura/copilot-plugin-cc/pull/211#issuecomment-8242866565
 
-</dd>
-</dl>
-</details>
-<!-- verify_invitation_end -->
+Looks like typescript is up-to-date now, so this is no longer needed.
