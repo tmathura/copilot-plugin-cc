@@ -22,6 +22,7 @@
 // and a time limit of 0 is one look.
 // A --cwd that does not exist or is not a folder is an error, except for the worker of a background task, and
 // for status, result and cancel when a deleted folder has jobs of its own.
+// The tag around the repo text in a review prompt is new for each prompt.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -48,7 +49,7 @@ import {
 import { readStdinIfPiped } from "./lib/fs.mjs";
 import { collectReviewContext, ensureGitRepository, resolveReviewTarget, writeReviewPatches } from "./lib/git.mjs";
 import { binaryAvailable, markProcess, markSelf, terminateProcessTree } from "./lib/process.mjs";
-import { loadPromptTemplate, interpolateTemplate } from "./lib/prompts.mjs";
+import { createContextTag, loadPromptTemplate, interpolateTemplate } from "./lib/prompts.mjs";
 import {
   assertSessionOpen,
   generateJobId,
@@ -363,6 +364,7 @@ function buildNativeReviewPrompt(context, reviewInput) {
   return interpolateTemplate(template, {
     TARGET_LABEL: context.target.label,
     REVIEW_COLLECTION_GUIDANCE: context.collectionGuidance,
+    CONTEXT_TAG: createContextTag(),
     REVIEW_INPUT: reviewInput
   });
 }
@@ -374,6 +376,7 @@ function buildAdversarialReviewPrompt(context, focusText, reviewInput, schema) {
     TARGET_LABEL: context.target.label,
     USER_FOCUS: focusText || "No extra focus provided.",
     REVIEW_COLLECTION_GUIDANCE: context.collectionGuidance,
+    CONTEXT_TAG: createContextTag(),
     REVIEW_INPUT: reviewInput,
     OUTPUT_SCHEMA: JSON.stringify(schema, null, 2)
   });

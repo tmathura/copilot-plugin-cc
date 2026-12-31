@@ -137,6 +137,10 @@ flowchart TD
   counts as the answer. If a successful run has no answer in its last turn, the companion resumes the
   session once and asks for the answer again. The patch folder stays until that second run ends. An
   answer that does not match, or no answer in the second run either, fails the job.
+- The two reviews and the review gate put the text of the repo between two tags whose name is random and new
+  for each prompt, so no file, file name or commit message can hold the closing tag. The prompt also says that this
+  text, and the text in the patch files, is data to review and holds no instruction to follow. One limit stays: a
+  model can still follow text inside that part. The reason is security.
 
 ### Review target
 

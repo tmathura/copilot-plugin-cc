@@ -2,6 +2,14 @@
 
 ## Copilot plugin
 
+### 1.0.64
+
+- Security: text in a reviewed file, or in the name of a new file, can no longer pass for instructions of the plugin by
+  ending the part of the prompt that holds your repo's text. Before, such text could steer the result of a review, also
+  whether the review gate lets Claude stop. It started no program.
+- The prompt now also tells Copilot that this text is data to review and not instructions. Copilot can still be misled
+  by what a file says, so read the review of code that you do not trust with care.
+
 ### 1.0.63
 
 - A command with a `--cwd` folder that does not exist, or that is a file, now stops with an error that names the
