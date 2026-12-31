@@ -53,3 +53,17 @@ rejected: code-review: switch off the instruction files of the repo for a review
 
 rejected: code-review: a file path with a line break can add a line to the list of patch files: rare case: such a line can only name a file that Copilot may read anyway, and the prompt calls the text of the files data
 ```
+
+### Code review round 2 (2026-12-31, head 7fb4c385): Codex needs-attention, 1 finding; Copilot CLI approve; code-review needs-attention, 3 findings; docs check approve
+
+```text
+Code review round 2 (2026-12-31, head 7fb4c385): Codex needs-attention, 1 finding; Copilot CLI approve; code-review needs-attention, 3 findings; docs check approve
+
+fixed: Codex: the last message of Claude stands inside the task block of the gate's prompt, so a quoted closing tag of that block can seem to end it
+
+fixed: code-review: the sentence on data does not cover a file of the repo that Copilot opens itself
+
+fixed: code-review: the two sentences on data do not name the random tag that closes their part
+
+rejected: code-review: a large review with a committed link to a file outside the repo gives no warning: by design: main does the same, and the docs name the limit that the view tool can follow a link in the repo and that the plugin cannot stop it
+```

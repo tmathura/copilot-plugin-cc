@@ -61,6 +61,11 @@ Added on 2026-12-31, after the first code review round, which found more text of
 - The warning not to open a new file by its own name is text of the plugin, but it stood in the repo part. It moves to the reading guide.
 - The sentence on data covers everything between the two tags and in the patch files, not a list of kinds.
 
+Added on 2026-12-31, after the second code review round:
+
+- In the gate's prompt, the `<task>` block ends before Claude's last message, so a quoted `</task>` ends nothing.
+- Each of the two sentences on data names its random tag. The one on the repo text also covers each file that Copilot opens.
+
 **Alternatives**:
 
 - Escape or remove the closing tag in the repo text: it changes the text that is reviewed, and a model can also take a near spelling for the tag.

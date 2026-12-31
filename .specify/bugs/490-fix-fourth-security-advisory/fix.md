@@ -9,8 +9,9 @@
 
 The tag around the repo text in the prompt of a review and of the review gate now has a random name, new for each
 prompt. So no file, file name, branch name or commit message can hold the closing tag. Before the opening tag, the prompt
-says that the repo text is data and that no instruction in it is to be followed. The name of the base branch stands only
-in the repo part, and Claude's last message in the gate's prompt has a random tag of its own. Patch release 1.0.64.
+names the tag and says that the repo text, the patch files and each file that Copilot opens are data, and that no
+instruction in them is to be followed. The name of the base branch stands only in the repo part. Claude's last message in
+the gate's prompt has a random tag of its own and stands after the `<task>` block. Patch release 1.0.64.
 
 ## Changes
 
@@ -18,9 +19,9 @@ in the repo part, and Claude's last message in the gate's prompt has a random ta
 |------|--------|-------|
 | `plugins/copilot/scripts/lib/prompts.mjs` | modified | `createPromptTag(name)`; file notice added |
 | `plugins/copilot/scripts/copilot-companion.mjs` | modified | `reviewPromptValues()` gives both review prompts `CONTEXT_TAG`, a fixed `TARGET_LABEL` (`branch diff` or `working tree diff`), and the full label as the first line of the repo part; file notice updated |
-| `plugins/copilot/scripts/stop-review-gate-hook.mjs` | modified | the gate's prompt gets `CONTEXT_TAG`, the reading guide as a value of its own, and a tag and a sentence for Claude's last message; file notice updated |
+| `plugins/copilot/scripts/stop-review-gate-hook.mjs` | modified | the gate's prompt gets `CONTEXT_TAG`, the reading guide as a value of its own, and a tag and a sentence that names it for Claude's last message; file notice updated |
 | `plugins/copilot/scripts/lib/git.mjs` | modified | the warning not to open a new file by its own name moves from the content to the reading guide |
-| `plugins/copilot/prompts/review.md`, `adversarial-review.md`, `stop-review-gate.md` | modified | the random tag and the sentence on data; in the gate, the reading guide stands in front of the repo part |
+| `plugins/copilot/prompts/review.md`, `adversarial-review.md`, `stop-review-gate.md` | modified | the random tag and the sentence on data, which names that tag; in the gate, `</task>` closes before Claude's last message, and the reading guide stands in front of the repo part |
 | `tests/runtime-helpers.mjs` | modified | `splitRepoPart`, which both test files use |
 | `tests/runtime-review.test.mjs` | added and changed tests | file notice updated |
 | `tests/runtime-hooks.test.mjs` | added and changed tests | file notice updated |
@@ -32,7 +33,7 @@ in the repo part, and Claude's last message in the gate's prompt has a random ta
 ## Tests Added or Updated
 
 `splitRepoPart` checks each prompt that it gets: one opening and one closing tag with the same random name, the sentence
-on data just before the opening tag, and no old closing tag outside the repo part.
+on data just before the opening tag, with the same tag name as the pair, and no old closing tag outside the repo part.
 
 In `tests/runtime-review.test.mjs`:
 
@@ -50,9 +51,11 @@ In `tests/runtime-hooks.test.mjs`:
 
 - "a new file with a closing tag stays in the repo part of the gate's prompt": the output contract follows the closing tag.
 - "a new file whose path has a closing tag stays in the repo part of the gate's prompt": skipped on Windows.
-- "Claude's last message stands between two tags of its own in the gate's prompt, with a sentence that calls it a report".
+- "Claude's last message stands between two tags of its own in the gate's prompt, with a sentence that calls it a report":
+  the sentence names the same tag, `</task>` stands once, in front of this part, and the reading guide follows the part.
 - "without a last message, the gate's prompt has no tags and no sentence for it": it also passes on the old code.
-- Changed: "the gate lets Claude stop on ALLOW, ..." expects the random tag, and the reading guide in front of the part.
+- Changed: "the gate lets Claude stop on ALLOW, ..." expects the random tag, and the reading guide between
+  Claude's last message and the repo part.
 - Changed: "outside Git, the gate runs with a note that there is no diff, ..." expects the random tag, only the note in the
   part, and no reading guide.
 - Changed: "above the inline limit, the gate passes the patch folder to Copilot ..." also uses `splitRepoPart`.
@@ -82,6 +85,17 @@ After review round 1, on Windows:
   tests/runtime-review-safety.test.mjs` → 210 tests, 206 passed, 0 failed, 4 skipped; `npm run build` → passed;
   `git diff --check` → no problems.
 - On Linux, in the same way as above: the new tests, with the two on the path, pass with the fix. Six of them fail with the old plugin code.
+
+After review round 2, on Windows:
+
+- With the changed tests and the old prompts, 9 tests failed: 8 on the new sentence on data, and the test of Claude's last
+  message on its new block. With the new sentences but `</task>` still in its old place, that test and "the gate lets Claude
+  stop on ALLOW, ..." failed, because `</task>` stood between the message and the reading guide.
+- With the fix: `node --test tests/runtime-review.test.mjs tests/runtime-hooks.test.mjs tests/runtime-review-safety.test.mjs`
+  → 101 tests, 97 passed, 1 failed, 3 skipped; `npm run build` → passed; `git diff --check` → no problems. The failed test is one of
+  SessionEnd with a time limit of 5 s, another one in each run. The computer had about 1000 processes, and one `taskkill` took 1.5 s.
+  The 21 SessionEnd tests then ran twice with this fix and twice with the code of `main`: each run passed, in about the same time.
+- On Linux, in the same way as above: the same 8 tests pass with the fix, and 6 of them fail with the old plugin code.
 - Not run for these notes: a real review. The full checks are in `test.md`.
 
 ## Deviations from Assessment
@@ -93,6 +107,8 @@ After review round 1, on Windows:
   `createPromptTag(name)`, because it now makes two kinds of tags. The two review builders share `reviewPromptValues()`, so that the
   label is handled in one place. The warning about new files now names the files `untracked.md` and `untracked-NNN.md` in its last
   sentence, because "they" was not clear in the reading guide.
+- 2026-12-31, review round 2: the assessment got a second new part, and the fix follows it. The sentences name the tag without
+  angle brackets, so that the prompt still holds each tag only twice. `docs/architecture.md` now also names the files that Copilot opens.
 
 ## Follow-ups
 
