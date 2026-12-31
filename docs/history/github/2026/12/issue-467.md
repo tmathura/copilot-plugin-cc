@@ -2,13 +2,13 @@
 kind: "issue"
 number: 467
 title: "Update actions/setup-node to 7.2.0"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-30T12:12:47Z"
-updated_at: "2026-12-30T13:01:56Z"
-closed_at: null
+updated_at: "2026-12-31T02:37:59Z"
+closed_at: "2026-12-31T02:37:29Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/467"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
@@ -41,8 +41,8 @@ The repo uses `actions/setup-node` 7.2.0, and all commands pass as before.
 
 ## Acceptance criteria
 
-- [ ] `actions/setup-node` 7.2.0 is on `main`.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and so does CI.
+- [x] `actions/setup-node` 7.2.0 is on `main`.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass, and so does CI.
 
 ## Plan comparison
 

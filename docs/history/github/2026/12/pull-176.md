@@ -2,13 +2,13 @@
 kind: "pull"
 number: 176
 title: "Bump actions/setup-node from 6.3.0 to 7.2.0"
-state: "open"
+state: "closed"
 draft: false
 labels: ["dependencies","github_actions"]
 author: "dependabot[bot]"
 created_at: "2026-12-07T12:13:53Z"
-updated_at: "2026-12-31T01:57:33Z"
-closed_at: null
+updated_at: "2026-12-31T02:39:31Z"
+closed_at: "2026-12-31T02:39:27Z"
 merged_at: null
 merge_commit: null
 head: "dependabot/github_actions/actions/setup-node-7.2.0"
@@ -177,19 +177,8 @@ Thanks for using [CodeRabbit](https://coderabbit.ai?utm_source=oss&utm_medium=gi
 
 <!-- tips_end -->
 
-<!-- verify_invitation_start -->
-<details>
-<summary><strong>CodeRabbit Verify</strong></summary>
-<dl>
-<dd>
-<br>
+***
 
-<!-- verify-organization-approval -->
-<!-- verify-funding-notice:start -->
-Verify needs a billing update. Ask a billing admin to review Agent access. [Open billing](<https://app.coderabbit.ai/settings/billing?orgId=0b20bd7d-0a87-4a0b-9360-a3dc3b53d982&orgProvider=github>)
-<!-- verify-funding-notice:end -->
+**Comment** by `dependabot[bot]`, 2026-12-31T02:39:25Z, https://github.com/tmathura/copilot-plugin-cc/pull/176#issuecomment-8242051599
 
-</dd>
-</dl>
-</details>
-<!-- verify_invitation_end -->
+Looks like actions/setup-node is up-to-date now, so this is no longer needed.

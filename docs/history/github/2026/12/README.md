@@ -79,10 +79,10 @@ Built by `npm run history`. Do not edit.
 - [Issue #439: Wait for the end of the worker in the GH_TOKEN test](issue-439.md), closed
 - [Issue #457: Accept a slow git in the SessionEnd tests with core.worktree](issue-457.md), closed
 - [Issue #466: Update actions/checkout to 7.0.1](issue-466.md), closed
-- [Issue #467: Update actions/setup-node to 7.2.0](issue-467.md), open
+- [Issue #467: Update actions/setup-node to 7.2.0](issue-467.md), closed
 - [Issue #468: Update typescript to 7.1.2](issue-468.md), open
 - [Issue #469: Update the npm group](issue-469.md), open
-- [PR #176: Bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), open
+- [PR #176: Bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), closed
 - [PR #178: Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), closed
 - [PR #211: Bump typescript from 6.0.3 to 7.1.2](pull-211.md), open
 - [PR #212: \[#162\] Keep the history of each change in the repo, and backfill it](pull-212.md), merged
@@ -198,6 +198,7 @@ Built by `npm run history`. Do not edit.
 - [PR #478: \[#203\] Build the spec review page as Markdown that GitHub shows](pull-478.md), merged
 - [PR #480: \[#204\] Colour changed diagram boxes and allow alert boxes on the page](pull-480.md), merged
 - [PR #482: \[#466\] Update actions/checkout to 7.0.1](pull-482.md), merged
+- [PR #484: \[#467\] Update actions/setup-node to 7.2.0](pull-484.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
