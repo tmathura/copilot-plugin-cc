@@ -22,6 +22,8 @@
 // and a time limit of 0 is one look.
 // A --cwd that does not exist or is not a folder is an error, except for the worker of a background task, and
 // for status, result and cancel when a deleted folder has jobs of its own.
+// The tag around the repo text in a review prompt is new for each prompt, and the name of the base branch stands
+// only inside it.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -48,7 +50,7 @@ import {
 import { readStdinIfPiped } from "./lib/fs.mjs";
 import { collectReviewContext, ensureGitRepository, resolveReviewTarget, writeReviewPatches } from "./lib/git.mjs";
 import { binaryAvailable, markProcess, markSelf, terminateProcessTree } from "./lib/process.mjs";
-import { loadPromptTemplate, interpolateTemplate } from "./lib/prompts.mjs";
+import { createPromptTag, loadPromptTemplate, interpolateTemplate } from "./lib/prompts.mjs";
 import {
   assertSessionOpen,
   generateJobId,
@@ -358,23 +360,27 @@ async function handleSetup(argv) {
   outputResult(options.json ? finalReport : renderSetupReport(finalReport), options.json);
 }
 
+// The full label can hold the name of a branch, which is text of the repo, so it goes in the repo part.
+function reviewPromptValues(context, reviewInput) {
+  return {
+    TARGET_LABEL: context.target.mode === "branch" ? "branch diff" : "working tree diff",
+    REVIEW_COLLECTION_GUIDANCE: context.collectionGuidance,
+    CONTEXT_TAG: createPromptTag("repository_context"),
+    REVIEW_INPUT: `Target: ${context.target.label}\n\n${reviewInput}`
+  };
+}
+
 function buildNativeReviewPrompt(context, reviewInput) {
   const template = loadPromptTemplate(ROOT_DIR, "review");
-  return interpolateTemplate(template, {
-    TARGET_LABEL: context.target.label,
-    REVIEW_COLLECTION_GUIDANCE: context.collectionGuidance,
-    REVIEW_INPUT: reviewInput
-  });
+  return interpolateTemplate(template, reviewPromptValues(context, reviewInput));
 }
 
 function buildAdversarialReviewPrompt(context, focusText, reviewInput, schema) {
   const template = loadPromptTemplate(ROOT_DIR, "adversarial-review");
   return interpolateTemplate(template, {
+    ...reviewPromptValues(context, reviewInput),
     REVIEW_KIND: "Adversarial Review",
-    TARGET_LABEL: context.target.label,
     USER_FOCUS: focusText || "No extra focus provided.",
-    REVIEW_COLLECTION_GUIDANCE: context.collectionGuidance,
-    REVIEW_INPUT: reviewInput,
     OUTPUT_SCHEMA: JSON.stringify(schema, null, 2)
   });
 }

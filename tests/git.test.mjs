@@ -1836,7 +1836,8 @@ function assertNewFilesOnlyNamed(context, names) {
   assert.doesNotMatch(context.content, /NEW_TEXT_MARKER/);
   assert.match(context.content, /## Untracked Files\n\n[^\n]*untracked\.md[^\n]*\n/);
   assert.match(context.content, /or the reason why it was skipped/);
-  assert.match(context.content, /Do not open a new file by its own name, because it can be a link/);
+  assert.match(context.collectionGuidance, /Do not open a new file by its own name, because it can be a link/);
+  assert.doesNotMatch(context.content, /Do not open/);
   const changedFiles = context.content.split("## Changed Files\n\n")[1].split("\n\n## ")[0].split("\n");
   for (const name of names) {
     assert.ok(changedFiles.includes(name), name);
@@ -1856,6 +1857,9 @@ test("collectReviewContext counts the diff and the text of new files together, i
   const atLimit = collectReviewContext(cwd, target, { maxInlineDiffBytes: limit });
   assert.equal(atLimit.inputMode, "inline-diff");
   assert.ok(atLimit.content.includes(`## Untracked Files\n\n${text}\n`), atLimit.content);
+  const patchesOnly = collectReviewContext(cwd, target, { includeDiff: false });
+  assert.ok(patchesOnly.content.includes(`## Untracked Files\n\n${text}\n`), patchesOnly.content);
+  assert.doesNotMatch(patchesOnly.collectionGuidance, /Do not open/);
 
   assertNewFilesOnlyNamed(collectReviewContext(cwd, target, { maxInlineDiffBytes: limit - 1 }), ["new-1.txt", "new-2.txt"]);
 });
