@@ -1,4 +1,4 @@
-# 0009. Finish the two stuck history exports of 2026-12-23
+# 0009. Finish the stuck history exports of #188 and #258
 
 - Status: accepted
 - Date: 2026-12-23
