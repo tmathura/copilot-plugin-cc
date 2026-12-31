@@ -28,7 +28,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #201: State each spec fact in one file and keep runbook steps out of the spec](issue-201.md), closed
 - [Issue #202: Allow a refactor that a change needs, and make code reuse a rule](issue-202.md), closed
 - [Issue #203: Build the spec review page as Markdown that GitHub shows](issue-203.md), closed
-- [Issue #204: Colour the changed diagram boxes and add alert boxes to the spec review page](issue-204.md), open
+- [Issue #204: Colour the changed diagram boxes and add alert boxes to the spec review page](issue-204.md), closed
 - [Issue #205: Split workflow-manual into step files read at the step that needs them](issue-205.md), closed
 - [Issue #206: Give the spec and assessment reviews their own focus text, and have reviewers read large spec files directly](issue-206.md), closed
 - [Issue #207: Ask the owner about open requirements, drift and scope-changing findings, and hold in workflow-auto](issue-207.md), closed
@@ -196,6 +196,7 @@ Built by `npm run history`. Do not edit.
 - [PR #474: \[#177\] Read only the changed items in a history export](pull-474.md), merged
 - [PR #476: \[#109\] Tick the acceptance criteria when a ticket is done](pull-476.md), merged
 - [PR #478: \[#203\] Build the spec review page as Markdown that GitHub shows](pull-478.md), merged
+- [PR #480: \[#204\] Colour changed diagram boxes and allow alert boxes on the page](pull-480.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

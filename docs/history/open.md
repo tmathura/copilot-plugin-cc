@@ -5,7 +5,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 ## Issues
 
 - [#163 Fill the history record from the first PC's memory and session transcripts](github/2026/11/issue-163.md) (`documentation`, `duplicate`)
-- [#204 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-204.md) (`enhancement`)
 - [#466 Update actions/checkout to 7.0.1](github/2026/12/issue-466.md) (`enhancement`)
 - [#467 Update actions/setup-node to 7.2.0](github/2026/12/issue-467.md) (`enhancement`)
 - [#468 Update typescript to 7.1.2](github/2026/12/issue-468.md) (`enhancement`)
