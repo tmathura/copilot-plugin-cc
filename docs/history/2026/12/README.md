@@ -156,5 +156,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-31: [#469 Update the npm group](ticket-469.md). Commit `cd8cbb9`, PR #488, merged, not a release.
 - 2026-12-31: [#490 Fix the problem in the fourth draft security advisory](ticket-490.md). Commit `16bd7cc`, PR #493, released as v1.0.64 (release, release run).
 - 2026-12-31: [Release run v1.0.64](release-run-v1.0.64.md), PR #493.
+- 2026-12-31: [#492 Set the Node types to the oldest supported Node version](ticket-492.md). Commit `130628b`, PR #495, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

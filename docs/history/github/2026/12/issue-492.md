@@ -2,13 +2,13 @@
 kind: "issue"
 number: 492
 title: "Set the Node types to the oldest supported Node version"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-31T07:52:25Z"
-updated_at: "2026-12-31T08:07:56Z"
-closed_at: null
+updated_at: "2026-12-31T10:43:24Z"
+closed_at: "2026-12-31T10:43:02Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/492"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
@@ -45,9 +45,9 @@ The type check uses the types of Node 22, the oldest version that the plugin sup
 
 ## Acceptance criteria
 
-- [ ] `package.json` and `package-lock.json` have `@types/node` 22.x.
-- [ ] No other package but `undici-types`, which `@types/node` needs, changes its version.
-- [ ] `npm run build`, `npm test`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] `package.json` and `package-lock.json` have `@types/node` 22.x.
+- [x] No other package but `undici-types`, which `@types/node` needs, changes its version.
+- [x] `npm run build`, `npm test`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Plan comparison
 
