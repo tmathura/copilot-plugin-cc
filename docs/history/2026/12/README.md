@@ -151,5 +151,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-30: [#203 Build the spec review page as Markdown that GitHub shows](ticket-203.md). Commit `dbed54d`, PR #478, merged, not a release.
 - 2026-12-31: [#204 Colour the changed diagram boxes and add alert boxes to the spec review page](ticket-204.md). Commit `06483cb`, PR #480, merged, not a release.
 - 2026-12-31: [#466 Update actions/checkout to 7.0.1](ticket-466.md). Commit `ce005d5`, PR #482, merged, not a release.
+- 2026-12-31: [#467 Update actions/setup-node to 7.2.0](ticket-467.md). Commit `b256ab2`, PR #484, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
