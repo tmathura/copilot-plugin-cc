@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { makeTempDir, run } from "./helpers.mjs";
+import { findBash, makeTempDir, run } from "./helpers.mjs";
 import { makeRepo, PLUGIN_ROOT, readJobs, REVIEW_JSON, SCRIPT, setUpTasks } from "./runtime-helpers.mjs";
 
 const HOOK = path.join(PLUGIN_ROOT, "scripts", "typed-text-hook.mjs");
@@ -37,15 +37,6 @@ function rescueForms() {
     assert.equal(found.length, 1);
     return found[0];
   });
-}
-
-// A `bash` on the Windows PATH can be the one of WSL, which has no access to this Node.
-function findBash() {
-  if (process.platform !== "win32") {
-    return "bash";
-  }
-  const execPath = run("git", ["--exec-path"]).stdout.trim();
-  return path.join(execPath, "..", "..", "..", "bin", "bash.exe");
 }
 
 const BASH = findBash();

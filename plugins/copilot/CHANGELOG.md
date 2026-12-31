@@ -2,6 +2,15 @@
 
 ## Copilot plugin
 
+### 1.0.65
+
+- On Windows, a long session no longer ends with Bash refusing each command. Before, the plugin added its two session
+  variables again at each start, resume, `/clear` and summary, and Claude Code puts them in front of each Bash
+  command. In the end, the command was too long. Now each variable is there once.
+- A session that is already open is cleaned at its next start, resume, `/clear` or summary.
+- When another plugin leaves the last line of the file with these variables without a line end, that line now stays
+  intact.
+
 ### 1.0.64
 
 - Security: text of a reviewed repo can no longer stand outside its part of the prompt and pass for instructions of the

@@ -402,6 +402,7 @@ A row is short. The section behind its link has the details and all the limits.
 | Stdin is read in a way that waits for more data | Correctness, platform | [Starting and stopping programs](docs/architecture.md#starting-and-stopping-programs) |
 | When the job state cannot be read at a stop, the gate gives a note and lets Claude stop | Correctness | [Hooks](docs/architecture.md#hooks) |
 | The session start hook exports no transcript path | Copilot: there is no `/copilot:transfer` | [Hooks](docs/architecture.md#hooks) |
+| The session start hook writes each variable once to the env file | Correctness | [Hooks](docs/architecture.md#hooks) |
 | The plugin data folder is exported under a name of its own | Correctness: both plugins can be installed | [Folders](docs/configuration.md#folders) |
 | `--name=value` keeps every `=` in the value | Correctness | [Command text](docs/architecture.md#command-text) |
 | The request keeps its backslashes and quotes | Correctness | [Command text](docs/architecture.md#command-text) |

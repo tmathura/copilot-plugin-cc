@@ -2,7 +2,8 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): ported from session-lifecycle-hook.mjs for the
 // Copilot CLI, with no broker and no transcript path. SessionStart exports the data folder under the
 // companion's own name, not CLAUDE_PLUGIN_DATA, and both events use Claude Code's own
-// CLAUDE_PLUGIN_DATA over an inherited export. SessionEnd closes the session and marks its
+// CLAUDE_PLUGIN_DATA over an inherited export. A new export replaces the older ones of its name in the
+// env file. SessionEnd closes the session and marks its
 // active jobs cancelled in one locked update, stops their companions and Copilot processes by one
 // shared deadline, and then removes the session's finished jobs and the jobs it stopped, all inside the
 // hook's 5 s timeout. The search for the workspace has one time limit for all its git calls. A pid
@@ -23,6 +24,7 @@ import {
   resolvePluginDataDir,
   updateState,
   useHookPluginData,
+  writeFileAtomic,
   writeJobFile
 } from "./lib/state.mjs";
 import { nowIso, reusedPidNote, SESSION_ID_ENV, stopJobProcesses, stopMarks } from "./lib/tracked-jobs.mjs";
@@ -51,11 +53,35 @@ function shellEscape(value) {
   return `'${String(value).replace(/'/g, `'\"'\"'`)}'`;
 }
 
+function readEnvFile(envFile) {
+  try {
+    // The file can hold bytes of others that are not UTF-8, and latin1 keeps every byte.
+    return fs.readFileSync(envFile, "latin1");
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return "";
+    }
+    throw error;
+  }
+}
+
+// Claude Code runs this hook again after a resume, a clear and a summary, and puts the whole file in
+// front of each Bash command. So old exports must go, or the command gets too long for Windows.
 function appendEnvVar(name, value) {
-  if (!process.env.CLAUDE_ENV_FILE || value == null || value === "") {
+  const envFile = process.env.CLAUDE_ENV_FILE;
+  if (!envFile || value == null || value === "") {
     return;
   }
-  fs.appendFileSync(process.env.CLAUDE_ENV_FILE, `export ${name}=${shellEscape(value)}\n`, "utf8");
+  // Only the form of shellEscape, which can span lines: any other export of this name is not ours.
+  const oldExports = new RegExp(`(?<=^|\\n)export ${name}='[^']*(?:'"'"'[^']*)*'(?:\\n|$)`, "g");
+  let rest = readEnvFile(envFile).replace(oldExports, "");
+  if (rest && !rest.endsWith("\n")) {
+    rest += "\n";
+  }
+  writeFileAtomic(
+    envFile,
+    Buffer.concat([Buffer.from(rest, "latin1"), Buffer.from(`export ${name}=${shellEscape(value)}\n`)])
+  );
 }
 
 // The job file should agree with the state, also for a job that is kept after a failed stop. The

@@ -359,6 +359,9 @@ sequenceDiagram
 - The gate's run has a time limit ([Review gate](operations.md#review-gate)).
 - There is no `/copilot:transfer`. Copilot cannot import a Claude Code session. So the session start hook
   exports no transcript path. Codex's hook exports one.
+- Claude Code runs the session start hook again after a resume, a `/clear` and a summary. Each time, the hook
+  replaces its own older exports in the env file and leaves the rest of the file as it is. Codex's hook adds its
+  exports again.
 - The review gate puts the working-tree diff and the text of new files in its prompt, because Copilot's
   reviews have no shell to run `git`. Above the limit of a review it writes them to a patch folder in the
   same way ([Large changes](#large-changes)), and tries to delete it when the hook ends
