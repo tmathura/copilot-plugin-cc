@@ -2,13 +2,13 @@
 kind: "issue"
 number: 203
 title: "Build the spec review page as Markdown that GitHub shows"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-18T23:41:48Z"
-updated_at: "2026-12-25T19:51:44Z"
-closed_at: null
+updated_at: "2026-12-30T23:46:38Z"
+closed_at: "2026-12-30T23:46:12Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/203"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
@@ -61,16 +61,16 @@ Another repo with a similar workflow changed its page to `review.md`, which GitH
 
 ## Acceptance criteria
 
-- [ ] A page built for an existing spec folder shows on GitHub with its headings, tables, diagrams and collapsed parts.
-- [ ] Each citation link opens the cited line on GitHub.
-- [ ] The build fails on a citation whose file or line does not exist.
-- [ ] No workflow skill tells a step to build or commit `review.html` for a new page.
-- [ ] A page commit does not start another page refresh, and `review.md` is not counted as a source or as a bug note.
-- [ ] The page step checks the exit code and the `wrote …review.md` line.
-- [ ] The build has no `--out`, refuses a content file inside the folder, and finds `gh` only in absolute `PATH` folders. Tests cover each.
-- [ ] A page whose old snapshot is gone builds with "What moved" left out and the reason given.
-- [ ] The `build.py` usage line and the skill's command examples put the title and the folder in single quotes.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A page built for an existing spec folder shows on GitHub with its headings, tables, diagrams and collapsed parts.
+- [x] Each citation link opens the cited line on GitHub.
+- [x] The build fails on a citation whose file or line does not exist.
+- [x] No workflow skill tells a step to build or commit `review.html` for a new page.
+- [x] A page commit does not start another page refresh, and `review.md` is not counted as a source or as a bug note.
+- [x] The page step checks the exit code and the `wrote …review.md` line.
+- [x] The build has no `--out`, refuses a content file inside the folder, and finds `gh` only in absolute `PATH` folders. Tests cover each.
+- [x] A page whose old snapshot is gone builds with "What moved" left out and the reason given.
+- [x] The `build.py` usage line and the skill's command examples put the title and the folder in single quotes.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 
 
