@@ -8,6 +8,7 @@
 - Planning notes: none in the repo
 <!-- fields: `npm run history` fills a field only while it holds generated text -->
 - Backfilled: 2026-12-09, from the sources that git and GitHub hold. Sources: the raw copies of issue #26 and PR #36. The session transcripts were not read.
+- Searched again: 2026-12-31 (#163). The memory files and the prompt history of the first PC were searched too. They do not give the missing fact, and the transcripts of that time are gone.
 
 ## What changed
 

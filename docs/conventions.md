@@ -3,6 +3,11 @@
 How to write code, tests, docs and commands in this repo. The
 [constitution](../.specify/memory/constitution.md) wins if this file disagrees with it.
 
+## Size of a change
+
+Write the least that does the whole job, in code, docs and workflow files. Add no option, file, heading or
+placeholder for later. (Source: memory, 2026-10-08.)
+
 ## Code
 
 Match the style of the upstream file you port. Upstream codex-plugin-cc has no style guide. Its code
