@@ -106,6 +106,7 @@ test("an alert box that GitHub does not draw stops the build", { skip }, () => {
   const ctx = makeSpec({ "spec.md": SPEC_MD });
   assertRefused(build(ctx, `${GOOD}\n- One\n\n  > [!note]\n  > Text\n`), /GitHub does not draw this alert box: \[!note\]\r?\n/);
   assertRefused(build(ctx, `${GOOD}\n> [!INFO]\n> Text\n`), /GitHub does not draw this alert box: \[!INFO\]\r?\n/);
+  assertRefused(build(ctx, `${GOOD}\n> Intro\n> [!NOTE]\n> Text\n`), /GitHub does not draw this alert box: \[!NOTE\]\r?\n/);
   assert.ok(!fs.existsSync(ctx.page));
 });
 

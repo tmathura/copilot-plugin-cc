@@ -40,7 +40,7 @@ function answer(args) {
     .replace(/(!?)\\[([^\\]\\n]*)\\]\\(([^)\\s]*)\\)/g, (_, image, label, href) =>
       image ? '<img src="' + escape(href) + '">' : '<a href="' + escape(href) + '">' + escape(label) + "</a>")
     .replace(/^(#{1,6}) (.*)$/gm, (_, level, text) => "<h" + level.length + ">" + text + "</h" + level.length + ">")
-    .replace(/^> \\[!(note|tip|important|warning|caution)\\]\\n((?:>.*\\n?)+)/gim, (_, kind, body) =>
+    .replace(/(?<!^>.*\\n)^> \\[!(note|tip|important|warning|caution)\\]\\n((?:>.*\\n?)+)/gim, (_, kind, body) =>
       '<div class="markdown-alert markdown-alert-' + kind.toLowerCase() + '"><p class="markdown-alert-title">' +
       kind[0].toUpperCase() + kind.slice(1).toLowerCase() + "</p>" + body.replace(/^> ?/gm, "") + "</div>\\n")
     .replace(/\\0(\\d+)\\0/g, (_, index) => kept[index]);
