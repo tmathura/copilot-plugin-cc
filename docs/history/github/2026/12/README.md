@@ -206,6 +206,7 @@ Built by `npm run history`. Do not edit.
 - [PR #488: \[#469\] Update the npm group](pull-488.md), merged
 - [PR #493: \[#490\] Keep the text of a reviewed repo in its part of the prompt](pull-493.md), merged
 - [PR #495: \[#492\] Check types against the oldest supported Node version](pull-495.md), merged
+- [PR #497: \[#163\] Record what the first PC still knows](pull-497.md), merged
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published
