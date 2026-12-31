@@ -74,7 +74,7 @@ function resolveCanonicalWorkspaceRoot(cwd) {
   return workspaceRoots.get(cwd);
 }
 
-// For the SessionEnd hook: a lookup here would start git with no time limit.
+// For the cleanup of an ended session: a lookup here would start git with no time limit.
 export function rememberWorkspaceRoot(workspaceRoot) {
   storeWorkspaceRoot(workspaceRoot, workspaceRoot);
 }
@@ -555,7 +555,7 @@ function acquireStateLock(cwd, options) {
 
 // On Windows a rename cannot replace a file that another process has open, and a reader can miss the
 // file for the moment it is replaced. Each lasts about as long as one read or one rename. A caller with
-// its own time limit, such as a hook, passes an earlier deadline.
+// its own time limit, such as the cleanup of an ended session, passes an earlier deadline.
 function retryOnWindows(action, isTransient, callerDeadline = Infinity) {
   const deadline = Math.min(Date.now() + WINDOWS_RETRY_MS, callerDeadline);
   for (;;) {
@@ -649,7 +649,7 @@ export function updateState(cwd, mutate, options = {}) {
   try {
     const state = loadState(cwd, { strict: true, deadline: options.deadline });
     const previousJobs = state.jobs.map((job) => ({ id: job.id, logFile: job.logFile }));
-    // A caller with a deadline (the SessionEnd hook) needs its time to stop Copilot, so old ids wait.
+    // A caller with a deadline (the cleanup of an ended session) needs its time to stop Copilot, so old ids wait.
     const hasDeadline = Number.isFinite(options.deadline);
     // Before mutate, which can start Copilot: its process number must be saved with no delay.
     const oldIds = state.leftFiles.filter((id) => isPlainId(id) && (hasDeadline || hasFilesOfJob(cwd, id)));

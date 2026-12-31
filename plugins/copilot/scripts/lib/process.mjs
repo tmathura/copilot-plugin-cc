@@ -93,7 +93,7 @@ export function runCommandAsync(command, args = [], options = {}) {
         } catch {
           // The result is already given.
         } finally {
-          // A stopped command's pipes must not keep the caller, such as the SessionEnd hook, alive.
+          // A stopped command's pipes must not keep the caller, such as the cleanup of an ended session, alive.
           child.stdout?.destroy();
           child.stderr?.destroy();
           child.unref();
@@ -532,7 +532,7 @@ export async function terminateProcessTree(pid, options = {}) {
   }
 
   if (platform === "win32") {
-    // A caller with a deadline (the SessionEnd hook) must end by then, taskkill included.
+    // A caller with a deadline (the cleanup of an ended session) must end by then, taskkill included.
     let timeoutMs = TASKKILL_TIMEOUT_MS;
     if (hasDeadline(options)) {
       timeoutMs = options.deadline - Date.now();

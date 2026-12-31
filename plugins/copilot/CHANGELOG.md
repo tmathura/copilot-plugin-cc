@@ -2,6 +2,17 @@
 
 ## Copilot plugin
 
+### 1.0.65
+
+- When a Claude session ends, its jobs are now also stopped when that takes some seconds. Before, Claude Code could
+  end the hook too early, most of all on Windows. The job was then marked cancelled, but its Copilot could still run
+  and change files.
+- The clean-up now goes on for up to 12 seconds after the session has ended. In this time, Windows cannot delete the
+  folder of the plugin.
+- When you resume a session at once, a job that you start in it is not stopped by this clean-up.
+- An error of this clean-up is no longer shown. The jobs then stay in the list of the session, and
+  `/copilot:cancel <job id>` stops them.
+
 ### 1.0.64
 
 - Security: text of a reviewed repo can no longer stand outside its part of the prompt and pass for instructions of the
