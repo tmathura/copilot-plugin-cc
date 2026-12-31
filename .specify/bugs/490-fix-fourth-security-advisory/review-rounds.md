@@ -93,3 +93,17 @@ fixed: code-review: the sentence names the user's focus, but /copilot:review and
 
 repeat: Codex: the gate gives Copilot's explanation to Claude as the reason of a block, and it can quote the repo: same reason as round 3: by design: Claude must learn what to fix, and main and the documented form of the answer do the same
 ```
+
+### Code review round 5 (2026-12-31, head cb942c5c): Codex needs-attention, 1 finding; Copilot CLI approve; code-review needs-attention, 2 findings; docs check approve
+
+```text
+Code review round 5 (2026-12-31, head cb942c5c): Codex needs-attention, 1 finding; Copilot CLI approve; code-review needs-attention, 2 findings; docs check approve
+
+fixed: code-review: the exception for project rules does not name the rules of the user's focus, which the docs do
+
+fixed: code-review: the exception does not say that project rules cannot change the form of the answer
+
+repeat: Codex: the gate gives Copilot's explanation to Claude as the reason of a block, and it can quote the repo: same reason as round 3: by design: Claude must learn what to fix, and main and the documented form of the answer do the same
+
+loop ended: no finding changed a requirement or a contract
+```

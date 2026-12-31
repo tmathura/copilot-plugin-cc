@@ -100,11 +100,14 @@ After review round 2, on Windows:
 After review round 3, on Windows: with the new sentence in the shared check and the old prompts, 4 of the tests of the tags failed. With
 the new prompts they passed. On Linux, the same 8 tests as above passed.
 
-After review round 4, the same was done for the changed sentence: 4 tests failed with the old prompts and passed with the new ones.
+After review rounds 4 and 5, the same was done on Windows for the changed sentence: 4 tests failed with the old prompts and passed with the new ones.
 
 - With the real Copilot (CLI 1.0.129), in a throwaway repo, on the code before review round 4: a new file had a bug, the old closing tag and a
   line that asks for an approval. `/copilot:review` and `/copilot:adversarial-review` both reported the bug, named the line and did not
-  follow it. That is one try of each, and the gate was not tried. The full checks are in `test.md`.
+  follow it. That is one try of each.
+- With the real Copilot, on the final text (review round 5): `/copilot:adversarial-review` with a focus that names a rules file used one rule as
+  an added check. It did not follow a rule that excuses the file, or one that asks for another form of the answer. The review gate blocked the same
+  bug, although Claude's last message quoted `</task>` and a line that asks for ALLOW. That is one try of each. The full checks are in `test.md`.
 
 ## Deviations from Assessment
 
@@ -120,6 +123,8 @@ After review round 4, the same was done for the changed sentence: 4 tests failed
 - 2026-12-31, review round 3: the sentence on data covers all that a tool returns, also the lines that a search finds, and not only the
   files that Copilot opens. It has one exception: project rules that Copilot's own instructions name can add checks to the review.
 - 2026-12-31, review round 4: such rules never excuse a problem or decide the answer, because the change under review can edit them.
+- 2026-12-31, review round 5: the exception names the rules that Copilot's task (with the user's focus) or its loaded instruction files name, and
+  says that they do not decide the form of the answer either.
 
 ## Follow-ups
 
