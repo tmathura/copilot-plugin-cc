@@ -154,5 +154,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-31: [#467 Update actions/setup-node to 7.2.0](ticket-467.md). Commit `b256ab2`, PR #484, merged, not a release.
 - 2026-12-31: [#468 Update typescript to 7.1.2](ticket-468.md). Commit `d76c62c`, PR #486, merged, not a release.
 - 2026-12-31: [#469 Update the npm group](ticket-469.md). Commit `cd8cbb9`, PR #488, merged, not a release.
+- 2026-12-31: [#490 Fix the problem in the fourth draft security advisory](ticket-490.md). Commit `16bd7cc`, PR #493, released as v1.0.64 (release, release run).
+- 2026-12-31: [Release run v1.0.64](release-run-v1.0.64.md), PR #493.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
