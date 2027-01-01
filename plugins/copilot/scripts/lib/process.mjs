@@ -23,7 +23,8 @@ if (process.platform === "win32") {
 
 const DEFAULT_FORCE_KILL_AFTER_MS = 5000;
 // Not forceKillAfterMs: a caller that asks for a short wait must not stop a healthy taskkill.
-const TASKKILL_TIMEOUT_MS = 5000;
+// Not longer: the review gate must end its stops inside the 900 s of its hook.
+const TASKKILL_TIMEOUT_MS = 12000;
 const EXIT_POLL_MS = 50;
 const START_LOOKUP_TIMEOUT_MS = 5000;
 // The state lock is held, or waited for, during this lookup.

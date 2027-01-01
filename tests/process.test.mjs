@@ -351,7 +351,7 @@ test("terminateProcessTree on Windows accepts an answer in another language only
   }
 });
 
-test("terminateProcessTree on Windows gives taskkill the time to its deadline, or 5 s without one", async () => {
+test("terminateProcessTree on Windows gives taskkill the time to its deadline, or 12 s without one", async () => {
   const limits = [];
   const runCommandImpl = (command, args, options) => {
     limits.push(options.timeoutMs);
@@ -363,7 +363,40 @@ test("terminateProcessTree on Windows gives taskkill the time to its deadline, o
   await terminateProcessTree(1234, { platform: "win32", deadline: Number.NaN, runCommandImpl });
 
   assert.ok(limits[0] > 0 && limits[0] <= 1000, `${limits[0]} ms`);
-  assert.deepEqual(limits.slice(1), [5000, 5000]);
+  assert.deepEqual(limits.slice(1), [12000, 12000]);
+});
+
+// Stands in for a taskkill that needs this long, with the answer that runCommandAsync gives at its limit.
+function taskkillThatNeeds(neededMs) {
+  return async (command, args, { timeoutMs }) => {
+    const result = { command, args, signal: null, stdout: "", stderr: "" };
+    if (neededMs <= timeoutMs) {
+      return { ...result, status: 0, error: null };
+    }
+    const error = Object.assign(new Error(`${command} ${args.join(" ")} did not end within ${timeoutMs} ms.`), { code: "ETIMEDOUT" });
+    return { ...result, status: null, error };
+  };
+}
+
+test("terminateProcessTree on Windows counts a taskkill that needs 10 s as a stop", async () => {
+  const outcome = await terminateProcessTree(1234, {
+    platform: "win32",
+    runCommandImpl: taskkillThatNeeds(10000),
+    killImpl: () => true
+  });
+
+  assert.deepEqual([outcome.attempted, outcome.delivered, outcome.method], [true, true, "taskkill"]);
+});
+
+test("terminateProcessTree on Windows rejects at the limit when taskkill never ends and the process still runs", async () => {
+  await assert.rejects(
+    terminateProcessTree(1234, {
+      platform: "win32",
+      runCommandImpl: taskkillThatNeeds(Infinity),
+      killImpl: () => true
+    }),
+    { code: "ETIMEDOUT", message: "taskkill /PID 1234 /T /F did not end within 12000 ms." }
+  );
 });
 
 test("terminateProcessTree on Windows rejects when taskkill runs out of time, unless the root has exited", async () => {

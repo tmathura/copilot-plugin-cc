@@ -2,6 +2,13 @@
 
 ## Copilot plugin
 
+### 1.0.71
+
+- On a busy Windows computer, a slow stop of a process no longer counts as failed. The plugin now gives Windows 12
+  seconds to stop it. Before, it gave up after 5 seconds.
+- The review gate now ends its review 20 seconds earlier, after 13 minutes and 40 seconds, so that its stops still fit
+  in its time.
+
 ### 1.0.70
 
 - When a task fails, its summary in `/copilot:status` now starts with `Task failed:` and gives the reason. Before, it was

@@ -251,7 +251,7 @@ is not stopped.
   answers in the language of the system, so the plugin also looks at its exit code, at the numbers in its
   answer, and at whether the process still runs. Codex knows only English texts, so in another language it
   reports such a cancel as failed.
-- On Windows, each `taskkill` has a time limit: the time for all the stops when a Claude session ends, and 5
+- On Windows, each `taskkill` has a time limit: the time for all the stops when a Claude session ends, and 12
   seconds for every other stop, such as cancel or the stop of Copilot after a run. A `taskkill` that does
   not end in time is stopped. When no time is left, no `taskkill` starts. If the process is still
   alive, the stop did not finish, so the job keeps its process id and you can run `/copilot:cancel <job id>`
@@ -297,7 +297,7 @@ is not stopped.
 
 ## Review gate
 
-- The review gate stops its review 14 minutes after the hook starts, not 15, so that the hook can still
+- The review gate stops its review 13 minutes and 40 seconds after the hook starts, so that the hook can still
   clean up and answer inside Claude Code's 15-minute hook timeout. On that limit, or when the hook itself is
   stopped, it stops the companion, the Copilot process and their children, and marks the job cancelled.
   Codex stops only the companion and leaves the job marked as running.
