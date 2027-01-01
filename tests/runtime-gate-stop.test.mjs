@@ -109,6 +109,7 @@ import(${JSON.stringify(pathToFileURL(GATE_HOOK).href)}).then((hook) => hook.mai
     // Ends a hook that still runs. The callback takes the error of a hook that has ended.
     hook.send("limit", () => {});
     killLeftCopilots(binDir);
+    await exited;
   }
 });
 
