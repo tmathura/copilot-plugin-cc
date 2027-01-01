@@ -182,6 +182,7 @@ A lock file holds the `pid` of its owner, a `token` and a `mark` (`makeOwner`).
 | `write` | whether the task may change files |
 | `status`, `phase` | the [state](#job-states), and the step that Copilot is at |
 | `createdAt`, `startedAt`, `updatedAt`, `completedAt`, `cancelledAt` | times, in UTC |
+| `launchedAt` | when the companion that made the job started, in milliseconds since 1970 ([End of a Claude session](#end-of-a-claude-session)) |
 | `sessionId` | the Claude session that started the job |
 | `threadId`, `turnId` | the Copilot session and its turn |
 | `pid`, `copilotPid` | the companion and the Copilot process, while they can still run |
@@ -235,8 +236,8 @@ is not stopped.
   job keeps the id. The owner of the state lock is checked in the same way, without PowerShell. Codex stops
   whatever process has the id.
 - On Windows, when `taskkill` fails, the plugin checks whether the process and each process that `taskkill`
-  could not stop are still alive, for up to 5 seconds (when a Claude session ends, until the hook's
-  deadline). Only one that is still alive counts as a failed stop. When a child that the job does not track
+  could not stop are still alive, for up to 5 seconds (when a Claude session ends, until the
+  time for the stops is over). Only one that is still alive counts as a failed stop. When a child that the job does not track
   is left after its parent exited, a new cancel cannot reach it, so cancel names it and says to end it in
   Task Manager if it is still a Copilot or gh process. The job then keeps no pid for that stop. When this
   happens as a Claude session ends, the job stays, and `/copilot:result` shows the same note. Copilot starts
@@ -246,9 +247,9 @@ is not stopped.
   answers in the language of the system, so the plugin also looks at its exit code, at the numbers in its
   answer, and at whether the process still runs. Codex knows only English texts, so in another language it
   reports such a cancel as failed.
-- On Windows, each `taskkill` has a time limit: the hook's own deadline when a Claude session ends, and 5
+- On Windows, each `taskkill` has a time limit: the time for all the stops when a Claude session ends, and 5
   seconds for every other stop, such as cancel or the stop of Copilot after a run. A `taskkill` that does
-  not end in time is stopped. When the hook has no time left, no `taskkill` starts. If the process is still
+  not end in time is stopped. When no time is left, no `taskkill` starts. If the process is still
   alive, the stop did not finish, so the job keeps its process id and you can run `/copilot:cancel <job id>`
   again. A process that has exited counts as stopped, but a child that `taskkill` named and that is still
   alive is named, as above. Codex waits for `taskkill` with no limit, so a `taskkill` that stalls holds
@@ -256,23 +257,39 @@ is not stopped.
 
 ## End of a Claude session
 
-- When a Claude session ends, the plugin first marks the session closed and its active jobs cancelled, in
+- When a Claude session ends, the hook only starts the cleanup, as a process of its own, and does not wait for
+  it. Claude Code gives all `SessionEnd` hooks together 1.5 seconds, and a `timeout` in the hooks of a plugin
+  does not raise that. The stops can take longer, most of all on Windows. Codex does all the work in the hook.
+- The end counts from the time of the hook, not from the later start of the cleanup. A job stays when its
+  companion started at that time or later, for example after `claude --resume`. A job of a companion from
+  before that time is stopped, also when the job itself was made later. For a job of a version before 1.0.65,
+  the time when the job was made counts. A job of another session stays.
+- The cleanup first marks the session closed and its active jobs cancelled, in
   one step. A companion that started before the session ended cannot start a job for it, and neither can a
   companion that a review gate hook from before that time starts later. A background worker does not claim a
   queued job when its session closed after the job was made. Such a job stays queued until it is cancelled,
-  and its log says why. Codex does not record closed sessions, so it has no such check. Then the plugin
-  stops the jobs' processes by one shared deadline, up to 2 seconds away, which also bounds each `taskkill`
-  on Windows, and removes the session's finished jobs and the jobs it stopped. A job that another session,
-  or the same session after `claude --resume`, starts in the meantime stays. A job whose processes could not
-  be stopped keeps its record, so `/copilot:cancel` can try again. All of this ends inside the hook's
-  5-second timeout. The hook gives git 1 second to name the repository. If git gives no answer in that time,
-  the hook uses the nearest folder that holds `.git`, upwards from the folder where it asked git, or that
+  and its log says why. Codex does not record closed sessions, so it has no such check. Then the cleanup
+  stops the jobs' processes by one shared deadline, which also bounds each `taskkill`
+  on Windows, and removes the session's finished jobs and the jobs it stopped. A job whose processes could not
+  be stopped keeps its record, so `/copilot:cancel` can try again. The cleanup has a time limit
+  ([Limits](#limits)). In it, git gets 1 second to name the repository. If git gives no answer in that time,
+  the cleanup uses the nearest folder that holds `.git`, upwards from the folder where it asked git, or that
   folder itself when there is none. So a git that blocks no longer loses the close. With `core.worktree` or
-  `GIT_DIR`, the jobs can be saved under another folder than the one found this way, and then the hook
-  misses both the close and the jobs there. Codex waits for git with no time limit. On Windows, the
-  `taskkill` calls for all the jobs run at the same time; each one takes about a second, and Codex runs them
+  `GIT_DIR`, the jobs can be saved under another folder than the one found this way, and then the cleanup
+  misses both the close and the jobs there. Codex waits for git with no time limit. On macOS and Linux, a
+  process that ignores the stop signal is killed after a shorter wait than for a cancel ([Limits](#limits)).
+  On Windows, the `taskkill` calls for all the jobs run at the same time; each one takes about a second, and Codex runs them
   one after another. Codex removes the session's jobs from an earlier copy of the state, which can drop a
   job that was added in the meantime.
+- The folder of the session can change right after the end. For example, a linked worktree is deleted, and
+  Windows keeps its empty folder while a job works in it. Or a link to the folder is removed, or points to another
+  folder. So the hook looks for the repository before it exits: the nearest folder that holds `.git`, or else the
+  session's folder itself. The cleanup looks again in the same way. When it finds another folder, it uses the one
+  that the hook found, and not the answer of git. So it still stops the jobs.
+- An error of the cleanup is not shown anywhere, for example when another process holds the state lock for the
+  whole time. The jobs then keep their records with their process ids, and their processes can still run. The
+  same session shows these jobs again after `claude --resume`, and `/copilot:cancel <job id>` stops such a job
+  from any session. When the cleanup cannot start at all, the hook ends with the error.
 
 ## Review gate
 
@@ -310,7 +327,7 @@ The code is under `plugins/copilot/scripts/`. A limit that has its own text else
 | Finished jobs that stay | see [Logs and state](#logs-and-state) | `MAX_JOBS` in `lib/state.mjs` |
 | `status --wait` | 4 minutes, with a look every 2 seconds | `DEFAULT_STATUS_WAIT_TIMEOUT_MS`, `DEFAULT_STATUS_POLL_INTERVAL_MS` in `copilot-companion.mjs` |
 | Jobs and log lines in the status | without `--all`, the finished jobs among the 8 newest jobs, with every active job and the last finished one; 4 log lines for each | `DEFAULT_MAX_STATUS_JOBS`, `DEFAULT_MAX_PROGRESS_LINES` in `lib/job-control.mjs` |
-| Clean-up at the end of a Claude session | 3.5 seconds in all: at most 1 for git and 2 for the stops, with 0.5 kept for the last save | `SESSION_END_BUDGET_MS`, `GIT_TIMEOUT_MS`, `STOP_WAIT_MS`, `FINAL_UPDATE_RESERVE_MS` in `session-lifecycle-hook.mjs` |
+| Clean-up at the end of a Claude session | 12 seconds in all: at most 1 for git and 10 for the stops, with 0.5 kept for the last save. On macOS and Linux, a process that ignores the stop signal is killed after 2 | `SESSION_END_BUDGET_MS`, `GIT_TIMEOUT_MS`, `STOP_WAIT_MS`, `FORCE_KILL_AFTER_MS`, `FINAL_UPDATE_RESERVE_MS` in `session-lifecycle-hook.mjs` |
 | Wait before a process is killed, and one `taskkill` | see [Cancel](#cancel) | `DEFAULT_FORCE_KILL_AFTER_MS`, `TASKKILL_TIMEOUT_MS` in `lib/process.mjs` |
 | Wait for Copilot to exit after its result | see [Job states](#job-states) | `DEFAULT_RESULT_GRACE_MS` in `lib/prompt-mode.mjs` |
 | Review gate | see [Review gate](#review-gate) | `STOP_REVIEW_TIMEOUT_MS` in `stop-review-gate-hook.mjs` |
@@ -354,7 +371,8 @@ lock comes free, the end of a session can still remove its jobs. Then:
    Manager). First check that it is the right process: the system can use an id again, the name of Copilot can be
    `node`, and a companion that is not in these files can belong to another repository. When you are not sure, wait.
    Also wait for each hook, a `node` process with `session-lifecycle-hook.mjs` or `stop-review-gate-hook.mjs`. Do
-   not end a hook: it can belong to another repository. It ends by itself, after 15 minutes at most.
+   not end a hook: it can belong to another repository. It ends by itself, after 15 minutes at most. The cleanup
+   of an ended session is also such a `session-lifecycle-hook.mjs` process.
 3. Copy the `jobs` folder once more, and keep both copies. It holds the jobs of all sessions. The text of a
    result is in the field `rendered` of `jobs/<job id>.json`. When that field is not there, look in
    `jobs/<job id>.log` for "Final output", or else for the last "Assistant message", which can be only a part.

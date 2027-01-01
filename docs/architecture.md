@@ -47,7 +47,7 @@ flowchart LR
 | `scripts/lib/job-control.mjs` | Finds the jobs for `status`, `result` and `cancel`. |
 | `scripts/lib/render.mjs` | Turns setup reports, reviews, task results and job lists into Markdown. |
 | `scripts/lib/args.mjs`, `prompts.mjs`, `fs.mjs`, `workspace.mjs` | Argument parsing, prompt templates, file helpers and the workspace folder. |
-| `scripts/session-lifecycle-hook.mjs` | `SessionStart` exports the Claude session id and the plugin data folder (`COPILOT_COMPANION_PLUGIN_DATA`) for the commands. `SessionEnd` cancels the session's jobs and removes them, except a job whose processes could not be stopped, which stays for `/copilot:cancel`. |
+| `scripts/session-lifecycle-hook.mjs` | `SessionStart` exports the Claude session id and the plugin data folder (`COPILOT_COMPANION_PLUGIN_DATA`) for the commands. `SessionEnd` starts the same script again as a detached process, the cleanup, and does not wait for it. The cleanup cancels the session's jobs and removes them, except a job whose processes could not be stopped, which stays for `/copilot:cancel` ([End of a Claude session](operations.md#end-of-a-claude-session)). |
 | `scripts/stop-review-gate-hook.mjs` | The `Stop` hook. When the review gate is on, it runs a read-only Copilot review of the last turn and can block the stop. |
 | `scripts/typed-text-hook.mjs` | The `UserPromptExpansion` hook. It refuses typed text that would end a command's shell text early. |
 | `prompts/*.md` | Prompt templates for the review, the adversarial review and the review gate. |
@@ -333,6 +333,7 @@ sequenceDiagram
 sequenceDiagram
   participant CC as Claude Code
   participant L as session-lifecycle-hook
+  participant E as Cleanup (session-lifecycle-hook, detached)
   participant T as typed-text-hook
   participant G as stop-review-gate-hook
   participant C as Companion (task, read-only)
@@ -349,7 +350,9 @@ sequenceDiagram
     G-->>CC: let Claude stop, or block with the reason
   end
   CC->>L: SessionEnd
-  L->>L: close the session, cancel and stop its jobs, remove its finished and stopped jobs
+  L->>E: start, with the folder, the session id, the time of the end and the repository folder
+  L-->>CC: exit, with no wait for the cleanup
+  E->>E: close the session, cancel and stop its jobs, remove its finished and stopped jobs
 ```
 
 - The command files give the typed text to the companion on stdin (`--args-stdin`), in a bash heredoc

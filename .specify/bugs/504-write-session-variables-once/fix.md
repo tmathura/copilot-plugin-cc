@@ -9,7 +9,7 @@
 
 `appendEnvVar` now reads the env file, takes out the older exports of the same name that the hook wrote, and adds the new
 export at the end. The rest of the file stays as it is, byte for byte. When its last line has no line end, the hook adds one first.
-Patch release 1.0.65.
+Patch release 1.0.66.
 
 ## Changes
 
@@ -21,7 +21,7 @@ Patch release 1.0.65.
 | `tests/runtime-typed-arguments.test.mjs` | modified | imports `findBash` |
 | `README.md` | modified | "Differences from the Codex plugin" |
 | `docs/architecture.md` | modified | "Hooks" |
-| `plugins/copilot/CHANGELOG.md` and the version files | modified | 1.0.65 |
+| `plugins/copilot/CHANGELOG.md` and the version files | modified | 1.0.66 |
 
 ## Tests Added or Updated
 
@@ -56,9 +56,9 @@ All on Windows.
 
 ## Deviations from Assessment
 
-None.
+- 2027-01-01: #503 went first and took the version 1.0.65, so this fix is 1.0.66. The branch has `main` with #503 now. The code of this fix
+  did not change. The results under "Local Verification" are from before that; `test.md` has the results with #503.
 
 ## Follow-ups
 
-- The failed test shows the fault of #503: the time for the stops is too short on a busy computer. So #503 goes first, and this fix is merged
-  when the whole suite passes with it.
+None. The failed test showed the fault of #503, which is on `main` now.

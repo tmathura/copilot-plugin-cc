@@ -73,7 +73,7 @@ and 876 were read for ideas (see "Alternatives"), and no code comes from them.
 
 **Files likely to change**: `plugins/copilot/scripts/session-lifecycle-hook.mjs` (also its notice of the changes from upstream),
 `tests/runtime-hooks.test.mjs`, `README.md` ("Differences from the Codex plugin"), `docs/architecture.md` ("Hooks"),
-`plugins/copilot/CHANGELOG.md` and the version files (1.0.65, patch).
+`plugins/copilot/CHANGELOG.md` and the version files (1.0.66, patch; 1.0.65 is #503).
 
 **Tests to add**, all through the hook as a program:
 

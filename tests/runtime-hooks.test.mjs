@@ -1,7 +1,8 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): split out of tests/runtime.test.mjs;
 // the Stop gate and session hook tests run the plugin's hooks against the fake copilot CLI; adds a
 // test for the gate with a relative GIT_WORK_TREE, and tests for the tags around the repo text and
-// around Claude's last message, and tests for the env file of the session start hook.
+// around Claude's last message, and tests for the env file of the session start hook; the SessionEnd tests
+// also run the cleanup process that the hook starts.
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
@@ -17,12 +18,15 @@ import {
   GATE_HOOK,
   GATE_TITLE,
   PLUGIN_ROOT,
+  SCRIPT,
   addDirsOf,
   assertReadOnlyRun,
+  brokenStopEnv,
   busyPatchFolderEnv,
   findJob,
   findPatchDirs,
   isAlive,
+  killLeftCopilots,
   makeLargeRepo,
   makeQueuedTask,
   makeRepo,
@@ -39,6 +43,25 @@ import {
 } from "./runtime-helpers.mjs";
 
 const SESSION_HOOK = path.join(PLUGIN_ROOT, "scripts", "session-lifecycle-hook.mjs");
+// The cleanup has 12 s, and the start of its process comes on top.
+const CLEANUP_WAIT_MS = 20000;
+
+function runSessionEnd({ cwd, env }, sessionId, extraEnv = {}) {
+  return run(process.execPath, [SESSION_HOOK, "SessionEnd"], {
+    cwd,
+    env: { ...env, ...extraEnv },
+    input: JSON.stringify({ session_id: sessionId, cwd })
+  });
+}
+
+// The process that SessionEnd starts, run here to its end.
+function runCleanup({ cwd, env }, sessionId) {
+  return run(process.execPath, [SESSION_HOOK, "cleanup", cwd, sessionId, String(Date.now())], {
+    cwd: path.dirname(SESSION_HOOK),
+    env
+  });
+}
+
 test("the review gate is off by default and runs nothing", () => {
   const { gate, runs } = setUpGate("ok", { enable: false });
 
@@ -166,11 +189,7 @@ test("with git broken, the gate in a subfolder still finds its setting and block
   assert.match(reason, /^The stop-time Copilot review task failed: /);
   assert.equal(runs().length, before);
 
-  const end = run(process.execPath, [SESSION_HOOK, "SessionEnd"], {
-    cwd: subfolder,
-    env,
-    input: JSON.stringify({ session_id: "broken-git-session", cwd: subfolder })
-  });
+  const end = runCleanup({ cwd: subfolder, env }, "broken-git-session");
   assert.equal(end.status, 0, end.stderr);
   // One workspace folder: the one that setup made for the repository root.
   assert.equal(fs.readdirSync(path.join(dataDir, "state")).length, 1);
@@ -610,7 +629,7 @@ test("SessionStart fails with the error when CLAUDE_ENV_FILE is a folder, and le
   assert.deepEqual(fs.readdirSync(parent), ["claude-env"]);
 });
 
-test("SessionEnd uses Claude's CLAUDE_PLUGIN_DATA, not an inherited companion export", () => {
+test("SessionEnd uses Claude's CLAUDE_PLUGIN_DATA, not an inherited companion export", async () => {
   const dataDir = makeTempDir();
   const inherited = makeTempDir();
   const cwd = makeTempDir();
@@ -622,11 +641,12 @@ test("SessionEnd uses Claude's CLAUDE_PLUGIN_DATA, not an inherited companion ex
   });
 
   assert.equal(result.status, 0, result.stderr);
+  await waitFor(() => readClosedSessions(dataDir).length > 0, CLEANUP_WAIT_MS);
   assert.deepEqual(readClosedSessions(dataDir).map((entry) => entry.id), ["ended-session"]);
   assert.equal(fs.existsSync(path.join(inherited, "state")), false);
 });
 
-test("without CLAUDE_PLUGIN_DATA the hooks use and export the fallback folder, not an inherited companion export", () => {
+test("without CLAUDE_PLUGIN_DATA the hooks use and export the fallback folder, not an inherited companion export", async () => {
   const home = makeTempDir();
   const inherited = makeTempDir();
   const cwd = makeTempDir();
@@ -647,6 +667,7 @@ test("without CLAUDE_PLUGIN_DATA the hooks use and export the fallback folder, n
   assert.equal(start.status, 0, start.stderr);
   assert.equal(end.status, 0, end.stderr);
   assert.ok(fs.readFileSync(envFile, "utf8").includes(`export COPILOT_COMPANION_PLUGIN_DATA='${fallback}'\n`));
+  await waitFor(() => readClosedSessions(fallback).length > 0, CLEANUP_WAIT_MS);
   assert.deepEqual(readClosedSessions(fallback).map((entry) => entry.id), ["s-1"]);
   assert.equal(fs.existsSync(path.join(inherited, "state")), false);
 });
@@ -686,8 +707,328 @@ socket.unref();
   return { sockets, env: { NODE_OPTIONS: nodeOptions } };
 }
 
-test("SessionEnd stops three running jobs within 5 s, also a Copilot whose companion is dead, and removes only those jobs", async () => {
+// Stands in for a process of a job. It ignores SIGTERM, so on macOS and Linux its stop takes until the SIGKILL.
+async function startStubbornProcess() {
+  const source = 'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000); console.log("ready");';
+  const child = spawn(process.execPath, ["-e", source], { stdio: ["ignore", "pipe", "ignore"] });
+  await once(child.stdout, "data");
+  return child;
+}
+
+const hasExited = (child) => child.exitCode !== null || child.signalCode !== null;
+
+// One read for the whole list, so a read that fails halfway through a save cannot look like a removed job.
+async function waitForJobs(dataDir, ids) {
+  const wanted = [...ids].sort().join();
+  await waitFor(() => {
+    try {
+      return readJobs(dataDir).map((job) => job.id).sort().join() === wanted;
+    } catch {
+      return false;
+    }
+  }, CLEANUP_WAIT_MS);
+}
+
+// The environment for a hook whose taskkill calls each start 3 seconds late.
+function slowTaskkillEnv() {
+  const preload = path.join(makeTempDir(), "slow-taskkill.cjs");
+  const late =
+    "setTimeout(() => { process.exitCode = require('node:child_process')" +
+    ".spawnSync('taskkill', process.argv.slice(1), { stdio: 'inherit', windowsHide: true }).status; }, 3000)";
+  fs.writeFileSync(
+    preload,
+    `const childProcess = require("node:child_process");
+const { spawn } = childProcess;
+childProcess.spawn = (command, args, options) =>
+  command === "taskkill" ? spawn(process.execPath, ["-e", ${JSON.stringify(late)}, ...args], options) : spawn(command, args, options);
+require("node:module").syncBuiltinESMExports();
+`
+  );
+  return { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --require ${JSON.stringify(preload)}` };
+}
+
+test("SessionEnd returns within 1.5 s while a stop takes longer, and the job is then stopped and removed", async () => {
+  const tasks = setUpTasks();
+  const children = [];
+  try {
+    for (let index = 0; index < 3; index += 1) {
+      children.push(await startStubbornProcess());
+    }
+    const [worker, copilot, other] = children;
+    await withCompanionEnv(tasks.env, async () => {
+      const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+      updateState(tasks.cwd, (state) => {
+        state.jobs.unshift(
+          { id: "task-slow", status: "running", jobClass: "task", sessionId: "slow-session", pid: worker.pid, copilotPid: copilot.pid },
+          { id: "task-other", status: "running", jobClass: "task", sessionId: "other-session", pid: other.pid }
+        );
+      });
+    });
+
+    const slowTaskkill = slowTaskkillEnv();
+    const started = Date.now();
+    const result = runSessionEnd(tasks, "slow-session", slowTaskkill);
+    const elapsed = Date.now() - started;
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(elapsed < 1500, `the hook took ${elapsed} ms`);
+    assert.ok(isAlive(worker.pid) && isAlive(copilot.pid));
+    await waitFor(() => hasExited(worker) && hasExited(copilot), CLEANUP_WAIT_MS);
+    await waitForJobs(tasks.dataDir, ["task-other"]);
+    assert.equal(findJob(tasks.dataDir, "task-other").status, "running");
+    assert.equal(hasExited(other), false);
+  } finally {
+    for (const child of children) {
+      child.kill("SIGKILL");
+    }
+  }
+});
+
+// Holds the cleanup at its start until the gate file exists, and saves what the cleanup got. It also shows
+// that a companion with this environment has started.
+function holdCleanup() {
+  const dir = makeTempDir();
+  const [preload, gate, held, started] = ["hold.cjs", "gate", "held.json", "started"].map((name) => path.join(dir, name));
+  fs.writeFileSync(
+    preload,
+    `const fs = require("node:fs");
+if (process.argv[2] === "task") {
+  fs.writeFileSync(${JSON.stringify(started)}, "");
+}
+if (process.argv[2] === "cleanup") {
+  const record = JSON.stringify({ args: process.argv.slice(3), cwd: process.cwd() });
+  fs.writeFileSync(${JSON.stringify(`${held}.tmp`)}, record);
+  fs.renameSync(${JSON.stringify(`${held}.tmp`)}, ${JSON.stringify(held)});
+  // A test that was killed never opens the gate.
+  const deadline = Date.now() + 180000;
+  while (!fs.existsSync(${JSON.stringify(gate)})) {
+    if (Date.now() > deadline) {
+      process.exit(1);
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+  }
+}
+`
+  );
+  return {
+    env: { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --require ${JSON.stringify(preload)}` },
+    release: () => fs.writeFileSync(gate, ""),
+    held,
+    started
+  };
+}
+
+test("a job that a resumed session starts before the cleanup stays, while the jobs of companions from before the end are stopped", async () => {
+  // Also legal in a Windows folder name.
+  const cwd = path.join(makeTempDir(), "my repo & $(echo x) 'q' %PATH% ^;`");
+  fs.mkdirSync(cwd);
+  const sessionId = "session & \"two\" $(echo x) 'q' %PATH% \\";
+  const tasks = setUpTasks("hang", { cwd });
+  const session = { COPILOT_COMPANION_SESSION_ID: sessionId };
+  const hold = holdCleanup();
+  const tracked = await trackProcesses();
+  const older = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+  let oldCompanion;
+  try {
+    await withCompanionEnv(tasks.env, async () => {
+      const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+      updateState(cwd, (state) => {
+        const createdAt = new Date(Date.now() - 60000).toISOString();
+        state.jobs.unshift({ id: "task-older", status: "running", jobClass: "task", sessionId, createdAt, pid: older.pid });
+      });
+    });
+    oldCompanion = spawn(process.execPath, [SCRIPT, "task", "--background", "--json"], {
+      cwd,
+      env: { ...tasks.env, ...session, NODE_OPTIONS: `${hold.env.NODE_OPTIONS} ${tracked.env.NODE_OPTIONS}` },
+      stdio: ["pipe", "pipe", "pipe"]
+    });
+    const oldOutput = { stdout: "", stderr: "" };
+    for (const name of ["stdout", "stderr"]) {
+      oldCompanion[name].on("data", (chunk) => (oldOutput[name] += chunk));
+    }
+    const oldClosed = once(oldCompanion, "close");
+    await waitFor(() => fs.existsSync(hold.started));
+
+    const before = Date.now();
+    const hook = runSessionEnd(tasks, sessionId, hold.env);
+    const after = Date.now();
+
+    assert.equal(hook.status, 0, hook.stderr);
+    await waitFor(() => fs.existsSync(hold.held));
+    const cleanup = JSON.parse(fs.readFileSync(hold.held, "utf8"));
+    const endedAt = Number(cleanup.args[2]);
+    assert.deepEqual(cleanup.args, [cwd, sessionId, String(endedAt), fs.realpathSync.native(cwd)]);
+    assert.ok(before <= endedAt && endedAt <= after, `${before} <= ${endedAt} <= ${after}`);
+    assert.equal(fs.realpathSync.native(cleanup.cwd), fs.realpathSync.native(path.dirname(SESSION_HOOK)));
+
+    const resumed = tasks.companion(["task", "--background", "--json", "after resume"], session);
+    assert.equal(resumed.status, 0, resumed.stderr);
+    const newJob = await waitForCopilotStart(tasks.dataDir, tasks.binDir, JSON.parse(resumed.stdout).jobId);
+    oldCompanion.stdin.end("a prompt that comes late");
+    const [oldStatus] = await oldClosed;
+    assert.equal(oldStatus, 0, oldOutput.stderr);
+    const lateJob = await waitForCopilotStart(tasks.dataDir, tasks.binDir, JSON.parse(oldOutput.stdout).jobId);
+    assert.ok(Date.parse(lateJob.createdAt) > endedAt && lateJob.launchedAt < endedAt, JSON.stringify(lateJob));
+    const latePids = [lateJob.pid, lateJob.copilotPid];
+    await waitFor(() => latePids.every((pid) => tracked.sockets.get(pid)?.destroyed === false));
+    const connections = latePids.map((pid) => tracked.sockets.get(pid));
+    assert.deepEqual(readClosedSessions(tasks.dataDir), []);
+
+    hold.release();
+
+    await waitFor(() => hasExited(older) && connections.every((connection) => connection.destroyed), CLEANUP_WAIT_MS);
+    await waitForJobs(tasks.dataDir, [newJob.id]);
+    assert.deepEqual(readClosedSessions(tasks.dataDir), [{ id: sessionId, closedAt: new Date(endedAt).toISOString() }]);
+    assert.equal(findJob(tasks.dataDir, newJob.id).status, "running");
+    assert.ok(isAlive(newJob.pid) && isAlive(newJob.copilotPid));
+  } finally {
+    hold.release();
+    older.kill("SIGKILL");
+    oldCompanion?.kill("SIGKILL");
+    // A worker ends after its Copilot.
+    killLeftCopilots(tasks.binDir);
+  }
+});
+
+test("a session whose folder, .git or link is deleted before the cleanup runs is closed under the folder from before, and its job is stopped and removed", async () => {
+  const repo = makeRepo();
+  const [worktree, emptied] = ["x", "y"].map((name) => path.join(repo, ".trees", name));
+  for (const folder of [worktree, emptied]) {
+    git(repo, "worktree", "add", folder);
+  }
+  const plain = makeTempDir();
+  const [link, removedLink] = ["link", "removed-link"].map((name) => path.join(makeTempDir(), name));
+  for (const [target, file] of [[plain, link], [makeTempDir(), removedLink]]) {
+    // A junction needs no extra rights on Windows.
+    fs.symlinkSync(target, file, process.platform === "win32" ? "junction" : "dir");
+  }
+  for (const [label, cwd, deleted] of [
+    ["a worktree inside its repository", worktree, worktree],
+    ["a worktree whose folder stays", emptied, path.join(emptied, ".git")],
+    ["a folder behind a link", link, plain],
+    ["a link whose folder stays", removedLink, removedLink]
+  ]) {
+    const tasks = setUpTasks("ok", { cwd });
+    const hold = holdCleanup();
+    // Windows cannot delete a folder that a process works in, so the process does not start there.
+    const worker = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+    try {
+      await withCompanionEnv(tasks.env, async () => {
+        const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+        updateState(cwd, (state) => {
+          state.jobs.unshift({ id: "task-running", status: "running", jobClass: "task", sessionId: "git-session", pid: worker.pid });
+        });
+      });
+
+      const hook = runSessionEnd(tasks, "git-session", hold.env);
+      assert.equal(hook.status, 0, `${label}: ${hook.stderr}`);
+      await waitFor(() => fs.existsSync(hold.held));
+      fs.rmSync(deleted, { recursive: true });
+      hold.release();
+
+      // A second state folder is a close in the wrong place.
+      const stateRoot = path.join(tasks.dataDir, "state");
+      await waitFor(() => hasExited(worker) || fs.readdirSync(stateRoot).length > 1, CLEANUP_WAIT_MS);
+      await assertClosedUnder(cwd, tasks.dataDir, label);
+      await waitForJobs(tasks.dataDir, []);
+    } finally {
+      hold.release();
+      worker.kill("SIGKILL");
+    }
+  }
+});
+
+test("the cleanup of SessionEnd stops the jobs of companions from before the end, and no job from the same millisecond or later", async () => {
+  const tasks = setUpTasks();
+  await withCompanionEnv(tasks.env, async () => {
+    const { cleanupSessionJobs } = await import(pathToFileURL(SESSION_HOOK).href);
+    const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    const sessionId = "limits-session";
+    const endedAt = Date.now() - 1000;
+    const iso = (offset) => new Date(endedAt + offset).toISOString();
+    const createdLater = iso(500);
+    updateState(tasks.cwd, (state) => {
+      const running = { status: "running", jobClass: "task", sessionId };
+      const done = { status: "completed", jobClass: "task", sessionId };
+      state.jobs.unshift(
+        // A failed stop keeps this one, so that its times can be read.
+        { ...running, id: "old-companion", launchedAt: endedAt - 0.5, createdAt: createdLater, pid: 111111 },
+        { ...running, id: "same-time", launchedAt: endedAt, createdAt: createdLater, pid: 222222 },
+        { ...running, id: "no-launch-old", createdAt: iso(-1), pid: 333333 },
+        { ...running, id: "no-launch-same-time", createdAt: iso(0), pid: 444444 },
+        { ...running, id: "no-times", pid: 555555 },
+        { ...done, id: "done-old", launchedAt: endedAt - 1, createdAt: createdLater },
+        { ...done, id: "done-new", launchedAt: endedAt + 1, createdAt: createdLater }
+      );
+    });
+    const stopped = [];
+
+    await cleanupSessionJobs(tasks.cwd, sessionId, {
+      endedAt,
+      terminateImpl: async (pid) => {
+        stopped.push(pid);
+        if (pid === 111111) {
+          throw new Error("taskkill failed");
+        }
+      }
+    });
+
+    assert.deepEqual(stopped.sort(), [111111, 333333, 555555]);
+    const jobs = Object.fromEntries(readJobs(tasks.dataDir).map((job) => [job.id, job]));
+    assert.deepEqual(Object.keys(jobs).sort(), ["done-new", "no-launch-same-time", "old-companion", "same-time"]);
+    assert.equal(jobs["same-time"].status, "running");
+    assert.equal(jobs["no-launch-same-time"].status, "running");
+    assert.equal(jobs["old-companion"].status, "cancelled");
+    assert.ok(jobs["old-companion"].completedAt >= createdLater, jobs["old-companion"].completedAt);
+    assert.deepEqual(readClosedSessions(tasks.dataDir), [{ id: sessionId, closedAt: iso(0) }]);
+  });
+});
+
+test("the cleanup of SessionEnd keeps a job whose processes cannot be stopped, with their pids", async () => {
+  const tasks = setUpTasks();
+  const children = [];
+  try {
+    for (let index = 0; index < 2; index += 1) {
+      children.push(spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" }));
+    }
+    const [pid, copilotPid] = children.map((child) => child.pid);
+    await withCompanionEnv(tasks.env, async () => {
+      const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+      updateState(tasks.cwd, (state) => {
+        state.jobs.unshift({ id: "task-kept", status: "running", jobClass: "task", sessionId: "failed-stop", pid, copilotPid });
+      });
+    });
+
+    const result = runCleanup({ cwd: tasks.cwd, env: { ...tasks.env, ...brokenStopEnv() } }, "failed-stop");
+
+    assert.equal(result.status, 0, result.stderr);
+    const job = findJob(tasks.dataDir, "task-kept");
+    assert.deepEqual([job.status, job.pid, job.copilotPid], ["cancelled", pid, copilotPid]);
+    assert.ok(isAlive(pid) && isAlive(copilotPid));
+  } finally {
+    for (const child of children) {
+      child.kill("SIGKILL");
+    }
+  }
+});
+
+test("SessionEnd fails with the error when its cleanup cannot start", () => {
+  const dir = makeTempDir();
+  const preload = path.join(dir, "missing-node.cjs");
+  fs.writeFileSync(preload, `process.execPath = ${JSON.stringify(path.join(dir, "missing-node"))};\n`);
+  const tasks = { cwd: dir, env: { ...process.env, CLAUDE_PLUGIN_DATA: makeTempDir() } };
+
+  const result = runSessionEnd(tasks, "no-start", {
+    NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --require ${JSON.stringify(preload)}`
+  });
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /missing-node.* ENOENT/);
+});
+
+test("SessionEnd stops three running jobs, also a Copilot whose companion is dead, and removes only those jobs", async (t) => {
   const tasks = setUpTasks("hang-ignore-sigterm");
+  t.after(() => killLeftCopilots(tasks.binDir));
   const ending = { COPILOT_COMPANION_SESSION_ID: "ending-session" };
   const tracked = await trackProcesses();
   const jobs = [];
@@ -707,18 +1048,8 @@ test("SessionEnd stops three running jobs within 5 s, also a Copilot whose compa
   process.kill(jobs[0].pid, "SIGKILL");
   await waitFor(() => connections[0].destroyed);
 
-  const started = Date.now();
-  const hook = spawn(process.execPath, [SESSION_HOOK, "SessionEnd"], {
-    cwd: tasks.cwd,
-    env: tasks.env,
-    stdio: ["pipe", "ignore", "pipe"]
-  });
-  const exited = new Promise((resolve) => hook.on("exit", (code) => resolve(code)));
-  let stderr = "";
-  hook.stderr.on("data", (chunk) => {
-    stderr += chunk;
-  });
-  hook.stdin.end(JSON.stringify({ session_id: "ending-session", cwd: tasks.cwd }));
+  const hook = runSessionEnd(tasks, "ending-session");
+  assert.equal(hook.status, 0, hook.stderr);
   await waitFor(() => readClosedSessions(tasks.dataDir).some((entry) => entry.id === "ending-session"));
   // Started after the close: the resumed session's new job and another session's job stay.
   const resumed = tasks.companion(["task", "--background", "--json", "after resume"], ending);
@@ -729,11 +1060,10 @@ test("SessionEnd stops three running jobs within 5 s, also a Copilot whose compa
     FAKE_COPILOT_BEHAVIOR: "ok"
   });
   assert.equal(other.status, 0, other.stderr);
-  const code = await exited;
 
-  assert.equal(code, 0, stderr);
-  assert.ok(Date.now() - started < 5000, `${Date.now() - started} ms`);
-  await waitFor(() => connections.every((connection) => connection.destroyed), 2000);
+  await waitFor(() => connections.every((connection) => connection.destroyed), CLEANUP_WAIT_MS);
+  // The cleanup deletes the files of a job after it has saved the state.
+  await waitFor(() => jobs.every((job) => !fs.existsSync(job.logFile)), CLEANUP_WAIT_MS);
   const remaining = readJobs(tasks.dataDir);
   for (const job of jobs) {
     assert.equal(remaining.find((entry) => entry.id === job.id), undefined);
@@ -825,8 +1155,8 @@ test("SessionEnd ends inside its budget when taskkill never ends, and keeps the 
     });
     const elapsed = Date.now() - started;
 
-    // The budget is 3500 ms; the stops end about 2000 ms after they start.
-    assert.ok(elapsed < 3500, `${elapsed} ms`);
+    // The budget is 12000 ms; the stops end about 10000 ms after they start.
+    assert.ok(elapsed < 12000, `${elapsed} ms`);
     const job = findJob(tasks.dataDir, "task-stalled");
     assert.deepEqual([job.status, job.pid, job.copilotPid], ["cancelled", 111111, 222222]);
   });
@@ -973,7 +1303,7 @@ test("SessionEnd still closes the session and stops a job whose job file cannot 
   });
 });
 
-test("SessionEnd ends within its 5 s timeout and changes nothing while a live process holds the state lock", async () => {
+test("the cleanup of SessionEnd ends with an error and changes nothing while a live process holds the state lock", async () => {
   const tasks = setUpTasks();
   assert.equal(tasks.companion(["task", "first"], { COPILOT_COMPANION_SESSION_ID: "locked-session" }).status, 0);
   const workspaceDir = path.join(tasks.dataDir, "state", fs.readdirSync(path.join(tasks.dataDir, "state"))[0]);
@@ -985,13 +1315,9 @@ test("SessionEnd ends within its 5 s timeout and changes nothing while a live pr
     fs.writeFileSync(lockFile, JSON.stringify({ pid: holder.pid, token: "held-by-test" }));
     const started = Date.now();
 
-    const result = run(process.execPath, [SESSION_HOOK, "SessionEnd"], {
-      cwd: tasks.cwd,
-      env: tasks.env,
-      input: JSON.stringify({ session_id: "locked-session", cwd: tasks.cwd })
-    });
+    const result = runCleanup(tasks, "locked-session");
 
-    assert.ok(Date.now() - started < 5000, `${Date.now() - started} ms`);
+    assert.ok(Date.now() - started < CLEANUP_WAIT_MS, `${Date.now() - started} ms`);
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Timed out after \d+ ms waiting for the state lock/);
     assert.ok(fs.readFileSync(stateFile).equals(before));
@@ -1007,11 +1333,7 @@ test("SessionEnd in a workspace with no state yet still refuses a companion that
   await withCompanionEnv({ ...tasks.env, COPILOT_COMPANION_SESSION_ID: sessionId }, async ({ enqueueBackgroundTask }) => {
     const { createJobRecord, runTrackedJob } = await import("../plugins/copilot/scripts/lib/tracked-jobs.mjs");
 
-    const end = run(process.execPath, [SESSION_HOOK, "SessionEnd"], {
-      cwd: tasks.cwd,
-      env: tasks.env,
-      input: JSON.stringify({ session_id: sessionId, cwd: tasks.cwd })
-    });
+    const end = runCleanup(tasks, sessionId);
 
     assert.equal(end.status, 0, end.stderr);
     assert.deepEqual(readClosedSessions(tasks.dataDir).map((entry) => entry.id), [sessionId]);
@@ -1033,7 +1355,7 @@ test("SessionEnd in a workspace with no state yet still refuses a companion that
   });
 });
 
-// Stands in for git in the hook's process, and logs each start of git there.
+// Stands in for git in the cleanup's process, and logs each start of git there.
 const FAKE_GIT_SOURCE = `import childProcess from "node:child_process";
 import { EventEmitter } from "node:events";
 import fs from "node:fs";
@@ -1044,7 +1366,7 @@ const { spawnSync } = childProcess;
 const now = Date.now;
 let starts = 0;
 let gitMs = 0;
-// The speed of the real git must not use up the hook's time limit.
+// The speed of the real git must not use up the time limit for git.
 Date.now = () => now() - gitMs;
 
 function spawnFinished(command, args, options) {
@@ -1076,7 +1398,7 @@ for (const name of ["spawn", "spawnSync"]) {
     fs.appendFileSync(log, "start " + args.join(" ") + "\\n");
     starts += 1;
     if (mode === "blocks" || (mode === "works once, then blocks" && starts > 1)) {
-      const child = real(process.execPath, ["-e", "setTimeout(() => {}, 10000)"], options);
+      const child = real(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], options);
       fs.appendFileSync(log, "pid " + child.pid + "\\n");
       child.kill = () => false;
       return child;
@@ -1100,24 +1422,23 @@ for (const name of ["spawn", "spawnSync"]) {
 syncBuiltinESMExports();
 `;
 
-// Runs SessionEnd with that git, and stops the hook after 5 s, as Claude Code does.
+// Runs the cleanup with that git, and stops it before a git that blocks ends by itself.
 function endSessionWithGit(mode, { cwd, dataDir, env = process.env, otherRoot = "" }) {
   const dir = makeTempDir();
   const preload = path.join(dir, "fake-git.mjs");
   const log = path.join(dir, "git.log");
   fs.writeFileSync(preload, FAKE_GIT_SOURCE);
   fs.writeFileSync(log, "");
-  const result = run(process.execPath, ["--import", pathToFileURL(preload).href, SESSION_HOOK, "SessionEnd"], {
-    // Only the hook's input names the session's folder.
+  const result = run(process.execPath, ["--import", pathToFileURL(preload).href, SESSION_HOOK, "cleanup", cwd, "git-session", String(Date.now())], {
+    // Only the argument names the session's folder.
     cwd: dir,
     env: { ...env, CLAUDE_PLUGIN_DATA: dataDir, FAKE_GIT_MODE: mode, FAKE_GIT_LOG: log, FAKE_GIT_ROOT: otherRoot },
-    input: JSON.stringify({ session_id: "git-session", cwd }),
-    timeout: 5000
+    timeout: CLEANUP_WAIT_MS
   });
   const lines = fs.readFileSync(log, "utf8").split("\n");
   const valuesOf = (key) => lines.filter((line) => line.startsWith(`${key} `)).map((line) => line.slice(key.length + 1));
   for (const pid of valuesOf("pid").map(Number)) {
-    // The hook cannot stop this git, so the test does.
+    // The cleanup cannot stop this git, so the test does.
     if (isAlive(pid)) {
       process.kill(pid, "SIGKILL");
     }
@@ -1133,7 +1454,7 @@ async function assertClosedUnder(root, dataDir, label) {
   assert.deepEqual(readClosedSessions(dataDir).map((entry) => entry.id), ["git-session"], label);
 }
 
-// When a stop takes longer than the hook waits, the hook keeps the cancelled job with its pid for a later
+// When a stop takes longer than the cleanup waits, it keeps the cancelled job with its pid for a later
 // cancel, and the worker can still run.
 async function assertJobClosed(dataDir, id, worker) {
   const job = findJob(dataDir, id);
@@ -1143,10 +1464,10 @@ async function assertJobClosed(dataDir, id, worker) {
       return;
     }
   }
-  await waitFor(() => worker.exitCode !== null || worker.signalCode !== null);
+  await waitFor(() => hasExited(worker));
 }
 
-test("SessionEnd with a git that blocks and cannot be stopped still closes the session and stops its job within 5 s", async () => {
+test("SessionEnd with a git that blocks and cannot be stopped still closes the session and stops its job", async () => {
   const repo = makeTempDir();
   initGitRepo(repo);
   const subfolder = path.join(repo, "sub");
@@ -1370,11 +1691,7 @@ test("after SessionEnd, a companion from before the close cannot create, claim o
         state.jobs.unshift({ id: "task-claimed", status: "running", jobClass: "task", sessionId, pid: claimedWorker.pid });
       });
 
-      const end = run(process.execPath, [SESSION_HOOK, "SessionEnd"], {
-        cwd: tasks.cwd,
-        env: tasks.env,
-        input: JSON.stringify({ session_id: sessionId, cwd: tasks.cwd })
-      });
+      const end = runCleanup(tasks, sessionId);
 
       assert.equal(end.status, 0, end.stderr);
       await assertJobClosed(tasks.dataDir, queued.job.id, queuedWorker);

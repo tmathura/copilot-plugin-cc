@@ -1,57 +1,55 @@
 # Bug Verification: The session start hook adds its variables to the env file again and again
 
 - **Slug**: 504-write-session-variables-once
-- **Tested**: 2026-12-31
+- **Tested**: 2027-01-01
 - **Assessment**: ./assessment.md
 - **Fix**: ./fix.md
-- **Result**: partial
+- **Result**: verified
 
 ## Summary
 
-The two reproductions of the assessment no longer happen, and the tests of the fix pass. The result is partial only because the full
-test suite is not green: one test fails. It also fails on `main` on this computer, and it is not a check of this fix.
+The bug does not reproduce. The fix holds on version 1.0.66, with `main` (which has #503) merged into the branch. No test failed.
 
 ## Checks Performed
 
-All on Windows, in the worktree of the branch.
+All on Windows, with Git Bash and Node 24.18.0.
 
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|
-| Reproduction 1 (post-fix) | the `SessionStart` hook four times with the same input, on one env file | pass | 2 lines, one export of each name (before the fix: 8 lines) |
-| Reproduction 2 (post-fix) | `export FOO=1` with no line end, then the hook once, then a shell reads the file | pass | `FOO=1`, and the session id is `s-1` |
-| Long session until Bash refuses a command | none | not-run | needs a very long session; the assessment did not try it either |
-| New / updated tests | `node --test --test-name-pattern="SessionStart\|session id with a quote" tests/runtime-hooks.test.mjs` | pass | 8 of 8 |
-| Tests of the moved `findBash` | `node --test tests/runtime-typed-arguments.test.mjs` | pass | 15 of 15 |
-| Install | `npm ci --include=dev` | pass | exit 0 |
-| Type check | `npm run build` | pass | exit 0 |
-| Regression suite | `npm run test:short` | fail | exit 1; the one known test failed |
-| Regression suite, run again for the counts | `npm test` | fail | exit 1; 1255 tests, 1211 passed, 1 failed, 43 skipped; the same test |
-| Versions | `npm run check-version` | pass | all versions are 1.0.65 |
-| Plugin manifest | `claude plugin validate .` | pass | exit 0 |
-| Whitespace | `git diff --check` | pass | exit 0 |
+| Reproduction 1 (post-fix) | `session-lifecycle-hook.mjs SessionStart` four times, same input, one env file | pass | 2 lines, each export once |
+| Reproduction 2 (post-fix) | `export FOO=1` with no line end, the hook once, then Git Bash reads the file | pass | `FOO=1`, and the session id is set |
+| Real session (done by the main session) | `claude -p`, then a resume of it that runs `/compact` | pass | See below |
+| New tests | `node --test --test-name-pattern="SessionStart\|session id with a quote" tests/runtime-hooks.test.mjs` | pass | 8 of 8 |
+| Test helper that moved | `node --test tests/runtime-typed-arguments.test.mjs` | pass | 15 of 15 |
+| Regression suite | `npm ci --include=dev`, then `npm test` | pass | 1262 tests, 1219 passed, 0 failed, 43 skipped |
+| Type check | `npm run build` | pass | exit code 0 |
+| Versions | `npm run check-version` | pass | all are 1.0.66 |
+| Plugin | `claude plugin validate .` | pass | exit code 0 |
+| Whitespace | `git diff --cached --check` | pass | no problems |
+
+### Real session
+
+The main session did this check on Windows on 2027-01-01. It ran a real `claude -p` session, then a resume of it that ran `/compact`.
+
+- With the plugin of `main` (1.0.65), the env file of the session then had 4 companion exports (each name twice).
+- With this fix, it had 2 (each name once).
+- A resume with `claude -p` alone did not show the fault on `main`, because the file then had each export once there too.
 
 ## Output Excerpts
 
-```
-✖ SessionEnd stops three running jobs within 5 s, also a Copilot whose companion is dead, and removes only those jobs
-  Error: Condition not met within 2000 ms
-      at waitFor (tests/runtime-helpers.mjs:30:13)
-      at tests/runtime-hooks.test.mjs:736:3
-
-ℹ tests 1255
-ℹ pass 1211
-ℹ fail 1
-ℹ skipped 43
-```
+- `npm test`: `tests 1262`, `pass 1219`, `fail 0`, `skipped 43`.
+- Reproduction 1: `lines: 2`.
+- Reproduction 2: `FOO=1 SID=s-1`.
+- `npm run check-version`: `All version metadata matches 1.0.66.`
+- `claude plugin validate .`: `Validation passed`.
 
 ## Residual Risks
 
-- The failed test is a real failed check. It was not run on `main` again for this report. The record in `fix.md` says it failed there
-  3 of 3 times on this computer. Its cause is the subject of #503.
-- Not run on Linux or macOS. Tests that need them are skipped on Windows.
-- The effect in a real Claude Code session (resume, `/clear`, summary) was not tried. The hook was run as a program.
+- Not tried: `/clear`.
+- Not tried: a session so long that Bash refuses a command.
+- Not run on Linux or macOS here.
+- A line that an older version already damaged stays as it is. The next session gets a good file.
 
 ## Recommendation
 
-Hold the merge until #503 is in and the whole suite passes with this fix, as `fix.md` says. No change to this fix is needed from these
-checks.
+Close the bug after the merge. The symptom is gone in the hook runs and in a real session.

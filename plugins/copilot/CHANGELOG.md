@@ -2,7 +2,7 @@
 
 ## Copilot plugin
 
-### 1.0.65
+### 1.0.66
 
 - On Windows, a long session no longer ends with Bash refusing each command. Before, the plugin added its two session
   variables again at each start, resume, `/clear` and summary, and Claude Code puts them in front of each Bash
@@ -10,6 +10,17 @@
 - A session that is already open is cleaned at its next start, resume, `/clear` or summary.
 - When another plugin leaves the last line of the file with these variables without a line end, that line now stays
   intact.
+
+### 1.0.65
+
+- When a Claude session ends, its jobs are now also stopped when that takes some seconds. Before, Claude Code could
+  end the hook too early, most of all on Windows. The job was then marked cancelled, but its Copilot could still run
+  and change files.
+- The clean-up now goes on for up to 12 seconds after the session has ended. In this time, Windows cannot delete the
+  folder of the plugin.
+- When you resume a session at once, a job that you start in it is not stopped by this clean-up.
+- An error of this clean-up is no longer shown. The jobs then stay in the list of the session, and
+  `/copilot:cancel <job id>` stops them.
 
 ### 1.0.64
 

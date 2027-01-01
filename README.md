@@ -393,6 +393,7 @@ A row is short. The section behind its link has the details and all the limits.
 | When `git` fails, the nearest folder with `.git` is the workspace | Correctness | [Hooks](docs/architecture.md#hooks) |
 | `--resume` never continues the review gate's session | Correctness | [Job states](docs/operations.md#job-states) |
 | A later gate tries to delete the patch folder that a killed gate left | Security: it holds the diff | [Review gate](docs/operations.md#review-gate) |
+| The hook at the end of a Claude session only starts the cleanup, which goes on after the hook | Correctness: Claude Code gives these hooks 1.5 seconds | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
 | The end of a Claude session first closes the session, so no job starts for it later | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
 | The stops of all its jobs share one time limit | Correctness | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |
 | On Windows, these stops run at the same time | Platform: each one takes about a second | [End of a Claude session](docs/operations.md#end-of-a-claude-session) |

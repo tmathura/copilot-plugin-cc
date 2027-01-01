@@ -1,10 +1,10 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; job status and
 // progress writes go through one locked update and never revive a cancelled or missing job; a job
 // starts Copilot inside a locked update and saves its pid there; a job record keeps the review gate's
-// run id; the job log is owner-only on macOS and Linux; each saved pid has a mark that names its
-// process, and cancel and SessionEnd share how a job's processes are stopped; a final status is saved
-// also when the job file cannot be written; a run goes on when its log cannot be written; a finished
-// run whose Copilot cannot be stopped keeps its result and the Copilot pid.
+// run id and the start time of its companion; the job log is owner-only on macOS and Linux; each saved
+// pid has a mark that names its process, and cancel and SessionEnd share how a job's processes are
+// stopped; a final status is saved also when the job file cannot be written; a run goes on when its log
+// cannot be written; a finished run whose Copilot cannot be stopped keeps its result and the Copilot pid.
 import fs from "node:fs";
 import process from "node:process";
 
@@ -12,6 +12,7 @@ import { markProcess, markSelf } from "./process.mjs";
 import {
   assertSessionOpen,
   makeOwnerOnly,
+  processStartedAtMs,
   readJobFile,
   resolveJobFile,
   resolveJobLogFile,
@@ -90,6 +91,7 @@ export function createJobRecord(base, options = {}) {
   return {
     ...base,
     createdAt: nowIso(),
+    launchedAt: processStartedAtMs(),
     ...(sessionId ? { sessionId } : {}),
     ...(stopGateRunId ? { stopGateRunId } : {})
   };

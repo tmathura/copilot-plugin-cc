@@ -2,13 +2,13 @@
 kind: "pull"
 number: 89
 title: "Bump actions/checkout from 6.0.2 to 7.0.1"
-state: "open"
+state: "closed"
 draft: false
 labels: ["dependencies","github_actions"]
 author: "dependabot[bot]"
 created_at: "2026-10-19T21:24:09Z"
-updated_at: "2026-12-23T20:18:34Z"
-closed_at: null
+updated_at: "2026-12-31T19:53:24Z"
+closed_at: "2026-12-31T19:53:14Z"
 merged_at: null
 merge_commit: null
 head: "dependabot/github_actions/actions/checkout-7.0.1"
@@ -391,3 +391,17 @@ No functions found in the changed files to evaluate docstring coverage. Skipping
 <sub>Comment `@coderabbitai help` to get the list of available commands.</sub>
 
 <!-- tips_end -->
+
+***
+
+**Comment** by `tmathura`, 2026-12-31T19:53:13Z, https://github.com/tmathura/copilot-plugin-cc/pull/89#issuecomment-8264008542
+
+This update is already on `main`: #482 brought it.
+
+***
+
+**Comment** by `dependabot[bot]`, 2026-12-31T19:53:17Z, https://github.com/tmathura/copilot-plugin-cc/pull/89#issuecomment-8264009662
+
+OK, I won't notify you again about this release, but will get in touch when a new version is available. If you'd rather skip all updates until the next major or minor version, let me know by commenting `@dependabot ignore this major version` or `@dependabot ignore this minor version`. You can also ignore all major, minor, or patch releases for a dependency by adding an [`ignore` condition](https://docs.github.com/en/code-security/supply-chain-security/configuration-options-for-dependency-updates#ignore) with the desired `update_types` to your config file.
+
+If you change your mind, just re-open this PR and I'll resolve any conflicts on it.
