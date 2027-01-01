@@ -2,17 +2,17 @@
 kind: "issue"
 number: 524
 title: "Name the error in the summary of a job that ended with an error"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2027-01-01T09:03:25Z"
-updated_at: "2027-01-01T09:03:26Z"
-closed_at: null
+updated_at: "2027-01-01T13:04:10Z"
+closed_at: "2027-01-01T12:55:18Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/524"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,44]
+body_lines: [10,57]
 ---
 
 # Issue #524: Name the error in the summary of a job that ended with an error
@@ -54,7 +54,32 @@ The summary of a job that ended with an error names that error, so that `/copilo
 
 ## Acceptance criteria
 
-- [ ] A test shows that a failed run whose Copilot cannot be stopped has the stop error as its summary, in the job list and in the job file.
-- [ ] A test shows that a job that ended with another error has a summary that names the reason.
-- [ ] A test shows the summary after a later cancel that worked.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test shows that a failed run whose Copilot cannot be stopped has the stop error as its summary, in the job list and in the job file.
+- [x] A test shows that a job that ended with another error has a summary that names the reason.
+- [x] A test shows the summary after a later cancel that worked.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+
+## Plan comparison
+
+- Codex, Copilot CLI (blind plans) and Claude agree on the cause and on the fix: the `catch` in `runTrackedJob` also saves a summary, in the job list and in the job file. When Copilot still runs, it is the error of the stop, and `runSummary` keeps the earlier summary. For any other error it is `Task failed: ` or `Review failed: ` and the first line.
+- All three use the code of `/copilot:cancel` that is there: it puts the earlier summary back after a stop that worked.
+- Taken from Codex: a test with an error of two lines. Taken from Copilot CLI: the change in `docs/operations.md` and in the README row.
+- Added by Claude: a test with a Copilot CLI that is too old, which shows the fault in both commands, and the limits of the change in the bug notes.
+- Refactor: none.
+
+Plan review: 1 rounds, Codex needs-attention, Copilot CLI approve; exit: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/524-name-error-in-job-summary/
+
+***
+
+**Comment** by `tmathura`, 2027-01-01T12:29:19Z, https://github.com/tmathura/copilot-plugin-cc/issues/524#issuecomment-8281004670
+
+Plan review round 1 (2027-01-01): Codex needs-attention, 2 findings; Copilot CLI approve
+
+fixed: Codex: the plan says that the printed output stays, but `result` prints the saved summary, and no listed test guards what the failing command prints and its exit code
+
+fixed: Codex: the root cause gives history in place of what the code shows
+
+loop ended: no finding changed a requirement or a contract
