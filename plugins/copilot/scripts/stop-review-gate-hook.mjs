@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Changed from upstream codex-plugin-cc (Apache-2.0): ported from stop-review-gate-hook.mjs for the
 // Copilot CLI. The prompt holds the working-tree context, with one exact patch per changed file in a
-// folder above the inline limit, and reaches the companion on stdin. The run limit is 840 s from the hook's start; on
+// folder above the inline limit, and reaches the companion on stdin. The run limit is 820 s from the hook's start; on
 // the limit, or when the hook itself is stopped, the hook stops the companion's process tree and
 // cancels its job, which stops the job's Copilot process, also when the companion saved the job as
 // failed while it was being stopped; it also cancels the job of a companion that ended before its job
@@ -35,8 +35,8 @@ import { sortJobsNewestFirst } from "./lib/job-control.mjs";
 import { SESSION_ID_ENV, STOP_GATE_RUN_ENV } from "./lib/tracked-jobs.mjs";
 import { findGitMarkerRoot, resolveWorkspaceRoot } from "./lib/workspace.mjs";
 
-// The hook's own timeout is 900 s. The rest is for the stop, the cleanup and the answer.
-const STOP_REVIEW_TIMEOUT_MS = 14 * 60 * 1000;
+// The hook's own timeout is 900 s. The 80 s left hold the longest stop, the cleanup and the answer.
+const STOP_REVIEW_TIMEOUT_MS = 820 * 1000;
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(SCRIPT_DIR, "..");
 const SIGNAL_EXIT_CODES = { SIGINT: 130, SIGTERM: 143 };
