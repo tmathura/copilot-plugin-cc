@@ -52,6 +52,9 @@ All on Windows.
 
 - 2027-01-01, PR review round 1: the changelog said that each slow stop now gets 12 s. It now also says that the clean-up at the end of a session
   keeps its own, shorter limit. Only the text changed.
+- 2027-01-01, PR review round 2: the changelog gave the 12 s as the limit of the whole stop. They are the limit of `taskkill` alone: after a
+  `taskkill` that ended with an error, the plugin can wait 5 s more. `test.md` now names the case that it means: a caller with no deadline. Only the
+  text changed.
 
 ## Follow-ups
 

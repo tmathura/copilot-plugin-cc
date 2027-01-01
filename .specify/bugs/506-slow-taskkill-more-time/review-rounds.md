@@ -57,3 +57,15 @@ PR review round 1 (2027-01-01, head c594c2e4): Copilot (GitHub) no open issues (
 
 fixed: CodeRabbit: the changelog said that each slow stop now gets 12 seconds, but the clean-up at the end of a session keeps its own limit
 ```
+
+### PR review round 2 (2027-01-01, head bc218d76): Codex needs-attention, 1 finding; Copilot CLI needs-attention, 1 finding
+
+```text
+PR review round 2 (2027-01-01, head bc218d76): Codex needs-attention, 1 finding; Copilot CLI needs-attention, 1 finding
+
+fixed: Codex: the changelog gave the 12 seconds as the limit of the whole stop, but they are the limit of `taskkill` alone; test.md did not say that the caller gives no deadline
+
+fixed: Copilot CLI: test.md did not say that the 12 seconds are for a caller with no deadline, and that the clean-up at the end of a session keeps its shorter limit
+
+loop ended: no finding changed a requirement or a contract
+```
