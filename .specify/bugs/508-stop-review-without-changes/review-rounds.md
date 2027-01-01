@@ -31,3 +31,13 @@ fixed: code-review: with the git setting diff.relative on, a review from a subfo
 
 fixed: Codex: the same finding; the fix is one shared git option, so that the choice of the scope auto is right too
 ```
+
+### Code review round 2 (2027-01-01, head 0f586926): Codex needs-attention, 1 finding; Copilot CLI approve; code-review approve; docs check approve
+
+```text
+Code review round 2 (2027-01-01, head 0f586926): Codex needs-attention, 1 finding; Copilot CLI approve; code-review approve; docs check approve
+
+rejected: Codex: with the git setting diff.ignoreSubmodules=all, a change of only a submodule pointer counts as no change: by design: the user tells git to hide such changes, and a trial shows that the review itself then reads 0 files and 0 bytes, so there is nothing to review
+
+loop ended: no finding changed a requirement or a contract
+```
