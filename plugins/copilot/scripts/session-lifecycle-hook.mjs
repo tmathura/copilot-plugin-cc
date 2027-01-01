@@ -99,8 +99,13 @@ function appendEnvVar(name, value) {
       Date.now() + ENV_FILE_RETRY_MS
     );
   } catch {
-    // An append never touches the lines of others, and the next run takes the old exports out.
-    fs.appendFileSync(envFile, missingLineEnd(readEnvFile(envFile)) + exportLine);
+    // An append never touches the lines of others. A later run that can replace the file takes the old
+    // exports out, and until then the same export must not be added again by each run.
+    const text = readEnvFile(envFile);
+    const lastExport = text.slice(text.lastIndexOf(`export ${name}=`));
+    if (!lastExport.startsWith(Buffer.from(exportLine).toString("latin1"))) {
+      fs.appendFileSync(envFile, missingLineEnd(text) + exportLine);
+    }
   }
 }
 

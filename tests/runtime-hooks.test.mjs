@@ -633,11 +633,15 @@ test("SessionStart adds its exports while another program has the env file open,
       "s-1",
       "/data dir"
     ]);
+    const text = fs.readFileSync(envFile, "utf8");
     // Linux and macOS can replace an open file, so only Windows keeps the old text here.
     if (process.platform === "win32") {
-      const text = fs.readFileSync(envFile, "utf8");
       assert.ok(text.startsWith(before), `The file was rewritten:\n${text}`);
     }
+
+    const heldAgain = startSession(envFile);
+    assert.equal(heldAgain.status, 0, heldAgain.stderr);
+    assert.equal(fs.readFileSync(envFile, "utf8"), text);
   } finally {
     fs.closeSync(fd);
   }

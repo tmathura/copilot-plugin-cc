@@ -67,3 +67,17 @@ rejected: Copilot CLI: an old export that ends in CRLF is not taken out: wrong: 
 
 rejected: code-review: the hook fails when another program holds the file for more than half a second and lets nobody write: by design: main fails at once in this case, so the hook is better than before, and a longer wait for two variables does not fit in the time limit of the hook
 ```
+
+### Code review round 3 (2027-01-01, head 2d062d52): Codex needs-attention, 1 finding; Copilot CLI needs-attention, 1 finding; code-review 2 findings; docs check approve
+
+```text
+Code review round 3 (2027-01-01, head 2d062d52): Codex needs-attention, 1 finding; Copilot CLI needs-attention, 1 finding; code-review 2 findings; docs check approve
+
+fixed: Copilot CLI: while the env file cannot be replaced, each run adds the same export again
+
+fixed: code-review: while the env file cannot be replaced, the exports pile up again and nothing says so
+
+rejected: Codex: on a full disk, an append that stops halfway leaves an open quote in the env file, and the next run does not take it out: rare case: main adds its lines in the same way and leaves the same half line on a full disk, and the env file belongs to one session
+
+rejected: code-review: on a full disk, an append that stops halfway leaves an open quote in the env file: rare case: main adds its lines in the same way and leaves the same half line on a full disk, and the env file belongs to one session
+```

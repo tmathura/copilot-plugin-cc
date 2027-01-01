@@ -64,6 +64,8 @@ All on Windows.
   export at the end in this case, as the old version did, after any error of the replacement. The older exports of the same name stay until the
   hook runs the next time. `lib/state.mjs` has no change any more. The test "SessionStart adds its exports while another program has the env
   file open, and cleans the file the next time" shows both.
+- 2027-01-01, review round 3: while the file cannot be replaced, each run added the same export again. Now the hook adds nothing when the last
+  export of this name in the file is the new one already. The same test runs the hook twice while the file is open.
 
 ## Follow-ups
 
