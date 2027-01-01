@@ -26,14 +26,13 @@ export function writeExecutable(filePath, source) {
   fs.writeFileSync(filePath, source, { encoding: "utf8", mode: 0o755 });
 }
 
-// The commands of the running test, each with its result.
-const commands = [];
+// One list for each level of running tests, so a parent and its subtests do not show each other's commands.
+const levels = [[]];
 beforeEach(() => {
-  commands.length = 0;
+  levels.push([]);
 });
 afterEach((t) => {
-  // A parent test must not show the commands of its subtests again.
-  const last = commands.splice(0).slice(-5);
+  const last = levels.pop().slice(-5);
   if (t.passed === false) {
     for (const line of last.flatMap((entry) => describeCommand(...entry).split(/\r?\n/))) {
       t.diagnostic(line);
@@ -61,12 +60,14 @@ export function describeCommand(command, args, result) {
 // For a child of spawn() with pipes. Wait for its "close" event, as output can come after "exit".
 export function noteChild(child, command, args) {
   const result = { status: "(still running)", stdout: "", stderr: "" };
-  commands.push([command, args, result]);
+  levels.at(-1).push([command, args, result]);
   for (const name of ["stdout", "stderr"]) {
     child[name].setEncoding("utf8").on("data", (text) => {
       result[name] += text;
     });
   }
+  // A child that cannot start gives no "exit".
+  child.on("error", (error) => Object.assign(result, { status: null, error }));
   child.on("exit", (status, signal) => Object.assign(result, { status, signal }));
 }
 
@@ -80,7 +81,7 @@ export function run(command, args, options = {}) {
     timeout: options.timeout,
     windowsHide: true
   });
-  commands.push([command, args, result]);
+  levels.at(-1).push([command, args, result]);
   return result;
 }
 

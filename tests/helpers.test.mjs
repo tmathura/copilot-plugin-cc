@@ -54,6 +54,16 @@ test("status", () => {
   assert.equal(node('console.log("status-" + "stdout"); console.error("status-" + "stderr"); process.exitCode = 4').status, 0);
 });
 test("start", () => { assert.equal(run("no-such-program", []).status, 0); });
+test("spawn", async () => {
+  const child = spawn("no-such-program", []);
+  noteChild(child, "no-such-program", []);
+  assert.equal(await new Promise((resolve) => child.on("close", resolve)), 0);
+});
+test("outer", async (t) => {
+  node('console.log("outer-" + "stdout")');
+  await t.test("inner", () => { node('console.log("other-" + "inner")'); });
+  assert.fail();
+});
 test("parent", async (t) => {
   node('console.log("other-" + "parent")');
   await t.test("child", async () => {
@@ -72,11 +82,15 @@ test("parent", async (t) => {
   });
 
   assert.equal(status, 1, stdout);
-  const reports = Object.fromEntries(stdout.split(/^ *# Subtest: /m).map((part) => [part.split(/\r?\n/, 1)[0], part]));
+  // The report of a parent comes after the ones of its subtests, so each result line starts a part too.
+  const reports = Object.fromEntries(stdout.split(/^ *(?:# Subtest: |(?:not )?ok \d+ - )/m).map((part) => [part.split(/\r?\n/, 1)[0], part]));
   assert.match(reports.json, /# exit code 3\n# stdout: \(empty\)\n# stderr: json-stderr\n/);
   assert.match(reports.status, /# exit code 4\n# stdout: status-stdout\n(# *\n)*# stderr: status-stderr\n/);
   assert.match(reports.start, /# no-such-program *\n# exit code null\n# error: .*ENOENT\n/);
+  assert.match(reports.spawn, /# no-such-program *\n# exit code null\n# error: .*ENOENT\n/);
+  assert.equal(reports.outer.split("# stdout: outer-stdout").length, 2, reports.outer);
   assert.match(reports.child, /# exit code 5\n *# stdout: child-stdout\n/);
+  assert.doesNotMatch(reports.child, /other-parent/);
   assert.doesNotMatch(reports.passes, /exit code/);
-  assert.doesNotMatch(stdout, /other-(start|test|parent)|secret-/);
+  assert.doesNotMatch(stdout, /other-(start|test|inner)|secret-/);
 });

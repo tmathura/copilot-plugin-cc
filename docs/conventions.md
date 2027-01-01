@@ -86,7 +86,8 @@ first on the `PATH`. The program answers as the real CLI does, without a network
 
 ### The helpers
 
-- `tests/helpers.mjs`: a temp folder, a git repo, `run` for a program.
+- `tests/helpers.mjs`: a temp folder, a git repo, `run` for a program. A failed test shows how its last
+  commands ended, with their output. For a child of `spawn` with pipes, call `noteChild`.
 - `tests/runtime-helpers.mjs`: whole runs of the companion against the fake Copilot. `setUpTasks` gives a
   data folder and a `companion(args)` function, `runReview` runs one review, `setUpGate` gives a repo with the
   review gate on, `readJobs` reads the job list, and `waitFor` polls for a condition with a time limit.
