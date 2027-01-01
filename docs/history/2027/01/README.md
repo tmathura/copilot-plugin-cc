@@ -17,5 +17,7 @@ Built by `npm run history`. Do not edit.
 - 2027-01-01: [Release run v1.0.70](release-run-v1.0.70.md), PR #523.
 - 2027-01-01: [#506 Give a slow taskkill more time on Windows](ticket-506.md). Commit `2e57a2c`, PR #526, released as v1.0.71 (release, release run).
 - 2027-01-01: [Release run v1.0.71](release-run-v1.0.71.md), PR #526.
+- 2027-01-01: [#524 Name the error in the summary of a job that ended with an error](ticket-524.md). Commit `9f1992d`, PR #531, released as v1.0.72 (release, release run).
+- 2027-01-01: [Release run v1.0.72](release-run-v1.0.72.md), PR #531.
 
 The raw copies of this month: [list](../../github/2027/01/README.md).
