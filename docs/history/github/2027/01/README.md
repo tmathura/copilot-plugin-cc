@@ -2,9 +2,14 @@
 
 Built by `npm run history`. Do not edit.
 
+- [Issue #517: Name the failure in the summary of a failed task](issue-517.md), open
+- [Issue #518: Stop two tests with a fixed time from failing on a slow computer](issue-518.md), closed
 - [PR #510: \[#503\] Clean up a session's jobs in a detached process](pull-510.md), merged
 - [PR #512: \[#504\] Write each session variable once to the env file](pull-512.md), merged
 - [PR #514: \[#505\] Look twice before a missing pipe means an ended process](pull-514.md), merged
+- [PR #516: \[#502\] Say first that a review failed](pull-516.md), merged
+- [PR #519: \[#518\] Stop fixed times in two test files from failing a slow PC](pull-519.md), merged
 - [Release v1.0.65](release-v1.0.65.md), published
 - [Release v1.0.66](release-v1.0.66.md), published
 - [Release v1.0.67](release-v1.0.67.md), published
+- [Release v1.0.68](release-v1.0.68.md), published
