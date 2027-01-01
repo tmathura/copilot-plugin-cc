@@ -19,5 +19,7 @@ Built by `npm run history`. Do not edit.
 - 2027-01-01: [Release run v1.0.71](release-run-v1.0.71.md), PR #526.
 - 2027-01-01: [#524 Name the error in the summary of a job that ended with an error](ticket-524.md). Commit `9f1992d`, PR #531, released as v1.0.72 (release, release run).
 - 2027-01-01: [Release run v1.0.72](release-run-v1.0.72.md), PR #531.
+- 2027-01-01: [#508 Stop a review with no changes before Copilot starts](ticket-508.md). Commit `dbe1445`, PR #533, released as v1.0.73 (release, release run).
+- 2027-01-01: [Release run v1.0.73](release-run-v1.0.73.md), PR #533.
 
 The raw copies of this month: [list](../../github/2027/01/README.md).

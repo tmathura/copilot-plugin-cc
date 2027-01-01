@@ -17,6 +17,7 @@ Built by `npm run history`. Do not edit.
 - [PR #523: \[#517\] Name the failure in the summary of a failed task](pull-523.md), merged
 - [PR #526: \[#506\] Give a slow taskkill more time on Windows](pull-526.md), merged
 - [PR #531: \[#524\] Name the error in the summary of a job that ended with an error](pull-531.md), merged
+- [PR #533: \[#508\] Stop a review with no changes before Copilot starts](pull-533.md), merged
 - [Release v1.0.65](release-v1.0.65.md), published
 - [Release v1.0.66](release-v1.0.66.md), published
 - [Release v1.0.67](release-v1.0.67.md), published
@@ -25,3 +26,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.70](release-v1.0.70.md), published
 - [Release v1.0.71](release-v1.0.71.md), published
 - [Release v1.0.72](release-v1.0.72.md), published
+- [Release v1.0.73](release-v1.0.73.md), published
