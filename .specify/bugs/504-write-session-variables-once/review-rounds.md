@@ -53,3 +53,17 @@ rejected: Codex: the two exports are written one after the other, so a failed se
 
 repeat: Copilot CLI: a line in exactly the form of our export inside a value of another program is removed: same reason as plan review round 1: rare case: both names belong to this plugin, a value that is escaped as the hook does it cannot hold such a line, and a reader for shell text would miss our own old copies after an apostrophe in a comment
 ```
+
+### Code review round 2 (2027-01-01, head 34a454f1): Codex needs-attention, 1 finding; Copilot CLI needs-attention, 2 findings; code-review 1 finding; docs check approve
+
+```text
+Code review round 2 (2027-01-01, head 34a454f1): Codex needs-attention, 1 finding; Copilot CLI needs-attention, 2 findings; code-review 1 finding; docs check approve
+
+fixed: Codex: an error of the temporary file can start the write in place, which empties the env file, and a second error then loses the lines of others
+
+fixed: Copilot CLI: the write in place empties the env file, so a reader or a second error can see or leave half a file
+
+rejected: Copilot CLI: an old export that ends in CRLF is not taken out: wrong: the hook writes only LF, the file belongs to one session, and no program that changes its line ends is known
+
+rejected: code-review: the hook fails when another program holds the file for more than half a second and lets nobody write: by design: main fails at once in this case, so the hook is better than before, and a longer wait for two variables does not fit in the time limit of the hook
+```

@@ -16,7 +16,6 @@ Patch release 1.0.66.
 | File | Change | Notes |
 |------|--------|-------|
 | `plugins/copilot/scripts/session-lifecycle-hook.mjs` | modified | `appendEnvVar` replaces its older exports and writes with `writeFileAtomic`; new helper `readEnvFile`; file notice updated |
-| `plugins/copilot/scripts/lib/state.mjs` | modified | exports `isBusyFileError` |
 | `tests/runtime-hooks.test.mjs` | added tests | eight tests, with the helpers `startSession` and `readInBash`; file notice updated |
 | `tests/helpers.mjs` | modified | `findBash` moved here and exported |
 | `tests/runtime-typed-arguments.test.mjs` | modified | imports `findBash` |
@@ -60,9 +59,11 @@ All on Windows.
 - 2027-01-01: #503 went first and took the version 1.0.65, so this fix is 1.0.66. The branch has `main` with #503 now. The code of this fix
   did not change. The results under "Local Verification" are from before that; `test.md` has the results with #503.
 - 2027-01-01, review round 1: on Windows, the file cannot be replaced while another program has it open. The hook then failed and wrote
-  nothing, where the old version could still add its lines. Now the hook tries the atomic write for at most half a second, and then writes
-  the same text in place. It does so only for a file that is in use: a write in place empties the file first, so after another
-  error, such as a full disk, the lines of others could be lost. For this, `lib/state.mjs` exports `isBusyFileError`. The new test "SessionStart writes its exports also while another program has the env file open" holds the file open.
+  nothing, where the old version could still add its lines. So the hook got a write in place after half a second.
+- 2027-01-01, review round 2: a write in place empties the file first, so a second error could lose the lines of others. Now the hook adds its
+  export at the end in this case, as the old version did, after any error of the replacement. The older exports of the same name stay until the
+  hook runs the next time. `lib/state.mjs` has no change any more. The test "SessionStart adds its exports while another program has the env
+  file open, and cleans the file the next time" shows both.
 
 ## Follow-ups
 

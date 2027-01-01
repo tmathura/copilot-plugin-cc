@@ -3,13 +3,14 @@
 // Copilot CLI, with no broker and no transcript path. SessionStart exports the data folder under the
 // companion's own name, not CLAUDE_PLUGIN_DATA, and both events use Claude Code's own
 // CLAUDE_PLUGIN_DATA over an inherited export. A new export replaces the older ones of its name in the
-// env file. SessionEnd only starts this script again as a detached cleanup process, which gets the time
-// of the end, and the workspace found without git, for the case that the folder is deleted or changed
-// meanwhile. The cleanup closes the session and marks its active jobs cancelled in one locked update,
-// stops their companions and Copilot processes by one shared deadline, and then removes the session's
-// finished jobs and the jobs it stopped, all inside a time limit of its own. A job of a companion that
-// started after the end stays. The search for the workspace has one time limit for all its git calls. A
-// pid whose stop shows it has exited, or that now belongs to another program, counts as stopped.
+// env file, or is added at the end when the file cannot be replaced. SessionEnd only starts this
+// script again as a detached cleanup process, which gets the time of the end, and the workspace found
+// without git, for the case that the folder is deleted or changed meanwhile. The cleanup closes the
+// session and marks its active jobs cancelled in one locked update, stops their companions and Copilot
+// processes by one shared deadline, and then removes the session's finished jobs and the jobs it
+// stopped, all inside a time limit of its own. A job of a companion that started after the end stays.
+// The search for the workspace has one time limit for all its git calls. A pid whose stop shows it has
+// exited, or that now belongs to another program, counts as stopped.
 
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -23,7 +24,6 @@ import { terminateProcessTree } from "./lib/process.mjs";
 import {
   COMPANION_PLUGIN_DATA_ENV,
   hasPendingStop,
-  isBusyFileError,
   readJobFile,
   rememberWorkspaceRoot,
   resolveJobFile,
@@ -50,7 +50,7 @@ const FINAL_UPDATE_RESERVE_MS = 500;
 // retry time, so they can never use up the time that the state save and the stops need.
 const JOB_FILE_RETRY_MS = 200;
 // Windows cannot replace a file that another program has open, and two variables must fit in the time
-// limit of the hook. After this time the env file is written in place.
+// limit of the hook. After this time the export is added at the end of the env file.
 const ENV_FILE_RETRY_MS = 500;
 
 function readHookInput() {
@@ -77,6 +77,10 @@ function readEnvFile(envFile) {
   }
 }
 
+function missingLineEnd(text) {
+  return text && !text.endsWith("\n") ? "\n" : "";
+}
+
 // Claude Code runs this hook again after a resume, a clear and a summary, and puts the whole file in
 // front of each Bash command. So old exports must go, or the command gets too long for Windows.
 function appendEnvVar(name, value) {
@@ -86,19 +90,17 @@ function appendEnvVar(name, value) {
   }
   // Only the form of shellEscape, which can span lines: any other export of this name is not ours.
   const oldExports = new RegExp(`(?<=^|\\n)export ${name}='[^']*(?:'"'"'[^']*)*'(?:\\n|$)`, "g");
-  let rest = readEnvFile(envFile).replace(oldExports, "");
-  if (rest && !rest.endsWith("\n")) {
-    rest += "\n";
-  }
-  const text = Buffer.concat([Buffer.from(rest, "latin1"), Buffer.from(`export ${name}=${shellEscape(value)}\n`)]);
+  const rest = readEnvFile(envFile).replace(oldExports, "");
+  const exportLine = `export ${name}=${shellEscape(value)}\n`;
   try {
-    writeFileAtomic(envFile, text, Date.now() + ENV_FILE_RETRY_MS);
-  } catch (error) {
-    // A write in place empties the file first, so after another error, such as a full disk, its lines could be lost.
-    if (!isBusyFileError(error)) {
-      throw error;
-    }
-    fs.writeFileSync(envFile, text);
+    writeFileAtomic(
+      envFile,
+      Buffer.concat([Buffer.from(rest + missingLineEnd(rest), "latin1"), Buffer.from(exportLine)]),
+      Date.now() + ENV_FILE_RETRY_MS
+    );
+  } catch {
+    // An append never touches the lines of others, and the next run takes the old exports out.
+    fs.appendFileSync(envFile, missingLineEnd(readEnvFile(envFile)) + exportLine);
   }
 }
 

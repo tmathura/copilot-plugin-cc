@@ -617,25 +617,38 @@ test("SessionStart keeps a byte of others that is not UTF-8", () => {
   assert.deepEqual(fs.readFileSync(envFile).subarray(0, others.length), others);
 });
 
-test("SessionStart writes its exports also while another program has the env file open", () => {
+test("SessionStart adds its exports while another program has the env file open, and cleans the file the next time", () => {
   const parent = makeTempDir();
   const envFile = path.join(parent, "claude-env");
-  fs.writeFileSync(envFile, "export FOO=1\nexport COPILOT_COMPANION_SESSION_ID='old'\n");
+  const before = "export COPILOT_COMPANION_SESSION_ID='old'\nexport FOO=1";
+  fs.writeFileSync(envFile, before);
 
   const fd = fs.openSync(envFile, "r");
-  let result;
   try {
-    result = startSession(envFile);
+    const held = startSession(envFile);
+    assert.equal(held.status, 0, held.stderr);
+    assert.deepEqual(fs.readdirSync(parent), ["claude-env"]);
+    assert.deepEqual(readInBash(envFile, "FOO", "COPILOT_COMPANION_SESSION_ID", "COPILOT_COMPANION_PLUGIN_DATA"), [
+      "1",
+      "s-1",
+      "/data dir"
+    ]);
+    // Linux and macOS can replace an open file, so only Windows keeps the old text here.
+    if (process.platform === "win32") {
+      const text = fs.readFileSync(envFile, "utf8");
+      assert.ok(text.startsWith(before), `The file was rewritten:\n${text}`);
+    }
   } finally {
     fs.closeSync(fd);
   }
+
+  const result = startSession(envFile);
 
   assert.equal(result.status, 0, result.stderr);
   assert.equal(
     fs.readFileSync(envFile, "utf8"),
     "export FOO=1\nexport COPILOT_COMPANION_SESSION_ID='s-1'\nexport COPILOT_COMPANION_PLUGIN_DATA='/data dir'\n"
   );
-  assert.deepEqual(fs.readdirSync(parent), ["claude-env"]);
 });
 
 test("SessionStart fails with the error when CLAUDE_ENV_FILE is a folder, and leaves nothing next to it", () => {
