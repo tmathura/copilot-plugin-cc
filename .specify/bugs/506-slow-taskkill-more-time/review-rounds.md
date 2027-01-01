@@ -35,3 +35,17 @@ rejected: Codex: the message still says 14 minutes, although the review ends aft
 
 loop ended: no finding changed a requirement or a contract
 ```
+
+## Code review rounds
+
+### Code review round 1 (2027-01-01, head d0f255a3): code-review needs-attention, 1 finding; docs check approve; Codex needs-attention, 1 finding; Copilot CLI approve
+
+```text
+Code review round 1 (2027-01-01, head d0f255a3): code-review needs-attention, 1 finding; docs check approve; Codex needs-attention, 1 finding; Copilot CLI approve
+
+rejected: code-review: with each wait at its full time, setup can pass the 120 seconds that a command gets in Claude Code: rare case: the plan names it and accepts it; it needs a version check, a login check and a stop that each use their whole limit, and the issue sets a limit for the gate only
+
+rejected: Codex: when neither the stop nor the cancel can end the companion, the gate's hook keeps its process and pipes open and stays alive until Claude Code ends it: out of scope: `main` does the same, and the change does not touch it; it gets a ticket of its own
+
+loop ended: no finding changed a requirement or a contract
+```
