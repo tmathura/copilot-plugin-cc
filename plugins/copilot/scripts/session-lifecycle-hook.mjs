@@ -3,8 +3,9 @@
 // Copilot CLI, with no broker and no transcript path. SessionStart exports the data folder under the
 // companion's own name, not CLAUDE_PLUGIN_DATA, and both events use Claude Code's own
 // CLAUDE_PLUGIN_DATA over an inherited export. SessionEnd only starts this script again as a detached
-// cleanup process, which gets the time of the end. The cleanup closes the session and marks its
-// active jobs cancelled in one locked update, stops their companions and Copilot processes by one
+// cleanup process, which gets the time of the end, and the workspace found without git for a folder
+// that is deleted meanwhile. The cleanup closes the session and marks its active jobs cancelled in one
+// locked update, stops their companions and Copilot processes by one
 // shared deadline, and then removes the session's finished jobs and the jobs it stopped, all inside a
 // time limit of its own. A job of a companion that started after the end stays. The search for the
 // workspace has one time limit for all its git calls. A pid whose stop shows it has exited, or that now
@@ -31,7 +32,7 @@ import {
   writeJobFile
 } from "./lib/state.mjs";
 import { nowIso, reusedPidNote, SESSION_ID_ENV, stopJobProcesses, stopMarks } from "./lib/tracked-jobs.mjs";
-import { resolveWorkspaceRootWithin } from "./lib/workspace.mjs";
+import { findGitMarkerRoot, resolveWorkspaceRootWithin } from "./lib/workspace.mjs";
 
 // Nothing outside ends the cleanup, so it needs an end of its own.
 const SESSION_END_BUDGET_MS = 12000;
@@ -39,6 +40,8 @@ const SESSION_END_BUDGET_MS = 12000;
 const GIT_TIMEOUT_MS = 1000;
 // One taskkill can take 2 s on a busy computer, and Copilot's stop starts after its companion's.
 const STOP_WAIT_MS = 10000;
+// On macOS and Linux, a Copilot that ignores SIGTERM must not go on for the whole stop wait.
+const FORCE_KILL_AFTER_MS = 2000;
 // The stop wait leaves this much for the last update, which removes the stopped jobs.
 const FINAL_UPDATE_RESERVE_MS = 500;
 // A job file is only a copy of the state entry. All job files of one update share this much Windows
@@ -95,7 +98,11 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
   const deadline = Date.now() + SESSION_END_BUDGET_MS;
   const timeLeft = () => Math.max(0, deadline - Date.now());
   // The close is recorded even with no state yet: a companion may still be preparing the first job.
-  const workspaceRoot = await resolveWorkspaceRootWithin(cwd, GIT_TIMEOUT_MS);
+  let workspaceRoot = await resolveWorkspaceRootWithin(cwd, GIT_TIMEOUT_MS);
+  // The lookup in a folder that was deleted since the end can find a repository around it.
+  if (options.rootAtEnd && !fs.existsSync(options.rootAtEnd)) {
+    workspaceRoot = options.rootAtEnd;
+  }
   rememberWorkspaceRoot(workspaceRoot);
 
   // A job whose earlier stop did not finish keeps its record for a later cancel; its pids may be old.
@@ -136,7 +143,7 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
     { lockTimeoutMs: timeLeft(), deadline }
   );
 
-  // One shared wait, then SIGKILL, so three jobs cost no more time than one. A job keeps its record
+  // The stops run at the same time, so three jobs cost no more time than one. A job keeps its record
   // while one of its own pids may still be alive, so /copilot:cancel can try again; as in cancel, a pid
   // that stopped or has exited is cleared, because it can be reused. The deadline also bounds each
   // taskkill, and a stop that runs out of time keeps its pids.
@@ -146,7 +153,7 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
     stopping.map(async (job) => {
       const { keys, outcomes } = await stopJobProcesses(
         job,
-        async (key) => terminate(job[key], { deadline: stopDeadline, mark: job[`${key}Mark`] }),
+        async (key) => terminate(job[key], { deadline: stopDeadline, forceKillAfterMs: FORCE_KILL_AFTER_MS, mark: job[`${key}Mark`] }),
         stopDeadline
       );
       // A stop that leaves only children of an exited pid is done with that pid: a cancel cannot reach
@@ -208,6 +215,19 @@ function handleSessionStart(input) {
   appendEnvVar(COMPANION_PLUGIN_DATA_ENV, resolvePluginDataDir());
 }
 
+// With no git, which can take longer than the hook has.
+function findRootWithoutGit(cwd) {
+  const markerRoot = findGitMarkerRoot(cwd);
+  if (markerRoot) {
+    return markerRoot;
+  }
+  try {
+    return fs.realpathSync.native(cwd);
+  } catch {
+    return cwd;
+  }
+}
+
 // Claude Code gives all SessionEnd hooks together 1.5 s, and then stops this process with its children.
 // A child whose parent has already exited goes on, so the hook waits only for the child's start.
 async function handleSessionEnd(input) {
@@ -218,7 +238,7 @@ async function handleSessionEnd(input) {
   }
   const script = fileURLToPath(import.meta.url);
   const cwd = path.resolve(input.cwd || process.cwd());
-  const child = spawn(process.execPath, [script, "cleanup", cwd, sessionId, String(endedAt)], {
+  const child = spawn(process.execPath, [script, "cleanup", cwd, sessionId, String(endedAt), findRootWithoutGit(cwd)], {
     // Windows cannot delete a folder that a process works in, so not the user's folder.
     cwd: path.dirname(script),
     detached: true,
@@ -232,8 +252,8 @@ async function handleSessionEnd(input) {
 async function main() {
   useHookPluginData();
   if (process.argv[2] === "cleanup") {
-    const [cwd, sessionId, endedAt] = process.argv.slice(3);
-    await cleanupSessionJobs(cwd, sessionId, { endedAt: Number(endedAt) });
+    const [cwd, sessionId, endedAt, rootAtEnd] = process.argv.slice(3);
+    await cleanupSessionJobs(cwd, sessionId, { endedAt: Number(endedAt), rootAtEnd });
     return;
   }
 

@@ -276,10 +276,14 @@ is not stopped.
   the cleanup uses the nearest folder that holds `.git`, upwards from the folder where it asked git, or that
   folder itself when there is none. So a git that blocks no longer loses the close. With `core.worktree` or
   `GIT_DIR`, the jobs can be saved under another folder than the one found this way, and then the cleanup
-  misses both the close and the jobs there. Codex waits for git with no time limit. On Windows, the
-  `taskkill` calls for all the jobs run at the same time; each one takes about a second, and Codex runs them
+  misses both the close and the jobs there. Codex waits for git with no time limit. On macOS and Linux, a
+  process that ignores the stop signal is killed after a shorter wait than for a cancel ([Limits](#limits)).
+  On Windows, the `taskkill` calls for all the jobs run at the same time; each one takes about a second, and Codex runs them
   one after another. Codex removes the session's jobs from an earlier copy of the state, which can drop a
   job that was added in the meantime.
+- The folder of the session can be deleted right after the end, for example a linked worktree. So the hook
+  looks for the repository before it exits: the nearest folder that holds `.git`, or else the session's folder
+  itself. When that folder is gone, the cleanup uses its path and not the answer of git, and still stops the jobs.
 - An error of the cleanup is not shown anywhere, for example when another process holds the state lock for the
   whole time. The jobs then keep their records with their process ids, and their processes can still run. The
   same session shows these jobs again after `claude --resume`, and `/copilot:cancel <job id>` stops such a job
@@ -321,7 +325,7 @@ The code is under `plugins/copilot/scripts/`. A limit that has its own text else
 | Finished jobs that stay | see [Logs and state](#logs-and-state) | `MAX_JOBS` in `lib/state.mjs` |
 | `status --wait` | 4 minutes, with a look every 2 seconds | `DEFAULT_STATUS_WAIT_TIMEOUT_MS`, `DEFAULT_STATUS_POLL_INTERVAL_MS` in `copilot-companion.mjs` |
 | Jobs and log lines in the status | without `--all`, the finished jobs among the 8 newest jobs, with every active job and the last finished one; 4 log lines for each | `DEFAULT_MAX_STATUS_JOBS`, `DEFAULT_MAX_PROGRESS_LINES` in `lib/job-control.mjs` |
-| Clean-up at the end of a Claude session | 12 seconds in all: at most 1 for git and 10 for the stops, with 0.5 kept for the last save | `SESSION_END_BUDGET_MS`, `GIT_TIMEOUT_MS`, `STOP_WAIT_MS`, `FINAL_UPDATE_RESERVE_MS` in `session-lifecycle-hook.mjs` |
+| Clean-up at the end of a Claude session | 12 seconds in all: at most 1 for git and 10 for the stops, with 0.5 kept for the last save. On macOS and Linux, a process that ignores the stop signal is killed after 2 | `SESSION_END_BUDGET_MS`, `GIT_TIMEOUT_MS`, `STOP_WAIT_MS`, `FORCE_KILL_AFTER_MS`, `FINAL_UPDATE_RESERVE_MS` in `session-lifecycle-hook.mjs` |
 | Wait before a process is killed, and one `taskkill` | see [Cancel](#cancel) | `DEFAULT_FORCE_KILL_AFTER_MS`, `TASKKILL_TIMEOUT_MS` in `lib/process.mjs` |
 | Wait for Copilot to exit after its result | see [Job states](#job-states) | `DEFAULT_RESULT_GRACE_MS` in `lib/prompt-mode.mjs` |
 | Review gate | see [Review gate](#review-gate) | `STOP_REVIEW_TIMEOUT_MS` in `stop-review-gate-hook.mjs` |

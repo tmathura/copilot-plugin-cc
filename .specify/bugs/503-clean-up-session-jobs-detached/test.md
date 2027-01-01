@@ -4,51 +4,70 @@
 - **Tested**: 2027-01-01
 - **Assessment**: ./assessment.md
 - **Fix**: ./fix.md
-- **Result**: verified
+- **Result**: partial
 
 ## Summary
 
-With the fixed plugin, the bug did not reproduce in two real session ends. The full test suite passed five times in a row on Windows 11, with no
-failed test.
+All automated checks pass on the present code: commit 63130ab3 and the changes of code review round 1. The real session end was not repeated on
+this code, so the result is `partial`. No check failed.
 
 ## Checks Performed
 
+All commands ran on Windows 11, one after another.
+
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|
-| Reproduction (before the fix) | `claude -p` with the plugin of `main`, and a running test job of two processes | reproduces | two of two session ends left processes running (Claude Code 2.1.358, Windows 11) |
-| Reproduction (post-fix) | the same, with the fixed plugin | pass | two of two session ends returned while the processes still ran; 13 seconds later all processes were stopped and the job was removed |
-| Install | `npm ci --include=dev` | pass | exit 0 |
+| Reproduction (post-fix) | real `claude -p` session end | not-run | Not run on the present code. See "Earlier trial" below. |
+| Reproduction (automated) | the slow stop test, in `npm test` | pass | The hook returns within 1.5 s. The job is then stopped and removed. |
+| New / updated tests | `npm test` (`tests/runtime-hooks.test.mjs`, `tests/process.test.mjs`) | pass | Includes the deleted folder test and the `forceKillAfterMs` test. |
+| Regression suite | `npm test` | pass | Run once. 0 failed, 43 skipped. |
+| Short tests | `npm run test:short` | pass | exit 0 |
 | Type check | `npm run build` | pass | exit 0 |
-| Short test run | `npm run test:short` | pass | exit 0 |
-| Version check | `npm run check-version` | pass | exit 0, all at 1.0.65 |
-| Plugin validation | `claude plugin validate .` | pass | exit 0 |
-| New and regression tests, run 1 | `npm test` | pass | exit 0; 1253 tests, 1210 pass, 0 fail, 43 skipped; 281 s |
-| New and regression tests, run 2 | `npm test` | pass | exit 0; 1253 tests, 1210 pass, 0 fail, 43 skipped; 279 s |
-| New and regression tests, run 3 | `npm test` | pass | exit 0; 1253 tests, 1210 pass, 0 fail, 43 skipped; 294 s |
-| New and regression tests, run 4 | `npm test` | pass | exit 0; 1253 tests, 1210 pass, 0 fail, 43 skipped; 286 s |
-| New and regression tests, run 5 | `npm test` | pass | exit 0; 1253 tests, 1210 pass, 0 fail, 43 skipped; 281 s |
+| Versions | `npm run check-version` | pass | All at 1.0.65. |
+| Plugin | `claude plugin validate .` | pass | exit 0 |
+| Whitespace | `git diff --check` | pass | exit 0 |
+| Install | `npm ci --include=dev` | pass | exit 0 |
 
-The two reproduction rows are trials of the main session on 2027-01-01. The five test runs ran one after another.
+### Earlier trial
+
+The main session reported these facts. They were not checked again for this report.
+
+- Before the fix: two of two real `claude -p` session ends left processes running. Setup: the plugin of `main`, a running test job of two processes,
+  Claude Code 2.1.358, Windows 11.
+- With the fix of commit 63130ab3: two of two session ends returned while the processes still ran. 13 seconds later all were stopped and the job was
+  removed.
+- Also on commit 63130ab3: five full test runs in a row.
 
 ## Output Excerpts
 
-```
-ℹ tests 1253
-ℹ pass 1210
+`npm test`:
+
+```text
+ℹ tests 1255
+ℹ pass 1212
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 43
+ℹ duration_ms 287655.0272
+```
 
-All version metadata matches 1.0.65.
-✔ Validation passed
+Other checks:
+
+```text
+npm ci:         found 0 vulnerabilities
+check-version:  All version metadata matches 1.0.65.
+validate:       ✔ Validation passed
 ```
 
 ## Residual Risks
 
-- Not checked: an interactive session.
-- Not checked: macOS and Linux. CI runs the tests on Linux.
-- An error of the cleanup after its start is not shown to anyone (see "What gets worse" in the assessment).
+- The real session trial and the five full test runs were done on commit 63130ab3, before the changes of review round 1. They have not been repeated
+  on the present code. These changes touch the hook, the cleanup and the wait before a kill.
+- An interactive session was not checked.
+- macOS and Linux were not checked. CI runs Linux. Some tests that need real signals are skipped on Windows. The new `forceKillAfterMs` test only
+  fakes Linux.
 
 ## Recommendation
 
-Go on to the merge: the fix is verified on Windows 11. Check that CI passes on Linux first.
+Do not call the fix verified yet. Repeat the real `claude -p` session end on the present code, and check that CI passes on Linux. If the trial is not
+repeated, say why in the pull request.

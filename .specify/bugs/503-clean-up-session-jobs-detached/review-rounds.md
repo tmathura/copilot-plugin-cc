@@ -37,3 +37,25 @@ fixed: Codex: no test proves that a real companion saves its start time
 
 loop ended: no finding changed a requirement or a contract
 ```
+
+## Code review rounds
+
+### Code review round 1 (2027-01-01, head 63130ab3): Codex needs-attention, 3 findings; Copilot CLI needs-attention, 1 finding; code-review needs-attention, 2 findings; docs check approve
+
+```text
+Code review round 1 (2027-01-01, head 63130ab3): Codex needs-attention, 3 findings; Copilot CLI needs-attention, 1 finding; code-review needs-attention, 2 findings; docs check approve
+
+fixed: code-review: the cleanup looks in the wrong workspace when the folder of the session is deleted right after Claude exits, so a job keeps running
+
+fixed: code-review: on macOS and Linux, a Copilot that ignores SIGTERM can go on for 10 seconds after the end of the session, where it was 2 seconds before
+
+fixed: Codex: the 1.5 second check also measures the setup of the test
+
+rejected: Codex: the 1.5 second check also measures the start of Node and the load of the computer: by design: the issue asks for a test that the hook returns within 1.5 seconds, and Claude Code counts the start of Node too; that the hook does not wait is also proven with a held cleanup (part of the finding above)
+
+rejected: Copilot CLI: the checks of 1.5 and 12 seconds can fail on a slow computer: by design: the issue asks for the 1.5 seconds, a held cleanup proves the order without a clock, and the 12 seconds leave 2 seconds after the last stop, more than main had
+
+rejected: Codex: a relative preload in NODE_OPTIONS makes the cleanup fail, because it starts in another folder: rare case: such a preload already breaks each hook and command of the plugin as soon as Claude works in a subfolder
+
+rejected: Codex: the end of the resume test can kill a process that got the pid of an ended one: rare case: it uses the shared test helper that other tests on main use in the same way, a moment after the exit
+```

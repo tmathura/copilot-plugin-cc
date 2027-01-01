@@ -582,7 +582,7 @@ socket.unref();
   return { sockets, env: { NODE_OPTIONS: nodeOptions } };
 }
 
-// Stands in for a process of a job. It ignores SIGTERM, so on macOS and Linux its stop takes until the deadline.
+// Stands in for a process of a job. It ignores SIGTERM, so on macOS and Linux its stop takes until the SIGKILL.
 async function startStubbornProcess() {
   const source = 'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000); console.log("ready");';
   const child = spawn(process.execPath, ["-e", source], { stdio: ["ignore", "pipe", "ignore"] });
@@ -640,8 +640,9 @@ test("SessionEnd returns within 1.5 s while a stop takes longer, and the job is 
       });
     });
 
+    const slowTaskkill = slowTaskkillEnv();
     const started = Date.now();
-    const result = runSessionEnd(tasks, "slow-session", slowTaskkillEnv());
+    const result = runSessionEnd(tasks, "slow-session", slowTaskkill);
     const elapsed = Date.now() - started;
 
     assert.equal(result.status, 0, result.stderr);
@@ -731,7 +732,7 @@ test("a job that a resumed session starts before the cleanup stays, while the jo
     await waitFor(() => fs.existsSync(hold.held));
     const cleanup = JSON.parse(fs.readFileSync(hold.held, "utf8"));
     const endedAt = Number(cleanup.args[2]);
-    assert.deepEqual(cleanup.args, [cwd, sessionId, String(endedAt)]);
+    assert.deepEqual(cleanup.args, [cwd, sessionId, String(endedAt), fs.realpathSync.native(cwd)]);
     assert.ok(before <= endedAt && endedAt <= after, `${before} <= ${endedAt} <= ${after}`);
     assert.equal(fs.realpathSync.native(cleanup.cwd), fs.realpathSync.native(path.dirname(SESSION_HOOK)));
 
@@ -761,6 +762,48 @@ test("a job that a resumed session starts before the cleanup stays, while the jo
     oldCompanion?.kill("SIGKILL");
     // A worker ends after its Copilot.
     killLeftCopilots(tasks.binDir);
+  }
+});
+
+test("a session whose folder is deleted before the cleanup runs is closed under that folder, and its job is stopped and removed", async () => {
+  const repo = makeRepo();
+  const worktree = path.join(repo, ".trees", "x");
+  git(repo, "worktree", "add", worktree);
+  const plain = makeTempDir();
+  const link = path.join(makeTempDir(), "link");
+  // A junction needs no extra rights on Windows.
+  fs.symlinkSync(plain, link, process.platform === "win32" ? "junction" : "dir");
+  for (const [label, cwd, folder] of [
+    ["a worktree inside its repository", worktree, worktree],
+    ["a folder behind a link", link, plain]
+  ]) {
+    const tasks = setUpTasks("ok", { cwd });
+    const hold = holdCleanup();
+    // Windows cannot delete a folder that a process works in, so the process does not start there.
+    const worker = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+    try {
+      await withCompanionEnv(tasks.env, async () => {
+        const { updateState } = await import("../plugins/copilot/scripts/lib/state.mjs");
+        updateState(cwd, (state) => {
+          state.jobs.unshift({ id: "task-running", status: "running", jobClass: "task", sessionId: "git-session", pid: worker.pid });
+        });
+      });
+
+      const hook = runSessionEnd(tasks, "git-session", hold.env);
+      assert.equal(hook.status, 0, `${label}: ${hook.stderr}`);
+      await waitFor(() => fs.existsSync(hold.held));
+      fs.rmSync(folder, { recursive: true });
+      hold.release();
+
+      // A second state folder is a close in the wrong place.
+      const stateRoot = path.join(tasks.dataDir, "state");
+      await waitFor(() => hasExited(worker) || fs.readdirSync(stateRoot).length > 1, CLEANUP_WAIT_MS);
+      await assertClosedUnder(cwd, tasks.dataDir, label);
+      await waitForJobs(tasks.dataDir, []);
+    } finally {
+      hold.release();
+      worker.kill("SIGKILL");
+    }
   }
 });
 

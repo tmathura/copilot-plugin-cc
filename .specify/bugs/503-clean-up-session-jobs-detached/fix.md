@@ -15,11 +15,12 @@ time stays. Patch release 1.0.65.
 
 | File | Change | Notes |
 |------|--------|-------|
-| `plugins/copilot/scripts/session-lifecycle-hook.mjs` | modified | `handleSessionEnd` starts the new mode `cleanup`; `cleanupSessionJobs` takes `endedAt`; new time limits; file notice |
+| `plugins/copilot/scripts/session-lifecycle-hook.mjs` | modified | `handleSessionEnd` starts the new mode `cleanup` and passes it the root found without git; `cleanupSessionJobs` takes `endedAt` and `rootAtEnd`; new time limits; file notice |
 | `plugins/copilot/scripts/lib/tracked-jobs.mjs` | modified | `createJobRecord` saves `launchedAt`; file notice |
-| `plugins/copilot/scripts/lib/process.mjs`, `lib/state.mjs` | modified | comments only |
+| `plugins/copilot/scripts/lib/process.mjs` | modified | `forceKillAfterWait` waits until the earlier of the deadline and `forceKillAfterMs`; comments |
+| `plugins/copilot/scripts/lib/state.mjs` | modified | comments only |
 | `plugins/copilot/hooks/hooks.json` | modified | no `timeout` for `SessionEnd` |
-| `tests/runtime-hooks.test.mjs` | added and changed tests | see below |
+| `tests/runtime-hooks.test.mjs`, `tests/process.test.mjs` | added and changed tests | see below |
 | `docs/operations.md` | modified | "End of a Claude session", "Cancel", the job fields, "Limits", "Troubleshooting" |
 | `docs/architecture.md` | modified | the table of the modules, and the diagram in "Hooks" |
 | `README.md` | modified | one row in "Differences from the Codex plugin" |
@@ -29,7 +30,7 @@ time stays. Patch release 1.0.65.
 
 ## Tests Added or Updated
 
-All in `tests/runtime-hooks.test.mjs`. New:
+In `tests/runtime-hooks.test.mjs`, but for the last new one. New:
 
 - "SessionEnd returns within 1.5 s while a stop takes longer, and the job is then stopped and removed": written first. On the unchanged code it
   failed with `AssertionError [ERR_ASSERTION]: the hook took 2139 ms`.
@@ -39,6 +40,11 @@ All in `tests/runtime-hooks.test.mjs`. New:
   records that the test makes.
 - "the cleanup of SessionEnd keeps a job whose processes cannot be stopped, with their pids".
 - "SessionEnd fails with the error when its cleanup cannot start".
+- "a session whose folder is deleted before the cleanup runs is closed under that folder, and its job is stopped and removed": a linked worktree
+  inside its repository, and a folder behind a link. Written first: each case failed, with a second state folder, for the outer repository and for the
+  path of the link.
+- "terminateProcessTree on macOS and Linux sends SIGKILL after forceKillAfterMs when its deadline is later", in `tests/process.test.mjs`. Written
+  first: it failed with `6013 ms`, the deadline of the test.
 
 Changed, as the assessment names them:
 
@@ -51,9 +57,10 @@ Changed, as the assessment names them:
 
 On Windows 11 only.
 
-- `node --test tests/runtime-hooks.test.mjs` → 51 passed, 1 skipped (Windows does not allow its file name), exit 0
-- `node --test tests/tracked-jobs.test.mjs tests/state.test.mjs` → 126 passed, 4 skipped, exit 0
-- `npm run build`, `npm run check-version`, `git diff --check` → exit 0
+- `node --test tests/runtime-hooks.test.mjs` → 52 passed, 1 skipped (Windows does not allow its file name), exit 0
+- `node --test tests/process.test.mjs tests/state.test.mjs tests/tracked-jobs.test.mjs` → 184 passed, 10 skipped, exit 0
+- `npm run build`, `git diff --check` → exit 0
+- `npm run check-version` → exit 0, before code review round 1; no version changed after it
 
 ## Deviations from Assessment
 
@@ -62,6 +69,12 @@ On Windows 11 only.
 - The test of the held state lock keeps a time limit, now 20 seconds: the 12 of the cleanup and the start of Node.
 - "Troubleshooting" in `docs/operations.md` also says that a cleanup is a process of `session-lifecycle-hook.mjs`, because the reader looks for these
   processes there.
+- 2027-01-01, code review round 1: the hook now finds the root of the session's folder with the file system, and passes it to the cleanup as one
+  more argument. When that root is gone, the cleanup uses it in place of its own lookup. Without this, a folder that was deleted right after the end
+  put the close under another folder, and the job ran on. The test of a resumed session checks the new argument.
+- 2027-01-01, code review round 1: on macOS and Linux, the cleanup kills a process that ignores SIGTERM after 2 seconds, as before this ticket, and
+  not after the 10 seconds for all stops. Windows does not change.
+- 2027-01-01, code review round 1: the test of the slow stop makes its preload before it takes the start time.
 
 ## Follow-ups
 
