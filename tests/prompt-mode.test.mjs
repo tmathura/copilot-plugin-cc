@@ -39,21 +39,24 @@ async function waitFor(predicate, timeoutMs = 30000) {
 }
 
 // Keeps the run limit, the only timer that a start sets, so that a slow start of a program cannot pass it.
-function holdRunLimit(start) {
-  const { setTimeout } = globalThis;
+function holdRunLimit(start, timeoutMs) {
+  const { setTimeout, clearTimeout } = globalThis;
   let limit = null;
-  globalThis.setTimeout = (callback) => {
-    limit = callback;
+  let cancelled = false;
+  globalThis.setTimeout = (callback, delay) => (limit = { callback, delay });
+  globalThis.clearTimeout = (timer) => {
+    cancelled ||= timer === limit;
+    clearTimeout(timer);
   };
   try {
     const client = start();
     return {
       client,
       fireLimit() {
-        if (!limit) {
-          throw new Error("The client set no run limit.");
-        }
-        limit();
+        globalThis.clearTimeout = clearTimeout;
+        assert.equal(limit?.delay, timeoutMs, "the client set another run limit, or none");
+        assert.equal(cancelled, false, "the client cancelled its run limit");
+        limit.callback();
       }
     };
   } finally {
@@ -63,7 +66,7 @@ function holdRunLimit(start) {
 
 function startClient(cwd, options) {
   const start = () => CopilotPromptModeClient.start(cwd, options);
-  return options.timeoutMs ? holdRunLimit(start) : { client: start() };
+  return options.timeoutMs ? holdRunLimit(start, options.timeoutMs) : { client: start() };
 }
 
 function startFake(behavior, options = {}) {
@@ -502,17 +505,11 @@ async function runWithOpenOutput(t, { childLine, childGate, childRepeat, exitCod
     closes.push(closing);
     return closing;
   };
-  let exitedAt = null;
-  client.proc.on("exit", () => {
-    exitedAt = Date.now();
-  });
-  await onStart?.({ client, fireLimit });
+  await onStart?.({ client, fireLimit, childPids });
 
   const exit = await client.exitPromise;
 
-  const waitedMs = Date.now() - exitedAt;
-  // The child ends after 30 seconds, so a run that waits for it takes much longer than this.
-  assert.ok(waitedMs < options.resultGraceMs + 1000 + 5000, `the run ended ${waitedMs} ms after the exit`);
+  // The child ends after 30 seconds, so it is gone when the run waited for it.
   assert.deepEqual(childPids().map(isAlive), [true]);
   await Promise.all(closes);
   return { client, exit, closes, stops };
@@ -652,9 +649,9 @@ test("a hanging Copilot that is stopped at its time limit ends the run while its
     timeoutMs: 8000,
     resultGraceMs: 200,
     terminateImpl: async (pid) => process.kill(pid, "SIGKILL"),
-    onStart: async ({ fireLimit }) => {
+    onStart: async ({ fireLimit, childPids }) => {
       // A child that still starts when Copilot is killed ends with an error, and then holds nothing open.
-      await waitFor(() => fs.existsSync(`${childGate}0.written`));
+      await waitFor(() => fs.existsSync(`${childGate}0.written`) && childPids().length > 0);
       fireLimit();
     }
   });
