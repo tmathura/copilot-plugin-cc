@@ -95,3 +95,17 @@ fixed: code-review: while the env file cannot be replaced, a later change of the
 
 fixed: code-review: while the env file cannot be replaced, the hook takes a comment with its export for the export
 ```
+
+### Code review round 5 (2027-01-01, head d5497e8e): Codex needs-attention, 2 findings; Copilot CLI needs-attention, 1 finding; code-review approve; docs check approve
+
+```text
+Code review round 5 (2027-01-01, head d5497e8e): Codex needs-attention, 2 findings; Copilot CLI needs-attention, 1 finding; code-review approve; docs check approve
+
+rejected: Codex: a replacement that works after a retry can drop lines that another program wrote in that half second: by design: Claude Code gives each hook an env file of its own, so no other program writes to it in this time, as the assessment says
+
+rejected: Codex: the hook fails when another program lets others write to the env file but not read it: rare case: no such program is known, and the hook ends with an error that names the cause
+
+rejected: Copilot CLI: while the env file cannot be replaced, a later line that loads another script can change the variable without its name, and the hook adds nothing: rare case: both names belong to this plugin, and the next run that can replace the file puts the export at the end again
+
+loop ended: no finding changed a requirement or a contract
+```
