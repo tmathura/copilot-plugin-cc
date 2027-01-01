@@ -87,3 +87,13 @@ PR review round 5 (2027-01-01, head bc348535): Codex needs-attention, 1 findings
 
 fixed: Codex: the answer names no cancel command either when the saved job can be read but not updated, and the operations guide does not name that case
 ```
+
+### PR review round 6 (2027-01-01, head 934199d0): Codex needs-attention, 1 findings; Copilot CLI approve
+
+```text
+PR review round 6 (2027-01-01, head 934199d0): Codex needs-attention, 1 findings; Copilot CLI approve
+
+rejected: Codex: the guide still promises the cancel command on a path where the answer can omit it, and a failed job can keep its status and still get the command: wrong: the guide speaks of a companion that goes on, on Linux and macOS. The path without the command (orphans in lib/process.mjs) is only on Windows and only for a companion that has ended. The named test covers a companion that ended by itself, and the hook releases nothing there
+
+loop ended: no finding changed a requirement or a contract
+```
