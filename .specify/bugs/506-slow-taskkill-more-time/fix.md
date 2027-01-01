@@ -50,7 +50,8 @@ All on Windows.
 
 ## Deviations from Assessment
 
-None.
+- 2027-01-01, PR review round 1: the changelog said that each slow stop now gets 12 s. It now also says that the clean-up at the end of a session
+  keeps its own, shorter limit. Only the text changed.
 
 ## Follow-ups
 

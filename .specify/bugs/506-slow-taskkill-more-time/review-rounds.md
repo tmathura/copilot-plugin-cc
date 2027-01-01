@@ -49,3 +49,11 @@ rejected: Codex: when neither the stop nor the cancel can end the companion, the
 
 loop ended: no finding changed a requirement or a contract
 ```
+
+### PR review round 1 (2027-01-01, head c594c2e4): Copilot (GitHub) no open issues (review 6582790833); CodeRabbit commented, 1 finding (review 6582793506)
+
+```text
+PR review round 1 (2027-01-01, head c594c2e4): Copilot (GitHub) no open issues (review 6582790833); CodeRabbit commented, 1 finding (review 6582793506)
+
+fixed: CodeRabbit: the changelog said that each slow stop now gets 12 seconds, but the clean-up at the end of a session keeps its own limit
+```

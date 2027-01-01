@@ -14,7 +14,8 @@ this computer on 2027-01-01. CI runs the tests in that form.
 
 ## Checks Performed
 
-All on Windows, with Git Bash and Node 24.18.0. The checks ran on commit db8aa3ed plus the uncommitted fix.
+All on Windows, with Git Bash and Node 24.18.0. The checks ran on commit c594c2e4 plus an uncommitted change of text
+in the changelog and in the fix notes. No code changed since the fix was committed.
 
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|

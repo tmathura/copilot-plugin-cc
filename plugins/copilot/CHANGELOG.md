@@ -4,8 +4,8 @@
 
 ### 1.0.71
 
-- On a busy Windows computer, a slow stop of a process no longer counts as failed. The plugin now gives Windows 12
-  seconds to stop it. Before, it gave up after 5 seconds.
+- On a busy Windows computer, a stop of a process that needs more than 5 seconds no longer counts as failed at once. The
+  plugin now waits up to 12 seconds for it. The clean-up at the end of a Claude session keeps its own, shorter limit.
 - The review gate now ends its review 20 seconds earlier, after 13 minutes and 40 seconds, so that its stops still fit
   in its time.
 
