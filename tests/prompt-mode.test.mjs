@@ -41,11 +41,11 @@ async function waitFor(predicate, timeoutMs = 30000) {
 // Keeps the run limit, the only timer that a start sets, so that a slow start of a program cannot pass it.
 function holdRunLimit(start, timeoutMs) {
   const { setTimeout, clearTimeout } = globalThis;
-  let limit = null;
+  const timers = [];
   let cancelled = false;
-  globalThis.setTimeout = (callback, delay) => (limit = { callback, delay });
+  globalThis.setTimeout = (callback, delay) => timers[timers.push({ callback, delay }) - 1];
   globalThis.clearTimeout = (timer) => {
-    cancelled ||= timer === limit;
+    cancelled ||= timer === timers[0];
     clearTimeout(timer);
   };
   try {
@@ -54,9 +54,9 @@ function holdRunLimit(start, timeoutMs) {
       client,
       fireLimit() {
         globalThis.clearTimeout = clearTimeout;
-        assert.equal(limit?.delay, timeoutMs, "the client set another run limit, or none");
+        assert.deepEqual(timers.map(({ delay }) => delay), [timeoutMs], "the start sets one timer, the run limit");
         assert.equal(cancelled, false, "the client cancelled its run limit");
-        limit.callback();
+        timers[0].callback();
       }
     };
   } finally {
@@ -581,11 +581,13 @@ for (const [name, childLine, fails] of [
       timeoutMs: 8000,
       resultGraceMs: 8000,
       onStart: ({ client: started, fireLimit }) => {
-        // The exit and the result can come in either order.
+        // The exit and the result can come in either order. The client first handles the last one to its end.
         const fireAtLast = () => {
           if (hasEnded(started.proc) && (started.result || !childLine)) {
-            endedAtLimit = started.exited;
-            fireLimit();
+            setImmediate(() => {
+              endedAtLimit = started.exited;
+              fireLimit();
+            });
           }
         };
         started.proc.on("exit", fireAtLast);
