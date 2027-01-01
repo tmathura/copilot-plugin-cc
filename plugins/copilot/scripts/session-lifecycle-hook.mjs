@@ -100,10 +100,13 @@ function appendEnvVar(name, value) {
     );
   } catch {
     // An append never touches the lines of others. A later run that can replace the file takes the old
-    // exports out, and until then the same export must not be added again by each run.
+    // exports out. Until then each run must not add the same export again, unless a line after it names
+    // the variable and so can change it.
     const text = readEnvFile(envFile);
-    const lastExport = text.slice(text.lastIndexOf(`export ${name}=`));
-    if (!lastExport.startsWith(Buffer.from(exportLine).toString("latin1"))) {
+    const lines = `\n${text}`;
+    const sameExport = `\n${Buffer.from(exportLine).toString("latin1")}`;
+    const last = lines.lastIndexOf(sameExport);
+    if (last === -1 || lines.includes(name, last + sameExport.length)) {
       fs.appendFileSync(envFile, missingLineEnd(text) + exportLine);
     }
   }

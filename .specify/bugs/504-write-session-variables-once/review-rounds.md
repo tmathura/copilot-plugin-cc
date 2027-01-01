@@ -81,3 +81,17 @@ rejected: Codex: on a full disk, an append that stops halfway leaves an open quo
 
 rejected: code-review: on a full disk, an append that stops halfway leaves an open quote in the env file: rare case: main adds its lines in the same way and leaves the same half line on a full disk, and the env file belongs to one session
 ```
+
+### Code review round 4 (2027-01-01, head 590392f7): Codex needs-attention, 1 finding; Copilot CLI needs-attention, 1 finding; code-review 2 findings; docs check approve
+
+```text
+Code review round 4 (2027-01-01, head 590392f7): Codex needs-attention, 1 finding; Copilot CLI needs-attention, 1 finding; code-review 2 findings; docs check approve
+
+fixed: Codex: while the env file cannot be replaced, the hook adds nothing although a later export with other spacing, or a comment, follows its own export
+
+fixed: Copilot CLI: while the env file cannot be replaced, a later export with other spacing keeps its old value
+
+fixed: code-review: while the env file cannot be replaced, a later change of the variable in another form wins over the hook
+
+fixed: code-review: while the env file cannot be replaced, the hook takes a comment with its export for the export
+```

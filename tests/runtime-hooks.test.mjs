@@ -655,6 +655,30 @@ test("SessionStart adds its exports while another program has the env file open,
   );
 });
 
+test("SessionStart wins over a later change of its variable while another program has the env file open", () => {
+  const texts = [
+    "export COPILOT_COMPANION_SESSION_ID='s-1'\nexport  COPILOT_COMPANION_SESSION_ID=old\n",
+    "export COPILOT_COMPANION_SESSION_ID='s-1'\nCOPILOT_COMPANION_SESSION_ID=old\n",
+    "export COPILOT_COMPANION_SESSION_ID='s-1'\nunset COPILOT_COMPANION_SESSION_ID\n",
+    "export COPILOT_COMPANION_SESSION_ID='old'\n# export COPILOT_COMPANION_SESSION_ID='s-1'\n"
+  ];
+
+  const sessionIds = texts.map((text) => {
+    const envFile = path.join(makeTempDir(), "claude-env");
+    fs.writeFileSync(envFile, text);
+    const fd = fs.openSync(envFile, "r");
+    try {
+      const result = startSession(envFile);
+      assert.equal(result.status, 0, result.stderr);
+    } finally {
+      fs.closeSync(fd);
+    }
+    return readInBash(envFile, "COPILOT_COMPANION_SESSION_ID")[0];
+  });
+
+  assert.deepEqual(sessionIds, ["s-1", "s-1", "s-1", "s-1"]);
+});
+
 test("SessionStart fails with the error when CLAUDE_ENV_FILE is a folder, and leaves nothing next to it", () => {
   const parent = makeTempDir();
   const envFile = path.join(parent, "claude-env");

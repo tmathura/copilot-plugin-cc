@@ -16,7 +16,7 @@ Patch release 1.0.66.
 | File | Change | Notes |
 |------|--------|-------|
 | `plugins/copilot/scripts/session-lifecycle-hook.mjs` | modified | `appendEnvVar` replaces its older exports and writes with `writeFileAtomic`; new helper `readEnvFile`; file notice updated |
-| `tests/runtime-hooks.test.mjs` | added tests | eight tests, with the helpers `startSession` and `readInBash`; file notice updated |
+| `tests/runtime-hooks.test.mjs` | added tests | nine tests, with the helpers `startSession` and `readInBash`; file notice updated |
 | `tests/helpers.mjs` | modified | `findBash` moved here and exported |
 | `tests/runtime-typed-arguments.test.mjs` | modified | imports `findBash` |
 | `README.md` | modified | "Differences from the Codex plugin" |
@@ -66,6 +66,9 @@ All on Windows.
   file open, and cleans the file the next time" shows both.
 - 2027-01-01, review round 3: while the file cannot be replaced, each run added the same export again. Now the hook adds nothing when the last
   export of this name in the file is the new one already. The same test runs the hook twice while the file is open.
+- 2027-01-01, review round 4: that check missed a later change of the variable in another form, and took a comment for the export. Now the hook
+  adds nothing only when the last place in the file with the name of the variable is the new export itself. A new test, "SessionStart wins over
+  a later change of its variable while another program has the env file open", has four such forms.
 
 ## Follow-ups
 
