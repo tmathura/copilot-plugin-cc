@@ -33,33 +33,83 @@ function findJobByTitle(dataDir, title) {
   }
 }
 
-test("the whole gate hook, with a short limit, prints the block decision and cleans up before its own timeout", async () => {
+// Keeps the gate's own run limit, so that a test fires it once Copilot runs and a slow start cannot pass it.
+// The whole-hook test also runs the source of this function in the hook's process.
+function holdGateLimit() {
+  const { setTimeout } = globalThis;
+  let limit = null;
+  globalThis.setTimeout = (callback, ms, ...args) => {
+    if (ms > 10 * 60 * 1000) {
+      limit = callback;
+      return undefined;
+    }
+    return setTimeout(callback, ms, ...args);
+  };
+  return {
+    fire() {
+      if (!limit) {
+        throw new Error("The gate set no run limit.");
+      }
+      limit();
+    },
+    // Also fires a kept limit, so a failed test leaves no run behind.
+    restore() {
+      globalThis.setTimeout = setTimeout;
+      limit?.();
+    }
+  };
+}
+
+async function waitForGateCopilot(dataDir, binDir) {
+  let job = null;
+  await waitFor(() => {
+    job = findJobByTitle(dataDir, GATE_TITLE);
+    return job?.copilotPid && readFakeChildPids(binDir).length > 0;
+  }, 30000);
+  return job;
+}
+
+test("the whole gate hook, past its limit, prints the block decision and cleans up before its own timeout", async () => {
   const { repo, env, dataDir, binDir } = setUpGate("hang", { repo: makeLargeRepo() });
-  const timeoutMs = 8000;
-  const script = `import(${JSON.stringify(pathToFileURL(GATE_HOOK).href)}).then((hook) => hook.main({ timeoutMs: ${timeoutMs} }))`;
-  const hook = spawn(process.execPath, ["--input-type=module", "-e", script], { cwd: repo, env });
+  const script = `${holdGateLimit}
+const limit = holdGateLimit();
+process.once("message", () => limit.fire());
+import(${JSON.stringify(pathToFileURL(GATE_HOOK).href)}).then((hook) => hook.main());`;
+  const hook = spawn(process.execPath, ["--input-type=module", "-e", script], {
+    cwd: repo,
+    env,
+    stdio: ["pipe", "pipe", "pipe", "ipc"]
+  });
   let stdout = "";
   hook.stdout.on("data", (chunk) => {
     stdout += chunk;
   });
   const exited = new Promise((resolve) => hook.on("exit", (code) => resolve(code)));
-  // Stands in for Claude Code's own hook timeout, which is 60 s after the run limit.
-  const hookTimeout = setTimeout(() => hook.kill("SIGKILL"), timeoutMs + 20000);
   hook.stdin.end(JSON.stringify({ cwd: repo, last_assistant_message: "Edited the text files." }));
+  try {
+    await waitForGateCopilot(dataDir, binDir);
+    const [[copilotPid, childPid]] = readFakeChildPids(binDir);
+    hook.send("limit");
+    // Stands in for Claude Code's own hook timeout, which is 60 s after the run limit.
+    const hookTimeout = setTimeout(() => hook.kill("SIGKILL"), 60000);
+    const code = await exited;
+    clearTimeout(hookTimeout);
 
-  const code = await exited;
-  clearTimeout(hookTimeout);
-
-  assert.equal(code, 0);
-  assert.deepEqual(JSON.parse(stdout), {
-    decision: "block",
-    reason:
-      "The stop-time Copilot review task timed out after 14 minutes. Run /copilot:review --wait manually or bypass the gate."
-  });
-  const job = findJobByTitle(dataDir, GATE_TITLE);
-  assert.equal(job.status, "cancelled");
-  await waitFor(() => readFakeChildPids(binDir).flat().every((pid) => !isAlive(pid)), 5000);
-  assert.deepEqual(findPatchDirs(dataDir), []);
+    assert.equal(code, 0);
+    assert.deepEqual(JSON.parse(stdout), {
+      decision: "block",
+      reason:
+        "The stop-time Copilot review task timed out after 14 minutes. Run /copilot:review --wait manually or bypass the gate."
+    });
+    const job = findJobByTitle(dataDir, GATE_TITLE);
+    assert.equal(job.status, "cancelled");
+    await waitFor(() => [copilotPid, childPid].every((pid) => !isAlive(pid)), 5000);
+    assert.deepEqual(findPatchDirs(dataDir), []);
+  } finally {
+    // Ends a hook that still runs. The callback takes the error of a hook that has ended.
+    hook.send("limit", () => {});
+    killLeftCopilots(binDir);
+  }
 });
 
 test("a gate run past its limit blocks, stops the companion, Copilot and its child, and removes the patch folder", async () => {
@@ -68,37 +118,42 @@ test("a gate run past its limit blocks, stops the companion, Copilot and its chi
     const tasks = setUpTasks(behavior, { cwd: repo });
     await withCompanionEnv(tasks.env, async () => {
       const { runStopReview } = await import(pathToFileURL(GATE_HOOK).href);
-      const timeoutMs = 8000;
-      const started = Date.now();
-
-      const pending = runStopReview(repo, { last_assistant_message: "Edited." }, { timeoutMs });
-      let job = null;
-      await waitFor(() => {
-        job = findJobByTitle(tasks.dataDir, GATE_TITLE);
-        return job?.copilotPid && readFakeChildPids(tasks.binDir).length > 0;
-      }, timeoutMs);
-      const [[copilotPid, childPid]] = readFakeChildPids(tasks.binDir);
-      assert.equal(findPatchDirs(tasks.dataDir).length, 1);
-      if (behavior === "hang-ignore-sigterm") {
-        // A signal in the kill wait, where a Copilot that ignores SIGTERM keeps the companion alive,
-        // must not end the cleanup halfway; with no handler left, it would end this test process.
-        await waitFor(() => Date.now() - started > timeoutMs + 300, timeoutMs + 5000);
+      const { terminateProcessTree } = await import("../plugins/copilot/scripts/lib/process.mjs");
+      // A signal in the kill wait, where a Copilot that ignores SIGTERM keeps the companion alive,
+      // must not end the cleanup halfway.
+      const stopWithSignal = (pid) => {
+        const stopping = terminateProcessTree(pid);
         process.emit("SIGTERM", "SIGTERM");
-      }
-      const review = await pending;
+        return stopping;
+      };
+      const terminateImpl = behavior === "hang-ignore-sigterm" ? stopWithSignal : undefined;
+      const limit = holdGateLimit();
+      const pending = runStopReview(repo, { last_assistant_message: "Edited." }, { terminateImpl });
+      try {
+        const job = await waitForGateCopilot(tasks.dataDir, tasks.binDir);
+        const [[copilotPid, childPid]] = readFakeChildPids(tasks.binDir);
+        assert.equal(findPatchDirs(tasks.dataDir).length, 1);
+        const firedAt = Date.now();
+        limit.fire();
+        const review = await pending;
 
-      assert.deepEqual(review, {
-        ok: false,
-        reason:
-          "The stop-time Copilot review task timed out after 14 minutes. Run /copilot:review --wait manually or bypass the gate."
-      });
-      // The hook keeps 60 s for this part; the stop and the cleanup need far less.
-      assert.ok(Date.now() - started < timeoutMs + 15000, behavior);
-      await waitFor(() => [job.pid, copilotPid, childPid].every((pid) => !isAlive(pid)), 5000);
-      const stopped = findJob(tasks.dataDir, job.id);
-      assert.deepEqual([stopped.status, stopped.pid, stopped.copilotPid], ["cancelled", null, null]);
-      assert.equal(stopped.errorMessage, "The stop-time review timed out.");
-      assert.deepEqual(findPatchDirs(tasks.dataDir), [], behavior);
+        assert.deepEqual(review, {
+          ok: false,
+          reason:
+            "The stop-time Copilot review task timed out after 14 minutes. Run /copilot:review --wait manually or bypass the gate."
+        });
+        // The hook keeps 60 s for this part.
+        assert.ok(Date.now() - firedAt < 60000, behavior);
+        await waitFor(() => [job.pid, copilotPid, childPid].every((pid) => !isAlive(pid)), 5000);
+        const stopped = findJob(tasks.dataDir, job.id);
+        assert.deepEqual([stopped.status, stopped.pid, stopped.copilotPid], ["cancelled", null, null]);
+        assert.equal(stopped.errorMessage, "The stop-time review timed out.");
+        assert.deepEqual(findPatchDirs(tasks.dataDir), [], behavior);
+      } finally {
+        limit.restore();
+        killLeftCopilots(tasks.binDir);
+        await pending;
+      }
     });
   }
 });
@@ -107,34 +162,35 @@ test("a gate run past its limit still cancels its job and stops Copilot when the
   const tasks = setUpTasks("hang", { cwd: makeRepo() });
   await withCompanionEnv(tasks.env, async () => {
     const { runStopReview } = await import(pathToFileURL(GATE_HOOK).href);
-    const timeoutMs = 8000;
-
+    const limit = holdGateLimit();
     const pending = runStopReview(tasks.cwd, { last_assistant_message: "Edited." }, {
-      timeoutMs,
       terminateImpl: async () => {
         throw new Error("taskkill failed");
       }
     });
-    let job = null;
-    await waitFor(() => {
-      job = findJobByTitle(tasks.dataDir, GATE_TITLE);
-      return job?.copilotPid && readFakeChildPids(tasks.binDir).length > 0;
-    }, timeoutMs);
-    const [[copilotPid, childPid]] = readFakeChildPids(tasks.binDir);
-    const review = await pending;
+    try {
+      const job = await waitForGateCopilot(tasks.dataDir, tasks.binDir);
+      const [[copilotPid, childPid]] = readFakeChildPids(tasks.binDir);
+      limit.fire();
+      const review = await pending;
 
-    assert.equal(review.ok, false);
-    assert.match(review.reason, /timed out after 14 minutes\. taskkill failed Run \/copilot:review/);
-    await waitFor(() => [job.pid, copilotPid, childPid].every((pid) => !isAlive(pid)), 10000);
-    const stopped = findJob(tasks.dataDir, job.id);
-    assert.deepEqual([stopped.status, stopped.pid, stopped.copilotPid], ["cancelled", null, null]);
+      assert.equal(review.ok, false);
+      assert.match(review.reason, /timed out after 14 minutes\. taskkill failed Run \/copilot:review/);
+      await waitFor(() => [job.pid, copilotPid, childPid].every((pid) => !isAlive(pid)), 10000);
+      const stopped = findJob(tasks.dataDir, job.id);
+      assert.deepEqual([stopped.status, stopped.pid, stopped.copilotPid], ["cancelled", null, null]);
+    } finally {
+      limit.restore();
+      killLeftCopilots(tasks.binDir);
+      await pending;
+    }
   });
 });
 
 test("a gate run that it stops cancels its job even when the companion saved the job as failed while it was being stopped", async () => {
-  for (const [stopBy, timeoutMs, reason] of [
-    ["limit", 8000, "The stop-time review timed out."],
-    ["signal", 60000, "The stop-time review was stopped."]
+  for (const [stopBy, reason] of [
+    ["limit", "The stop-time review timed out."],
+    ["signal", "The stop-time review was stopped."]
   ]) {
     const tasks = setUpTasks("hang", { cwd: makeRepo() });
     await withCompanionEnv(tasks.env, async () => {
@@ -151,23 +207,28 @@ test("a gate run that it stops cancels its job even when the companion saved the
         });
       };
 
-      const pending = runStopReview(tasks.cwd, { last_assistant_message: "Edited." }, { timeoutMs, terminateImpl });
-      let job = null;
-      await waitFor(() => {
-        job = findJobByTitle(tasks.dataDir, GATE_TITLE);
-        return job?.copilotPid && readFakeChildPids(tasks.binDir).length > 0;
-      }, Math.min(timeoutMs, 30000));
-      const [[copilotPid, childPid]] = readFakeChildPids(tasks.binDir);
-      if (stopBy === "signal") {
-        process.emit("SIGTERM", "SIGTERM");
-      }
-      const review = await pending;
+      const limit = holdGateLimit();
+      const pending = runStopReview(tasks.cwd, { last_assistant_message: "Edited." }, { terminateImpl });
+      try {
+        const job = await waitForGateCopilot(tasks.dataDir, tasks.binDir);
+        const [[copilotPid, childPid]] = readFakeChildPids(tasks.binDir);
+        if (stopBy === "signal") {
+          process.emit("SIGTERM", "SIGTERM");
+        } else {
+          limit.fire();
+        }
+        const review = await pending;
 
-      assert.equal(review.ok, false, stopBy);
-      await waitFor(() => [job.pid, copilotPid, childPid].every((pid) => !isAlive(pid)), 10000);
-      const stopped = findJob(tasks.dataDir, job.id);
-      assert.deepEqual([stopped.status, stopped.errorMessage, stopped.pid, stopped.copilotPid], ["cancelled", reason, null, null], stopBy);
-      assert.deepEqual(findPatchDirs(tasks.dataDir), [], stopBy);
+        assert.equal(review.ok, false, stopBy);
+        await waitFor(() => [job.pid, copilotPid, childPid].every((pid) => !isAlive(pid)), 10000);
+        const stopped = findJob(tasks.dataDir, job.id);
+        assert.deepEqual([stopped.status, stopped.errorMessage, stopped.pid, stopped.copilotPid], ["cancelled", reason, null, null], stopBy);
+        assert.deepEqual(findPatchDirs(tasks.dataDir), [], stopBy);
+      } finally {
+        limit.restore();
+        killLeftCopilots(tasks.binDir);
+        await pending;
+      }
     });
   }
 });
