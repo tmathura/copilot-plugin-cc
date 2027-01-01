@@ -2,6 +2,12 @@
 
 ## Copilot plugin
 
+### 1.0.67
+
+- On Windows, `/copilot:cancel` or the end of a Claude session could very rarely leave a running job alone. The reason is
+  that Windows can give a list of running things that misses one. Now the plugin looks a second time before it takes a job
+  as ended.
+
 ### 1.0.66
 
 - On Windows, a long session no longer ends with Bash refusing each command. Before, the plugin added its two session
