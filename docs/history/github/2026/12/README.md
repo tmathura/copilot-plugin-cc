@@ -89,7 +89,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #501: Find more forms of secrets in the sensitive-text check, and make it fast on repeated texts](issue-501.md), open
 - [Issue #502: Say that a failed review failed before showing its text](issue-502.md), open
 - [Issue #503: Clean up a session's jobs outside the time limit of the SessionEnd hook](issue-503.md), closed
-- [Issue #504: Write each session variable once to the env file](issue-504.md), open
+- [Issue #504: Write each session variable once to the env file](issue-504.md), closed
 - [Issue #505: Look twice before a missing pipe means an ended process](issue-505.md), open
 - [Issue #506: Give a slow taskkill more time on Windows](issue-506.md), open
 - [Issue #507: Report a damaged job list instead of an empty one](issue-507.md), open
