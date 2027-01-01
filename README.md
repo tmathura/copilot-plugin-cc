@@ -327,6 +327,7 @@ A row is short. The section behind its link has the details and all the limits.
 | When `/copilot:review` fails, its report and its summary say so first. The text that Copilot sent before is marked as raw | Correctness | [The answer](docs/architecture.md#the-answer) |
 | A job's summary skips headings, labels and rules | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | A `\` before a `\|` stays right in the table of active jobs | Correctness | [Status and result](docs/operations.md#status-and-result) |
+| When the job state cannot be read, `/copilot:status`, `/copilot:result`, `/copilot:cancel` and `/copilot:rescue` say so and give the reason | Correctness | [A message about the state lock](docs/operations.md#a-message-about-the-state-lock) |
 | One job log that cannot be read does not end `/copilot:status` | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | In `/copilot:adversarial-review`, the answer schema is in the prompt | Copilot: it has no setting for an output schema | [The answer](docs/architecture.md#the-answer) |
 | The plugin checks that answer against the schema | Copilot: it has no setting for an output schema | [The answer](docs/architecture.md#the-answer) |

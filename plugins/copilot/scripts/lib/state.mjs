@@ -11,7 +11,8 @@
 // tried again, and the next update frees one that could not be released; the name of the state folder comes
 // from the real path and is cut, and a folder that an older version named after a link stays in use; on
 // Windows, a volume that allows no hard link ends an update with an error that names it; a file of a
-// removed job that cannot be deleted is tried again by each later update with no deadline.
+// removed job that cannot be deleted is tried again by each later update with no deadline; listJobs gives an
+// error when the state file cannot be read.
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -226,8 +227,10 @@ export function loadState(cwd, options = {}) {
     }
     // An update must not save the empty default over job records that cancel still needs.
     if (options.strict) {
+      // Only a system error has a code. The file itself can then be good.
+      const advice = error?.code ? "Make it readable and retry; do not delete it." : "Fix or delete it and retry.";
       throw new Error(
-        `Cannot read the job state ${stateFile} (${error.message}). It was not changed. Fix or delete it and retry.`
+        `Cannot read the job state ${stateFile} (${error.message}). It was not changed. ${advice}`
       );
     }
     return defaultState();
@@ -741,7 +744,7 @@ export function upsertJob(cwd, jobPatch, options = {}) {
 }
 
 export function listJobs(cwd) {
-  return loadState(cwd).jobs;
+  return loadState(cwd, { strict: true }).jobs;
 }
 
 export function setConfig(cwd, key, value) {

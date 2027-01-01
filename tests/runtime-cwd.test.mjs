@@ -6,7 +6,16 @@ import assert from "node:assert/strict";
 
 import { readFakeVersionCalls } from "./fake-copilot-fixture.mjs";
 import { deadPid, git, makeTempDir, run } from "./helpers.mjs";
-import { SCRIPT, findJob, makeQueuedTask, makeRepo, readJobs, setUpTasks, withCompanionEnv } from "./runtime-helpers.mjs";
+import {
+  SCRIPT,
+  damageJobState,
+  findJob,
+  makeQueuedTask,
+  makeRepo,
+  readJobs,
+  setUpTasks,
+  withCompanionEnv
+} from "./runtime-helpers.mjs";
 
 const MISSING = "no-such-folder";
 const FILE = path.join("src", "app.js");
@@ -139,6 +148,19 @@ test("status, result and cancel refuse a deleted folder that has saved settings 
   const tasks = setUpTasks();
   const setup = tasks.companion(["setup", "--enable-review-gate", "--cwd", folder]);
   assert.equal(setup.status, 0, setup.stderr);
+  fs.rmSync(folder, { recursive: true });
+
+  const results = ["status", "result", "cancel"].map((command) => tasks.companion([command, "--cwd", folder]));
+
+  const error = `The --cwd folder does not exist or is not a folder: ${folder}\n`;
+  assert.deepEqual(results.map(({ stderr }) => stderr), [error, error, error]);
+  assert.deepEqual(results.map(({ status }) => status), [1, 1, 1]);
+});
+
+test("status, result and cancel refuse a deleted folder whose job state is damaged", async () => {
+  const folder = fs.realpathSync.native(makeTempDir());
+  const tasks = setUpTasks();
+  await damageJobState(tasks, folder);
   fs.rmSync(folder, { recursive: true });
 
   const results = ["status", "result", "cancel"].map((command) => tasks.companion([command, "--cwd", folder]));

@@ -14,6 +14,7 @@ import {
   SCRIPT,
   breakStops,
   brokenStopEnv,
+  damageJobState,
   findJob,
   isAlive,
   killLeftCopilots,
@@ -1281,4 +1282,38 @@ test("a job log that cannot be read does not hide any job from the status", asyn
   assert.equal(single.status, 0, single.stderr);
   assert.ok(single.stdout.includes(`Log: ${badLog}`), single.stdout);
   assert.doesNotMatch(single.stdout, /Progress:/);
+});
+
+test("status, result, cancel and the resume check name a damaged job state and its reason, and do not change it", async (t) => {
+  const tasks = setUpTasks();
+  const { stateFile, text, error } = await damageJobState(tasks);
+
+  for (const args of [
+    ["status"],
+    ["status", "task-gone"],
+    ["result"],
+    ["result", "task-gone"],
+    ["cancel"],
+    ["cancel", "task-gone"],
+    ["task-resume-candidate", "--json"]
+  ]) {
+    await t.test(args.join(" "), () => {
+      const result = tasks.companion(args);
+
+      assert.deepEqual([result.status, result.stdout, result.stderr], [1, "", error]);
+      assert.equal(fs.readFileSync(stateFile, "utf8"), text);
+    });
+  }
+});
+
+test("setup still gives its report when the job state is damaged", async () => {
+  const tasks = setUpTasks();
+  await damageJobState(tasks);
+
+  const result = tasks.companion(["setup", "--json"]);
+
+  assert.equal(result.status, 0, result.stderr);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.ready, true);
+  assert.equal(payload.reviewGateEnabled, false);
 });

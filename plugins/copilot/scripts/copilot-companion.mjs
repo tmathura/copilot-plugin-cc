@@ -59,6 +59,7 @@ import {
   hasPendingStop,
   isPlainId,
   listJobs,
+  loadState,
   resolveJobFile,
   resolveJobLogFile,
   resolveJobPatchDir,
@@ -268,8 +269,9 @@ function parseCommandInput(argv, config = {}) {
 }
 
 // No other --cwd reaches the jobs that are saved under the path of a deleted folder.
+// Not a strict read: with a damaged job state, the error must stay the one about the folder.
 function hasOwnJobs(folder) {
-  return resolveWorkspaceRoot(folder) === folder && listJobs(folder).length > 0;
+  return resolveWorkspaceRoot(folder) === folder && loadState(folder).jobs.length > 0;
 }
 
 function resolveCommandCwd(options = {}, acceptDeletedFolder = false) {

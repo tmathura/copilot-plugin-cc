@@ -37,6 +37,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/copilot-companion.mjs" task-resume-candidate
 - When the request continues a task (`--resume`, or the user chose continue), tell the subagent the mode of that task from the helper's `candidate.write`: a `--write` task when it is `true`, a read-only task when it is `false`. Put this note on its own line after the request, so that `--resume` stays at the start. Write it exactly as `Note for the subagent: the continued task is a --write task.` or `Note for the subagent: the continued task is read-only.` A Copilot thread keeps the mode it started in.
 - If the user chooses a new thread, add `--fresh` at the start of the request before routing to the subagent.
 - If the helper reports `available: false`, do not ask. Route normally.
+- If the helper says `Cannot read the job state`, show that message and stop. Do not run the subagent.
 
 Operating rules:
 

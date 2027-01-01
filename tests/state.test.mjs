@@ -435,6 +435,42 @@ test("updateState refuses to save over a state file it cannot parse", () => {
   assert.equal(fs.readFileSync(stateFile, "utf8"), "{ not json");
 });
 
+test("listJobs gives an empty list with no state file, and an error for a file with no JSON object", () => {
+  const workspace = makeTempDir();
+  const stateFile = resolveStateFile(workspace);
+  assert.deepEqual(listJobs(workspace), []);
+  fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+
+  for (const [text, reason] of [
+    ["{ not json", ".+"],
+    ["[]", "not a JSON object"]
+  ]) {
+    fs.writeFileSync(stateFile, text, "utf8");
+    assert.throws(
+      () => listJobs(workspace),
+      new RegExp(`Cannot read the job state ${escapeRegExp(stateFile)} \\(${reason}\\)\\. It was not changed\\. Fix or delete it and retry\\.`),
+      text
+    );
+  }
+});
+
+test("listJobs says not to delete a state file that the system cannot read", () => {
+  const workspace = makeTempDir();
+  const stateFile = resolveStateFile(workspace);
+  // A folder in its place gives a system error on each system.
+  fs.mkdirSync(stateFile, { recursive: true });
+  let reason;
+  try {
+    fs.readFileSync(stateFile, "utf8");
+  } catch (error) {
+    reason = error.message;
+  }
+
+  assert.throws(() => listJobs(workspace), {
+    message: `Cannot read the job state ${stateFile} (${reason}). It was not changed. Make it readable and retry; do not delete it.`
+  });
+});
+
 function stateWithPrunableJob(workspace) {
   const oldJob = addJobWithFiles(workspace, {
     id: "task-old",

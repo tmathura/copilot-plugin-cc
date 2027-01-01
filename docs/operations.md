@@ -390,9 +390,9 @@ you start a `--write` task again, check what the old one did, in your files and 
 `Cannot read the job state <file>` comes with the reason in brackets. The file was not changed.
 
 - When the file could not be opened, for example because another program uses it, solve that and run the
-  command again. The file is good, so do not delete it.
+  command again. The file is good, so do not delete it. The message then says this too.
 - When its text is damaged (a JSON error, or "not a JSON object"), `/copilot:status`, `/copilot:result` and
-  `/copilot:cancel` cannot find the jobs. Do the check above. Then make a copy of the file, and repair
+  `/copilot:cancel` give this message too. Do the check above. Then make a copy of the file, and repair
   it. When you cannot repair it, delete it. The plugin then starts with an empty job list, and the review gate is
   off: turn it on again with `/copilot:setup --enable-review-gate`.
 - While the file cannot be read, the review gate reviews nothing and does not stop Claude. Its hook writes "The
@@ -418,9 +418,10 @@ A run can also just take long, because a review and a task have no time limit. W
 - It says that the job is already `completed`, `failed` or `cancelled`, or that it stays so: read
   `/copilot:result <job id>` and the log.
 - It finds no job: nothing was stopped, so the old task can still run. Check the job id, the working folder and the
-  data folder, and run cancel again. When it still finds no job, the state file can be damaged, or the job was
-  removed. Before you start the task again, look for the processes of this one job as step 2 of
+  data folder, and run cancel again. When it still finds no job, the job was removed.
+  Before you start the task again, look for the processes of this one job as step 2 of
   [the check](#a-message-about-the-state-lock) says, and leave all others.
+- It says `Cannot read the job state`: do what [the part on this message](#a-message-about-the-state-lock) says.
 - It says that a process could not be stopped: do what the message says, until none is left. The old task can
   still change files until then.
 - It cancelled the job: open the log file that `/copilot:status <job id>` names after `Log:`. A line
