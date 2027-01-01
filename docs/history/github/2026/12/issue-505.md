@@ -2,17 +2,17 @@
 kind: "issue"
 number: 505
 title: "Look twice before a missing pipe means an ended process"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-31T21:49:51Z"
-updated_at: "2026-12-31T22:00:09Z"
-closed_at: null
+updated_at: "2027-01-01T04:07:18Z"
+closed_at: "2027-01-01T04:00:05Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/505"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,38]
+body_lines: [10,51]
 ---
 
 # Issue #505: Look twice before a missing pipe means an ended process
@@ -49,6 +49,35 @@ A pipe that exists is found, also while many programs start and stop. A process 
 
 ## Acceptance criteria
 
-- [ ] A test shows that one list that misses the pipe does not make a living process count as ended. The test fails before the fix.
-- [ ] A test shows that a pipe that is missing in both lists counts as gone.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test shows that one list that misses the pipe does not make a living process count as ended. The test fails before the fix.
+- [x] A test shows that a pipe that is missing in both lists counts as gone.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+
+## Plan comparison
+
+Codex and Copilot CLI each wrote a plan from this issue alone.
+
+- **Same in all three plans:** one list counts as proof that a pipe is gone. The fix is a second read at once in `pipeExists`, with no wait, no connect and no change in a caller. Tests with a stand-in for the list: missed once, missed twice, and there at once. Patch release 1.0.67.
+- **Only in Claude's plan:** tests for `isKnownReuse` (the owner of the state lock) and for the pipe of a new child. The reason: each is a caller with its own damage, and the second one is the likely reason of a failed test run on 2027-01-01.
+- **Taken from the others:** the check that a name in the first list costs no second read (both).
+- **Refactor:** none.
+
+Plan review: 1 round, Codex needs-attention, Copilot CLI approve; exit: no finding changed a requirement or a contract
+
+Bug notes: .specify/bugs/505-look-twice-missing-pipe/
+
+***
+
+**Comment** by `tmathura`, 2027-01-01T03:33:23Z, https://github.com/tmathura/copilot-plugin-cc/issues/505#issuecomment-8272177374
+
+Plan review round 1 (2027-01-01): Codex needs-attention, 4 findings; Copilot CLI approve
+
+fixed: Codex: the failed test run does not prove a miss of the list, and the notes do not say that only a mark with no time of its save is refused at once
+
+fixed: Codex: the notes do not say which tests fail before the fix
+
+fixed: Codex: one measurement of the list is no proof that the time limits always hold
+
+fixed: Codex: no test for a second read that fails, and the release run is not named
+
+loop ended: no finding changed a requirement or a contract
