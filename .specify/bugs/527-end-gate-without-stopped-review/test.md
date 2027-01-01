@@ -13,7 +13,7 @@ test suite had no failures.
 
 ## Checks Performed
 
-All on Windows (Node 24), on commit 336d9f35 with an uncommitted correction of text in `docs/operations.md`, `assessment.md` and `fix.md`, unless a row says Linux.
+All on Windows (Node 24), on commit bc348535 with an uncommitted correction of text in `docs/operations.md`, `assessment.md` and `fix.md`, unless a row says Linux.
 No code and no test changed since the Linux runs.
 
 | Check | Command / Action | Result | Notes |

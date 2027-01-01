@@ -79,3 +79,11 @@ fixed: CodeRabbit: the operations guide says that the answer always names the ca
 
 fixed: CodeRabbit: the assessment says that the job of a companion that goes on is always cancelled and keeps its process id, also when no job was saved
 ```
+
+### PR review round 5 (2027-01-01, head bc348535): Codex needs-attention, 1 findings; Copilot CLI approve
+
+```text
+PR review round 5 (2027-01-01, head bc348535): Codex needs-attention, 1 findings; Copilot CLI approve
+
+fixed: Codex: the answer names no cancel command either when the saved job can be read but not updated, and the operations guide does not name that case
+```

@@ -45,8 +45,9 @@ ended the call does nothing. The answer and its errors do not change.
 
 What happens to the companion then:
 
-- On Linux and macOS it goes on without the hook, as its error text says ("could not be stopped"). When its job was saved and can be read, the job is cancelled already and keeps the
-  process id, so `/copilot:cancel <job id>` can stop it later. Without such a job, nothing names it. When it writes its answer to the closed pipe, it ends with an error that nobody sees.
+- On Linux and macOS it goes on without the hook, as its error text says ("could not be stopped"). When the hook could mark its job cancelled, the job keeps the
+  process id, and the answer names `/copilot:cancel <job id>`, which can stop it later. When it could not (no saved job yet, or a job state that cannot be read or
+  written), the answer names no command. When it writes its answer to the closed pipe, it ends with an error that nobody sees.
 - On Windows it ends together with the hook, because Node ends its children that are not detached. This is so today too, when Claude Code ends the hook.
 
 **Refactor that the fix needs**: the move. Principle III does not let the hook import `lib/prompt-mode.mjs`, and a copy is not allowed. The present callers
