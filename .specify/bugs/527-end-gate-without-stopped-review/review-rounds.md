@@ -119,3 +119,13 @@ PR review round 9 (2027-01-02, head a0e00fd8): unknown needs-attention, 1 findin
 
 fixed: unknown: on Windows the cleanup of the new test ends processes by their number and can stop another program (rejected in code review round 1 as a rare case, now with new evidence, found while looking for the cause of two failed Windows CI jobs, which is still not known. Windows gave the same number to two processes 15 to 24 times in a run of four test files)
 ```
+
+### PR review round 10 (2027-01-02, head 901aa19f): Codex needs-attention, 1 findings; Copilot CLI approve
+
+```text
+PR review round 10 (2027-01-02, head 901aa19f): Codex needs-attention, 1 findings; Copilot CLI approve
+
+rejected: Codex: on Windows Node can start a child without putting it in its job object, so a process of the new test can survive when the cleanup ends nothing there: rare case: it needs a system that runs the tests in a job with UI limits. On Windows no process was left, also after the forced kill of a hook that hangs. A fake process that stays does less harm than a kill of a wrong process
+
+loop ended: no finding changed a requirement or a contract
+```
