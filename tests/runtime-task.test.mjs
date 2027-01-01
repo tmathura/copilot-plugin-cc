@@ -443,6 +443,21 @@ for (const [name, behavior, answer, output, reason] of [
   });
 }
 
+for (const [args, start] of [[["task", "look at it"], "Task failed: "], [["review"], "Review failed: "]]) {
+  test(`the summary of a ${args[0]} with a too old Copilot says that it failed, and why`, () => {
+    const { companion, dataDir } = setUpTasks("old-version", { cwd: makeRepo() });
+    const result = companion(args);
+
+    assert.deepEqual([result.status, result.stdout], [1, ""]);
+    const [job] = readJobs(dataDir);
+    assert.match(job.errorMessage, /^Copilot CLI 1\.0\.92 is not supported\. .*rerun `\/copilot:setup`\.$/);
+    assert.ok(result.stderr.endsWith(`${job.errorMessage}\n`), result.stderr);
+    assert.deepEqual([job.status, job.summary], ["failed", `${start}${job.errorMessage}`]);
+    const status = companion(["status", job.id]);
+    assert.ok(status.stdout.includes(`Summary: ${job.summary}\n`), status.stdout);
+  });
+}
+
 test("cancel stops a review whose companion leads no process group, also after that companion was killed", async () => {
   for (const killFirst of [false, true]) {
     const repo = makeLargeRepo();

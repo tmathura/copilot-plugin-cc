@@ -19,6 +19,7 @@ import {
   isAlive,
   killLeftCopilots,
   makeQueuedTask,
+  readJobs,
   setUpTasks,
   waitFor,
   waitForCopilotStart,
@@ -771,6 +772,39 @@ test("a run with no result, a failed result, or an error after its result still 
         killLeftCopilots(tasks.binDir);
       }
     });
+  }
+});
+
+test("the summary of a failed task names a Copilot that still runs, and a cancel puts the request back", async () => {
+  const request = "look at the null check";
+  const failedResult = JSON.stringify({ type: "result", exitCode: 1 });
+  const tasks = setUpTasks("hang-after-result", { env: { FAKE_COPILOT_AFTER_RESULT: failedResult } });
+  try {
+    const task = tasks.companion(["task", request], brokenStopEnv());
+
+    assert.equal(task.status, 1);
+    const [{ id }] = readJobs(tasks.dataDir);
+    const [[copilotPid]] = readFakeChildPids(tasks.binDir);
+    const stopError = `Copilot (process ${copilotPid}) could not be stopped: the stop failed`;
+    await withCompanionEnv(tasks.env, async ({ cancelJob }) => {
+      const { readJobFile, resolveJobFile } = await import("../plugins/copilot/scripts/lib/state.mjs");
+      const readRecords = () => [findJob(tasks.dataDir, id), readJobFile(resolveJobFile(tasks.cwd, id))];
+      for (const record of readRecords()) {
+        assert.deepEqual([record.status, record.copilotPid, record.errorMessage], ["failed", copilotPid, stopError]);
+        assert.deepEqual([record.summary, record.runSummary], [stopError, request]);
+      }
+      const status = tasks.companion(["status", id]).stdout;
+      assert.ok(status.includes(`Summary: ${stopError}\n`), status);
+
+      await cancelJob(tasks.cwd, id, { terminateImpl: async () => {} });
+
+      for (const record of readRecords()) {
+        assert.deepEqual([record.status, record.copilotPid, record.errorMessage], ["failed", null, stopError]);
+        assert.deepEqual([record.summary, "runSummary" in record], [request, false]);
+      }
+    });
+  } finally {
+    killLeftCopilots(tasks.binDir);
   }
 });
 

@@ -2,6 +2,13 @@
 
 ## Copilot plugin
 
+### 1.0.72
+
+- When a task or a review ends with an error, for example because the Copilot CLI is too old, its summary in
+  `/copilot:status` now says that it failed, and why. Before, it was the text of the request, or the name of the review.
+- When Copilot could not be stopped, the summary names that process.
+- What the command itself prints did not change.
+
 ### 1.0.71
 
 - On a busy Windows computer, `taskkill`, the Windows command that stops a process, can need more than 5 seconds. The

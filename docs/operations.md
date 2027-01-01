@@ -51,9 +51,10 @@ stateDiagram-v2
   `## Review`, `**Findings**` or `---`, and takes the first line that says something. A bold sentence is kept
   without its `**`. Copilot's `/review` changes its format from run to run and often starts with such a
   line. Codex's review starts with a plain sentence, so Codex takes the first line.
-  The summary of a task that failed is `Task failed:` and the first line of the reason. When only the stop of
-  Copilot failed, it is that error alone. Codex shows the first line of the answer, which can read like a
-  success.
+  The summary of a task that failed is `Task failed:` and the first line of the reason. A task or a review that
+  ended with an error, for example because the Copilot CLI is too old, has the same form, and a review starts
+  with `Review failed:`. When Copilot could not be stopped, the summary is that error alone. Codex shows the
+  first line of the answer, which can read like a success, or the request.
   A `/copilot:review` that failed is different too: see [The answer](architecture.md#the-answer).
 - The active jobs table in `/copilot:status` doubles the backslashes just before a `|` in a cell, then
   escapes the `|`, so a value that holds `\|` stays in its own cell. Codex escapes only the `|`, so `\|`
