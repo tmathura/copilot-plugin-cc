@@ -13,5 +13,7 @@ Built by `npm run history`. Do not edit.
 - 2027-01-01: [#518 Stop two tests with a fixed time from failing on a slow computer](ticket-518.md). Commit `c51f67f`, PR #519, merged, not a release.
 - 2027-01-01: [#507 Report a damaged job list instead of an empty one](ticket-507.md). Commit `8c555a5`, PR #521, released as v1.0.69 (release, release run).
 - 2027-01-01: [Release run v1.0.69](release-run-v1.0.69.md), PR #521.
+- 2027-01-01: [#517 Name the failure in the summary of a failed task](ticket-517.md). Commit `b99d454`, PR #523, released as v1.0.70 (release, release run).
+- 2027-01-01: [Release run v1.0.70](release-run-v1.0.70.md), PR #523.
 
 The raw copies of this month: [list](../../github/2027/01/README.md).

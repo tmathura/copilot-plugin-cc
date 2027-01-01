@@ -2,16 +2,19 @@
 
 Built by `npm run history`. Do not edit.
 
-- [Issue #517: Name the failure in the summary of a failed task](issue-517.md), open
+- [Issue #517: Name the failure in the summary of a failed task](issue-517.md), closed
 - [Issue #518: Stop two tests with a fixed time from failing on a slow computer](issue-518.md), closed
+- [Issue #524: Name the error in the summary of a job that ended with an error](issue-524.md), open
 - [PR #510: \[#503\] Clean up a session's jobs in a detached process](pull-510.md), merged
 - [PR #512: \[#504\] Write each session variable once to the env file](pull-512.md), merged
 - [PR #514: \[#505\] Look twice before a missing pipe means an ended process](pull-514.md), merged
 - [PR #516: \[#502\] Say first that a review failed](pull-516.md), merged
 - [PR #519: \[#518\] Stop fixed times in two test files from failing a slow PC](pull-519.md), merged
 - [PR #521: \[#507\] Report a damaged job list instead of an empty one](pull-521.md), merged
+- [PR #523: \[#517\] Name the failure in the summary of a failed task](pull-523.md), merged
 - [Release v1.0.65](release-v1.0.65.md), published
 - [Release v1.0.66](release-v1.0.66.md), published
 - [Release v1.0.67](release-v1.0.67.md), published
 - [Release v1.0.68](release-v1.0.68.md), published
 - [Release v1.0.69](release-v1.0.69.md), published
+- [Release v1.0.70](release-v1.0.70.md), published
