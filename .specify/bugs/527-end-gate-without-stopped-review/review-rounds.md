@@ -27,3 +27,17 @@ fixed: Codex: the Constitution Check does not say that macOS is not checked, bec
 
 loop ended: no finding changed a requirement or a contract
 ```
+
+## Code review rounds
+
+### Code review round 1 (2027-01-01, head 765ce28f): Codex needs-attention, 1 findings; Copilot CLI needs-attention, 1 findings; code-review approve; docs check approve
+
+```text
+Code review round 1 (2027-01-01, head 765ce28f): Codex needs-attention, 1 findings; Copilot CLI needs-attention, 1 findings; code-review approve; docs check approve
+
+rejected: Codex: the cleanup of the new test can stop another program that got the process id of a companion that had ended, and it does not check that each process is gone: rare case: the test looks if the process is alive right before each stop, as the other tests do with their leftovers, and on Linux no process was left after the run
+
+rejected: Copilot CLI: the new test lets the hook take up to 20 seconds and does not check that it ends within a few seconds: by design: without the fix the hook never ends by itself in the test, and a shorter limit would fail on a slow computer with no fault in the code
+
+loop ended: no finding changed a requirement or a contract
+```
