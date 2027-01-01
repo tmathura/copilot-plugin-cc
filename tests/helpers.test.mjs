@@ -48,7 +48,7 @@ const node = (source, options) => run(process.execPath, ["-e", source], options)
 node('console.log("other-" + "start")');
 test("passes", () => { node('console.log("other-" + "test")'); });
 test("json", () => {
-  JSON.parse(node('console.error("json-" + "stderr"); process.exitCode = 3', { input: "secret-input" }).stdout);
+  JSON.parse(node('console.error("json-" + "stderr"); process.exitCode = 3', { input: "secret-input", env: { ...process.env, COMMAND_VALUE: "secret-option" } }).stdout);
 });
 test("status", () => {
   assert.equal(node('console.log("status-" + "stdout"); console.error("status-" + "stderr"); process.exitCode = 4').status, 0);
