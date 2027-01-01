@@ -133,9 +133,10 @@ test("a queued job of a closed session stays queued when its log cannot be writt
 test("a worker runs a queued job of a resumed session, which closed before the job was made", async () => {
   const tasks = setUpTasks();
   await withCompanionEnv(tasks.env, async ({ enqueueBackgroundTask }) => {
+    const { processStartedAtMs } = await import("../plugins/copilot/scripts/lib/state.mjs");
     const { job, request } = makeQueuedTask(tasks.cwd);
     job.sessionId = "resumed-session";
-    await closeSession(tasks.cwd, job.sessionId, new Date(Date.now() - 60000).toISOString());
+    await closeSession(tasks.cwd, job.sessionId, new Date(processStartedAtMs() - 1000).toISOString());
     await enqueueBackgroundTask(tasks.cwd, job, request, { spawnWorkerImpl: () => ({ pid: 424242 }) });
 
     const worker = tasks.companion(["task-worker", "--job-id", job.id]);
@@ -1023,8 +1024,10 @@ test(
   }
 );
 
-test("a companion's stop that hangs does not keep Copilot's stop from starting", { timeout: 30000 }, async () => {
+test("a companion's stop that hangs does not keep Copilot's stop from starting", { timeout: 30000 }, async (t) => {
   const { stopJobProcesses } = await import("../plugins/copilot/scripts/lib/tracked-jobs.mjs");
+  // On a clock of its own, a computer that stands still for a moment cannot make the stop late.
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
   // With less than 1 second left, Copilot's stop still starts before the deadline.
   for (const timeLeftMs of [Infinity, 800]) {
     const deadline = Date.now() + timeLeftMs;
@@ -1032,7 +1035,7 @@ test("a companion's stop that hangs does not keep Copilot's stop from starting",
     let endCompanionStop;
 
     // The companion's stop ends only once Copilot's stop has started.
-    await stopJobProcesses(
+    const stopping = stopJobProcesses(
       { pid: 111111, copilotPid: 222222 },
       (key) => {
         started.push(key);
@@ -1046,7 +1049,14 @@ test("a companion's stop that hangs does not keep Copilot's stop from starting",
         });
       },
       deadline
-    ).then(({ outcomes }) => assert.deepEqual(outcomes.map(({ status }) => status), ["fulfilled", "fulfilled"]));
+    );
+    for (let waitedMs = 0; !started.includes("copilotPid"); waitedMs += 50) {
+      assert.ok(waitedMs < 5000, "Copilot's stop did not start");
+      t.mock.timers.tick(50);
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    const { outcomes } = await stopping;
+    assert.deepEqual(outcomes.map(({ status }) => status), ["fulfilled", "fulfilled"]);
 
     assert.deepEqual(started, ["pid", "copilotPid"]);
   }
