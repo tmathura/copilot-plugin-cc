@@ -17,7 +17,7 @@ import {
 import { withReviewPatches } from "../plugins/copilot/scripts/copilot-companion.mjs";
 import { collectReviewContext, resolveReviewTarget } from "../plugins/copilot/scripts/lib/git.mjs";
 import { resolveJobPatchDir } from "../plugins/copilot/scripts/lib/state.mjs";
-import { DIFF_ARGS, git, gitBytes, initGitRepo, makeTempDir, run } from "./helpers.mjs";
+import { DIFF_ARGS, git, gitBytes, initGitRepo, makeTempDir, noteChild, run } from "./helpers.mjs";
 import {
   PLUGIN_ROOT,
   REVIEW_JSON,
@@ -494,12 +494,14 @@ test(
       const binDir = makeTempDir();
       const dataDir = makeTempDir();
       const { recordPath } = installFakeCopilot(binDir, behavior);
-      const companion = spawn(process.execPath, [SCRIPT, "adversarial-review"], {
+      const args = [SCRIPT, "adversarial-review"];
+      const companion = spawn(process.execPath, args, {
         cwd: repo,
         env: buildEnv(binDir, { CLAUDE_PLUGIN_DATA: dataDir }),
-        stdio: "ignore"
+        stdio: ["ignore", "pipe", "pipe"]
       });
-      const exited = new Promise((resolve) => companion.on("exit", (code) => resolve(code)));
+      noteChild(companion, process.execPath, args);
+      const exited = new Promise((resolve) => companion.on("close", (code) => resolve(code)));
       // A stop that does not work must fail the test, not hang it.
       const fallback = setTimeout(() => companion.kill("SIGKILL"), 15000);
       await waitFor(() =>
@@ -698,8 +700,10 @@ test("a finished review comes back when the report of the busy patch folder fail
 test("a signal while Copilot runs ends the review with its exit code when the patch folder cannot be removed", async () => {
   for (const [signal, exitCode] of [["SIGTERM", 143], ["SIGINT", 130]]) {
     const { binDir, dataDir, cwd, env } = setUpTasks("hang", { cwd: makeLargeRepo(), env: busyPatchFolderEnv() });
-    const companion = spawn(process.execPath, [SCRIPT, "review"], { cwd, env, stdio: ["ignore", "ignore", "ignore", "ipc"] });
-    const exited = new Promise((resolve) => companion.on("exit", (code) => resolve(code)));
+    const args = [SCRIPT, "review"];
+    const companion = spawn(process.execPath, args, { cwd, env, stdio: ["ignore", "pipe", "pipe", "ipc"] });
+    noteChild(companion, process.execPath, args);
+    const exited = new Promise((resolve) => companion.on("close", (code) => resolve(code)));
     // A stop that does not work must fail the test, not hang it.
     const fallback = setTimeout(() => companion.kill("SIGKILL"), 30000);
     try {
