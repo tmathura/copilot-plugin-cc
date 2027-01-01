@@ -61,3 +61,9 @@ rejected: Codex: when the hook hangs before its companion has saved its job, the
 
 loop ended: no finding changed a requirement or a contract
 ```
+
+### PR review round 3 (2027-01-01, head 2f873bb5): code-review approve; docs check approve
+
+```text
+PR review round 3 (2027-01-01, head 2f873bb5): code-review approve; docs check approve
+```
