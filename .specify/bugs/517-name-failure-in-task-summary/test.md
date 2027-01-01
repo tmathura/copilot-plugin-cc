@@ -8,18 +8,19 @@
 
 ## Summary
 
-The bug does not reproduce. The summary of each failed task now starts with `Task failed: ` and gives the reason.
-The summary of a task that succeeded did not change. The code from before the fix still gives the answers of the
-assessment. The test run had no failed test.
+The bug does not reproduce. The summary of each failed task in the reproduction starts with `Task failed: ` and gives
+the reason. The summary of a task that succeeded did not change. The code from before the fix still gives the answers of
+the assessment. The test run had no failed test.
 
 ## Checks Performed
 
-All on Windows, with Git Bash and Node 24.18.0. The checks ran on commit 941606d1 plus the uncommitted change.
+All on Windows, with Git Bash and Node 24.18.0. The checks ran on commit e76d0542 plus the uncommitted change of review
+round 1.
 
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|
 | Reproduction (post-fix) | a script in a temp folder runs a task with the fake Copilot, in temp folders | pass | the three failed tasks say `Task failed: `; the `ok` task is as before |
-| Reproduction (before the fix) | the same script on a copy of the old code | pass | all four rows match the table in the assessment |
+| Reproduction (before the fix) | the same script on a copy of the code of commit 941606d1 | pass | all four rows match the table in the assessment |
 | New tests, the review summary test and the stop error test | `node --test --test-name-pattern=<three patterns>` on three test files | pass | 5 of 5 |
 | New tests without the fix | not run here | not-run | fix.md says that the three new tests failed before the fix |
 | Install | `npm ci --include=dev` | pass | exit code 0 |
@@ -51,6 +52,7 @@ The end of the printed output was the same before and after the fix.
 
 - A real Copilot run that fails was not checked. Only the fake Copilot was used.
 - Not run on Linux or macOS.
+- A run that ends with a thrown error keeps the text of the request as its summary, as before (fix.md, Follow-ups).
 
 ## Recommendation
 

@@ -50,8 +50,10 @@ All on Windows.
 
 ## Deviations from Assessment
 
-None.
+- 2027-01-01, review round 1: the file header of `copilot-companion.mjs` now names the summary of a failed task, and `docs/operations.md`
+  says what the summary is when only the stop of Copilot failed. No behaviour changed.
 
 ## Follow-ups
 
-None.
+- When a run ends with a thrown error, for example when a failed run cannot be stopped, the summary stays the text of the request, as before.
+  Tasks and reviews share that code. It gets its own ticket.

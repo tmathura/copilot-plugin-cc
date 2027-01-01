@@ -21,3 +21,19 @@ loop ended: no finding changed a requirement or a contract
 ```
 
 ## Code review rounds
+
+### Code review round 1 (2027-01-01, head e76d0542): code-review approve; docs check needs-attention, 2 findings; Codex needs-attention, 1 finding; Copilot CLI needs-attention, 1 finding
+
+```text
+Code review round 1 (2027-01-01, head e76d0542): code-review approve; docs check needs-attention, 2 findings; Codex needs-attention, 1 finding; Copilot CLI needs-attention, 1 finding
+
+fixed: docs check: the file header of `copilot-companion.mjs` does not name the summary of a failed task
+
+fixed: docs check: `docs/operations.md` does not say what the summary is when only the stop of Copilot failed
+
+rejected: Codex: when a failed run ends with a thrown error, the summary stays the text of the request: out of scope: `main` does the same for tasks and reviews in code that they share, the issue names only the summary in `executeTaskRun`, and the text of the request does not read like a success; it gets its own ticket
+
+rejected: Copilot CLI: when a failed run ends with a thrown error, the summary stays the text of the request: out of scope: `main` does the same for tasks and reviews in code that they share, the issue names only the summary in `executeTaskRun`, and the text of the request does not read like a success; it gets its own ticket
+
+loop ended: no finding changed a requirement or a contract
+```

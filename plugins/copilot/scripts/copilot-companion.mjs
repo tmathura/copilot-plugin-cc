@@ -24,7 +24,7 @@
 // for status, result and cancel when a deleted folder has jobs of its own.
 // The tag around the repo text in a review prompt is new for each prompt, and the name of the base branch stands
 // only inside it.
-// The report and the summary of a failed native review say that it failed, and why.
+// The report and the summary of a failed native review say that it failed, and why. So does the summary of a failed task.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
