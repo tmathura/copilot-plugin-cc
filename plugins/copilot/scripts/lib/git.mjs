@@ -14,7 +14,8 @@
 // target, and only the auto scope reads the working tree to choose the target; the arguments of the
 // call that finds the repository root are exported, for a caller that runs git with a time limit; the
 // text of an untracked file keeps its white space at the end, and a note says when it has no final new
-// line; the fence around that text is longer than any run of backticks in it; the diff stat keeps the
+// line; the fence around that text is longer than any run of backticks in it, and the function that makes
+// this fence is exported; the diff stat keeps the
 // leading space of its first line; git uses no colour, whatever the user's settings; git starts no
 // program to check commit signatures; a patch shows the commits of a changed submodule, not the file
 // changes in it, so that git starts no program from the submodule's config; git fetches no missing
@@ -423,6 +424,12 @@ function isOutsideWorkTree(root, file) {
   );
 }
 
+// A run of backticks in the text that is as long as the fence could end the block early.
+export function codeFence(text) {
+  const runs = text.match(/`+/g) ?? [];
+  return "`".repeat(runs.map((run) => run.length).reduce((longest, length) => Math.max(longest, length), 2) + 1);
+}
+
 function formatUntrackedFile(cwd, relativePath) {
   const absolutePath = path.join(cwd, relativePath);
   let stat;
@@ -459,9 +466,7 @@ function formatUntrackedFile(cwd, relativePath) {
   }
 
   const text = buffer.toString("utf8");
-  // A run of backticks in the text that is as long as the fence could end the block early.
-  const runs = text.match(/`+/g) ?? [];
-  const fence = "`".repeat(runs.map((run) => run.length).reduce((longest, length) => Math.max(longest, length), 2) + 1);
+  const fence = codeFence(text);
   // An empty file gets no line, so that it does not look like a file with one empty line.
   const lines = [`### ${relativePath}`, fence, ...(text ? [text.replace(/\n$/, "")] : []), fence];
   if (text && !text.endsWith("\n")) {

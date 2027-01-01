@@ -1,6 +1,6 @@
 {
   "name": "copilot",
-  "version": "1.0.67",
+  "version": "1.0.68",
   "description": "Use GitHub Copilot from Claude Code to review code or delegate tasks.",
   "author": {
     "name": "tmathura"

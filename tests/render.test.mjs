@@ -3,7 +3,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { renderCancelReport, renderJobStatusReport, renderReviewResult, renderStatusReport, renderStoredJobResult } from "../plugins/copilot/scripts/lib/render.mjs";
+import {
+  renderCancelReport,
+  renderJobStatusReport,
+  renderNativeReviewResult,
+  renderReviewResult,
+  renderStatusReport,
+  renderStoredJobResult
+} from "../plugins/copilot/scripts/lib/render.mjs";
 
 // Splits a Markdown table row as CommonMark reads it: a backslash escapes the next character, so only
 // a pipe that is not escaped ends a cell.
@@ -65,6 +72,57 @@ test("renderReviewResult says that a second try was made in each of its outputs,
     assert.match(output, note);
     assert.doesNotMatch(renderReviewResult(result, meta), /first try/);
   }
+});
+
+const NATIVE_META = { reviewLabel: "Review", targetLabel: "working tree diff", reasoningSummary: ["Looked at the request."] };
+
+test("renderNativeReviewResult says first that a review failed, then why, then shows its text as raw", () => {
+  const cases = [
+    ["No issues found so far.", "model request failed", "```", "```"],
+    ["Fix:\n````js\nrun();\n````\nDone.", "bad answer:\n```\n{}\n```", "````", "`````"]
+  ];
+  for (const [stdout, stderr, stderrFence, rawFence] of cases) {
+    assert.equal(
+      renderNativeReviewResult({ status: 1, stdout, stderr }, NATIVE_META),
+      [
+        "# Copilot Review",
+        "",
+        "Target: working tree diff",
+        "",
+        "Copilot review failed.",
+        "",
+        "stderr:",
+        "",
+        `${stderrFence}text`,
+        stderr,
+        stderrFence,
+        "",
+        "Raw final message:",
+        "",
+        `${rawFence}text`,
+        stdout,
+        rawFence,
+        "",
+        "Reasoning:",
+        "- Looked at the request.",
+        ""
+      ].join("\n")
+    );
+  }
+});
+
+test("renderNativeReviewResult shows no raw block for a failed review without a text", () => {
+  assert.equal(
+    renderNativeReviewResult({ status: 1, stdout: "", stderr: "model request failed" }, { ...NATIVE_META, reasoningSummary: [] }),
+    "# Copilot Review\n\nTarget: working tree diff\n\nCopilot review failed.\n\nstderr:\n\n```text\nmodel request failed\n```\n"
+  );
+});
+
+test("renderNativeReviewResult shows the text of a review that succeeded as it is, then its warning", () => {
+  assert.equal(
+    renderNativeReviewResult({ status: 0, stdout: "No issues found.", stderr: "a warning" }, { ...NATIVE_META, reasoningSummary: [] }),
+    "# Copilot Review\n\nTarget: working tree diff\n\nNo issues found.\n\nstderr:\n\n```text\na warning\n```\n"
+  );
 });
 
 test("renderStoredJobResult prefers rendered output for structured review jobs", () => {

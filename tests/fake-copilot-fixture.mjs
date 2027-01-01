@@ -31,6 +31,8 @@ export const NOT_LOGGED_IN_STDERR = [
 //   truncated           exits 1 before the result event
 //   fail                sends reasoning, FAKE_COPILOT_ANSWER if set, a result with exitCode 1, then
 //                       exits 1
+//   fail-silent         sends FAKE_COPILOT_ANSWER if set and a result with exitCode 2, then exits 2 with
+//                       nothing on stderr
 //   forbidden-tool      sends FAKE_COPILOT_ANSWER if set, starts a child and the create tool (or
 //                       FAKE_COPILOT_TOOL), then runs until killed
 //   no-final-message    a turn with a message (FAKE_COPILOT_ANSWER if set), then a last turn with
@@ -243,6 +245,14 @@ process.stdin.on("end", () => {
       process.stderr.write("\\nfake copilot: model request failed\\n\\n");
       emitResult(1);
       process.exit(1);
+      break;
+    case "fail-silent":
+      emit({ type: "assistant.turn_start", data: { turnId: "0" } });
+      if (process.env.FAKE_COPILOT_ANSWER) {
+        emit({ type: "assistant.message", data: { content: process.env.FAKE_COPILOT_ANSWER } });
+      }
+      emitResult(2);
+      process.exit(2);
       break;
     case "forbidden-tool":
       emit({ type: "assistant.turn_start", data: { turnId: "0" } });
