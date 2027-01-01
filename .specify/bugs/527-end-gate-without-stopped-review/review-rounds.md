@@ -67,3 +67,15 @@ loop ended: no finding changed a requirement or a contract
 ```text
 PR review round 3 (2027-01-01, head 2f873bb5): code-review approve; docs check approve
 ```
+
+### PR review round 4 (2027-01-01, head 336d9f35): Copilot (GitHub) no open issues, 1 findings (review 6586092306); CodeRabbit comments, 2 findings (review 6586100267)
+
+```text
+PR review round 4 (2027-01-01, head 336d9f35): Copilot (GitHub) no open issues, 1 findings (review 6586092306); CodeRabbit comments, 2 findings (review 6586100267)
+
+fixed: Copilot (GitHub): a check is needed if the documented retry guidance matches the hook when the job state is not available
+
+fixed: CodeRabbit: the operations guide says that the answer always names the cancel command, but it does not when the job state cannot be read or no job has been saved yet
+
+fixed: CodeRabbit: the assessment says that the job of a companion that goes on is always cancelled and keeps its process id, also when no job was saved
+```

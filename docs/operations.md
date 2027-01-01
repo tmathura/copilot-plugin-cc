@@ -303,8 +303,8 @@ is not stopped.
   stopped, it stops the companion, the Copilot process and their children, and marks the job cancelled.
   Codex stops only the companion and leaves the job marked as running.
   When the companion cannot be stopped, the hook still ends right after its answer. On Linux and macOS the
-  companion can then go on, and the answer names the `/copilot:cancel` command for it. On Windows it ends with the
-  hook.
+  companion can then go on. The answer names the `/copilot:cancel` command for it, unless the companion has not
+  saved its job yet or the job state cannot be read. On Windows it ends with the hook.
 - If a review gate hook is killed outright, or cannot delete its patch folder, a later gate tries to
   delete the folder. A folder that cannot be deleted does not stop the gate.
 

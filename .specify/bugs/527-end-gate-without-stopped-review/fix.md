@@ -53,6 +53,8 @@ All on Windows.
 - 2027-01-01, PR review round 1: the cleanup of the new test now has the same guard of 20 seconds as the test itself. Before, a hook that hung in
   its start could not read the cleanup message, and the test run did not end. When the wait for Copilot fails, the cleanup now also takes the
   companion's process id from the saved job.
+- 2027-01-01, PR review round 4: `docs/operations.md` and the assessment said that the answer always names `/copilot:cancel`. It does not when the
+  companion has not saved its job yet, or when the job state cannot be read. Both texts now say so. No code changed.
 
 ## Follow-ups
 
