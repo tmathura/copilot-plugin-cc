@@ -4,7 +4,8 @@
 // run id and the start time of its companion; the job log is owner-only on macOS and Linux; each saved
 // pid has a mark that names its process, and cancel and SessionEnd share how a job's processes are
 // stopped; a final status is saved also when the job file cannot be written; a run goes on when its log
-// cannot be written; a finished run whose Copilot cannot be stopped keeps its result and the Copilot pid.
+// cannot be written; a finished run whose Copilot cannot be stopped keeps its result and the Copilot pid;
+// the summary of a run that ended with an error names the error.
 import fs from "node:fs";
 import process from "node:process";
 
@@ -331,6 +332,10 @@ export async function runTrackedJob(job, runner, options = {}) {
     const logFile = options.logFile ?? job.logFile ?? null;
     // A Copilot that could not be stopped keeps its pid, so a cancel can still stop it.
     const copilotPid = error?.copilotStillRunning ? {} : { copilotPid: null };
+    // Status shows the summary, so it names the process that a cancel must still stop, or why the run failed.
+    const summary = error?.copilotStillRunning
+      ? { summary: errorMessage, runSummary: job.summary }
+      : { summary: `${job.jobClass === "review" ? "Review" : "Task"} failed: ${errorMessage.split("\n", 1)[0]}` };
     let jobFileError = null;
     try {
       updateRunningJob(
@@ -342,6 +347,7 @@ export async function runTrackedJob(job, runner, options = {}) {
             ...existing,
             status: "failed",
             phase: "failed",
+            ...summary,
             errorMessage,
             pid: null,
             // The job file can be damaged, so the ids of a Copilot that still runs come from the state entry.
@@ -357,6 +363,7 @@ export async function runTrackedJob(job, runner, options = {}) {
           phase: "failed",
           pid: null,
           ...copilotPid,
+          ...summary,
           errorMessage,
           completedAt
         },

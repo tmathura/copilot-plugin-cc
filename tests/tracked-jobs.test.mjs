@@ -465,6 +465,27 @@ for (const damaged of [false, true]) {
   });
 }
 
+for (const [jobClass, start] of [["task", "Task failed: "], ["review", "Review failed: "]]) {
+  test(`the summary of a ${jobClass} that ends with an error says that it failed, and why`, async () => {
+    const workspace = makeTempDir();
+    const id = `${jobClass}-thrown-error`;
+    const errorMessage = "copilot exited with code 1\nRun it again.";
+
+    await assert.rejects(
+      runTrackedJob({ id, jobClass, workspaceRoot: workspace, summary: "the request" }, async () => {
+        throw new Error(errorMessage);
+      }),
+      { message: errorMessage }
+    );
+
+    for (const record of [findJob(workspace, id), readJobFile(resolveJobFile(workspace, id))]) {
+      assert.deepEqual([record.status, record.errorMessage], ["failed", errorMessage]);
+      assert.equal(record.summary, `${start}copilot exited with code 1`);
+      assert.equal("runSummary" in record, false);
+    }
+  });
+}
+
 test("the status names a Copilot that still runs when neither the job file nor the log can be written", async (t) => {
   const workspace = makeTempDir();
   const id = "task-still-running-answer";
