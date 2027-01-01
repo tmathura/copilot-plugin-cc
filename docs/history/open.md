@@ -9,7 +9,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#506 Give a slow taskkill more time on Windows](github/2026/12/issue-506.md) (`bug`)
 - [#508 Stop a review with no changes before Copilot starts](github/2026/12/issue-508.md) (`bug`)
 - [#509 Stop the Codex server of a worktree when its ticket is cleaned up](github/2026/12/issue-509.md) (`enhancement`)
-- [#517 Name the failure in the summary of a failed task](github/2027/01/issue-517.md) (`bug`)
+- [#524 Name the error in the summary of a job that ended with an error](github/2027/01/issue-524.md) (`bug`)
 
 ## PRs
 
