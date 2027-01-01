@@ -812,6 +812,24 @@ test("terminateProcessTree on macOS and Linux sends SIGKILL at its deadline", as
   }
 });
 
+test("terminateProcessTree on macOS and Linux sends SIGKILL after forceKillAfterMs when its deadline is later", async () => {
+  const calls = [];
+  const started = Date.now();
+  await terminateProcessTree(1234, {
+    platform: "linux",
+    deadline: started + 6000,
+    forceKillAfterMs: 300,
+    killImpl(target, signal) {
+      calls.push([target, signal]);
+    }
+  });
+  const elapsed = Date.now() - started;
+
+  assert.deepEqual(calls[0], [-1234, "SIGTERM"]);
+  assert.deepEqual(calls.at(-1), [-1234, "SIGKILL"]);
+  assert.ok(elapsed >= 300 && elapsed < 3000, `${elapsed} ms`);
+});
+
 test("terminateProcessTree kills a detached child and its grandchild", { skip: isWindows }, async () => {
   const { child, exited, firstLine } = startNode(
     `const { spawn } = require("node:child_process");

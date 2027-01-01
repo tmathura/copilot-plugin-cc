@@ -93,7 +93,7 @@ export function runCommandAsync(command, args = [], options = {}) {
         } catch {
           // The result is already given.
         } finally {
-          // A stopped command's pipes must not keep the caller, such as the SessionEnd hook, alive.
+          // A stopped command's pipes must not keep the caller, such as the cleanup of an ended session, alive.
           child.stdout?.destroy();
           child.stderr?.destroy();
           child.unref();
@@ -471,15 +471,20 @@ function hasDeadline(options) {
   return Number.isFinite(options.deadline);
 }
 
-// A deadline ends the whole stop; forceKillAfterMs counts from the signal or the taskkill.
+function forceKillDeadline(options) {
+  return Date.now() + (options.forceKillAfterMs ?? DEFAULT_FORCE_KILL_AFTER_MS);
+}
+
+// For Windows, where taskkill has already forced the end: a caller's deadline is the only limit, and
+// without one forceKillAfterMs counts from the end of the taskkill.
 function stopDeadline(options) {
-  return hasDeadline(options) ? options.deadline : Date.now() + (options.forceKillAfterMs ?? DEFAULT_FORCE_KILL_AFTER_MS);
+  return hasDeadline(options) ? options.deadline : forceKillDeadline(options);
 }
 
 // A process that ignores SIGTERM would otherwise outlive cancel. The wait must not block the event
 // loop: Node reaps the caller's own exited child only from the loop, and until then it looks alive.
 async function forceKillAfterWait(target, options, killImpl) {
-  const deadline = stopDeadline(options);
+  const deadline = Math.min(forceKillDeadline(options), hasDeadline(options) ? options.deadline : Infinity);
   const darwin = (options.platform ?? process.platform) === "darwin";
   while (isAlive(target, killImpl, darwin)) {
     const remaining = deadline - Date.now();
@@ -532,7 +537,7 @@ export async function terminateProcessTree(pid, options = {}) {
   }
 
   if (platform === "win32") {
-    // A caller with a deadline (the SessionEnd hook) must end by then, taskkill included.
+    // A caller with a deadline (the cleanup of an ended session) must end by then, taskkill included.
     let timeoutMs = TASKKILL_TIMEOUT_MS;
     if (hasDeadline(options)) {
       timeoutMs = options.deadline - Date.now();

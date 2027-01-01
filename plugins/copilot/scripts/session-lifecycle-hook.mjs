@@ -2,13 +2,19 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): ported from session-lifecycle-hook.mjs for the
 // Copilot CLI, with no broker and no transcript path. SessionStart exports the data folder under the
 // companion's own name, not CLAUDE_PLUGIN_DATA, and both events use Claude Code's own
-// CLAUDE_PLUGIN_DATA over an inherited export. SessionEnd closes the session and marks its
-// active jobs cancelled in one locked update, stops their companions and Copilot processes by one
-// shared deadline, and then removes the session's finished jobs and the jobs it stopped, all inside the
-// hook's 5 s timeout. The search for the workspace has one time limit for all its git calls. A pid
-// whose stop shows it has exited, or that now belongs to another program, counts as stopped.
+// CLAUDE_PLUGIN_DATA over an inherited export. SessionEnd only starts this script again as a detached
+// cleanup process, which gets the time of the end, and the workspace found without git, for the case
+// that the folder is deleted or changed meanwhile. The cleanup closes the session and marks its active jobs cancelled in one
+// locked update, stops their companions and Copilot processes by one
+// shared deadline, and then removes the session's finished jobs and the jobs it stopped, all inside a
+// time limit of its own. A job of a companion that started after the end stays. The search for the
+// workspace has one time limit for all its git calls. A pid whose stop shows it has exited, or that now
+// belongs to another program, counts as stopped.
 
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import fs from "node:fs";
+import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
@@ -26,13 +32,16 @@ import {
   writeJobFile
 } from "./lib/state.mjs";
 import { nowIso, reusedPidNote, SESSION_ID_ENV, stopJobProcesses, stopMarks } from "./lib/tracked-jobs.mjs";
-import { resolveWorkspaceRootWithin } from "./lib/workspace.mjs";
+import { findGitMarkerRoot, resolveWorkspaceRootWithin } from "./lib/workspace.mjs";
 
-// The hook's timeout is 5 s, and Node's start and a slow machine come out of it.
-const SESSION_END_BUDGET_MS = 3500;
+// Nothing outside ends the cleanup, so it needs an end of its own.
+const SESSION_END_BUDGET_MS = 12000;
 // A git that blocks must leave time for the lock, the stops and the last update.
 const GIT_TIMEOUT_MS = 1000;
-const STOP_WAIT_MS = 2000;
+// One taskkill can take 2 s on a busy computer, and Copilot's stop starts after its companion's.
+const STOP_WAIT_MS = 10000;
+// On macOS and Linux, a Copilot that ignores SIGTERM must not go on for the whole stop wait.
+const FORCE_KILL_AFTER_MS = 2000;
 // The stop wait leaves this much for the last update, which removes the stopped jobs.
 const FINAL_UPDATE_RESERVE_MS = 500;
 // A job file is only a copy of the state entry. All job files of one update share this much Windows
@@ -77,9 +86,11 @@ function writeJobRecord(workspaceRoot, job, deadline) {
 
 // Job creation, the worker claim and the Copilot start all run under the state lock and refuse a
 // closed session, so after the first step no job of this session can start anything new. A resumed
-// session keeps its id, so only the jobs captured here are removed.
+// session keeps its id, and it can start a job before this cleanup runs. So the close counts from
+// endedAt, and a job stays when assertSessionOpen would let its companion go on.
 export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
   const terminate = options.terminateImpl ?? terminateProcessTree;
+  const endedAt = options.endedAt ?? Date.now();
   if (!cwd || !sessionId) {
     return;
   }
@@ -87,7 +98,12 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
   const deadline = Date.now() + SESSION_END_BUDGET_MS;
   const timeLeft = () => Math.max(0, deadline - Date.now());
   // The close is recorded even with no state yet: a companion may still be preparing the first job.
-  const workspaceRoot = await resolveWorkspaceRootWithin(cwd, GIT_TIMEOUT_MS);
+  let workspaceRoot = await resolveWorkspaceRootWithin(cwd, GIT_TIMEOUT_MS);
+  // A folder, its .git or a link to it can be deleted since the end, and the lookup then finds another
+  // workspace. Windows keeps the empty folder of a deleted worktree while a process works in it.
+  if (options.rootAtEnd && findRootWithoutGit(cwd) !== options.rootAtEnd) {
+    workspaceRoot = options.rootAtEnd;
+  }
   rememberWorkspaceRoot(workspaceRoot);
 
   // A job whose earlier stop did not finish keeps its record for a later cancel; its pids may be old.
@@ -97,10 +113,14 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
     workspaceRoot,
     (state) => {
       const jobFilesDeadline = Math.min(deadline, Date.now() + JOB_FILE_RETRY_MS);
-      const closedAt = nowIso();
-      state.closedSessions.push({ id: sessionId, closedAt });
+      const cancelledAt = nowIso();
+      state.closedSessions.push({ id: sessionId, closedAt: new Date(endedAt).toISOString() });
       state.jobs = state.jobs.map((job) => {
         if (job.sessionId !== sessionId || hasPendingStop(job)) {
+          return job;
+        }
+        // An older version saved no launchedAt. A job with neither time counts as old.
+        if ((job.launchedAt ?? Date.parse(job.createdAt)) >= endedAt) {
           return job;
         }
         if (job.status !== "queued" && job.status !== "running") {
@@ -112,9 +132,9 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
           ...stopMarks(job),
           status: "cancelled",
           phase: "cancelled",
-          completedAt: closedAt,
+          completedAt: cancelledAt,
           errorMessage: "The Claude session ended.",
-          updatedAt: closedAt
+          updatedAt: cancelledAt
         };
         stopping.push(cancelled);
         writeJobRecord(workspaceRoot, cancelled, jobFilesDeadline);
@@ -124,7 +144,7 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
     { lockTimeoutMs: timeLeft(), deadline }
   );
 
-  // One shared wait, then SIGKILL, so three jobs cost no more time than one. A job keeps its record
+  // The stops run at the same time, so three jobs cost no more time than one. A job keeps its record
   // while one of its own pids may still be alive, so /copilot:cancel can try again; as in cancel, a pid
   // that stopped or has exited is cleared, because it can be reused. The deadline also bounds each
   // taskkill, and a stop that runs out of time keeps its pids.
@@ -134,7 +154,7 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
     stopping.map(async (job) => {
       const { keys, outcomes } = await stopJobProcesses(
         job,
-        async (key) => terminate(job[key], { deadline: stopDeadline, mark: job[`${key}Mark`] }),
+        async (key) => terminate(job[key], { deadline: stopDeadline, forceKillAfterMs: FORCE_KILL_AFTER_MS, mark: job[`${key}Mark`] }),
         stopDeadline
       );
       // A stop that leaves only children of an exited pid is done with that pid: a cancel cannot reach
@@ -196,13 +216,48 @@ function handleSessionStart(input) {
   appendEnvVar(COMPANION_PLUGIN_DATA_ENV, resolvePluginDataDir());
 }
 
+// With no git, which can take longer than the hook has.
+function findRootWithoutGit(cwd) {
+  const markerRoot = findGitMarkerRoot(cwd);
+  if (markerRoot) {
+    return markerRoot;
+  }
+  try {
+    return fs.realpathSync.native(cwd);
+  } catch {
+    return cwd;
+  }
+}
+
+// Claude Code gives all SessionEnd hooks together 1.5 s, and then stops this process with its children.
+// A child whose parent has already exited goes on, so the hook waits only for the child's start.
 async function handleSessionEnd(input) {
-  const cwd = input.cwd || process.cwd();
-  await cleanupSessionJobs(cwd, input.session_id || process.env[SESSION_ID_ENV]);
+  const endedAt = Date.now();
+  const sessionId = input.session_id || process.env[SESSION_ID_ENV];
+  if (!sessionId) {
+    return;
+  }
+  const script = fileURLToPath(import.meta.url);
+  const cwd = path.resolve(input.cwd || process.cwd());
+  const child = spawn(process.execPath, [script, "cleanup", cwd, sessionId, String(endedAt), findRootWithoutGit(cwd)], {
+    // Windows cannot delete a folder that a process works in, so not the user's folder.
+    cwd: path.dirname(script),
+    detached: true,
+    stdio: "ignore",
+    windowsHide: true
+  });
+  await once(child, "spawn");
+  child.unref();
 }
 
 async function main() {
   useHookPluginData();
+  if (process.argv[2] === "cleanup") {
+    const [cwd, sessionId, endedAt, rootAtEnd] = process.argv.slice(3);
+    await cleanupSessionJobs(cwd, sessionId, { endedAt: Number(endedAt), rootAtEnd });
+    return;
+  }
+
   const input = readHookInput();
   const eventName = process.argv[2] ?? input.hook_event_name ?? "";
 
