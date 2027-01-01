@@ -305,6 +305,17 @@ for (const subcommand of ["review", "adversarial-review"]) {
       },
       ["--scope", "branch"],
       "branch diff against main"
+    ],
+    [
+      "a changed file outside the current folder, with diff.relative on",
+      () => {
+        const repo = makeRepo();
+        git(repo, "config", "diff.relative", "true");
+        fs.mkdirSync(path.join(repo, "pkg"));
+        return path.join(repo, "pkg");
+      },
+      ["--scope", "auto"],
+      "working tree diff"
     ]
   ]) {
     test(`${subcommand} still runs for ${name}`, () => {

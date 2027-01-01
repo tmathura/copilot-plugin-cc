@@ -9,6 +9,8 @@
 - Such a review no longer shows up in `/copilot:status`.
 - A script that runs `review` with no changes now gets exit code 1, the message on stderr and no JSON. Before, the exit
   code was 0.
+- With the git setting `diff.relative` on, a review from a subfolder now also sees changed files elsewhere in the repo
+  when it looks for changes.
 - The review gate did not change. It also checks Claude's last message, so it still runs when there are no changes.
 
 ### 1.0.72

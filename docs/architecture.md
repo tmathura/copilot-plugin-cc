@@ -155,7 +155,8 @@ flowchart TD
   `--base main` git still takes the tag. Use `--base refs/heads/main` for the branch.
 - With `--scope auto`, a review from a subfolder also sees new (untracked) files elsewhere in the repo, so
   it reviews the working tree. Codex looks for new files only in the current folder. When they are the only
-  change, it reviews the branch, which can be empty.
+  change, it reviews the branch, which can be empty. A changed file elsewhere also counts when the git setting
+  `diff.relative` is on. Codex misses it then.
 - With `--scope auto`, an untracked folder that is a git repo of its own does not count as a change, because
   a review skips it. When it is the only new entry, the plugin reviews the branch. Codex reviews the working
   tree, which then has nothing to review.

@@ -59,6 +59,10 @@ All on Windows.
 
 - 2027-01-01: the new line in the command files says "there is no review result", not "no review ran". An error can also stop a review after its
   start, and then the command prints nothing on stdout too. `node --test tests/commands.test.mjs` passed after this change.
+- 2027-01-01, code review round 1: each git call of `lib/git.mjs` now has `-c diff.relative=false`. With that git setting on, git leaves out
+  changes outside the current folder. So a review from a subfolder could stop with "Nothing to review" although a file elsewhere had a change,
+  and the scope `auto` chose the branch. Two new tests, "`<command>` still runs for a changed file outside the current folder, with
+  diff.relative on", failed before this change with that message, and pass after it. `docs/architecture.md` and the changelog name it.
 
 ## Follow-ups
 

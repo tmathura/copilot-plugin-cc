@@ -19,3 +19,15 @@ fixed: Copilot CLI: the plan does not name the four commands that must pass
 
 loop ended: no finding changed a requirement or a contract
 ```
+
+## Code review rounds
+
+### Code review round 1 (2027-01-01, head a19377d0): Codex needs-attention, 1 finding; Copilot CLI approve; code-review needs-attention, 1 finding; docs check approve
+
+```text
+Code review round 1 (2027-01-01, head a19377d0): Codex needs-attention, 1 finding; Copilot CLI approve; code-review needs-attention, 1 finding; docs check approve
+
+fixed: code-review: with the git setting diff.relative on, a review from a subfolder is refused as empty although a file elsewhere in the repo has a change
+
+fixed: Codex: the same finding; the fix is one shared git option, so that the choice of the scope auto is right too
+```
