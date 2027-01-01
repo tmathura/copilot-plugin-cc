@@ -2,13 +2,13 @@
 kind: "issue"
 number: 504
 title: "Write each session variable once to the env file"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-31T21:49:48Z"
-updated_at: "2026-12-31T22:14:16Z"
-closed_at: null
+updated_at: "2027-01-01T02:55:14Z"
+closed_at: "2027-01-01T02:39:51Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/504"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
@@ -46,11 +46,11 @@ The file holds each variable of this plugin once, with its newest value, however
 
 ## Acceptance criteria
 
-- [ ] A test with a file whose last line has no line end shows that this line and the new variable both stay right.
-- [ ] A test runs the hook several times with the same input, and each line is there once. The test fails before the fix.
-- [ ] A test runs the hook with a new value, and a shell that reads the file gets the new value.
-- [ ] A test shows that other lines in the file stay as they are.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] A test with a file whose last line has no line end shows that this line and the new variable both stay right.
+- [x] A test runs the hook several times with the same input, and each line is there once. The test fails before the fix.
+- [x] A test runs the hook with a new value, and a shell that reads the file gets the new value.
+- [x] A test shows that other lines in the file stay as they are.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Plan comparison
 
