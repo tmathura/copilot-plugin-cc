@@ -243,6 +243,18 @@ test("a review of another folder skips the size check, which looks only at the c
   }
 });
 
+test("both flows of a review return the error text when the command fails with no output", () => {
+  for (const file of ["commands/review.md", "commands/adversarial-review.md"]) {
+    const [foreground, background] = read(file).split("Foreground flow:\n")[1].split("Background flow:\n");
+    for (const [flow, start] of [[foreground, "If the command fails"], [background, "When the background command later fails"]]) {
+      assert.ok(
+        flow.includes(`\n- ${start} with no stdout, return its error text from stderr verbatim, and say that there is no review result.\n`),
+        `${file}: ${start}`
+      );
+    }
+  }
+});
+
 test("the command texts fit --cwd and --json", () => {
   for (const file of ["commands/review.md", "commands/adversarial-review.md"]) {
     assert.match(

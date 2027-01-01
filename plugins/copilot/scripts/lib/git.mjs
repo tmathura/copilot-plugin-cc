@@ -21,7 +21,8 @@
 // changes in it, so that git starts no program from the submodule's config; git fetches no missing
 // object, and the error then says what to do; a caller that knows the repository root can give it to
 // the review target and to the context; the git calls that collect the changes get a relative
-// GIT_WORK_TREE as the absolute path of the repository root.
+// GIT_WORK_TREE as the absolute path of the repository root; a caller can ask if a review target has a change;
+// the git setting diff.relative has no effect.
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -38,6 +39,7 @@ const DEFAULT_INLINE_DIFF_MAX_FILES = Infinity;
 const DEFAULT_INLINE_DIFF_MAX_BYTES = 256 * 1024;
 // Reviews run these calls before Copilot starts, so no Copilot control covers what git itself starts.
 // git diff refreshes .git/index even with --no-optional-locks unless diff.autoRefreshIndex is off.
+// With diff.relative on, git diff leaves out each change outside the folder that it runs in.
 // A colour code would hide the start of a patch from splitPatch. A user's color.diff=always wins over color.ui=false.
 // With log.showSignature on, git log starts the program that the repo's gpg.program names.
 const SAFE_GIT_OPTIONS = [
@@ -46,6 +48,8 @@ const SAFE_GIT_OPTIONS = [
   "core.fsmonitor=false",
   "-c",
   "diff.autoRefreshIndex=false",
+  "-c",
+  "diff.relative=false",
   "-c",
   "color.ui=false",
   "-c",
@@ -681,6 +685,14 @@ export function writeReviewPatches(context, dir) {
     ...writeSplitPatch(repoRoot, diffArgs, dir, "unstaged"),
     ...untrackedEntries
   ];
+}
+
+export function hasReviewChanges(cwd, target, repoRoot) {
+  if (target.mode === "working-tree") {
+    return getWorkingTreeState(cwd, repoRoot).isDirty;
+  }
+  const { commitRange } = buildBranchComparison(repoRoot, target.baseFullRef ?? target.baseRef);
+  return gitChecked(repoRoot, ["diff", "--name-only", commitRange]).stdout !== "";
 }
 
 export function collectReviewContext(cwd, target, options = {}) {

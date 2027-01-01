@@ -23,6 +23,10 @@ reported a failure, `review`, `adversarial-review` and `task` still print their 
 can also stop a run after its start, for example a cancel between the first and the second try of an adversarial
 review. Then there is no JSON, so look at stdout before you parse it.
 
+When there is nothing to review, `review` and `adversarial-review` stop with an error, such as
+`Nothing to review: the working tree diff is empty.` The exit code is 1, the text is on stderr, and there is no JSON.
+They start no Copilot and save no job. [Review target](architecture.md#review-target) says what counts as a change.
+
 ## Subcommands and flags
 
 Every subcommand here takes `--json` and `--cwd <folder>` (`-C <folder>`). `COMMAND_FLAGS` in the script holds
