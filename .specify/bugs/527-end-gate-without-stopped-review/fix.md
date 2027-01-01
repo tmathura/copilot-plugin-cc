@@ -55,6 +55,9 @@ All on Windows.
   companion's process id from the saved job.
 - 2027-01-01, PR review round 4: `docs/operations.md` and the assessment said that the answer always names `/copilot:cancel`. It does so only
   when the hook could mark the job cancelled. Both texts now say so. No code changed.
+- 2027-01-01, PR review round 9: on Windows the cleanup of the new test now ends no process by its number. The companion and its children end with the
+  hook there, and Windows soon gives the number of an ended process to another one, which can belong to a test that runs at the same time. On Linux and
+  macOS the cleanup is as before.
 
 ## Follow-ups
 

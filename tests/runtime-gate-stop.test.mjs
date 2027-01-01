@@ -189,12 +189,15 @@ import(${JSON.stringify(pathToFileURL(GATE_HOOK).href)}).then((hook) => hook.mai
           hook.send({ stopBy: "limit" }, () => {});
         }
         await waitForEnd();
-        job ??= findJobByTitle(dataDir, GATE_TITLE);
-        for (const pid of [job?.pid, ...readFakeChildPids(binDir).flat()].filter((pid) => pid && isAlive(pid))) {
-          try {
-            process.kill(pid, "SIGKILL");
-          } catch {
-            // On Windows it can end with the hook at this moment.
+        // On Windows they ended with the hook, and another process can have their numbers now.
+        if (process.platform !== "win32") {
+          job ??= findJobByTitle(dataDir, GATE_TITLE);
+          for (const pid of [job?.pid, ...readFakeChildPids(binDir).flat()].filter((pid) => pid && isAlive(pid))) {
+            try {
+              process.kill(pid, "SIGKILL");
+            } catch {
+              // It can end at this moment.
+            }
           }
         }
       }

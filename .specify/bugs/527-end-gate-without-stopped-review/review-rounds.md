@@ -111,3 +111,11 @@ PR review round 8 (2027-01-01, head 3c407102): Copilot (GitHub) no open issues, 
 
 repeat: Copilot (GitHub): the cleanup of the new test depends on timing and can leave a process running after a failed test: same reason as round 2: rare case: it needs a hook that hangs in the short time between the start of the companion and its first save, in a test that has failed already
 ```
+
+### PR review round 9 (2027-01-02, head a0e00fd8): unknown needs-attention, 1 findings
+
+```text
+PR review round 9 (2027-01-02, head a0e00fd8): unknown needs-attention, 1 findings
+
+fixed: unknown: on Windows the cleanup of the new test ends processes by their number and can stop another program (rejected in code review round 1 as a rare case, now with new evidence, found while looking for the cause of two failed Windows CI jobs, which is still not known. Windows gave the same number to two processes 15 to 24 times in a run of four test files)
+```
