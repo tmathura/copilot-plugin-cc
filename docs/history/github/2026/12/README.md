@@ -87,7 +87,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #492: Set the Node types to the oldest supported Node version](issue-492.md), closed
 - [Issue #499: Cut the workflow rules down to how we want things built](issue-499.md), closed
 - [Issue #501: Find more forms of secrets in the sensitive-text check, and make it fast on repeated texts](issue-501.md), open
-- [Issue #502: Say that a failed review failed before showing its text](issue-502.md), open
+- [Issue #502: Say that a failed review failed before showing its text](issue-502.md), closed
 - [Issue #503: Clean up a session's jobs outside the time limit of the SessionEnd hook](issue-503.md), closed
 - [Issue #504: Write each session variable once to the env file](issue-504.md), closed
 - [Issue #505: Look twice before a missing pipe means an ended process](issue-505.md), closed

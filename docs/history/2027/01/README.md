@@ -8,5 +8,8 @@ Built by `npm run history`. Do not edit.
 - 2027-01-01: [Release run v1.0.66](release-run-v1.0.66.md), PR #512.
 - 2027-01-01: [#505 Look twice before a missing pipe means an ended process](ticket-505.md). Commit `a669792`, PR #514, released as v1.0.67 (release, release run).
 - 2027-01-01: [Release run v1.0.67](release-run-v1.0.67.md), PR #514.
+- 2027-01-01: [#502 Say that a failed review failed before showing its text](ticket-502.md). Commit `f41f8fb`, PR #516, released as v1.0.68 (release, release run).
+- 2027-01-01: [Release run v1.0.68](release-run-v1.0.68.md), PR #516.
+- 2027-01-01: [#518 Stop two tests with a fixed time from failing on a slow computer](ticket-518.md). Commit `c51f67f`, PR #519, merged, not a release.
 
 The raw copies of this month: [list](../../github/2027/01/README.md).
