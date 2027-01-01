@@ -21,7 +21,7 @@
 // changes in it, so that git starts no program from the submodule's config; git fetches no missing
 // object, and the error then says what to do; a caller that knows the repository root can give it to
 // the review target and to the context; the git calls that collect the changes get a relative
-// GIT_WORK_TREE as the absolute path of the repository root.
+// GIT_WORK_TREE as the absolute path of the repository root; a caller can ask if a review target has a change.
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -681,6 +681,14 @@ export function writeReviewPatches(context, dir) {
     ...writeSplitPatch(repoRoot, diffArgs, dir, "unstaged"),
     ...untrackedEntries
   ];
+}
+
+export function hasReviewChanges(cwd, target, repoRoot) {
+  if (target.mode === "working-tree") {
+    return getWorkingTreeState(cwd, repoRoot).isDirty;
+  }
+  const { commitRange } = buildBranchComparison(repoRoot, target.baseFullRef ?? target.baseRef);
+  return gitChecked(repoRoot, ["diff", "--name-only", commitRange]).stdout !== "";
 }
 
 export function collectReviewContext(cwd, target, options = {}) {

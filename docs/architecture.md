@@ -161,6 +161,11 @@ flowchart TD
   tree, which then has nothing to review.
 - With `--base` or `--scope branch`, the plugin does not read the working tree to choose the target. Codex
   reads it first, so an error there stops the branch review.
+- A review of a target with no changes stops with an error, before there is a job or a Copilot run. Codex starts
+  the review. In the working tree, a staged, an unstaged and a new file count as a change, also a new file that
+  the review skips, such as a binary file. A new folder that is a git repo of its own does not count. On a
+  branch, a file that differs between the merge base and `HEAD` counts.
+- The review gate has no such check. It also reviews Claude's last message, so it runs in a repo with no changes too.
 
 ### What a review reads
 

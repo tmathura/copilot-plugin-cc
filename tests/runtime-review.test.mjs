@@ -1,12 +1,12 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): split out of tests/runtime.test.mjs;
 // the review tests run the Copilot companion against the fake copilot CLI; adds tests for a relative
-// GIT_WORK_TREE and for the tags around the repo text.
+// GIT_WORK_TREE, for the tags around the repo text and for a review with no changes.
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { git, makeTempDir } from "./helpers.mjs";
+import { git, initGitRepo, makeTempDir } from "./helpers.mjs";
 import {
   FINDING,
   REVIEW_JSON,
@@ -220,6 +220,103 @@ test("a review looks up the repository root and the target once, also from a sub
     }
   }
 });
+
+// A clean working tree on a branch with one commit more than main.
+function makeChangedBranch() {
+  const repo = makeRepo();
+  git(repo, "checkout", "-q", "-b", "feature");
+  git(repo, "commit", "-qam", "change");
+  return repo;
+}
+
+function makeCleanRepo() {
+  const repo = makeRepo();
+  git(repo, "commit", "-qam", "change");
+  return repo;
+}
+
+for (const subcommand of ["review", "adversarial-review"]) {
+  for (const [name, makeCase, args, label] of [
+    ["a clean working tree, next to a changed branch", makeChangedBranch, ["--scope", "working-tree"], "working tree diff"],
+    ["an unchanged branch, next to a changed working tree", makeRepo, ["--scope", "branch"], "branch diff against main"],
+    ["an unchanged branch and --base", makeRepo, ["--base", "main"], "branch diff against main"],
+    ["a clean working tree, an unchanged branch and the scope auto", makeCleanRepo, ["--scope", "auto"], "branch diff against main"],
+    [
+      "only a new folder that is a git repo of its own",
+      () => {
+        const repo = makeCleanRepo();
+        fs.mkdirSync(path.join(repo, "nested"));
+        initGitRepo(path.join(repo, "nested"));
+        return repo;
+      },
+      ["--scope", "working-tree"],
+      "working tree diff"
+    ]
+  ]) {
+    test(`${subcommand} ends with an error, no Copilot and no job for ${name}`, () => {
+      const repo = makeCase();
+      for (const json of [[], ["--json"]]) {
+        const { result, runs, dataDir } = runReview(subcommand, repo, {
+          args: [...args, ...json],
+          env: { FAKE_COPILOT_ANSWER: REVIEW_JSON }
+        });
+
+        assert.deepEqual(
+          {
+            status: result.status,
+            stdout: result.stdout,
+            stderr: result.stderr,
+            copilotRuns: runs.length,
+            jobs: fs.existsSync(path.join(dataDir, "state")) ? readJobs(dataDir).length : 0
+          },
+          { status: 1, stdout: "", stderr: `Nothing to review: the ${label} is empty.\n`, copilotRuns: 0, jobs: 0 }
+        );
+      }
+    });
+  }
+
+  for (const [name, makeCase, args, label] of [
+    [
+      "only a new text file",
+      () => {
+        const repo = makeCleanRepo();
+        writeFile(repo, "new.txt", "new\n");
+        return repo;
+      },
+      ["--scope", "working-tree"],
+      "working tree diff"
+    ],
+    [
+      "only a new binary file",
+      () => {
+        const repo = makeCleanRepo();
+        writeFile(repo, "new.bin", Buffer.from([0, 1, 2, 255]));
+        return repo;
+      },
+      ["--scope", "working-tree"],
+      "working tree diff"
+    ],
+    [
+      "a changed branch whose HEAD has a tag with the name of the default branch",
+      () => {
+        const repo = makeChangedBranch();
+        git(repo, "tag", "main", "HEAD");
+        return repo;
+      },
+      ["--scope", "branch"],
+      "branch diff against main"
+    ]
+  ]) {
+    test(`${subcommand} still runs for ${name}`, () => {
+      const { result, runs, dataDir } = runReview(subcommand, makeCase(), { args, env: { FAKE_COPILOT_ANSWER: REVIEW_JSON } });
+
+      assert.equal(result.status, 0, result.stderr);
+      assert.ok(result.stdout.includes(`Target: ${label}`), result.stdout);
+      assert.equal(runs.length, 1);
+      assert.equal(readJobs(dataDir)[0].status, "completed");
+    });
+  }
+}
 
 test("review --json gives upstream's payload, with the session as both thread ids", () => {
   const { result, runs } = runReview("review", makeRepo(), { args: ["--json"] });

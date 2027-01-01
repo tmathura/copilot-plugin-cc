@@ -57,6 +57,7 @@ $ARGUMENTS
 COPILOT_ARGUMENTS
 ```
 - Return the command stdout verbatim, exactly as-is.
+- If the command fails with no stdout, return its error text from stderr verbatim, and say that there is no review result.
 - Do not paraphrase, summarize, or add commentary before or after it.
 - Do not fix any issues mentioned in the review output.
 
@@ -72,3 +73,4 @@ Bash({
 - Do not call `BashOutput` or wait for completion in this turn.
 - After launching the command, tell the user: "Copilot adversarial review started in the background. Check `/copilot:status` for progress."
 - With `--cwd` or `-C`, name the same folder in that message, for example `/copilot:status --cwd <folder>`, because the job belongs to that folder.
+- When the background command later fails with no stdout, return its error text from stderr verbatim, and say that there is no review result.

@@ -307,6 +307,7 @@ A row is short. The section behind its link has the details and all the limits.
 | A review from a subfolder works with a relative `GIT_WORK_TREE` | Correctness | [Environment variables](docs/configuration.md#environment-variables) |
 | With `--scope auto`, an untracked git repo inside the repo is no change | Correctness | [Review target](docs/architecture.md#review-target) |
 | `--base` and `--scope branch` do not read the working tree first | Correctness | [Review target](docs/architecture.md#review-target) |
+| A review with no changes stops with an error and starts no Copilot | Correctness | [Review target](docs/architecture.md#review-target) |
 | On macOS and Linux, a workspace's state folder and new job files are readable only by you. Links, and what the plugin cannot change, stay as they are | Security: they hold prompts and answers | [Folders](docs/configuration.md#folders) |
 | A task's session name has no double quotes or control characters | Copilot: it refuses such a name | [One Copilot run](docs/architecture.md#one-copilot-run) |
 | The plugin puts no untracked file in a review that is really outside the repo or in `.git` | Security | [What a review reads](docs/architecture.md#what-a-review-reads) |

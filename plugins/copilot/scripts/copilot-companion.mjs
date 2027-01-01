@@ -25,6 +25,7 @@
 // The tag around the repo text in a review prompt is new for each prompt, and the name of the base branch stands
 // only inside it.
 // The report and the summary of a failed native review say that it failed, and why. So does the summary of a failed task.
+// A review of a target with no changes is an error, before there is a job or a Copilot run.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -49,7 +50,7 @@ import {
   validateReviewOutput
 } from "./lib/copilot.mjs";
 import { readStdinIfPiped } from "./lib/fs.mjs";
-import { collectReviewContext, ensureGitRepository, resolveReviewTarget, writeReviewPatches } from "./lib/git.mjs";
+import { collectReviewContext, ensureGitRepository, hasReviewChanges, resolveReviewTarget, writeReviewPatches } from "./lib/git.mjs";
 import { binaryAvailable, markProcess, markSelf, terminateProcessTree } from "./lib/process.mjs";
 import { createPromptTag, loadPromptTemplate, interpolateTemplate } from "./lib/prompts.mjs";
 import {
@@ -1010,6 +1011,9 @@ async function handleReviewCommand(argv, config) {
   });
 
   config.validateRequest?.(target, focusText);
+  if (!hasReviewChanges(cwd, target, workspaceRoot)) {
+    throw new Error(`Nothing to review: the ${target.label} is empty.`);
+  }
   const metadata = buildReviewJobMetadata(config.reviewName, target);
   const job = createCompanionJob({
     prefix: "review",
