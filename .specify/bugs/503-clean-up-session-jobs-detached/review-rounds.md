@@ -83,3 +83,21 @@ repeat: Copilot CLI: a relative preload in NODE_OPTIONS makes the cleanup fail: 
 
 repeat: Copilot CLI: the checks of 1.5 and 12 seconds can fail on a slow computer: same reason as round 1: by design: the issue asks for the 1.5 seconds, and a held cleanup proves the order without a clock
 ```
+
+### Code review round 3 (2027-01-01, head 91c03ea4): Codex needs-attention, 3 findings; Copilot CLI needs-attention, 2 findings; code-review approve; docs check approve
+
+```text
+Code review round 3 (2027-01-01, head 91c03ea4): Codex needs-attention, 3 findings; Copilot CLI needs-attention, 2 findings; code-review approve; docs check approve
+
+repeat: Codex: the lookup of the folder before the start of the cleanup can use up the 1.5 seconds on a slow network drive: same reason as round 2: rare case: it is a few reads in a folder where Claude Code itself works, and the hook on main started git there
+
+rejected: Codex: the cleanup takes the wrong workspace when the folder of the session is moved and a link takes its old path before the cleanup runs: rare case: it needs a move and a new link at the same path within about a second of the end
+
+rejected: Codex: the helper that starts a process for a test waits with no limit when that process ends before its first line: rare case: the process is Node with one line of code; when it cannot start, the test fails anyway
+
+repeat: Copilot CLI: the lookup of the folder before the start of the cleanup can use up the 1.5 seconds on a slow network drive: same reason as round 2: rare case: it is a few reads in a folder where Claude Code itself works, and the hook on main started git there
+
+repeat: Copilot CLI: the checks of 1.5 and 12 seconds can fail on a slow computer: same reason as round 1: by design: the issue asks for the 1.5 seconds, and a held cleanup proves the order without a clock
+
+loop ended: no finding changed a requirement or a contract
+```
