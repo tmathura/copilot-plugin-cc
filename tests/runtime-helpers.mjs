@@ -304,6 +304,28 @@ export async function withCompanionEnv(env, fn) {
   }
 }
 
+// Gives the state file and the whole line that the companion prints for it.
+export async function damageJobState(tasks, folder = tasks.cwd) {
+  const text = "{ broken";
+  const stateFile = await withCompanionEnv(tasks.env, async () => {
+    const { resolveStateFile } = await import("../plugins/copilot/scripts/lib/state.mjs");
+    return resolveStateFile(folder);
+  });
+  fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+  fs.writeFileSync(stateFile, text);
+  let reason;
+  try {
+    JSON.parse(text);
+  } catch (error) {
+    reason = error.message;
+  }
+  return {
+    stateFile,
+    text,
+    error: `Cannot read the job state ${stateFile} (${reason}). It was not changed. Fix or delete it and retry.\n`
+  };
+}
+
 export function makeQueuedTask(cwd, prompt = "fix the bug") {
   const jobId = `task-test-${Math.random().toString(36).slice(2, 10)}`;
   return {

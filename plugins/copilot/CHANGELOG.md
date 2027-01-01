@@ -2,6 +2,15 @@
 
 ## Copilot plugin
 
+### 1.0.69
+
+- When the plugin cannot read its job list, for example because the file is damaged, `/copilot:status`,
+  `/copilot:result` and `/copilot:cancel` now say so. They name the file and the reason. Before, they said that there
+  are no jobs, so a running job seemed to be gone.
+- `/copilot:rescue` now shows this message too, and then stops. Before, it first started its subagent, which then
+  failed.
+- A script that runs `status` with such a file now gets exit code 1 and the message. Before, it got an empty list.
+
 ### 1.0.68
 
 - When `/copilot:review` fails, its report now first says that it failed, and then why. Before, the report started with

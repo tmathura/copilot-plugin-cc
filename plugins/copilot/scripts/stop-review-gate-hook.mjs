@@ -26,7 +26,6 @@ import { createPromptTag, loadPromptTemplate, interpolateTemplate } from "./lib/
 import {
   hasPendingStop,
   LAUNCHED_AT_ENV,
-  listJobs,
   loadState,
   processStartedAtMs,
   resolveJobsDir,
@@ -334,31 +333,29 @@ export async function runStopReview(cwd, input = {}, options = {}) {
   }
 }
 
-// Tests pass a short limit to run the whole hook in a child process.
-export async function main(options = {}) {
+export async function main() {
   const startedAt = Date.now();
   useHookPluginData();
-  const timeoutMs = options.timeoutMs ?? STOP_REVIEW_TIMEOUT_MS;
   const input = readHookInput();
   const cwd = input.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
   const workspaceRoot = resolveWorkspaceRoot(cwd);
   // Whether the gate is on is unknown when the state cannot be read. Blocking would stop every user,
   // also those who never turned the gate on, so the hook says why it did not run.
-  let config;
+  let state;
   try {
-    config = loadState(workspaceRoot, { strict: true }).config;
+    state = loadState(workspaceRoot, { strict: true });
   } catch (error) {
     logNote(`The review gate did not run. ${error instanceof Error ? error.message : String(error)}`);
     return;
   }
 
-  const jobs = sortJobsNewestFirst(filterJobsForCurrentSession(listJobs(workspaceRoot), input));
+  const jobs = sortJobsNewestFirst(filterJobsForCurrentSession(state.jobs, input));
   const runningJob = jobs.find((job) => job.status === "queued" || job.status === "running");
   const runningTaskNote = runningJob
     ? `Copilot task ${runningJob.id} is still running. Check /copilot:status and use /copilot:cancel ${runningJob.id} if you want to stop it before ending the session.`
     : null;
 
-  if (!config.stopReviewGate) {
+  if (!state.config.stopReviewGate) {
     logNote(runningTaskNote);
     return;
   }
@@ -371,7 +368,7 @@ export async function main(options = {}) {
   }
 
   // The gate is on, so a run that cannot even start must block, not let Claude stop unreviewed.
-  const review = await runStopReview(cwd, input, { timeoutMs: timeoutMs - (Date.now() - startedAt) }).catch(
+  const review = await runStopReview(cwd, input, { timeoutMs: STOP_REVIEW_TIMEOUT_MS - (Date.now() - startedAt) }).catch(
     (error) => ({
       ok: false,
       reason: `The stop-time Copilot review task failed: ${error instanceof Error ? error.message : String(error)}`

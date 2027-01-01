@@ -123,6 +123,13 @@ test("continue is not exposed as a user-facing command", () => {
   ]);
 });
 
+test("rescue shows the error of a job state that cannot be read, and starts no subagent", () => {
+  assert.match(
+    read("commands/rescue.md"),
+    /If the helper says `Cannot read the job state`, show that message and stop\. Do not run the subagent\./
+  );
+});
+
 test("rescue command absorbs continue semantics", () => {
   const rescue = read("commands/rescue.md");
   const agent = read("agents/copilot-rescue.md");
