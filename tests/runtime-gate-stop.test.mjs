@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
 import { readFakeChildPids } from "./fake-copilot-fixture.mjs";
+import { noteChild } from "./helpers.mjs";
 import {
   GATE_HOOK,
   GATE_TITLE,
@@ -34,7 +35,7 @@ function findJobByTitle(dataDir, title) {
 }
 
 // Keeps the gate's own run limit, so that a test fires it once Copilot runs and a slow start cannot pass it.
-// The whole-hook test also runs the source of this function in the hook's process.
+// The whole-hook tests also run the source of this function in the hook's process.
 function holdGateLimit() {
   const { setTimeout } = globalThis;
   let limit = null;
@@ -110,6 +111,97 @@ import(${JSON.stringify(pathToFileURL(GATE_HOOK).href)}).then((hook) => hook.mai
     hook.send("limit", () => {});
     killLeftCopilots(binDir);
     await exited;
+  }
+});
+
+test("the whole gate hook ends right after its answer when it cannot stop its companion", async (t) => {
+  for (const stopBy of ["limit", "signal"]) {
+    await t.test(stopBy, async () => {
+      const { repo, env, dataDir, binDir } = setUpGate("hang");
+      const script = `import childProcess from "node:child_process";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+${breakStops}
+${holdGateLimit}
+${isAlive}
+const limit = holdGateLimit();
+process.once("message", ({ stopBy, companionPid }) => {
+  if (companionPid) {
+    breakStops();
+    process.on("exit", () => fs.writeSync(2, \`companion alive: \${isAlive(companionPid)}\\n\`));
+  }
+  if (stopBy === "signal") {
+    process.emit("SIGTERM", "SIGTERM");
+  } else {
+    limit.fire();
+  }
+});
+import(${JSON.stringify(pathToFileURL(GATE_HOOK).href)}).then((hook) => hook.main());`;
+      const args = ["--input-type=module", "-e", script];
+      const hook = spawn(process.execPath, args, { cwd: repo, env, stdio: ["pipe", "pipe", "pipe", "ipc"] });
+      noteChild(hook, process.execPath, args);
+      let stdout = "";
+      let stderr = "";
+      hook.stdout.on("data", (chunk) => {
+        stdout += chunk;
+      });
+      hook.stderr.on("data", (chunk) => {
+        stderr += chunk;
+      });
+      const closed = new Promise((resolve) => hook.on("close", (code, signal) => resolve({ code, signal })));
+      // The guard only ends a hook that hangs.
+      const waitForEnd = () => {
+        const guard = setTimeout(() => hook.kill("SIGKILL"), 20000);
+        return closed.finally(() => clearTimeout(guard));
+      };
+      hook.stdin.end(JSON.stringify({ cwd: repo, last_assistant_message: "Edited." }));
+      let job = null;
+      try {
+        job = await waitForGateCopilot(dataDir, binDir);
+        hook.send({ stopBy, companionPid: job.pid });
+        const end = await waitForEnd();
+
+        assert.deepEqual(end, { code: stopBy === "signal" ? 143 : 0, signal: null }, "The hook did not end by itself.");
+        const errors =
+          `the stop failed Job ${job.id} is cancelled, but a process could not be stopped (the stop failed; the stop failed). ` +
+          `Run /copilot:cancel ${job.id} again.`;
+        if (stopBy === "signal") {
+          assert.equal(stdout, "");
+          assert.equal(stderr, `${errors}\ncompanion alive: true\n`);
+        } else {
+          assert.deepEqual(JSON.parse(stdout), {
+            decision: "block",
+            reason: `The stop-time Copilot review task timed out after 14 minutes. ${errors} Run /copilot:review --wait manually or bypass the gate.`
+          });
+          assert.match(stderr, /^companion alive: true$/m);
+        }
+        // On Windows the companion ends together with the hook.
+        if (process.platform === "win32") {
+          await waitFor(() => !isAlive(job.pid), 5000);
+        } else {
+          assert.ok(isAlive(job.pid));
+        }
+      } finally {
+        if (job) {
+          hook.kill("SIGKILL");
+        } else {
+          // The stops of the hook still work here, so it can stop its companion itself.
+          hook.send({ stopBy: "limit" }, () => {});
+        }
+        await waitForEnd();
+        // On Windows they ended with the hook, and another process can have their numbers now.
+        if (process.platform !== "win32") {
+          job ??= findJobByTitle(dataDir, GATE_TITLE);
+          for (const pid of [job?.pid, ...readFakeChildPids(binDir).flat()].filter((pid) => pid && isAlive(pid))) {
+            try {
+              process.kill(pid, "SIGKILL");
+            } catch {
+              // It can end at this moment.
+            }
+          }
+        }
+      }
+    });
   }
 });
 

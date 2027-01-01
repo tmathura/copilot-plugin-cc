@@ -12,7 +12,7 @@
 import { spawn } from "node:child_process";
 import process from "node:process";
 
-import { terminateProcessTree } from "./process.mjs";
+import { releaseChild, terminateProcessTree } from "./process.mjs";
 
 const DEFAULT_RESULT_GRACE_MS = 5000;
 // Lets the grace timer of a result that is read just after the exit go first: it stops the group.
@@ -32,14 +32,6 @@ function stopLiveClientsAndExit(signal) {
   shuttingDown = true;
   const stops = [...liveClients].map((client) => client.close().catch(() => {}));
   Promise.all(stops).finally(() => process.exit(SIGNAL_EXIT_CODES[signal] ?? 1));
-}
-
-// A child that survived its kill must not keep the companion alive through its open pipes.
-function releaseChild(child) {
-  child.stdin?.destroy();
-  child.stdout?.destroy();
-  child.stderr?.destroy();
-  child.unref();
 }
 
 function trackClient(client) {

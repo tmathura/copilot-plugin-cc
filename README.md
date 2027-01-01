@@ -392,7 +392,7 @@ A row is short. The section behind its link has the details and all the limits.
 | A finished job gets its final status, also when its job file cannot be written | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
 | The review gate's prompt holds the diff, or names the folder of patches | Copilot: a review has no shell to run `git` | [Hooks](docs/architecture.md#hooks) |
 | The review gate sends its prompt on stdin | Platform: a Windows command line has a length limit | [Hooks](docs/architecture.md#hooks) |
-| The review gate stops its review before the hook's own time limit, and the job is marked cancelled | Correctness | [Review gate](docs/operations.md#review-gate) |
+| The review gate stops its review before the hook's own time limit, and the job is marked cancelled. The hook also ends when the review cannot be stopped | Correctness | [Review gate](docs/operations.md#review-gate) |
 | When the gate is on and its review cannot run, the stop is blocked. A Copilot that is missing, too old or cannot be checked gives only a note, as in Codex | Correctness | [Hooks](docs/architecture.md#hooks) |
 | When `git` fails, the nearest folder with `.git` is the workspace | Correctness | [Hooks](docs/architecture.md#hooks) |
 | `--resume` never continues the review gate's session | Correctness | [Job states](docs/operations.md#job-states) |
