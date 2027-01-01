@@ -70,7 +70,9 @@ test("parent", async (t) => {
     const args = ["-e", 'console.log("child-" + "stdout"); process.exitCode = 5'];
     const child = spawn(process.execPath, args);
     noteChild(child, process.execPath, args);
-    assert.deepEqual(await once(child, "close"), [0, null]);
+    const ended = await once(child, "close");
+    child.emit("error", new Error("late"));
+    assert.deepEqual(ended, [0, null]);
   });
 });
 `);
@@ -89,7 +91,7 @@ test("parent", async (t) => {
   assert.match(reports.start, /# no-such-program *\n# exit code null\n# error: .*ENOENT\n/);
   assert.match(reports.spawn, /# no-such-program *\n# exit code null\n# error: .*ENOENT\n/);
   assert.equal(reports.outer.split("# stdout: outer-stdout").length, 2, reports.outer);
-  assert.match(reports.child, /# exit code 5\n *# stdout: child-stdout\n/);
+  assert.match(reports.child, /# exit code 5\n *# error: late\n *# stdout: child-stdout\n/);
   assert.doesNotMatch(reports.child, /other-parent/);
   assert.doesNotMatch(reports.passes, /exit code/);
   assert.doesNotMatch(stdout, /other-(start|test|inner)|secret-/);

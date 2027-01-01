@@ -66,8 +66,8 @@ export function noteChild(child, command, args) {
       result[name] += text;
     });
   }
-  // A child that cannot start gives no "exit".
-  child.on("error", (error) => Object.assign(result, { status: null, error }));
+  // An error can also come after "exit", so only a child that could not start gets no exit code.
+  child.on("error", (error) => Object.assign(result, child.pid ? { error } : { status: null, error }));
   child.on("exit", (status, signal) => Object.assign(result, { status, signal }));
 }
 
@@ -107,7 +107,9 @@ export function initGitRepo(cwd) {
 
 export function git(repo, ...args) {
   const result = run("git", args, { cwd: repo });
-  assert.equal(result.status, 0, describeCommand("git", args, result));
+  if (result.status !== 0) {
+    assert.fail(describeCommand("git", args, result));
+  }
   return result.stdout;
 }
 
@@ -120,6 +122,8 @@ export const DIFF_ARGS = ["--binary", "--no-ext-diff", "--submodule=log"];
 // Raw bytes with no buffer limit, to compare with the patch files.
 export function gitBytes(repo, ...args) {
   const result = spawnSync("git", args, { cwd: repo, maxBuffer: 64 * 1024 * 1024, windowsHide: true });
-  assert.equal(result.status, 0, describeCommand("git", args, result));
+  if (result.status !== 0) {
+    assert.fail(describeCommand("git", args, result));
+  }
   return result.stdout;
 }
