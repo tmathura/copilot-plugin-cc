@@ -51,3 +51,13 @@ fixed: Copilot (GitHub): on Windows the new test passed also when the companion 
 
 fixed: Copilot (GitHub): when the gate's Copilot did not start in time and the hook hung in its start, the cleanup of the new test waited with no end
 ```
+
+### PR review round 2 (2027-01-01, head 943695c1): Codex needs-attention, 1 findings; Copilot CLI approve
+
+```text
+PR review round 2 (2027-01-01, head 943695c1): Codex needs-attention, 1 findings; Copilot CLI approve
+
+rejected: Codex: when the hook hangs before its companion has saved its job, the cleanup of the new test finds no process id, and the companion can outlive the failed test: rare case: it needs a hook that hangs in the short time between the start of the companion and its first save, in a test that has failed already, and no product code depends on it
+
+loop ended: no finding changed a requirement or a contract
+```
