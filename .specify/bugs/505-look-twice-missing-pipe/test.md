@@ -13,7 +13,7 @@ The real fault of Windows was not seen in this check.
 
 ## Checks Performed
 
-All on Windows, with Git Bash and Node 24.18.0. The checks ran on commit 3f1a832e plus the uncommitted change of the ticket.
+All on Windows, with Git Bash and Node 24.18.0. The checks ran on commit e5e5344b plus the uncommitted change of review round 1.
 
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|
@@ -36,6 +36,7 @@ All on Windows, with Git Bash and Node 24.18.0. The checks ran on commit 3f1a832
 ## Residual Risks
 
 - The real fault was not reproduced. It is rare and depends on the load of the computer. The tests stand in for the list.
+- The Windows test changed in review round 1. That it fails without the fix was seen again then, in a copy of the code, not in this check.
 - Two misses in a row stay possible in theory. The result is then the same as before the fix.
 - Not run on Linux or macOS here. Only Windows has these pipes.
 

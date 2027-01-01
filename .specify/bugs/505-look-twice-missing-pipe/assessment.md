@@ -71,8 +71,8 @@ They use a mark that holds only a pipe:
 - the first list misses it and the second read fails: a stop ends nothing and says that it could not check, and `isKnownReuse` does not
   call the owner ended. It fails before the fix;
 - the first list has it: the list is read once. It passes before the fix too, and guards the fast way;
-- on Windows only: the first list misses a new pipe and the second one is the real list: the mark of a child still gets the pipe. It must
-  fail before the fix too.
+- on Windows only: the first list misses a new pipe and the second one has it: the mark of a child still gets the pipe. It must fail before
+  the fix too. Both lists are stand-ins, because a real one could miss the pipe for the reason of this bug.
 
 **Checks**: `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .`.
 

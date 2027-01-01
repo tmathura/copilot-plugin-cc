@@ -28,7 +28,8 @@ All in `tests/process.test.mjs`. No present test changed.
   - "both lists miss it"
   - "the second read fails"
   - "the first list has it"
-- "a held child gets its pipe also when the first list misses it": on Windows only. The second list is the real one.
+- "a held child gets its pipe also when the first list misses it": on Windows only. The second list is a stand-in that has
+  every name.
 
 ## Local Verification
 
@@ -49,7 +50,8 @@ All on Windows.
 
 ## Deviations from Assessment
 
-None.
+- 2027-01-01, review round 1: in the Windows test for the pipe of a new child, the second list was the real one. Windows could miss the pipe
+  there too, and the test would then fail with a right fix. Now the second list is a stand-in that has every name. Only the test changed.
 
 ## Follow-ups
 

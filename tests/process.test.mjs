@@ -1228,7 +1228,7 @@ test("a held child's pipe is gone when the child ends, also while its companion 
 test("a held child gets its pipe also when the first list misses it", { skip: !isWindows }, (t) => {
   const { child } = startNode("setInterval(() => {}, 1000);");
   try {
-    const pipes = standInForPipes(t, [[]]);
+    const pipes = standInForPipes(t, [[], { includes: () => true }]);
     holdChild(child);
     assert.match(markProcess(child.pid).pipe ?? "no pipe", /^copilot-companion-/);
     assert.equal(pipes.reads(), 2);
