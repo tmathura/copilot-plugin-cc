@@ -8,7 +8,8 @@
 // did, and stops the Copilot that a failed or cancelled job still names. The hook uses Claude Code's own
 // CLAUDE_PLUGIN_DATA, not an inherited companion export. A failed run's message gives the reason from the
 // task's JSON payload. A patch folder that cannot be removed does not stop the gate. The tags around the
-// repo text and around Claude's last message are new for each prompt.
+// repo text and around Claude's last message are new for each prompt. The hook also ends when it cannot
+// stop the companion.
 
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -21,7 +22,7 @@ import { cancelJob, withReviewPatches } from "./copilot-companion.mjs";
 import { getCopilotAvailability } from "./lib/copilot.mjs";
 import { readStdinSync } from "./lib/fs.mjs";
 import { collectReviewContext, resolveReviewTarget } from "./lib/git.mjs";
-import { terminateProcessTree } from "./lib/process.mjs";
+import { releaseChild, terminateProcessTree } from "./lib/process.mjs";
 import { createPromptTag, loadPromptTemplate, interpolateTemplate } from "./lib/prompts.mjs";
 import {
   hasPendingStop,
@@ -260,6 +261,7 @@ async function runCompanionTask(cwd, prompt, options) {
       const keepError = (error) => errors.push(error instanceof Error ? error.message : String(error));
       await terminate(child.pid).catch(keepError);
       await cancelCompanionJob(options.workspaceRoot, options.runId, reason, { overrideFailed: true }).catch(keepError);
+      releaseChild(child);
       return errors.length > 0 ? { ...outcome, stopError: errors.join(" ") } : outcome;
     }
     let stopNote;

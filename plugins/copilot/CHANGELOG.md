@@ -2,6 +2,11 @@
 
 ## Copilot plugin
 
+### 1.0.74
+
+- When the review gate cannot stop its review, for example at its time limit, its hook now ends right after its answer.
+  Before, Claude could wait for the hook until its 15-minute limit.
+
 ### 1.0.73
 
 - When there is nothing to review, `/copilot:review` and `/copilot:adversarial-review` now stop at once and say so, for
