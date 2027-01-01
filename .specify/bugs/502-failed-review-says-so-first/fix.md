@@ -20,7 +20,7 @@ its text as raw. Patch release 1.0.68.
 | `tests/render.test.mjs` | added tests | three tests |
 | `tests/runtime-review.test.mjs` | added tests | three tests |
 | `tests/fake-copilot-fixture.mjs` | modified | new behaviour `fail-silent` |
-| `README.md`, `docs/architecture.md` | modified | the difference from Codex |
+| `README.md`, `docs/architecture.md`, `docs/operations.md` | modified | the difference from Codex |
 | `plugins/copilot/CHANGELOG.md` and the version files | modified | 1.0.68 |
 
 `docs/companion-cli.md` needed no change, because the JSON output did not change.
@@ -60,7 +60,8 @@ All on Windows.
 
 ## Deviations from Assessment
 
-None.
+- 2027-01-01, review round 1: `docs/operations.md` said that the summary of each job is the first line of its text. It now points to the
+  section on a failed review. Only this doc changed.
 
 ## Follow-ups
 

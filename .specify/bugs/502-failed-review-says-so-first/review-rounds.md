@@ -17,3 +17,19 @@ fixed: Codex: the notes do not say that the case with no text has an error text
 
 loop ended: no finding changed a requirement or a contract
 ```
+
+## Code review rounds
+
+### Code review round 1 (2027-01-01, head 6f61c83e): Codex needs-attention, 1 finding; Copilot CLI needs-attention, 1 finding; code-review approve; docs check needs-attention, 1 finding
+
+```text
+Code review round 1 (2027-01-01, head 6f61c83e): Codex needs-attention, 1 finding; Copilot CLI needs-attention, 1 finding; code-review approve; docs check needs-attention, 1 finding
+
+rejected: Codex: a run that fails and whose Copilot cannot be stopped does not use the new report, and the job keeps its first summary: by design: a run of this case gives only the stop error, never the text as a review, and the job is failed; main does this on purpose since #120
+
+rejected: Copilot CLI: a run that fails and whose Copilot cannot be stopped does not use the new report, and the job keeps its first summary: by design: a run of this case gives only the stop error, never the text as a review, and the job is failed; main does this on purpose since #120
+
+fixed: docs check: docs/operations.md says that the summary of each job is the first line of its text
+
+loop ended: no finding changed a requirement or a contract
+```
