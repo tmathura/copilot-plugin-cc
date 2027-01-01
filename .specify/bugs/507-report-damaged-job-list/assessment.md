@@ -47,6 +47,8 @@ All callers of `listJobs`:
 
 **Preferred**: `listJobs` reads with `strict: true`. The error text is the one of `loadState`:
 `Cannot read the job state <file> (<reason>). It was not changed. Fix or delete it and retry.` No new text and no new error handling.
+Changed on 2027-01-01, in review round 1: when the file could not be opened (a system error), the text now ends with
+`Make it readable and retry; do not delete it.`, because the file can be good.
 
 Two callers need a change:
 

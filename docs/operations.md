@@ -390,7 +390,7 @@ you start a `--write` task again, check what the old one did, in your files and 
 `Cannot read the job state <file>` comes with the reason in brackets. The file was not changed.
 
 - When the file could not be opened, for example because another program uses it, solve that and run the
-  command again. The file is good, so do not delete it.
+  command again. The file is good, so do not delete it. The message then says this too.
 - When its text is damaged (a JSON error, or "not a JSON object"), `/copilot:status`, `/copilot:result` and
   `/copilot:cancel` give this message too. Do the check above. Then make a copy of the file, and repair
   it. When you cannot repair it, delete it. The plugin then starts with an empty job list, and the review gate is

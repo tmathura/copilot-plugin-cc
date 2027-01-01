@@ -13,16 +13,16 @@ The code from before the fix still gives the answers of the assessment. The test
 
 ## Checks Performed
 
-All on Windows, with Git Bash and Node 24.18.0. The checks ran on commit 42b5fc73 plus the uncommitted change.
+All on Windows, with Git Bash and Node 24.18.0. The checks ran on commit 3288c8e7 plus the uncommitted change.
 
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|
 | Reproduction (post-fix) | a script runs the seven commands on a `state.json` that holds `{ broken`, in temp folders | pass | each: exit code 1, empty stdout, the file and the reason |
 | Reproduction (before the fix) | the same script on a copy of the old code | pass | the answers match the table in the assessment |
-| New tests and the gate test | `node --test --test-name-pattern=<six names>` on the five test files | pass | 13 of 13, with the seven cases |
-| New tests without the fix | not run here | from fix.md | three tests failed and two guards passed before the fix |
+| New tests and the gate test | `node --test --test-name-pattern=<seven names>` on the five test files | pass | 14 of 14, with the seven cases |
+| New tests without the fix | not run here | not-run | fix.md says that four tests failed and two guards passed before their change |
 | Install | `npm ci --include=dev` | pass | exit code 0 |
-| Regression suite | `npm test` | pass | 1288 tests, 1245 passed, 0 failed, 43 skipped |
+| Regression suite | `npm test` | pass | 1289 tests, 1246 passed, 0 failed, 43 skipped |
 | Type check | `npm run build` | pass | exit code 0 |
 | Versions | `npm run check-version` | pass | all are 1.0.69 |
 | Plugin | `claude plugin validate .` | pass | exit code 0 |
@@ -30,8 +30,8 @@ All on Windows, with Git Bash and Node 24.18.0. The checks ran on commit 42b5fc7
 
 ## Output Excerpts
 
-- `npm test`: `tests 1288`, `pass 1245`, `fail 0`, `skipped 43`.
-- New tests: `tests 13`, `pass 13`, `fail 0`, `skipped 0`.
+- `npm test`: `tests 1289`, `pass 1246`, `fail 0`, `skipped 43`.
+- New tests and the gate test: `tests 14`, `pass 14`, `fail 0`, `skipped 0`.
 - `npm run check-version`: `All version metadata matches 1.0.69.`
 - `claude plugin validate .`: `Validation passed`.
 
@@ -55,6 +55,7 @@ Before the fix:
 
 - The text of `/copilot:rescue` was checked by its test only. It was not run in a real Claude Code session.
 - The review gate was checked by its tests only.
+- A state file that the system cannot read was checked by its test only. The test uses a folder in the place of the file.
 - Not run on Linux or macOS here.
 
 ## Recommendation

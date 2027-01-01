@@ -7,6 +7,7 @@
 - When the plugin cannot read its job list, for example because the file is damaged, `/copilot:status`,
   `/copilot:result` and `/copilot:cancel` now say so. They name the file and the reason. Before, they said that there
   are no jobs, so a running job seemed to be gone.
+- When the file is only in use by another program, the message now says not to delete it.
 - `/copilot:rescue` now shows this message too, and then stops. Before, it first started its subagent, which then
   failed.
 - A script that runs `status` with such a file now gets exit code 1 and the message. Before, it got an empty list.

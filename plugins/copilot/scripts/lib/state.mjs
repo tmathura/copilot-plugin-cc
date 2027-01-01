@@ -227,8 +227,10 @@ export function loadState(cwd, options = {}) {
     }
     // An update must not save the empty default over job records that cancel still needs.
     if (options.strict) {
+      // Only a system error has a code. The file itself can then be good.
+      const advice = error?.code ? "Make it readable and retry; do not delete it." : "Fix or delete it and retry.";
       throw new Error(
-        `Cannot read the job state ${stateFile} (${error.message}). It was not changed. Fix or delete it and retry.`
+        `Cannot read the job state ${stateFile} (${error.message}). It was not changed. ${advice}`
       );
     }
     return defaultState();
