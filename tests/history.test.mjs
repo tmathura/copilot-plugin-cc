@@ -386,6 +386,14 @@ test("a title with Markdown link text makes no link in the built pages", () => {
   assert.ok(read(root, "docs/history/open.md").includes("(`a](missing.md)`)"));
 });
 
+// The clock on the wall also counts other programs, the disk and a computer that stands still.
+function cpuMs(fn) {
+  const before = process.cpuUsage();
+  fn();
+  const { user, system } = process.cpuUsage(before);
+  return (user + system) / 1000;
+}
+
 test("a problem that check returns never holds sensitive text of a file", () => {
   const root = makeRoot();
   assert.equal(runExport(root, ONE()).code, 0);
@@ -454,9 +462,8 @@ test("a problem that check returns never holds sensitive text of a file", () => 
     `${record}: the link to file:///C:/${record} points outside the repo`
   ]);
   // A line of many nested marks with no fence is read in linear time.
-  const marks = Date.now();
-  filled(`${"> ".repeat(5000)}x\n${"-  ".repeat(5000)}x\n`);
-  assert.ok(Date.now() - marks < 2000, `${Date.now() - marks} ms`);
+  const marksMs = cpuMs(() => filled(`${"> ".repeat(5000)}x\n${"-  ".repeat(5000)}x\n`));
+  assert.ok(marksMs < 2000, `${marksMs} ms`);
   // A link in a fenced code block is an example, not a link.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n```markdown\n[a](gone.md)\n```\n\n~~~\n[b](gone.md)\n~~~\n\n[c](gone.md)\n");
   assert.deepEqual(check(root).filter((problem) => problem.startsWith(`${record}: the link to`)), [`${record}: the link to gone.md points to no file`]);
@@ -513,10 +520,9 @@ test("a problem that check returns never holds sensitive text of a file", () => 
     assert.ok(check(root).some((problem) => problem.startsWith(`${record}: the link to gone.md`)), line);
   }
   // A long row of quote marks, or of spaces after a label, does not make check slow.
-  fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${"> ".repeat(40)}x\n\n[a]:${" ".repeat(50_000)}\n\n[b](${" ".repeat(50_000)}\n`);
-  const started = Date.now();
-  check(root);
-  assert.ok(Date.now() - started < 2000, "check took too long");
+  fs.writeFileSync(path.join(root, record), `# 0001. X\n\n${"> ".repeat(40)}x\n\n[a]:${" ".repeat(200_000)}\n\n[b](${" ".repeat(200_000)}\n`);
+  const checkMs = cpuMs(() => check(root));
+  assert.ok(checkMs < 2000, `check took ${checkMs} ms`);
   // A `](` that check cannot read is reported.
   fs.writeFileSync(path.join(root, record), "# 0001. X\n\n[a](two words.md)\n");
   assert.ok(check(root).some((problem) => problem.startsWith(`${record}: a link that check cannot read, at line 3`)), check(root).join("\n"));
