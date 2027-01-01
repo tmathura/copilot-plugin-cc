@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import {
   binaryAvailable,
   holdChild,
+  isKnownReuse,
   markProcess,
   markSelf,
   resolveLauncher,
@@ -963,6 +964,45 @@ test("on Windows, a marked pid is stopped only while its pipe is there or its st
   }
 });
 
+// The first reads of the pipe folder give these lists, or throw the error. Other reads are real.
+function standInForPipes(t, lists) {
+  const readdirSync = fs.readdirSync;
+  let reads = 0;
+  const { mock } = t.mock.method(fs, "readdirSync", (folder, ...rest) => {
+    const list = folder === "\\\\.\\pipe\\" ? lists[reads++] : null;
+    if (list instanceof Error) {
+      throw list;
+    }
+    return list ?? readdirSync(folder, ...rest);
+  });
+  return { reads: () => reads, restore: () => mock.restore() };
+}
+
+test("a pipe counts as gone only when two lists in a row miss it", async (t) => {
+  for (const [name, lists, verdict, reused, reads] of [
+    ["only the first list misses it", [["other"], ["held"]], "stopped", false, 2],
+    ["both lists miss it", [["other"], ["other"]], "reused", true, 2],
+    ["the second read fails", [["other"], new Error("no list")], "unsure", false, 2],
+    ["the first list has it", [["held"]], "stopped", false, 1]
+  ]) {
+    await t.test(name, async (t) => {
+      let pipes = standInForPipes(t, lists);
+      const { outcome, commands } = await stopMarked({ pipe: "held" }, "win32", {});
+      assert.equal(outcome.error ? "unsure" : outcome.reused ? "reused" : "stopped", verdict);
+      assert.deepEqual(commands.map(({ command }) => command), verdict === "stopped" ? ["taskkill"] : []);
+      if (verdict === "unsure") {
+        assert.match(outcome.error.message, /^PID 1234 was not stopped, because the plugin could not check .*: no list\.$/);
+      }
+      assert.equal(pipes.reads(), reads);
+      pipes.restore();
+
+      pipes = standInForPipes(t, lists);
+      assert.equal(isKnownReuse(1234, { pipe: "held" }, 1000), reused);
+      assert.equal(pipes.reads(), reads);
+    });
+  }
+});
+
 test("on macOS, a marked pid is stopped only when its start is the same, or not later than the mark", async () => {
   const start = "Thu Dec 24 10:00:00 2026";
   for (const [name, mark, verdict] of [
@@ -1180,6 +1220,18 @@ test("a held child's pipe is gone when the child ends, also while its companion 
     assert.deepEqual(commands, ["taskkill"]);
     await exited;
     await waitFor(() => !pipeThere(mark.pipe));
+  } finally {
+    child.kill("SIGKILL");
+  }
+});
+
+test("a held child gets its pipe also when the first list misses it", { skip: !isWindows }, (t) => {
+  const { child } = startNode("setInterval(() => {}, 1000);");
+  try {
+    const pipes = standInForPipes(t, [[], { includes: () => true }]);
+    holdChild(child);
+    assert.match(markProcess(child.pid).pipe ?? "no pipe", /^copilot-companion-/);
+    assert.equal(pipes.reads(), 2);
   } finally {
     child.kill("SIGKILL");
   }
