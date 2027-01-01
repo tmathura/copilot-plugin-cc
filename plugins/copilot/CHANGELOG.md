@@ -2,6 +2,12 @@
 
 ## Copilot plugin
 
+### 1.0.70
+
+- When a task fails, its summary in `/copilot:status` now starts with `Task failed:` and gives the reason. Before, it was
+  the first line of the text that Copilot had sent up to then, so a failed task could look like a finished one.
+- What the task itself prints did not change.
+
 ### 1.0.69
 
 - When the plugin cannot read its job list, for example because the file is damaged, `/copilot:status`,

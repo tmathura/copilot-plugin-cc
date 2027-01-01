@@ -326,6 +326,7 @@ A row is short. The section behind its link has the details and all the limits.
 | `/copilot:review` sends the diff with Copilot's `/review` | Copilot: a review has no shell to run `git` | [The answer](docs/architecture.md#the-answer) |
 | When `/copilot:review` fails, its report and its summary say so first. The text that Copilot sent before is marked as raw | Correctness | [The answer](docs/architecture.md#the-answer) |
 | A job's summary skips headings, labels and rules | Correctness | [Status and result](docs/operations.md#status-and-result) |
+| The summary of a task that failed says so and gives the reason | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | A `\` before a `\|` stays right in the table of active jobs | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | When the job state cannot be read, `/copilot:status`, `/copilot:result`, `/copilot:cancel` and `/copilot:rescue` say so and give the reason | Correctness | [A message about the state lock](docs/operations.md#a-message-about-the-state-lock) |
 | One job log that cannot be read does not end `/copilot:status` | Correctness | [Status and result](docs/operations.md#status-and-result) |
