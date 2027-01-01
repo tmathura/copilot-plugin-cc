@@ -41,3 +41,13 @@ rejected: Copilot CLI: the new test lets the hook take up to 20 seconds and does
 
 loop ended: no finding changed a requirement or a contract
 ```
+
+### PR review round 1 (2027-01-01, head 6d9dc496): Copilot (GitHub) changes recommended, 2 findings (review 6585960547); CodeRabbit not available, review limit reached (no review id)
+
+```text
+PR review round 1 (2027-01-01, head 6d9dc496): Copilot (GitHub) changes recommended, 2 findings (review 6585960547); CodeRabbit not available, review limit reached (no review id)
+
+fixed: Copilot (GitHub): on Windows the new test passed also when the companion outlived the hook, although the operations guide says that it ends with the hook
+
+fixed: Copilot (GitHub): when the gate's Copilot did not start in time and the hook hung in its start, the cleanup of the new test waited with no end
+```

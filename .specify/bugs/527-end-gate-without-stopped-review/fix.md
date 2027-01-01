@@ -27,7 +27,7 @@ No present test changed.
 
 - `tests/runtime-gate-stop.test.mjs`, "the whole gate hook ends right after its answer when it cannot stop its companion", with the cases `limit` and
   `signal`. It checks that the hook ends by itself, its exit code, its whole answer with both errors, and that the companion was alive when the hook
-  ended. On Linux and macOS it also checks that the companion is alive after that.
+  ended. After that, it checks on Windows that the companion ends too, and on Linux and macOS that the companion is still alive.
 
 It ran before the fix, and both cases failed: the answer was there, but the hook did not end, and the guard of 20 seconds killed it.
 
@@ -48,7 +48,11 @@ All on Windows.
 
 ## Deviations from Assessment
 
-None.
+- 2027-01-01, PR review round 1: on Windows the new test now also waits, at most 5 seconds, until the companion has ended after the hook, as
+  `docs/operations.md` says. Before, it did not check this.
+- 2027-01-01, PR review round 1: the cleanup of the new test now has the same guard of 20 seconds as the test itself. Before, a hook that hung in
+  its start could not read the cleanup message, and the test run did not end. When the wait for Copilot fails, the cleanup now also takes the
+  companion's process id from the saved job.
 
 ## Follow-ups
 

@@ -13,7 +13,7 @@ test suite had no failures.
 
 ## Checks Performed
 
-All on Windows, on commit fc2bf56b with the uncommitted change, unless a row says Linux.
+All on Windows (Node 24), on commit 6d9dc496 with the uncommitted correction of the test, unless a row says Linux.
 
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|
@@ -23,7 +23,6 @@ All on Windows, on commit fc2bf56b with the uncommitted change, unless a row say
 | Type check | `npm run build` | pass | exit code 0 |
 | Versions | `npm run check-version` | pass | all are 1.0.74 |
 | Plugin | `claude plugin validate .` | pass | exit code 0 |
-| Whitespace | `git diff HEAD --check` | pass | no output |
 | Linux (main session) | `node --test tests/runtime-gate-stop.test.mjs` | pass | Node 22 in a container, no network: 16 tests, 16 passed, 0 failed, 0 skipped |
 
 The full suite ran with 4 test files at a time in place of `npm test`, because this computer is slow.
@@ -36,8 +35,8 @@ The new test does the steps of the assessment with the fake Copilot CLI. The sig
 
 The main session also did this on Linux:
 
-- With the call of `releaseChild` taken out of the hook, both cases failed with "The hook did not end by itself."
-- After the run with the fix, no process of the test was left.
+- Before the correction of the test, with the call of `releaseChild` taken out of the hook, both cases failed with "The hook did not end by itself."
+- After the run with the corrected test, no node process was left.
 
 ## Output Excerpts
 

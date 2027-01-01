@@ -149,15 +149,17 @@ import(${JSON.stringify(pathToFileURL(GATE_HOOK).href)}).then((hook) => hook.mai
         stderr += chunk;
       });
       const closed = new Promise((resolve) => hook.on("close", (code, signal) => resolve({ code, signal })));
+      // The guard only ends a hook that hangs.
+      const waitForEnd = () => {
+        const guard = setTimeout(() => hook.kill("SIGKILL"), 20000);
+        return closed.finally(() => clearTimeout(guard));
+      };
       hook.stdin.end(JSON.stringify({ cwd: repo, last_assistant_message: "Edited." }));
       let job = null;
       try {
         job = await waitForGateCopilot(dataDir, binDir);
         hook.send({ stopBy, companionPid: job.pid });
-        // Only ends a hook that hangs.
-        const guard = setTimeout(() => hook.kill("SIGKILL"), 20000);
-        const end = await closed;
-        clearTimeout(guard);
+        const end = await waitForEnd();
 
         assert.deepEqual(end, { code: stopBy === "signal" ? 143 : 0, signal: null }, "The hook did not end by itself.");
         const errors =
@@ -174,17 +176,20 @@ import(${JSON.stringify(pathToFileURL(GATE_HOOK).href)}).then((hook) => hook.mai
           assert.match(stderr, /^companion alive: true$/m);
         }
         // On Windows the companion ends together with the hook.
-        if (process.platform !== "win32") {
+        if (process.platform === "win32") {
+          await waitFor(() => !isAlive(job.pid), 5000);
+        } else {
           assert.ok(isAlive(job.pid));
         }
       } finally {
         if (job) {
           hook.kill("SIGKILL");
         } else {
-          // Only the hook knows its companion here, and its stops still work.
+          // The stops of the hook still work here, so it can stop its companion itself.
           hook.send({ stopBy: "limit" }, () => {});
         }
-        await closed;
+        await waitForEnd();
+        job ??= findJobByTitle(dataDir, GATE_TITLE);
         for (const pid of [job?.pid, ...readFakeChildPids(binDir).flat()].filter((pid) => pid && isAlive(pid))) {
           try {
             process.kill(pid, "SIGKILL");
