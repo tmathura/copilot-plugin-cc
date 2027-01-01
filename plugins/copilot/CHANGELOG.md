@@ -2,6 +2,14 @@
 
 ## Copilot plugin
 
+### 1.0.68
+
+- When `/copilot:review` fails, its report now first says that it failed, and then why. Before, the report started with
+  the text that Copilot had sent up to then, so a failed review could look like a clean one. That text is still there,
+  below the reason, under `Raw final message:`.
+- The summary of such a job in `/copilot:status` now starts with `Review failed:` and gives the reason.
+- The JSON output did not change.
+
 ### 1.0.67
 
 - On Windows, `/copilot:cancel` or the end of a Claude session could very rarely leave a running job alone. The reason is

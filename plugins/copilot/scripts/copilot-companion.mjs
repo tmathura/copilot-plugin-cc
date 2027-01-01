@@ -24,6 +24,7 @@
 // for status, result and cancel when a deleted folder has jobs of its own.
 // The tag around the repo text in a review prompt is new for each prompt, and the name of the base branch stands
 // only inside it.
+// The report and the summary of a failed native review say that it failed, and why.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -455,6 +456,10 @@ function describeRunFailure(result) {
   return message.includes(result.stderr) ? message : [message, result.stderr].filter(Boolean).join("\n");
 }
 
+function explainFailedRun(result) {
+  return describeRunFailure(result) || `Copilot reported a failed run (exit code ${result.result?.exitCode ?? "unknown"}).`;
+}
+
 // Some models end a successful run with an empty message, often before the review is complete, so the
 // session goes on instead of starting again.
 export async function runWithSecondTry(runTurn, onProgress) {
@@ -492,6 +497,8 @@ export async function executeReviewRun(request) {
         guardStart: guardCopilotStart(request.workspaceRoot, request.jobId)
       })
     );
+    const stderr = describeRunFailure(result);
+    const failureReason = result.status !== 0 ? explainFailedRun(result) : null;
     const payload = {
       review: reviewName,
       target,
@@ -500,7 +507,7 @@ export async function executeReviewRun(request) {
       sourceThreadId: result.threadId,
       copilot: {
         status: result.status,
-        stderr: describeRunFailure(result),
+        stderr,
         stdout: result.reviewText,
         reasoning: result.reasoningSummary
       }
@@ -509,7 +516,7 @@ export async function executeReviewRun(request) {
       {
         status: result.status,
         stdout: result.reviewText,
-        stderr: describeRunFailure(result)
+        stderr: failureReason ?? stderr
       },
       { reviewLabel: reviewName, targetLabel: target.label, reasoningSummary: result.reasoningSummary }
     );
@@ -522,7 +529,9 @@ export async function executeReviewRun(request) {
       turnId: result.turnId,
       payload,
       rendered,
-      summary: firstMeaningfulLine(result.reviewText, `${reviewName} completed.`),
+      summary: failureReason
+        ? `Review failed: ${failureReason.split("\n", 1)[0]}`
+        : firstMeaningfulLine(result.reviewText, `${reviewName} completed.`),
       jobTitle: `Copilot ${reviewName}`,
       jobClass: "review",
       targetLabel: target.label
@@ -558,7 +567,7 @@ export async function executeReviewRun(request) {
   // answer of the wrong shape fails the job like broken JSON.
   let reviewError = parsed.parseError;
   if (result.status !== 0) {
-    reviewError = failureMessage || `Copilot reported a failed run (exit code ${result.result?.exitCode ?? "unknown"}).`;
+    reviewError = explainFailedRun(result);
   } else if (!reviewError) {
     const schemaError = validateReviewOutput(parsed.parsed, schema);
     reviewError = schemaError && `The JSON does not match the review schema: ${schemaError}`;
@@ -747,10 +756,7 @@ export async function executeTaskRun(request) {
     status: result.status,
     threadId: result.threadId,
     rawOutput,
-    failureMessage:
-      result.status !== 0
-        ? failureMessage || `Copilot reported a failed run (exit code ${result.result?.exitCode ?? "unknown"}).`
-        : null,
+    failureMessage: result.status !== 0 ? explainFailedRun(result) : null,
     touchedFiles: result.touchedFiles,
     reasoningSummary: result.reasoningSummary
   };

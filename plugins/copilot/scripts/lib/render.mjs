@@ -1,7 +1,11 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): renamed for the copilot plugin; only write tasks
 // show a resume command, as copilot --resume=<id>; a cancel of a failed job reports that it stays
 // failed; a failed job's result is its rendered text, which says why it failed; a status table cell
-// also doubles the backslashes before a `|`; a review says when Copilot was asked a second time.
+// also doubles the backslashes before a `|`; a review says when Copilot was asked a second time; a failed
+// native review says so first, gives the reason and then its text as raw; the fences in a native review's
+// report are longer than any run of backticks in their text.
+import { codeFence } from "./git.mjs";
+
 function severityRank(severity) {
   switch (severity) {
     case "critical":
@@ -308,16 +312,21 @@ export function renderNativeReviewResult(result, meta) {
     ""
   ];
 
-  if (stdout) {
-    lines.push(stdout);
-  } else if (result.status === 0) {
-    lines.push("Copilot review completed without any stdout output.");
-  } else {
+  const failed = result.status !== 0;
+  if (failed) {
     lines.push("Copilot review failed.");
+  } else {
+    lines.push(stdout || "Copilot review completed without any stdout output.");
   }
 
   if (stderr) {
-    lines.push("", "stderr:", "", "```text", stderr, "```");
+    const fence = codeFence(stderr);
+    lines.push("", "stderr:", "", `${fence}text`, stderr, fence);
+  }
+
+  if (failed && stdout) {
+    const fence = codeFence(stdout);
+    lines.push("", "Raw final message:", "", `${fence}text`, stdout, fence);
   }
 
   appendReasoningSection(lines, meta.reasoningSummary);

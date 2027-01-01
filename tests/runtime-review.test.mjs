@@ -12,7 +12,9 @@ import {
   REVIEW_JSON,
   addDirsOf,
   assertReadOnlyRun,
+  brokenStopEnv,
   gitLogEnv,
+  killLeftCopilots,
   makeRepo,
   patchListEntry,
   patchesOf,
@@ -232,6 +234,62 @@ test("review --json gives upstream's payload, with the session as both thread id
   assert.equal(payload.copilot.status, 0);
   assert.equal(payload.copilot.stdout, "Fake Copilot answer.");
   assert.deepEqual(payload.copilot.reasoning, ["Looked at the request."]);
+});
+
+const PARTIAL_REVIEW = "No issues found so far.";
+const FAILED_REPORT_START = "# Copilot Review\n\nTarget: working tree diff\n\nCopilot review failed.\n\nstderr:\n\n```text\n";
+const RAW_PARTIAL_REVIEW = `\n\nRaw final message:\n\n\`\`\`text\n${PARTIAL_REVIEW}\n\`\`\`\n`;
+
+test("a review that fails after it sent a text says so first, in its report, its summary and its stored result", () => {
+  const { companion, dataDir } = setUpTasks("fail", { cwd: makeRepo(), env: { FAKE_COPILOT_ANSWER: PARTIAL_REVIEW } });
+  const review = companion(["review"]);
+
+  assert.equal(review.status, 1);
+  assert.ok(review.stdout.startsWith(`${FAILED_REPORT_START}fake copilot: model request failed\n\`\`\`${RAW_PARTIAL_REVIEW}`), review.stdout);
+  const [job] = readJobs(dataDir);
+  assert.deepEqual([job.status, job.summary], ["failed", "Review failed: fake copilot: model request failed"]);
+  const stored = companion(["result", job.id]);
+  assert.equal(stored.status, 0, stored.stderr);
+  assert.ok(stored.stdout.startsWith(review.stdout), stored.stdout);
+
+  const json = companion(["review", "--json"]);
+  const payload = JSON.parse(json.stdout);
+  assert.equal(json.status, 1);
+  assert.deepEqual(Object.keys(payload), ["review", "target", "threadId", "sourceThreadId", "copilot"]);
+  assert.deepEqual(payload.copilot, {
+    status: 1,
+    stderr: "fake copilot: model request failed",
+    stdout: PARTIAL_REVIEW,
+    reasoning: ["Looked at the request."]
+  });
+});
+
+test("a review that fails without an error text names Copilot's exit code, and its JSON keeps stderr empty", () => {
+  const { companion, dataDir } = setUpTasks("fail-silent", { cwd: makeRepo(), env: { FAKE_COPILOT_ANSWER: PARTIAL_REVIEW } });
+  const reason = "Copilot reported a failed run (exit code 2).";
+  const review = companion(["review"]);
+
+  assert.equal(review.status, 1);
+  assert.equal(review.stdout, `${FAILED_REPORT_START}${reason}\n\`\`\`${RAW_PARTIAL_REVIEW}`);
+  assert.equal(readJobs(dataDir)[0].summary, `Review failed: ${reason}`);
+
+  const { copilot } = JSON.parse(companion(["review", "--json"]).stdout);
+  assert.deepEqual(copilot, { status: 1, stderr: "", stdout: PARTIAL_REVIEW, reasoning: [] });
+});
+
+test("a review whose Copilot cannot be stopped gives the stop error before its answer", () => {
+  const tasks = setUpTasks("hang-after-result", { cwd: makeRepo(), env: { FAKE_COPILOT_ANSWER: PARTIAL_REVIEW } });
+  try {
+    const { status, stdout } = tasks.companion(["review"], brokenStopEnv());
+
+    assert.equal(status, 1);
+    const [job] = readJobs(tasks.dataDir);
+    assert.match(job.summary, /^Copilot \(process \d+\) could not be stopped: the stop failed/);
+    assert.ok(stdout.startsWith(`${FAILED_REPORT_START}${job.summary}\n`), stdout);
+    assert.ok(stdout.includes(RAW_PARTIAL_REVIEW), stdout);
+  } finally {
+    killLeftCopilots(tasks.binDir);
+  }
 });
 
 test("review accepts the quoted raw argument style for base-branch review", () => {

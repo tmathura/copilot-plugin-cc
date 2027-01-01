@@ -248,6 +248,10 @@ flowchart TD
 - `/copilot:review` sends Copilot's `/review` command with the diff in the prompt. Codex uses its built-in
   reviewer, which collects the diff itself. Copilot's `/review` collects the diff with `git` in a shell, and
   reviews have no shell.
+- When `/copilot:review` fails, its report first says so and gives the reason. The text that Copilot sent before
+  comes after that, in a code block under `Raw final message:`, because it can be only a part of the review. The
+  summary of the job is `Review failed:` and the first line of the reason. When Copilot cannot be stopped, it is
+  that error alone. Codex shows the text as the review.
 - Copilot has no setting for an output schema. So `/copilot:adversarial-review` puts the schema in the
   prompt, also accepts the JSON inside exactly one code fence, also with text before or after it, and checks
   the answer against the schema. An answer that does not match fails the job and keeps Copilot's text. Codex

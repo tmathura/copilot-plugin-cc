@@ -324,6 +324,7 @@ A row is short. The section behind its link has the details and all the limits.
 | Cancel also tries to delete that folder, once the job's processes have stopped | Security: it holds the diff | [Logs and state](docs/operations.md#logs-and-state) |
 | A review keeps its result when that folder cannot be deleted | Correctness | [Logs and state](docs/operations.md#logs-and-state) |
 | `/copilot:review` sends the diff with Copilot's `/review` | Copilot: a review has no shell to run `git` | [The answer](docs/architecture.md#the-answer) |
+| When `/copilot:review` fails, its report and its summary say so first. The text that Copilot sent before is marked as raw | Correctness | [The answer](docs/architecture.md#the-answer) |
 | A job's summary skips headings, labels and rules | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | A `\` before a `\|` stays right in the table of active jobs | Correctness | [Status and result](docs/operations.md#status-and-result) |
 | One job log that cannot be read does not end `/copilot:status` | Correctness | [Status and result](docs/operations.md#status-and-result) |
