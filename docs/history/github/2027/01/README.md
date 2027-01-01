@@ -7,7 +7,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #524: Name the error in the summary of a job that ended with an error](issue-524.md), closed
 - [Issue #527: End the review gate when its review process cannot be stopped](issue-527.md), open
 - [Issue #528: Keep three tests with a fixed time limit from failing on a slow computer](issue-528.md), closed
-- [Issue #529: Show why a review command failed in the review tests](issue-529.md), open
+- [Issue #529: Show why a review command failed in the review tests](issue-529.md), closed
 - [PR #510: \[#503\] Clean up a session's jobs in a detached process](pull-510.md), merged
 - [PR #512: \[#504\] Write each session variable once to the env file](pull-512.md), merged
 - [PR #514: \[#505\] Look twice before a missing pipe means an ended process](pull-514.md), merged
@@ -19,6 +19,7 @@ Built by `npm run history`. Do not edit.
 - [PR #531: \[#524\] Name the error in the summary of a job that ended with an error](pull-531.md), merged
 - [PR #533: \[#508\] Stop a review with no changes before Copilot starts](pull-533.md), merged
 - [PR #535: \[#528\] Keep time-limited tests from failing on a slow computer](pull-535.md), merged
+- [PR #537: \[#529\] Show how the commands of a failed test ended](pull-537.md), merged
 - [Release v1.0.65](release-v1.0.65.md), published
 - [Release v1.0.66](release-v1.0.66.md), published
 - [Release v1.0.67](release-v1.0.67.md), published
