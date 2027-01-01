@@ -85,6 +85,16 @@ Built by `npm run history`. Do not edit.
 - [Issue #490: Fix the problem in the fourth draft security advisory](issue-490.md), closed
 - [Issue #491: Decide in April 2027 whether to raise the minimum Node version](issue-491.md), open
 - [Issue #492: Set the Node types to the oldest supported Node version](issue-492.md), closed
+- [Issue #499: Cut the workflow rules down to how we want things built](issue-499.md), closed
+- [Issue #501: Find more forms of secrets in the sensitive-text check, and make it fast on repeated texts](issue-501.md), open
+- [Issue #502: Say that a failed review failed before showing its text](issue-502.md), open
+- [Issue #503: Clean up a session's jobs outside the time limit of the SessionEnd hook](issue-503.md), closed
+- [Issue #504: Write each session variable once to the env file](issue-504.md), open
+- [Issue #505: Look twice before a missing pipe means an ended process](issue-505.md), open
+- [Issue #506: Give a slow taskkill more time on Windows](issue-506.md), open
+- [Issue #507: Report a damaged job list instead of an empty one](issue-507.md), open
+- [Issue #508: Stop a review with no changes before Copilot starts](issue-508.md), open
+- [Issue #509: Stop the Codex server of a worktree when its ticket is cleaned up](issue-509.md), open
 - [PR #176: Bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), closed
 - [PR #178: Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), closed
 - [PR #211: Bump typescript from 6.0.3 to 7.1.2](pull-211.md), closed
@@ -207,6 +217,7 @@ Built by `npm run history`. Do not edit.
 - [PR #493: \[#490\] Keep the text of a reviewed repo in its part of the prompt](pull-493.md), merged
 - [PR #495: \[#492\] Check types against the oldest supported Node version](pull-495.md), merged
 - [PR #497: \[#163\] Record what the first PC still knows](pull-497.md), merged
+- [PR #500: \[#499\] Cut the workflow rules down to how we want things built](pull-500.md), closed
 - [Release v1.0.27](release-v1.0.27.md), published
 - [Release v1.0.28](release-v1.0.28.md), published
 - [Release v1.0.29](release-v1.0.29.md), published

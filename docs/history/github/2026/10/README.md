@@ -134,7 +134,7 @@ Built by `npm run history`. Do not edit.
 - [PR #85: \[#82\] Add blind plans and run the code reviews in one round](pull-085.md), merged
 - [PR #87: \[#86\] Judge review findings against the old behaviour](pull-087.md), merged
 - [PR #88: \[#80\] Set up the repo settings, Dependabot and community files](pull-088.md), merged
-- [PR #89: Bump actions/checkout from 6.0.2 to 7.0.1](pull-089.md), open
+- [PR #89: Bump actions/checkout from 6.0.2 to 7.0.1](pull-089.md), closed
 - [PR #90: Bump actions/setup-node from 6.3.0 to 7.1.0](pull-090.md), closed
 - [PR #91: build(deps-dev): Bump @types/node from 25.9.9 to 26.6.5](pull-091.md), closed
 - [PR #92: build(deps-dev): Bump typescript from 6.0.3 to 7.0.2](pull-092.md), closed
