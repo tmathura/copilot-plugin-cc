@@ -28,7 +28,7 @@ function hasEnded(child) {
   return child.exitCode !== null || child.signalCode !== null;
 }
 
-async function waitFor(predicate, timeoutMs = 10000) {
+async function waitFor(predicate, timeoutMs = 30000) {
   const deadline = Date.now() + timeoutMs;
   while (!predicate()) {
     if (Date.now() > deadline) {
@@ -38,11 +38,39 @@ async function waitFor(predicate, timeoutMs = 10000) {
   }
 }
 
+// Keeps the run limit, the only timer that a start sets, so that a slow start of a program cannot pass it.
+function holdRunLimit(start) {
+  const { setTimeout } = globalThis;
+  let limit = null;
+  globalThis.setTimeout = (callback) => {
+    limit = callback;
+  };
+  try {
+    const client = start();
+    return {
+      client,
+      fireLimit() {
+        if (!limit) {
+          throw new Error("The client set no run limit.");
+        }
+        limit();
+      }
+    };
+  } finally {
+    globalThis.setTimeout = setTimeout;
+  }
+}
+
+function startClient(cwd, options) {
+  const start = () => CopilotPromptModeClient.start(cwd, options);
+  return options.timeoutMs ? holdRunLimit(start) : { client: start() };
+}
+
 function startFake(behavior, options = {}) {
   const binDir = makeTempDir();
   const { scriptPath, recordPath } = installFakeCopilot(binDir, behavior);
   const events = [];
-  const client = CopilotPromptModeClient.start(binDir, {
+  const { client, fireLimit } = startClient(binDir, {
     command: process.execPath,
     args: [scriptPath, "--output-format", "json", "--session-id=s-1"],
     env: buildEnv(binDir, options.env),
@@ -52,7 +80,7 @@ function startFake(behavior, options = {}) {
     terminateImpl: options.terminateImpl,
     onEvent: (event) => events.push(event)
   });
-  return { client, events, recordPath };
+  return { client, fireLimit, events, recordPath };
 }
 
 test("the prompt reaches stdin unchanged, including shell characters and 300 KB of text", async () => {
@@ -169,10 +197,11 @@ test("a run whose process cannot be stopped still ends, and the companion can ex
   companion.stdout.on("data", (chunk) => {
     stdout += chunk;
   });
-  const exited = new Promise((resolve) => companion.on("exit", (code) => resolve(code)));
-  const timeout = setTimeout(() => companion.kill(), 10000);
+  // The output can come after the exit.
+  const closed = new Promise((resolve) => companion.on("close", (code) => resolve(code)));
+  const timeout = setTimeout(() => companion.kill(), 30000);
 
-  const code = await exited;
+  const code = await closed;
   clearTimeout(timeout);
 
   assert.equal(code, 0);
@@ -281,14 +310,14 @@ function startWriter(writes, { hang = false, ...options } = {}) {
     })();
   `;
   const events = [];
-  const client = CopilotPromptModeClient.start(makeTempDir(), {
+  const { client, fireLimit } = startClient(makeTempDir(), {
     command: process.execPath,
     args: ["-e", source],
     prompt: "hello",
     onEvent: (event) => events.push(event),
     ...options
   });
-  return { client, events };
+  return { client, fireLimit, events };
 }
 
 // Only a stand-in that still runs is stopped: an exited pid may belong to another program by now.
@@ -348,8 +377,10 @@ test("a last line with no LF is still read: a result is kept, and text that is n
 });
 
 test("a run that times out with part of a line kept keeps its timeout error", async (t) => {
-  const { client, events } = startWriter(['{"type":"a.one"}\n{"type":"par'], { hang: true, timeoutMs: 500 });
+  const { client, fireLimit, events } = startWriter(['{"type":"a.one"}\n{"type":"par'], { hang: true, timeoutMs: 500 });
   t.after(() => stopIfRunning(client.proc));
+  await waitFor(() => client.lineParts.join("") === '{"type":"par');
+  fireLimit();
 
   await client.exitPromise;
 
@@ -443,11 +474,10 @@ test("an event of more than 1 MB, written in many chunks, is read whole", async 
 });
 
 // Runs a Copilot whose child holds the output pipe, until the run ends. The stop finds nothing, as for a
-// Copilot that has exited, unless a test gives another one. onStart gets the client before its first event.
+// Copilot that has exited, unless a test gives another one. onStart is called before the first event of the client.
 async function runWithOpenOutput(t, { childLine, childGate, childRepeat, exitCode = 0, onStart, ...options }) {
-  const startedAt = Date.now();
   let stops = 0;
-  const { client, recordPath } = startFake("open-output", {
+  const { client, fireLimit, recordPath } = startFake("open-output", {
     env: {
       FAKE_COPILOT_CHILD_LINE: childLine,
       FAKE_COPILOT_EXIT: String(exitCode),
@@ -476,7 +506,7 @@ async function runWithOpenOutput(t, { childLine, childGate, childRepeat, exitCod
   client.proc.on("exit", () => {
     exitedAt = Date.now();
   });
-  onStart?.(client);
+  await onStart?.({ client, fireLimit });
 
   const exit = await client.exitPromise;
 
@@ -485,7 +515,7 @@ async function runWithOpenOutput(t, { childLine, childGate, childRepeat, exitCod
   assert.ok(waitedMs < options.resultGraceMs + 1000 + 5000, `the run ended ${waitedMs} ms after the exit`);
   assert.deepEqual(childPids().map(isAlive), [true]);
   await Promise.all(closes);
-  return { client, exit, closes, stops, exitedAfterMs: exitedAt - startedAt, endedAfterMs: Date.now() - startedAt };
+  return { client, exit, closes, stops };
 }
 
 test("a result that comes just after the exit is kept when another process holds the output open", async (t) => {
@@ -508,7 +538,7 @@ test("a result that is unread when an event handler blocks past the exit wait is
     childLine: `${JSON.stringify({ type: "assistant.turn_start", data: { turnId: "0" } })}\n${RESULT_LINE}`,
     childGate,
     resultGraceMs,
-    onStart: (started) => {
+    onStart: ({ client: started }) => {
       // The event comes after the exit, so the exit timer runs when the handler blocks.
       started.proc.on("exit", () => fs.writeFileSync(`${childGate}0`, ""));
       started.setEventHandler((event) => {
@@ -548,15 +578,25 @@ for (const [name, childLine, fails] of [
   ["a good result does not fail", RESULT_LINE, false]
 ]) {
   test(`a run with ${name} at a time limit that ends while another process holds the output open`, async (t) => {
-    // The limit counts from the start of the run, and the two programs can take seconds to start on a busy computer.
-    const timeoutMs = 8000;
-    const { client, exit, exitedAfterMs, endedAfterMs } = await runWithOpenOutput(t, {
+    let endedAtLimit = null;
+    const { client, exit } = await runWithOpenOutput(t, {
       childLine,
-      timeoutMs,
-      resultGraceMs: 8000
+      timeoutMs: 8000,
+      resultGraceMs: 8000,
+      onStart: ({ client: started, fireLimit }) => {
+        // The exit and the result can come in either order.
+        const fireAtLast = () => {
+          if (hasEnded(started.proc) && (started.result || !childLine)) {
+            endedAtLimit = started.exited;
+            fireLimit();
+          }
+        };
+        started.proc.on("exit", fireAtLast);
+        started.setEventHandler(fireAtLast);
+      }
     });
 
-    assert.ok(exitedAfterMs < timeoutMs && timeoutMs < endedAfterMs, `exit ${exitedAfterMs} ms, end ${endedAfterMs} ms`);
+    assert.equal(endedAtLimit, false);
     assert.deepEqual(exit, { exitCode: 0, signal: null, error: null });
     if (fails) {
       assert.match(client.protocolError.message, /did not finish within 8 seconds/);
@@ -579,7 +619,7 @@ test("a run with a good result ends while another process keeps writing events t
   const { client, exit } = await runWithOpenOutput(t, {
     childRepeat: JSON.stringify({ type: "fake.late", data: {} }),
     resultGraceMs: 200,
-    onStart: (started) =>
+    onStart: ({ client: started }) =>
       started.setEventHandler((event) => {
         lateEvents += event.type === "fake.late" ? 1 : 0;
       })
@@ -603,12 +643,20 @@ test("a run ends with the error of a line that is not JSON while another process
 });
 
 test("a hanging Copilot that is stopped at its time limit ends the run while its child holds the output open", async (t) => {
+  const childGate = path.join(makeTempDir(), "gate");
+  fs.writeFileSync(`${childGate}0`, "");
   const { client, stops } = await runWithOpenOutput(t, {
     childLine: "",
+    childGate,
     exitCode: "never",
     timeoutMs: 8000,
     resultGraceMs: 200,
-    terminateImpl: async (pid) => process.kill(pid, "SIGKILL")
+    terminateImpl: async (pid) => process.kill(pid, "SIGKILL"),
+    onStart: async ({ fireLimit }) => {
+      // A child that still starts when Copilot is killed ends with an error, and then holds nothing open.
+      await waitFor(() => fs.existsSync(`${childGate}0.written`));
+      fireLimit();
+    }
   });
 
   assert.match(client.protocolError.message, /did not finish within 8 seconds/);
