@@ -4,43 +4,42 @@
 - **Tested**: 2027-01-01
 - **Assessment**: ./assessment.md
 - **Fix**: ./fix.md
-- **Result**: partial
+- **Result**: verified
 
 ## Summary
 
-All automated checks pass on the present code: commit 63130ab3 and the changes of code review round 1. The real session end was not repeated on
-this code, so the result is `partial`. No check failed.
+All checks pass on the present code: commits 63130ab3 and 33cf9068 and the changes of code review round 2, not yet committed at the time of the
+test. The main session repeated the real session end on this code. The hook returned while the processes still ran, and the processes were then
+stopped.
 
 ## Checks Performed
 
-All commands ran on Windows 11, one after another.
+All commands ran on Windows 11. The build, the version check, the plugin check and the whitespace check ran at the same time. The full suite ran
+alone.
 
 | Check | Command / Action | Result | Notes |
 |-------|------------------|--------|-------|
-| Reproduction (post-fix) | real `claude -p` session end | not-run | Not run on the present code. See "Earlier trial" below. |
-| Reproduction (automated) | the slow stop test, in `npm test` | pass | The hook returns within 1.5 s. The job is then stopped and removed. |
-| New / updated tests | `npm test` (`tests/runtime-hooks.test.mjs`, `tests/process.test.mjs`) | pass | Includes the deleted folder test and the `forceKillAfterMs` test. |
-| Regression suite | `npm test` | pass | Run once. 0 failed, 43 skipped. |
-| Short tests | `npm run test:short` | pass | exit 0 |
+| Reproduction (post-fix) | real `claude -p` session end | pass | Trials of the main session, on the present code. Not checked again for this report. See below. |
+| Reproduction (automated) | the slow stop test, in the full suite | pass | The hook returns within 1.5 s. The job is then stopped and removed. |
+| New / updated tests | the full suite (`tests/runtime-hooks.test.mjs`, `tests/process.test.mjs`) | pass | Includes the test of the deleted folder, `.git` or link, and the `forceKillAfterMs` test. |
+| Regression suite | `node --test tests/*.test.mjs` | pass | The same tests as `npm test`, with a time list for each file. Run once. 0 failed, 43 skipped. |
 | Type check | `npm run build` | pass | exit 0 |
 | Versions | `npm run check-version` | pass | All at 1.0.65. |
 | Plugin | `claude plugin validate .` | pass | exit 0 |
 | Whitespace | `git diff --check` | pass | exit 0 |
 | Install | `npm ci --include=dev` | pass | exit 0 |
 
-### Earlier trial
+### Real session end
 
-The main session reported these facts. They were not checked again for this report.
+The main session reported these facts.
 
-- Before the fix: two of two real `claude -p` session ends left processes running. Setup: the plugin of `main`, a running test job of two processes,
-  Claude Code 2.1.358, Windows 11.
-- With the fix of commit 63130ab3: two of two session ends returned while the processes still ran. 13 seconds later all were stopped and the job was
-  removed.
-- Also on commit 63130ab3: five full test runs in a row.
+- Setup: Claude Code 2.1.358, Windows 11, a running test job of two processes.
+- Before the fix, with the plugin of `main`: two of two `claude -p` session ends left processes running.
+- On the present code: two of two session ends returned while the processes still ran. 13 seconds later all were stopped and the job was removed.
 
 ## Output Excerpts
 
-`npm test`:
+Full suite:
 
 ```text
 ℹ tests 1255
@@ -48,7 +47,7 @@ The main session reported these facts. They were not checked again for this repo
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 43
-ℹ duration_ms 287655.0272
+ℹ duration_ms 294833.4957
 ```
 
 Other checks:
@@ -61,13 +60,12 @@ validate:       ✔ Validation passed
 
 ## Residual Risks
 
-- The real session trial and the five full test runs were done on commit 63130ab3, before the changes of review round 1. They have not been repeated
-  on the present code. These changes touch the hook, the cleanup and the wait before a kill.
+- Five full test runs in a row passed on commit 63130ab3, before the review fixes. They have not been repeated on the present code. They are
+  repeated before the merge.
 - An interactive session was not checked.
 - macOS and Linux were not checked. CI runs Linux. Some tests that need real signals are skipped on Windows. The new `forceKillAfterMs` test only
   fakes Linux.
 
 ## Recommendation
 
-Do not call the fix verified yet. Repeat the real `claude -p` session end on the present code, and check that CI passes on Linux. If the trial is not
-repeated, say why in the pull request.
+The fix is verified on Windows. Before the merge, run the full suite five times in a row, and check that CI passes on Linux.

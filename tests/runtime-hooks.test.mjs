@@ -765,17 +765,23 @@ test("a job that a resumed session starts before the cleanup stays, while the jo
   }
 });
 
-test("a session whose folder is deleted before the cleanup runs is closed under that folder, and its job is stopped and removed", async () => {
+test("a session whose folder, .git or link is deleted before the cleanup runs is closed under the folder from before, and its job is stopped and removed", async () => {
   const repo = makeRepo();
-  const worktree = path.join(repo, ".trees", "x");
-  git(repo, "worktree", "add", worktree);
+  const [worktree, emptied] = ["x", "y"].map((name) => path.join(repo, ".trees", name));
+  for (const folder of [worktree, emptied]) {
+    git(repo, "worktree", "add", folder);
+  }
   const plain = makeTempDir();
-  const link = path.join(makeTempDir(), "link");
-  // A junction needs no extra rights on Windows.
-  fs.symlinkSync(plain, link, process.platform === "win32" ? "junction" : "dir");
-  for (const [label, cwd, folder] of [
+  const [link, removedLink] = ["link", "removed-link"].map((name) => path.join(makeTempDir(), name));
+  for (const [target, file] of [[plain, link], [makeTempDir(), removedLink]]) {
+    // A junction needs no extra rights on Windows.
+    fs.symlinkSync(target, file, process.platform === "win32" ? "junction" : "dir");
+  }
+  for (const [label, cwd, deleted] of [
     ["a worktree inside its repository", worktree, worktree],
-    ["a folder behind a link", link, plain]
+    ["a worktree whose folder stays", emptied, path.join(emptied, ".git")],
+    ["a folder behind a link", link, plain],
+    ["a link whose folder stays", removedLink, removedLink]
   ]) {
     const tasks = setUpTasks("ok", { cwd });
     const hold = holdCleanup();
@@ -792,7 +798,7 @@ test("a session whose folder is deleted before the cleanup runs is closed under 
       const hook = runSessionEnd(tasks, "git-session", hold.env);
       assert.equal(hook.status, 0, `${label}: ${hook.stderr}`);
       await waitFor(() => fs.existsSync(hold.held));
-      fs.rmSync(folder, { recursive: true });
+      fs.rmSync(deleted, { recursive: true });
       hold.release();
 
       // A second state folder is a close in the wrong place.
@@ -895,8 +901,9 @@ test("SessionEnd fails with the error when its cleanup cannot start", () => {
   assert.match(result.stderr, /missing-node.* ENOENT/);
 });
 
-test("SessionEnd stops three running jobs, also a Copilot whose companion is dead, and removes only those jobs", async () => {
+test("SessionEnd stops three running jobs, also a Copilot whose companion is dead, and removes only those jobs", async (t) => {
   const tasks = setUpTasks("hang-ignore-sigterm");
+  t.after(() => killLeftCopilots(tasks.binDir));
   const ending = { COPILOT_COMPANION_SESSION_ID: "ending-session" };
   const tracked = await trackProcesses();
   const jobs = [];

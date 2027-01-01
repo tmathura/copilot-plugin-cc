@@ -40,9 +40,9 @@ In `tests/runtime-hooks.test.mjs`, but for the last new one. New:
   records that the test makes.
 - "the cleanup of SessionEnd keeps a job whose processes cannot be stopped, with their pids".
 - "SessionEnd fails with the error when its cleanup cannot start".
-- "a session whose folder is deleted before the cleanup runs is closed under that folder, and its job is stopped and removed": a linked worktree
-  inside its repository, and a folder behind a link. Written first: each case failed, with a second state folder, for the outer repository and for the
-  path of the link.
+- "a session whose folder, .git or link is deleted before the cleanup runs is closed under the folder from before, and its job is stopped and
+  removed": a linked worktree inside its repository that is deleted, or that loses only its `.git`, and a folder behind a link where the folder or only
+  the link is deleted. Written first: each case failed, with a second state folder, for the outer repository or for the path of the link.
 - "terminateProcessTree on macOS and Linux sends SIGKILL after forceKillAfterMs when its deadline is later", in `tests/process.test.mjs`. Written
   first: it failed with `6013 ms`, the deadline of the test.
 
@@ -52,6 +52,8 @@ Changed, as the assessment names them:
   state yet, and the companion from before the close.
 - The hook, and then a wait for the result: the two tests of the data folder, and the test with three jobs.
 - The new limit of 12 seconds: "ends inside its budget when taskkill never ends".
+
+Changed in the code review: the test with three jobs stops its processes also when it fails early.
 
 ## Local Verification
 
@@ -70,11 +72,15 @@ On Windows 11 only.
 - "Troubleshooting" in `docs/operations.md` also says that a cleanup is a process of `session-lifecycle-hook.mjs`, because the reader looks for these
   processes there.
 - 2027-01-01, code review round 1: the hook now finds the root of the session's folder with the file system, and passes it to the cleanup as one
-  more argument. When that root is gone, the cleanup uses it in place of its own lookup. Without this, a folder that was deleted right after the end
+  more argument. When that root is gone, the cleanup uses it in place of its own lookup (round 2 changes this rule). Without this, a folder that was deleted right after the end
   put the close under another folder, and the job ran on. The test of a resumed session checks the new argument.
 - 2027-01-01, code review round 1: on macOS and Linux, the cleanup kills a process that ignores SIGTERM after 2 seconds, as before this ticket, and
   not after the 10 seconds for all stops. Windows does not change.
 - 2027-01-01, code review round 1: the test of the slow stop makes its preload before it takes the start time.
+- 2027-01-01, code review round 2: the cleanup no longer checks whether the root from the hook exists. It does the lookup of the hook again, and
+  when the answer is another folder, it uses the root from the hook. So this also holds for a deleted worktree whose empty folder stays on Windows,
+  because a job works in it, and for a link that is removed or changed.
+- 2027-01-01, code review round 2: the test with three jobs stops its left processes in a teardown.
 
 ## Follow-ups
 

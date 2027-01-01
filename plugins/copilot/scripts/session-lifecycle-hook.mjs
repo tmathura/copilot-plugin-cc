@@ -3,8 +3,8 @@
 // Copilot CLI, with no broker and no transcript path. SessionStart exports the data folder under the
 // companion's own name, not CLAUDE_PLUGIN_DATA, and both events use Claude Code's own
 // CLAUDE_PLUGIN_DATA over an inherited export. SessionEnd only starts this script again as a detached
-// cleanup process, which gets the time of the end, and the workspace found without git for a folder
-// that is deleted meanwhile. The cleanup closes the session and marks its active jobs cancelled in one
+// cleanup process, which gets the time of the end, and the workspace found without git, for the case
+// that the folder is deleted or changed meanwhile. The cleanup closes the session and marks its active jobs cancelled in one
 // locked update, stops their companions and Copilot processes by one
 // shared deadline, and then removes the session's finished jobs and the jobs it stopped, all inside a
 // time limit of its own. A job of a companion that started after the end stays. The search for the
@@ -99,8 +99,9 @@ export async function cleanupSessionJobs(cwd, sessionId, options = {}) {
   const timeLeft = () => Math.max(0, deadline - Date.now());
   // The close is recorded even with no state yet: a companion may still be preparing the first job.
   let workspaceRoot = await resolveWorkspaceRootWithin(cwd, GIT_TIMEOUT_MS);
-  // The lookup in a folder that was deleted since the end can find a repository around it.
-  if (options.rootAtEnd && !fs.existsSync(options.rootAtEnd)) {
+  // A folder, its .git or a link to it can be deleted since the end, and the lookup then finds another
+  // workspace. Windows keeps the empty folder of a deleted worktree while a process works in it.
+  if (options.rootAtEnd && findRootWithoutGit(cwd) !== options.rootAtEnd) {
     workspaceRoot = options.rootAtEnd;
   }
   rememberWorkspaceRoot(workspaceRoot);

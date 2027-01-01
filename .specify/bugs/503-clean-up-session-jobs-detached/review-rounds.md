@@ -59,3 +59,27 @@ rejected: Codex: a relative preload in NODE_OPTIONS makes the cleanup fail, beca
 
 rejected: Codex: the end of the resume test can kill a process that got the pid of an ended one: rare case: it uses the shared test helper that other tests on main use in the same way, a moment after the exit
 ```
+
+### Code review round 2 (2027-01-01, head 33cf9068): Codex needs-attention, 3 findings; Copilot CLI needs-attention, 3 findings; code-review needs-attention, 2 findings; docs check needs-attention, 1 finding
+
+```text
+Code review round 2 (2027-01-01, head 33cf9068): Codex needs-attention, 3 findings; Copilot CLI needs-attention, 3 findings; code-review needs-attention, 2 findings; docs check needs-attention, 1 finding
+
+fixed: code-review: on Windows, a job that works in a deleted linked worktree keeps the empty folder there, so the cleanup takes the outer repository and the job runs on
+
+fixed: Codex: when only the link to the folder of the session is removed or changed, the cleanup looks in the wrong workspace
+
+fixed: Codex: the test with three jobs leaves processes running when it fails early
+
+fixed: docs check: the diagram of the hooks does not name the repository folder that the hook now passes to the cleanup
+
+rejected: code-review: with GIT_DIR and GIT_WORK_TREE set, the cleanup can miss the jobs when a nested repository is deleted at once: rare case: it needs both variables, a repository inside another one and a delete within a second; the docs already say that the cleanup can miss jobs with GIT_DIR
+
+rejected: Codex: the lookup of the folder before the start of the cleanup can use up the 1.5 seconds on a slow network drive: rare case: it is a few reads in a folder where Claude Code itself works; the hook on main started git there, which reads more, and a later lookup is the fault that round 1 fixed
+
+rejected: Copilot CLI: the lookup of the folder before the start of the cleanup can use up the 1.5 seconds on a slow network drive: rare case: the same reason as for the finding of Codex in this round
+
+repeat: Copilot CLI: a relative preload in NODE_OPTIONS makes the cleanup fail: same reason as round 1: rare case: such a preload already breaks each hook and command of the plugin as soon as Claude works in a subfolder
+
+repeat: Copilot CLI: the checks of 1.5 and 12 seconds can fail on a slow computer: same reason as round 1: by design: the issue asks for the 1.5 seconds, and a held cleanup proves the order without a clock
+```

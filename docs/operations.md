@@ -281,9 +281,11 @@ is not stopped.
   On Windows, the `taskkill` calls for all the jobs run at the same time; each one takes about a second, and Codex runs them
   one after another. Codex removes the session's jobs from an earlier copy of the state, which can drop a
   job that was added in the meantime.
-- The folder of the session can be deleted right after the end, for example a linked worktree. So the hook
-  looks for the repository before it exits: the nearest folder that holds `.git`, or else the session's folder
-  itself. When that folder is gone, the cleanup uses its path and not the answer of git, and still stops the jobs.
+- The folder of the session can change right after the end. For example, a linked worktree is deleted, and
+  Windows keeps its empty folder while a job works in it. Or a link to the folder is removed, or points to another
+  folder. So the hook looks for the repository before it exits: the nearest folder that holds `.git`, or else the
+  session's folder itself. The cleanup looks again in the same way. When it finds another folder, it uses the one
+  that the hook found, and not the answer of git. So it still stops the jobs.
 - An error of the cleanup is not shown anywhere, for example when another process holds the state lock for the
   whole time. The jobs then keep their records with their process ids, and their processes can still run. The
   same session shows these jobs again after `claude --resume`, and `/copilot:cancel <job id>` stops such a job

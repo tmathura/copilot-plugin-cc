@@ -350,7 +350,7 @@ sequenceDiagram
     G-->>CC: let Claude stop, or block with the reason
   end
   CC->>L: SessionEnd
-  L->>E: start, with the folder, the session id and the time of the end
+  L->>E: start, with the folder, the session id, the time of the end and the repository folder
   L-->>CC: exit, with no wait for the cleanup
   E->>E: close the session, cancel and stop its jobs, remove its finished and stopped jobs
 ```
