@@ -413,6 +413,36 @@ test("a task that fails after Copilot answered says so, in its output and in its
   assert.match(companion(["result", job.id]).stdout, failure);
 });
 
+for (const [name, behavior, answer, output, reason] of [
+  [
+    "after it sent a text",
+    "fail",
+    "I fixed the null check.",
+    "I fixed the null check.\n\nThe Copilot run failed: fake copilot: model request failed\n",
+    "fake copilot: model request failed"
+  ],
+  [
+    "after it sent a text, with no error text",
+    "fail-silent",
+    "I fixed the null check.",
+    "I fixed the null check.\n\nThe Copilot run failed.\n",
+    "Copilot reported a failed run (exit code 2)."
+  ],
+  ["with no answer", "fail", "", "fake copilot: model request failed\n", "fake copilot: model request failed"]
+]) {
+  test(`the summary of a task that fails ${name} says that it failed, and why`, () => {
+    const { companion, dataDir } = setUpTasks(behavior, { env: { FAKE_COPILOT_ANSWER: answer } });
+    const task = companion(["task", "look at it"]);
+
+    assert.equal(task.status, 1);
+    assert.equal(task.stdout, output);
+    const [job] = readJobs(dataDir);
+    assert.deepEqual([job.status, job.summary], ["failed", `Task failed: ${reason}`]);
+    const status = companion(["status", job.id]);
+    assert.ok(status.stdout.includes(`Summary: Task failed: ${reason}\n`), status.stdout);
+  });
+}
+
 test("cancel stops a review whose companion leads no process group, also after that companion was killed", async () => {
   for (const killFirst of [false, true]) {
     const repo = makeLargeRepo();

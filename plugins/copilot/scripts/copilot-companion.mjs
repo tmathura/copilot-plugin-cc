@@ -24,7 +24,7 @@
 // for status, result and cancel when a deleted folder has jobs of its own.
 // The tag around the repo text in a review prompt is new for each prompt, and the name of the base branch stands
 // only inside it.
-// The report and the summary of a failed native review say that it failed, and why.
+// The report and the summary of a failed native review say that it failed, and why. So does the summary of a failed task.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -737,6 +737,7 @@ export async function executeTaskRun(request) {
 
   const rawOutput = typeof result.finalMessage === "string" ? result.finalMessage : "";
   const failureMessage = describeRunFailure(result);
+  const failureReason = result.status !== 0 ? explainFailedRun(result) : null;
   // A run can fail after Copilot answered, for example when a read-only run starts a write tool, and
   // the answer alone would read like a success.
   const failureNote =
@@ -758,7 +759,7 @@ export async function executeTaskRun(request) {
     status: result.status,
     threadId: result.threadId,
     rawOutput,
-    failureMessage: result.status !== 0 ? explainFailedRun(result) : null,
+    failureMessage: failureReason,
     touchedFiles: result.touchedFiles,
     reasoningSummary: result.reasoningSummary
   };
@@ -771,7 +772,9 @@ export async function executeTaskRun(request) {
     turnId: result.turnId,
     payload,
     rendered,
-    summary: firstMeaningfulLine(rawOutput, firstMeaningfulLine(failureMessage, `${taskMetadata.title} finished.`)),
+    summary: failureReason
+      ? `Task failed: ${failureReason.split("\n", 1)[0]}`
+      : firstMeaningfulLine(rawOutput, firstMeaningfulLine(failureMessage, `${taskMetadata.title} finished.`)),
     jobTitle: taskMetadata.title,
     jobClass: "task",
     write: Boolean(request.write)
