@@ -570,7 +570,7 @@ function retryOnWindows(action, isTransient, callerDeadline = Infinity) {
   }
 }
 
-function isBusyFileError(error) {
+export function isBusyFileError(error) {
   return ["EPERM", "EACCES", "EBUSY"].includes(error?.code);
 }
 

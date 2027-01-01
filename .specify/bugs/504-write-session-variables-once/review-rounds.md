@@ -37,3 +37,19 @@ fixed: Copilot CLI: the write helper writes a string as UTF-8, so the plan must 
 
 loop ended: no finding changed a requirement or a contract
 ```
+
+## Code review rounds
+
+### Code review round 1 (2027-01-01, head de06f406): Codex needs-attention, 1 finding; Copilot CLI needs-attention, 1 finding; code-review 1 finding; docs check 1 finding
+
+```text
+Code review round 1 (2027-01-01, head de06f406): Codex needs-attention, 1 finding; Copilot CLI needs-attention, 1 finding; code-review 1 finding; docs check 1 finding
+
+fixed: code-review: on Windows the hook fails and writes no export while another program has the env file open
+
+fixed: docs check: the changelog says that the variables were added again at each start and resume, and the real trial shows it only after a summary
+
+rejected: Codex: the two exports are written one after the other, so a failed second write leaves a new session id with an old data folder: by design: main writes them one after the other too, with the same result after a failed second write, the data folder does not change within a session, and the hook still ends with an error
+
+repeat: Copilot CLI: a line in exactly the form of our export inside a value of another program is removed: same reason as plan review round 1: rare case: both names belong to this plugin, a value that is escaped as the hook does it cannot hold such a line, and a reader for shell text would miss our own old copies after an apostrophe in a comment
+```

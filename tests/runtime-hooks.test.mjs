@@ -617,6 +617,27 @@ test("SessionStart keeps a byte of others that is not UTF-8", () => {
   assert.deepEqual(fs.readFileSync(envFile).subarray(0, others.length), others);
 });
 
+test("SessionStart writes its exports also while another program has the env file open", () => {
+  const parent = makeTempDir();
+  const envFile = path.join(parent, "claude-env");
+  fs.writeFileSync(envFile, "export FOO=1\nexport COPILOT_COMPANION_SESSION_ID='old'\n");
+
+  const fd = fs.openSync(envFile, "r");
+  let result;
+  try {
+    result = startSession(envFile);
+  } finally {
+    fs.closeSync(fd);
+  }
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(
+    fs.readFileSync(envFile, "utf8"),
+    "export FOO=1\nexport COPILOT_COMPANION_SESSION_ID='s-1'\nexport COPILOT_COMPANION_PLUGIN_DATA='/data dir'\n"
+  );
+  assert.deepEqual(fs.readdirSync(parent), ["claude-env"]);
+});
+
 test("SessionStart fails with the error when CLAUDE_ENV_FILE is a folder, and leaves nothing next to it", () => {
   const parent = makeTempDir();
   const envFile = path.join(parent, "claude-env");

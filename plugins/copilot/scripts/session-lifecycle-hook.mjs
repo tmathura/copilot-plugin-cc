@@ -23,6 +23,7 @@ import { terminateProcessTree } from "./lib/process.mjs";
 import {
   COMPANION_PLUGIN_DATA_ENV,
   hasPendingStop,
+  isBusyFileError,
   readJobFile,
   rememberWorkspaceRoot,
   resolveJobFile,
@@ -48,6 +49,9 @@ const FINAL_UPDATE_RESERVE_MS = 500;
 // A job file is only a copy of the state entry. All job files of one update share this much Windows
 // retry time, so they can never use up the time that the state save and the stops need.
 const JOB_FILE_RETRY_MS = 200;
+// Windows cannot replace a file that another program has open, and two variables must fit in the time
+// limit of the hook. After this time the env file is written in place.
+const ENV_FILE_RETRY_MS = 500;
 
 function readHookInput() {
   const raw = readStdinSync().trim();
@@ -86,10 +90,16 @@ function appendEnvVar(name, value) {
   if (rest && !rest.endsWith("\n")) {
     rest += "\n";
   }
-  writeFileAtomic(
-    envFile,
-    Buffer.concat([Buffer.from(rest, "latin1"), Buffer.from(`export ${name}=${shellEscape(value)}\n`)])
-  );
+  const text = Buffer.concat([Buffer.from(rest, "latin1"), Buffer.from(`export ${name}=${shellEscape(value)}\n`)]);
+  try {
+    writeFileAtomic(envFile, text, Date.now() + ENV_FILE_RETRY_MS);
+  } catch (error) {
+    // A write in place empties the file first, so after another error, such as a full disk, its lines could be lost.
+    if (!isBusyFileError(error)) {
+      throw error;
+    }
+    fs.writeFileSync(envFile, text);
+  }
 }
 
 // The job file should agree with the state, also for a job that is kept after a failed stop. The
