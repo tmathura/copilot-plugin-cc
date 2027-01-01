@@ -2,14 +2,15 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): ported from session-lifecycle-hook.mjs for the
 // Copilot CLI, with no broker and no transcript path. SessionStart exports the data folder under the
 // companion's own name, not CLAUDE_PLUGIN_DATA, and both events use Claude Code's own
-// CLAUDE_PLUGIN_DATA over an inherited export. SessionEnd only starts this script again as a detached
-// cleanup process, which gets the time of the end, and the workspace found without git, for the case
-// that the folder is deleted or changed meanwhile. The cleanup closes the session and marks its active jobs cancelled in one
-// locked update, stops their companions and Copilot processes by one
-// shared deadline, and then removes the session's finished jobs and the jobs it stopped, all inside a
-// time limit of its own. A job of a companion that started after the end stays. The search for the
-// workspace has one time limit for all its git calls. A pid whose stop shows it has exited, or that now
-// belongs to another program, counts as stopped.
+// CLAUDE_PLUGIN_DATA over an inherited export. A new export replaces the older ones of its name in the
+// env file, or is added at the end when the file cannot be replaced. SessionEnd only starts this
+// script again as a detached cleanup process, which gets the time of the end, and the workspace found
+// without git, for the case that the folder is deleted or changed meanwhile. The cleanup closes the
+// session and marks its active jobs cancelled in one locked update, stops their companions and Copilot
+// processes by one shared deadline, and then removes the session's finished jobs and the jobs it
+// stopped, all inside a time limit of its own. A job of a companion that started after the end stays.
+// The search for the workspace has one time limit for all its git calls. A pid whose stop shows it has
+// exited, or that now belongs to another program, counts as stopped.
 
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -29,6 +30,7 @@ import {
   resolvePluginDataDir,
   updateState,
   useHookPluginData,
+  writeFileAtomic,
   writeJobFile
 } from "./lib/state.mjs";
 import { nowIso, reusedPidNote, SESSION_ID_ENV, stopJobProcesses, stopMarks } from "./lib/tracked-jobs.mjs";
@@ -47,6 +49,9 @@ const FINAL_UPDATE_RESERVE_MS = 500;
 // A job file is only a copy of the state entry. All job files of one update share this much Windows
 // retry time, so they can never use up the time that the state save and the stops need.
 const JOB_FILE_RETRY_MS = 200;
+// Windows cannot replace a file that another program has open, and two variables must fit in the time
+// limit of the hook. After this time the export is added at the end of the env file.
+const ENV_FILE_RETRY_MS = 500;
 
 function readHookInput() {
   const raw = readStdinSync().trim();
@@ -60,11 +65,51 @@ function shellEscape(value) {
   return `'${String(value).replace(/'/g, `'\"'\"'`)}'`;
 }
 
+function readEnvFile(envFile) {
+  try {
+    // The file can hold bytes of others that are not UTF-8, and latin1 keeps every byte.
+    return fs.readFileSync(envFile, "latin1");
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return "";
+    }
+    throw error;
+  }
+}
+
+function missingLineEnd(text) {
+  return text && !text.endsWith("\n") ? "\n" : "";
+}
+
+// Claude Code runs this hook again after a resume, a clear and a summary, and puts the whole file in
+// front of each Bash command. So old exports must go, or the command gets too long for Windows.
 function appendEnvVar(name, value) {
-  if (!process.env.CLAUDE_ENV_FILE || value == null || value === "") {
+  const envFile = process.env.CLAUDE_ENV_FILE;
+  if (!envFile || value == null || value === "") {
     return;
   }
-  fs.appendFileSync(process.env.CLAUDE_ENV_FILE, `export ${name}=${shellEscape(value)}\n`, "utf8");
+  // Only the form of shellEscape, which can span lines: any other export of this name is not ours.
+  const oldExports = new RegExp(`(?<=^|\\n)export ${name}='[^']*(?:'"'"'[^']*)*'(?:\\n|$)`, "g");
+  const rest = readEnvFile(envFile).replace(oldExports, "");
+  const exportLine = `export ${name}=${shellEscape(value)}\n`;
+  try {
+    writeFileAtomic(
+      envFile,
+      Buffer.concat([Buffer.from(rest + missingLineEnd(rest), "latin1"), Buffer.from(exportLine)]),
+      Date.now() + ENV_FILE_RETRY_MS
+    );
+  } catch {
+    // An append never touches the lines of others. A later run that can replace the file takes the old
+    // exports out. Until then each run must not add the same export again, unless a line after it names
+    // the variable and so can change it.
+    const text = readEnvFile(envFile);
+    const lines = `\n${text}`;
+    const sameExport = `\n${Buffer.from(exportLine).toString("latin1")}`;
+    const last = lines.lastIndexOf(sameExport);
+    if (last === -1 || lines.includes(name, last + sameExport.length)) {
+      fs.appendFileSync(envFile, missingLineEnd(text) + exportLine);
+    }
+  }
 }
 
 // The job file should agree with the state, also for a job that is kept after a failed stop. The

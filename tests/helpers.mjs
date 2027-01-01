@@ -37,6 +37,15 @@ export function run(command, args, options = {}) {
   });
 }
 
+// A `bash` on the Windows PATH can be the one of WSL, which has no access to this Node.
+export function findBash() {
+  if (process.platform !== "win32") {
+    return "bash";
+  }
+  const execPath = run("git", ["--exec-path"]).stdout.trim();
+  return path.join(execPath, "..", "..", "..", "bin", "bash.exe");
+}
+
 export function initGitRepo(cwd) {
   git(cwd, "init", "-b", "main");
   git(cwd, "config", "user.name", "Copilot Plugin Tests");

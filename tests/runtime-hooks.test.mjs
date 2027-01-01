@@ -1,7 +1,8 @@
 // Changed from upstream codex-plugin-cc (Apache-2.0): split out of tests/runtime.test.mjs;
 // the Stop gate and session hook tests run the plugin's hooks against the fake copilot CLI; adds a
 // test for the gate with a relative GIT_WORK_TREE, and tests for the tags around the repo text and
-// around Claude's last message; the SessionEnd tests also run the cleanup process that the hook starts.
+// around Claude's last message, and tests for the env file of the session start hook; the SessionEnd tests
+// also run the cleanup process that the hook starts.
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
@@ -12,7 +13,7 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
 import { readFakeChildPids } from "./fake-copilot-fixture.mjs";
-import { deadPid, git, initGitRepo, makeTempDir, run } from "./helpers.mjs";
+import { deadPid, findBash, git, initGitRepo, makeTempDir, run } from "./helpers.mjs";
 import {
   GATE_HOOK,
   GATE_TITLE,
@@ -502,6 +503,192 @@ test("SessionStart writes the session id and the plugin data folder to CLAUDE_EN
     fs.readFileSync(envFile, "utf8"),
     "export COPILOT_COMPANION_SESSION_ID='it'\"'\"'s-1'\nexport COPILOT_COMPANION_PLUGIN_DATA='/data dir'\n"
   );
+});
+
+function startSession(envFile, sessionId = "s-1") {
+  return run(process.execPath, [SESSION_HOOK, "SessionStart"], {
+    env: { ...process.env, CLAUDE_ENV_FILE: envFile, CLAUDE_PLUGIN_DATA: "/data dir" },
+    input: JSON.stringify({ session_id: sessionId })
+  });
+}
+
+test("SessionStart writes each export once, also when it runs again with the same input", () => {
+  const envFile = path.join(makeTempDir(), "claude-env");
+
+  for (let index = 0; index < 3; index += 1) {
+    const result = startSession(envFile);
+    assert.equal(result.status, 0, result.stderr);
+  }
+
+  assert.equal(
+    fs.readFileSync(envFile, "utf8"),
+    "export COPILOT_COMPANION_SESSION_ID='s-1'\nexport COPILOT_COMPANION_PLUGIN_DATA='/data dir'\n"
+  );
+});
+
+// What a shell that reads the file gets for each name.
+function readInBash(envFile, ...names) {
+  const env = { ...process.env };
+  for (const name of names) {
+    delete env[name];
+  }
+  const script = `. "$1" && shift && for name in "$@"; do printf '%s\\0' "\${!name}"; done`;
+  const result = run(findBash(), ["-c", script, "bash", envFile.replaceAll("\\", "/"), ...names], { env });
+  assert.equal(result.status, 0, result.stderr || String(result.error));
+  return result.stdout.split("\0").slice(0, -1);
+}
+
+test("a session id with a quote and a line break is replaced whole, and the last one wins", () => {
+  const envFile = path.join(makeTempDir(), "claude-env");
+
+  for (const sessionId of ["it's\nexport A='1'", "s-2", "it's\nexport A='1'"]) {
+    const result = startSession(envFile, sessionId);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(readInBash(envFile, "COPILOT_COMPANION_SESSION_ID", "COPILOT_COMPANION_PLUGIN_DATA"), [
+      sessionId,
+      "/data dir"
+    ]);
+    const text = fs.readFileSync(envFile, "utf8");
+    assert.equal(text.split("export COPILOT_COMPANION_SESSION_ID=").length, 2, text);
+    assert.equal(text.split("export COPILOT_COMPANION_PLUGIN_DATA=").length, 2, text);
+  }
+});
+
+test("SessionStart takes old copies of its exports out and keeps the lines of others", () => {
+  const envFile = path.join(makeTempDir(), "claude-env");
+  fs.writeFileSync(
+    envFile,
+    [
+      "# it's from another plugin",
+      "export COPILOT_COMPANION_SESSION_ID='old'",
+      "export COPILOT_COMPANION_PLUGIN_DATA='/old'",
+      "",
+      "export FOO='1'",
+      "export COPILOT_COMPANION_SESSION_ID='two",
+      "lines'",
+      "export COPILOT_COMPANION_SESSION_ID='old'",
+      "  export BAR=2",
+      "export COPILOT_COMPANION_PLUGIN_DATA='/old'"
+    ].join("\n")
+  );
+
+  const result = startSession(envFile);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(
+    fs.readFileSync(envFile, "utf8"),
+    "# it's from another plugin\n\nexport FOO='1'\n  export BAR=2\n" +
+      "export COPILOT_COMPANION_SESSION_ID='s-1'\nexport COPILOT_COMPANION_PLUGIN_DATA='/data dir'\n"
+  );
+});
+
+test("SessionStart starts a new line after a last line with no line end", () => {
+  const envFile = path.join(makeTempDir(), "claude-env");
+  fs.writeFileSync(envFile, "export FOO=1");
+
+  const result = startSession(envFile);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(readInBash(envFile, "FOO", "COPILOT_COMPANION_SESSION_ID", "COPILOT_COMPANION_PLUGIN_DATA"), [
+    "1",
+    "s-1",
+    "/data dir"
+  ]);
+});
+
+test("SessionStart wins over a later export of the same name in another form", () => {
+  const envFile = path.join(makeTempDir(), "claude-env");
+  fs.writeFileSync(envFile, "export COPILOT_COMPANION_SESSION_ID='s-1'\nexport COPILOT_COMPANION_SESSION_ID=other\n");
+
+  const result = startSession(envFile);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(readInBash(envFile, "COPILOT_COMPANION_SESSION_ID"), ["s-1"]);
+});
+
+test("SessionStart keeps a byte of others that is not UTF-8", () => {
+  const envFile = path.join(makeTempDir(), "claude-env");
+  const others = Buffer.from("export FOO='\xe9'\n", "latin1");
+  fs.writeFileSync(envFile, others);
+
+  const result = startSession(envFile);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(fs.readFileSync(envFile).subarray(0, others.length), others);
+});
+
+test("SessionStart adds its exports while another program has the env file open, and cleans the file the next time", () => {
+  const parent = makeTempDir();
+  const envFile = path.join(parent, "claude-env");
+  const before = "export COPILOT_COMPANION_SESSION_ID='old'\nexport FOO=1";
+  fs.writeFileSync(envFile, before);
+
+  const fd = fs.openSync(envFile, "r");
+  try {
+    const held = startSession(envFile);
+    assert.equal(held.status, 0, held.stderr);
+    assert.deepEqual(fs.readdirSync(parent), ["claude-env"]);
+    assert.deepEqual(readInBash(envFile, "FOO", "COPILOT_COMPANION_SESSION_ID", "COPILOT_COMPANION_PLUGIN_DATA"), [
+      "1",
+      "s-1",
+      "/data dir"
+    ]);
+    const text = fs.readFileSync(envFile, "utf8");
+    // Linux and macOS can replace an open file, so only Windows keeps the old text here.
+    if (process.platform === "win32") {
+      assert.ok(text.startsWith(before), `The file was rewritten:\n${text}`);
+    }
+
+    const heldAgain = startSession(envFile);
+    assert.equal(heldAgain.status, 0, heldAgain.stderr);
+    assert.equal(fs.readFileSync(envFile, "utf8"), text);
+  } finally {
+    fs.closeSync(fd);
+  }
+
+  const result = startSession(envFile);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(
+    fs.readFileSync(envFile, "utf8"),
+    "export FOO=1\nexport COPILOT_COMPANION_SESSION_ID='s-1'\nexport COPILOT_COMPANION_PLUGIN_DATA='/data dir'\n"
+  );
+});
+
+test("SessionStart wins over a later change of its variable while another program has the env file open", () => {
+  const texts = [
+    "export COPILOT_COMPANION_SESSION_ID='s-1'\nexport  COPILOT_COMPANION_SESSION_ID=old\n",
+    "export COPILOT_COMPANION_SESSION_ID='s-1'\nCOPILOT_COMPANION_SESSION_ID=old\n",
+    "export COPILOT_COMPANION_SESSION_ID='s-1'\nunset COPILOT_COMPANION_SESSION_ID\n",
+    "export COPILOT_COMPANION_SESSION_ID='old'\n# export COPILOT_COMPANION_SESSION_ID='s-1'\n"
+  ];
+
+  const sessionIds = texts.map((text) => {
+    const envFile = path.join(makeTempDir(), "claude-env");
+    fs.writeFileSync(envFile, text);
+    const fd = fs.openSync(envFile, "r");
+    try {
+      const result = startSession(envFile);
+      assert.equal(result.status, 0, result.stderr);
+    } finally {
+      fs.closeSync(fd);
+    }
+    return readInBash(envFile, "COPILOT_COMPANION_SESSION_ID")[0];
+  });
+
+  assert.deepEqual(sessionIds, ["s-1", "s-1", "s-1", "s-1"]);
+});
+
+test("SessionStart fails with the error when CLAUDE_ENV_FILE is a folder, and leaves nothing next to it", () => {
+  const parent = makeTempDir();
+  const envFile = path.join(parent, "claude-env");
+  fs.mkdirSync(envFile);
+
+  const result = startSession(envFile);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /EISDIR/);
+  assert.deepEqual(fs.readdirSync(parent), ["claude-env"]);
 });
 
 test("SessionEnd uses Claude's CLAUDE_PLUGIN_DATA, not an inherited companion export", async () => {

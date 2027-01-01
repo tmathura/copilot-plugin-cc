@@ -2,6 +2,15 @@
 
 ## Copilot plugin
 
+### 1.0.66
+
+- On Windows, a long session no longer ends with Bash refusing each command. Before, the plugin added its two session
+  variables again each time Claude Code ran its session start hook, for example after a summary, and Claude Code puts
+  them in front of each Bash command. In the end, the command was too long. Now each variable is there once.
+- A session that is already open is cleaned the next time this hook runs.
+- When another plugin leaves the last line of the file with these variables without a line end, that line now stays
+  intact.
+
 ### 1.0.65
 
 - When a Claude session ends, its jobs are now also stopped when that takes some seconds. Before, Claude Code could
