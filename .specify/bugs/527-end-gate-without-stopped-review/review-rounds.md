@@ -103,3 +103,11 @@ loop ended: no finding changed a requirement or a contract
 ```text
 PR review round 7 (2027-01-01, head ea696a2f): code-review approve; docs check approve
 ```
+
+### PR review round 8 (2027-01-01, head 3c407102): Copilot (GitHub) no open issues, 1 findings (review 6586295644); CodeRabbit: not available for 3c407102 (review limit reached)
+
+```text
+PR review round 8 (2027-01-01, head 3c407102): Copilot (GitHub) no open issues, 1 findings (review 6586295644); CodeRabbit: not available for 3c407102 (review limit reached)
+
+repeat: Copilot (GitHub): the cleanup of the new test depends on timing and can leave a process running after a failed test: same reason as round 2: rare case: it needs a hook that hangs in the short time between the start of the companion and its first save, in a test that has failed already
+```
