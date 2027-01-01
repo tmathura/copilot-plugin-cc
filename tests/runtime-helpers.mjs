@@ -244,7 +244,14 @@ export function breakStops() {
 // The environment for a companion process with broken stops.
 export function brokenStopEnv() {
   const preload = path.join(makeTempDir(), "broken-stop.mjs");
-  fs.writeFileSync(preload, `import { breakStops } from ${JSON.stringify(import.meta.url)};\nbreakStops();\n`);
+  // Only its source: an import of the test helpers would start the test runner in the companion.
+  fs.writeFileSync(
+    preload,
+    `import childProcess from "node:child_process";
+import { syncBuiltinESMExports } from "node:module";
+(${breakStops})();
+`
+  );
   return { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${pathToFileURL(preload).href}` };
 }
 
