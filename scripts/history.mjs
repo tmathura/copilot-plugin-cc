@@ -148,8 +148,8 @@ const TYPE = `\\??:[ \\t]{0,20}(?:${QUOTED_TYPE}|(?:string|str)${UNION})[ \\t]{0
 const TEXT_BLOCK = /:[ \t]{0,20}[|>](?:[+-]\d?|\d[+-]?)?[ \t]{0,20}(?:(?<=[ \t])#[^\r\n]{0,200})?\r?\n(?:[ \t]{0,100}\r?\n){0,10}[ \t]{1,100}(?![ \t]|\S*[ \t]{0,20}:(?:\s|$))/.source;
 // The `>` of a tag (`<token>`) is a sign too, but not a `>` after a space with no `<` before the name (`if (token > x)`),
 // and not the end of an end tag after the name (`<b>token</b> x`). The value has to follow directly: after a space or
-// a closing mark, the tag is a placeholder or a type (`--auth <token> <hash>`).
-const TAG_END = `(?<=[^ \\t]>|<[\\w.:-]{1,60}[ \\t]{1,20}>)(?<!</(?!\\w{0,9}${KEY_NAME}>)[a-z]\\w{0,9}>)(?!_{0,6}[ \\t"'\`*)\\]}>\\\\])`;
+// a closing mark, the tag is a placeholder or a type (`--auth <token> <hash>`), but not when its end tag follows.
+const TAG_END = `(?<=[^ \\t]>|<[\\w.:-]{1,60}[ \\t]{1,20}>)(?<!</(?!\\w{0,9}${KEY_NAME}>)[a-z]\\w{0,9}>)(?:(?!_{0,6}[ \\t"'\`*)\\]}>\\\\])|(?=[^<>\\n]{1,4500}</[\\w.:-]{0,60}${KEY_NAME}>))`;
 const SIGN = `(?:${TYPE}|${TEXT_BLOCK}|:=|=>|[=:]|${TAG_END})[ \\t]{0,100}(?:[*_\\\\][ \\t]{0,100}){0,6}`;
 // The limit of a text in quotes. `findSensitive` extends a longer one to its closing quote, but judges only the run of
 // characters at its start.
@@ -157,16 +157,21 @@ const QUOTED = /(?:[([{][ \t]{0,20}){0,2}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000
 // The text of a Markdown link (`[<hash>](address)`, `[<hash>][name]`) is no value, also in quotes.
 const NO_LINK = /(?!(?:[$({][ \t]{0,20}){0,2}\[[^\]\n]{0,1000}\][([])/.source;
 const OPENING = /["'`]?[$({[]{0,3}(?:(?<=["'`$({[])[ \t]{1,20})?/.source;
-// A value goes on after a `&`, `*` or `$`, but not into the next field of a query (`&name=`), an entity of HTML (`&amp;`)
-// or a hex number in code (`flags&0x9e37`).
-const VALUE_CHAR = /(?:[\w+/!@#%^~-]|(?:&(?![\w.-]{1,40}=|[a-z]{2,31}\d{0,2};)|[*$])(?=[\w+/!@#%^~-])(?!0x[\da-f]))/.source;
+// The next field of a query (`&name=`) or an entity of HTML (`&amp;`).
+const NEXT = /&(?:[\w.-]{1,40}=|[a-z]{2,31}\d{0,2};)/.source;
+// A value goes on after a `&`, `*` or `$`, but not into such a next part or a hex number in code (`flags&0x9e37`).
+const VALUE_CHAR = `(?:[\\w+/!@#%^~-]|(?!${NEXT})[&*$](?=[\\w+/!@#%^~-])(?!0x[\\da-f]))`;
 // A short first part of a value: some letters and a dot (`hvs.<value>`), or the number of a bot and a colon.
 const SHORT_PART = /(?:[\w-]{1,11}\.|(?<!\d)\d{8,10}:)/.source;
-// A label for a hash or an id (`sha.<hash>`) and the host of a link (`x.io/<id>`) are no such part.
+// A label for a hash or an id (`sha.<hash>`) and the host of a link (`x.io/<id>`) are no such part. Missed on purpose:
+// more than one short part, a part that ends in a label (`android.`), a value that starts with a few letters and a `/`,
+// and a last part that looks like a file ending.
 const SHORT_START = `(?:(?![\\w-]{0,11}${LABEL_END}\\.)(${SHORT_PART})(?![a-z]{2,10}/))?`;
+// The rest of a host name, with a path or a port after it.
+const HOST = /^[^/:]*\.[a-z]{2,24}(?:\/|:\d)/i;
 // It is no call.
 const UNQUOTED = `${SHORT_START}(${VALUE_CHAR}{12,}={0,2})(?![\\w+/!@#%^~-]|=*\\()`;
-const AFTER_DOTS = /((?:\.[\w+/!@#%^~-]+(?![\w+/!@#%^~(-]))*(?:\\[^\s"'`<>,;|(){}[\]]|:\d{1,5}\/)?)[^\s"'`<>,;|(){}[\]]{0,4500}/.source;
+const AFTER_DOTS = `${/((?:\.[\w+/!@#%^~-]+(?![\w+/!@#%^~(-]))*(?:\\[^\s"'`<>,;|(){}[\]]|:\d{1,5}\/)?)/.source}(?:(?!${NEXT})[^\\s"'\`<>,;|(){}[\\]]){0,4500}`;
 
 // The parts of the pattern for a home folder. WSL has the drives of Windows under /mnt, and Windows has the files of
 // WSL under \\wsl$ or \\wsl.localhost. A separator can be doubled, as in a path inside JSON text or a log.
@@ -266,16 +271,16 @@ export const PATTERNS = [
     kind: "password or key value",
     group: "secret",
     re: new RegExp(`${KEY_NAME}${NAME_END}${SIGN}${NO_LINK}(?:${QUOTED}|${OPENING}${UNQUOTED}${AFTER_DOTS})`, "dgi"),
-    stop: /[\s"'`<>,;|(){}[\]]/g,
+    stop: new RegExp(`[\\s"'\`<>,;|(){}[\\]]|${NEXT}`, "gi"),
     ok: ([, type = "", double, single, short, plain, after]) => {
       if (looksRandom(type)) {
         return 1;
       }
       if (short) {
-        // A hash, a UUID and a file name after a short part (`main.<hash>.js`) look the same as a value, so they
-        // are left out.
+        // A hash, a UUID, a file name (`main.<hash>.js`) and a host name (`www.<id>.com/x`) after a short part look the
+        // same as a value, so they are left out.
         const text = plain + after;
-        return !FILE_END.test(text) && looksRandom(text.replace(FILE_ID, "")) ? 5 : 0;
+        return !FILE_END.test(text) && !HOST.test(text) && looksRandom(text.replace(FILE_ID, "")) ? 5 : 0;
       }
       if (plain) {
         // The parts between `&`, `*` and `$` are judged alone, so a value with only short parts is missed: as one, code such
