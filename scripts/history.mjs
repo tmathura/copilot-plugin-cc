@@ -434,6 +434,9 @@ const OWN_MARKER = new RegExp(
   "g"
 );
 
+// An empty text too. A capital inside a word can be a part of a random value.
+const isPlainWords = (text) => !/[^A-Za-z\s.,:]|[a-z][A-Z]|[A-Z]{2}/.test(text) && !looksRandom(text);
+
 // The rest of a text in quotes, for each quote.
 const TO_QUOTE = { '"': /(?:[^"\\\n]|\\[^\n])*"/y, "'": /(?:[^'\\\n]|\\[^\n])*'/y };
 
@@ -507,11 +510,11 @@ export function findSensitive(text, terms = []) {
       }
       end = Math.max(end, longEnd);
       // The owner acknowledges a find by the hash of its text. So a find that only starts earlier than one of the first
-      // entries is left out, also with a word before that one in the value, but not with another random value there.
-      // The marks after that one can be the end of a sentence, of bold text or of a quote.
+      // entries is left out, also with plain words before that one in the value. Any other text there can be a part of a
+      // secret, so then the find grows. The marks after that one can be the end of a sentence, of bold text or of a quote.
       const covers = (find) => {
         const last = find.index + find.value.length;
-        return find.index < end && start < last && !/[^\s.:!?*_\\"']/.test(text.slice(last, end)) && !looksRandom(text.slice(start, find.index));
+        return find.index < end && start < last && !/[^\s.:!?*_\\"']/.test(text.slice(last, end)) && isPlainWords(text.slice(start, find.index));
       };
       if (secrets.some(covers)) {
         continue;

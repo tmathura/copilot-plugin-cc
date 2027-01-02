@@ -4661,10 +4661,9 @@ test("a new find adds nothing when a secret of the first patterns covers its val
     // A next field of a query and an entity of HTML are no part of the value.
     ["https://x.io/a", "signed URL", `?${TOK}=${VALUE}`, "&x=1"],
     ...["&trace_id=example", "&amp;", "&amp;x=1", "&filter[status]=x", "&filter%5Bstatus%5D=x", "&id=${id}", "&#38;", "&#x26;"].map((next) => [`${TOK}: `, "GitHub token", GH, next]),
-    // Text that is not random before the old find, in the same value.
+    // Plain words before the old find, in the same value.
     ...[" ", "prefix ", "the old one: "].flatMap((text) => ['"', "'"].map((quote) => [`${TOK}=${quote}${text}`, "GitHub token", GH, quote])),
     [`${TOK}="prefix `, "bearer token", BEARER + VALUE, '!"'],
-    [`${TOK}: my-old/`, "GitHub token", GH, " after"],
     // The first patterns read this name, so their find is the whole value.
     ["", KEY_KIND, `${PASS}="hunter2zz ${GH}"`, " after"],
     ["", KEY_KIND, `${API_KEY}: ${VALUE}`, " after"],
@@ -4684,6 +4683,27 @@ test("a find grows when its value is longer than a secret in it, or only a priva
   const text = `${TOK}: ${VALUE}`;
   assert.deepEqual(shown(text, [VALUE]), [[KEY_KIND, "secret", text]]);
   assert.deepEqual(shown(text, [`${TOK}: ${VALUE}`]), [[KEY_KIND, "secret", text]]);
+});
+
+test("a find grows when the text before a secret in its value is more than plain words", () => {
+  const short = ["Xk9", "mQ2", "pL7", "wR4", "tZ8vaB"];
+  const before = [
+    ...["&", "*", "-", "!"].map((mark) => short.join(mark) + mark),
+    `${COMMIT}/`, // these two read as a path
+    `${short.join("!")}/`,
+    "my-old/",
+    "hunter2/",
+    "myOld-",
+    "OLD-"
+  ];
+  const cases = before.flatMap((text) => [
+    ...['"', "'"].flatMap((quote) => ["", "!", "."].map((mark) => ["", `${TOK}=${quote}${text}${GH}${mark}${quote}`, " after"])),
+    ["", `${TOK}=${text}${GH}`, " after"],
+    ["", `${TOK}: ${text}${GH}!`, " after"]
+  ]);
+  // In quotes, also with a space between them.
+  cases.push(...[...before, "hunter2zz", "myOld", "OLD", "old\u00e9"].map((text) => ["", `${TOK}="${text} ${GH}"`, " after"]));
+  assertReplaced(KEY_KIND, cases);
 });
 
 test("an acknowledged find stays acknowledged with a new form around it, and a longer value is a new find", () => {
