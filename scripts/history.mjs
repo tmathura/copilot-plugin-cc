@@ -435,7 +435,7 @@ const OWN_MARKER = new RegExp(
 );
 
 // An empty text too. A capital inside a word can be a part of a random value.
-const isPlainWords = (text) => !/[^A-Za-z\s.,:]|[a-z][A-Z]|[A-Z]{2}/.test(text) && !looksRandom(text);
+const isPlainWords = (text) => !/[^A-Za-z\s.,:]|[a-z][A-Z]|[A-Z]{2}/.test(text);
 
 // The rest of a text in quotes, for each quote.
 const TO_QUOTE = { '"': /(?:[^"\\\n]|\\[^\n])*"/y, "'": /(?:[^'\\\n]|\\[^\n])*'/y };
