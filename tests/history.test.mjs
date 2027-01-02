@@ -4661,6 +4661,12 @@ test("a new find adds nothing when a secret of the first patterns covers its val
     // A next field of a query and an entity of HTML are no part of the value.
     ["https://x.io/a", "signed URL", `?${TOK}=${VALUE}`, "&x=1"],
     ...["&trace_id=example", "&amp;", "&amp;x=1", "&filter[status]=x", "&filter%5Bstatus%5D=x", "&id=${id}", "&#38;", "&#x26;"].map((next) => [`${TOK}: `, "GitHub token", GH, next]),
+    // Text that is not random before the old find, in the same value.
+    ...[" ", "prefix ", "the old one: "].flatMap((text) => ['"', "'"].map((quote) => [`${TOK}=${quote}${text}`, "GitHub token", GH, quote])),
+    [`${TOK}="prefix `, "bearer token", BEARER + VALUE, '!"'],
+    [`${TOK}: my-old/`, "GitHub token", GH, " after"],
+    // The first patterns read this name, so their find is the whole value.
+    ["", KEY_KIND, `${PASS}="hunter2zz ${GH}"`, " after"],
     ["", KEY_KIND, `${API_KEY}: ${VALUE}`, " after"],
     ["", "connection string", `Password=${VALUE}`, " after"]
   ]) {
@@ -4671,7 +4677,7 @@ test("a new find adds nothing when a secret of the first patterns covers its val
 });
 
 test("a find grows when its value is longer than a secret in it, or only a private detail covers it", () => {
-  for (const value of [`${GH} and more`, `a ${BEARER}${VALUE} b`, `${GH} ${GH}`]) {
+  for (const value of [`${GH} and more`, `a ${BEARER}${VALUE} b`, `${GH} ${GH}`, `${VALUE} ${GH}`, `old ${ONE_CASE}, new ${GH}`]) {
     const text = `${TOK}="${value}"`;
     assert.deepEqual(shown(`${text}, x`), [[KEY_KIND, "secret", text]]);
   }
@@ -4687,16 +4693,17 @@ test("an acknowledged find stays acknowledged with a new form around it, and a l
   const known = [["bearer token", BEARER + VALUE], ["GitHub token", GH]].map(([kind, value]) => ({ kind, group: "secret", place, sha256: sha256(value), public: true }));
   fs.writeFileSync(acknowledged, JSON.stringify(known));
   const state = ONE();
-  state.issues[0].body = `## Problem\n\n${AUTH}: ${BEARER}${VALUE}\n\n${TOK}: ${GH}.`;
+  state.issues[0].body = `## Problem\n\n${AUTH}: ${BEARER}${VALUE}\n\n${TOK}: ${GH}.\n\n${TOK}=" ${GH}"\n\n${TOK}="prefix ${GH}"`;
   const root = makeRoot();
   assert.equal(runExport(root, state, { finds, acknowledged }).code, 0);
   assert.ok(!fs.existsSync(finds));
-  assert.match(read(root, RAW_ISSUE), /\[removed: bearer token\]\n\ntoken: \[removed: GitHub token\]\./);
+  assert.match(read(root, RAW_ISSUE), /\[removed: bearer token\]\n\ntoken: \[removed: GitHub token\]\.\n\ntoken=" \[removed: GitHub token\]"\n\ntoken="prefix \[removed: GitHub token\]"/);
 
-  const longer = `${TOK}="${GH} and more"`;
-  state.issues[0].body = `## Problem\n\n${longer}`;
-  assert.equal(runExport(makeRoot(), state, { finds, acknowledged }).code, 4);
-  assert.deepEqual(JSON.parse(fs.readFileSync(finds, "utf8")), [{ kind: KEY_KIND, group: "secret", place, sha256: sha256(longer), public: true }]);
+  for (const longer of [`${TOK}="${GH} and more"`, `${TOK}="${VALUE} ${GH}"`]) {
+    state.issues[0].body = `## Problem\n\n${longer}`;
+    assert.equal(runExport(makeRoot(), state, { finds, acknowledged }).code, 4);
+    assert.deepEqual(JSON.parse(fs.readFileSync(finds, "utf8")), [{ kind: KEY_KIND, group: "secret", place, sha256: sha256(longer), public: true }]);
+  }
 });
 
 test("a new find inside a value that is let pass takes the whole value, so the cleaned text has no find", () => {
@@ -4815,7 +4822,7 @@ test("a text that repeats one short part is checked in little time", () => {
     const used = ms(fill(part));
     assert.ok(used < 5_000, `${JSON.stringify(part)}: ${used} ms`);
   }
-  for (const text of [`${TOK}="${VALUE} ${fill(`${TOK}: x `)}"`, `${TOK}="${VALUE} ${fill(`${TOK}: x `)}`, `${TOK}=${VALUE}${fill(`-${TOK}:x`)}`, `${AUTH}: ${BEARER}${fill("|")}`, `${TOK}:${fill(" ")}`, `${TOK}${fill(" ")}:`, `c:/users${fill("/")}`, ...["a", "&a", "&a[", "&#", ".a", "a.b-"].map((part) => `${TOK}: ${VALUE}.${fill(part)}`), `<${TOK}>${fill(" ")}`, `<${TOK}> ${fill("a")}`]) {
+  for (const text of [`${TOK}="${VALUE} ${fill(`${TOK}: x `)}"`, `${TOK}="${VALUE} ${fill(`${TOK}: x `)}`, `${TOK}=${VALUE}${fill(`-${TOK}:x`)}`, `${AUTH}: ${BEARER}${fill("|")}`, `${TOK}:${fill(" ")}`, `${TOK}${fill(" ")}:`, `c:/users${fill("/")}`, ...["a", "&a", "&a[", "&#", ".a", "a.b-"].map((part) => `${TOK}: ${VALUE}.${fill(part)}`), `<${TOK}>${fill(" ")}`, `${TOK}="${fill(`${GH} `)}"`, fill(`${TOK}="x ${GH} `), `${TOK}="${fill(`${TOK}: x.${GH} `)}"`, `<${TOK}> ${fill("a")}`]) {
     const used = ms(text);
     assert.ok(used < 5_000, `${text.slice(0, 40)}: ${used} ms`);
   }

@@ -434,12 +434,15 @@ const OWN_MARKER = new RegExp(
   "g"
 );
 
+// The rest of a text in quotes, for each quote.
+const TO_QUOTE = { '"': /(?:[^"\\\n]|\\[^\n])*"/y, "'": /(?:[^'\\\n]|\\[^\n])*'/y };
+
 // Where a value ends that the limit in its pattern can have cut: at the closing quote on its line, when it has an
 // opening one, else at the first character that `stop` names.
 function endOfValue(text, start, end, stop) {
   const quote = new RegExp(`(?<!\\\\)["'][$({[ \\t]*${SHORT_PART}?$`).exec(text.slice(Math.max(0, start - 45), start))?.[0][0];
   if (quote) {
-    const close = new RegExp(`(?:[^${quote}\\\\\\n]|\\\\[^\\n])*${quote}`, "y");
+    const close = TO_QUOTE[quote];
     close.lastIndex = start;
     if (close.test(text)) {
       return close.lastIndex;
@@ -504,8 +507,13 @@ export function findSensitive(text, terms = []) {
       }
       end = Math.max(end, longEnd);
       // The owner acknowledges a find by the hash of its text. So a find that only starts earlier than one of the first
-      // entries is left out. The marks after that one can be the end of a sentence, of bold text or of a quote.
-      if (secrets.some((find) => find.index <= start && start < find.index + find.value.length && !/[^\s.:!?*_\\"']/.test(text.slice(find.index + find.value.length, end)))) {
+      // entries is left out, also with a word before that one in the value, but not with another random value there.
+      // The marks after that one can be the end of a sentence, of bold text or of a quote.
+      const covers = (find) => {
+        const last = find.index + find.value.length;
+        return find.index < end && start < last && !/[^\s.:!?*_\\"']/.test(text.slice(last, end)) && !looksRandom(text.slice(start, find.index));
+      };
+      if (secrets.some(covers)) {
         continue;
       }
       // Inside a value that was let pass, the whole of it is the find, for the reason above.
