@@ -26,5 +26,6 @@ Built by `npm run history`. Do not edit.
 - 2027-01-01: [#527 End the review gate when its review process cannot be stopped](ticket-527.md). Commit `1c04fbf`, PR #539, released as v1.0.74 (release, release run).
 - 2027-01-01: [Release run v1.0.74](release-run-v1.0.74.md), PR #539.
 - 2027-01-02: [#501 Find more forms of secrets in the sensitive-text check, and make it fast on repeated texts](ticket-501.md). Commit `f133a47`, PR #541, merged, not a release.
+- 2027-01-02: [#542 Find a token directly after a written line break](ticket-542.md). Commit `4f120eb`, PR #545, merged, not a release.
 
 The raw copies of this month: [list](../../github/2027/01/README.md).

@@ -7,12 +7,12 @@ state_reason: null
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2027-01-02T03:37:04Z"
-updated_at: "2027-01-02T03:37:05Z"
+updated_at: "2027-01-02T07:58:00Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/543"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
 body_text: true
-body_lines: [10,43]
+body_lines: [10,52]
 ---
 
 # Issue #543: Find a secret in more tag and header forms
@@ -38,16 +38,23 @@ Tried on 2027-01-02 with an invented random value. `<value>` stands for it. The 
 
 The Markdown form `**token:** <value>` is found, and so is `<token><value></token>`.
 
+The reviews of #542 found more forms that are missed. `<escape>` stands for a written line break (a backslash and `n`) or an encoded slash:
+
+- an `Authorization` header with `Basic` or `token`, a key name such as `API_KEY=`, a phone number and a home folder path directly after `<escape>`;
+- a token directly after a colour code in a log (an escape character, then `[32m`).
+
+And one form is found with the wrong kind: a GitHub token or a URL password after an encoded slash, in front of a host with a dot, is reported as an email address. Its text is replaced in the export, but the export does not stop, so nobody is told to revoke it. With a space in place of the encoded slash, it is a secret.
+
 ## Expected behaviour
 
-The check finds a random value in each of these forms, or a comment in the code says why a form is left out.
+The check finds a random value in each of these forms, or a comment in the code says why a form is left out. A token or a URL password in front of a host with a dot is a secret, also after an encoded slash.
 
 ## Solution requirements
 
 - Use `looksRandom` to judge the value, as the entries of #501 do.
 - Confirm each form with a failing test first. Build each sample from parts, so that the check of the repo does not find it.
 - Leave a form out when it cannot be told from common code, prose or a template. A false find of a secret stops each export with exit 4.
-- Keep the kind and the text of each find of today, and the time limits of the tests.
+- Keep the kind and the text of each find of today, but for the form above that has the wrong kind. Keep the time limits of the tests.
 - No file under `plugins/copilot/` changes, so this is not a release.
 
 ## Acceptance criteria
@@ -57,3 +64,45 @@ The check finds a random value in each of these forms, or a comment in the code 
 - [ ] The comparison of the old and the new script on this repo and on `node_modules` shows no lost find and no false find.
 - [ ] The test on repeated texts passes with a part for each new form.
 - [ ] `npm test`, `npm run build` and `npm run check-version` pass.
+
+**Scope change (2027-01-02):** the forms that the reviews of #542 found are added, because they are in the same patterns.
+
+***
+
+**Comment** by `tmathura`, 2027-01-02T07:58:00Z, https://github.com/tmathura/copilot-plugin-cc/issues/543#issuecomment-8302248361
+
+Plan review round 1 (2027-01-02): Codex needs-attention, 7 findings; Copilot CLI needs-attention, 10 findings
+
+fixed: Codex: a new tag entry can change the text and the hash of a find of an entry with ok
+
+rejected: Codex: a UUID after authorization or in a tag with an attribute is a false find: by design: a key can have that form, and a UUID after a key name is a find today
+
+fixed: Codex: a file name with a hash after a key name and an escape is a false find
+
+fixed: Codex: the last search never calls ok, so the check of a Basic login is lost there
+
+fixed: Codex: the example with a key name after an escape is mostly found today, so a test has to show what is missed
+
+fixed: Codex: the change from an email address to a secret is wider than the issue, and the URL password has no export test
+
+fixed: Codex: the written forms of a colour code and three commands of the acceptance criteria do not match the issue
+
+fixed: Copilot CLI: the last search never calls ok and does not use the group that ok gives
+
+fixed: Copilot CLI: a new find over a find of an entry with ok changes its text and its hash
+
+fixed: Copilot CLI: a token fully inside an email address gives no part, so the change of the kind needs its own rule
+
+fixed: Copilot CLI: a value after a key name and an escape does not end at the next written line break
+
+fixed: Copilot CLI: the header entry takes a comma, a bar or a tag as the sign
+
+fixed: Copilot CLI: the characters of a header value are not named
+
+fixed: Copilot CLI: the list of inline tags is longer than the issue needs
+
+fixed: Copilot CLI: the written forms of a colour code are not asked for
+
+fixed: Copilot CLI: the check whether a text has an escape does not see a colour code, and the code needs a limit
+
+fixed: Copilot CLI: tests are missing for prose, a long value, an ordinary email address and the cleaned text after an escape
