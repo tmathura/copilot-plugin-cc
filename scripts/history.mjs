@@ -148,8 +148,9 @@ const TYPE = `\\??:[ \\t]{0,20}(?:${QUOTED_TYPE}|(?:string|str)${UNION})[ \\t]{0
 const TEXT_BLOCK = /:[ \t]{0,20}[|>](?:[+-]\d?|\d[+-]?)?[ \t]{0,20}(?:(?<=[ \t])#[^\r\n]{0,200})?\r?\n(?:[ \t]{0,100}\r?\n){0,10}[ \t]{1,100}(?![ \t]|\S*[ \t]{0,20}:(?:\s|$))/.source;
 // The `>` of a tag (`<token>`) is a sign too, but not a `>` after a space with no `<` before the name (`if (token > x)`),
 // and not the end of an end tag after the name (`<b>token</b> x`). The value has to follow directly: after a space or
-// a closing mark, the tag is a placeholder or a type (`--auth <token> <hash>`), but not when its end tag follows.
-const TAG_END = `(?<=[^ \\t]>|<[\\w.:-]{1,60}[ \\t]{1,20}>)(?<!</(?!\\w{0,9}${KEY_NAME}>)[a-z]\\w{0,9}>)(?:(?!_{0,6}[ \\t"'\`*)\\]}>\\\\])|(?=[^<>\\n]{1,4500}</[\\w.:-]{0,60}${KEY_NAME}>))`;
+// a closing mark, the tag is a placeholder or a type (`--auth <token> <hash>`). It is none when one value and then an end
+// tag follow, unless it is an end tag itself or stands in marks of its own (`**<token>**`).
+const TAG_END = `(?<=[^ \\t]>|<[\\w.:-]{1,60}[ \\t]{1,20}>)(?<!</(?!\\w{0,9}${KEY_NAME}>)[a-z]\\w{0,9}>)(?:(?!_{0,6}[ \\t"'\`*)\\]}>\\\\])|(?<!</[\\w.:-]{1,60}[ \\t]{0,20}>)(?!(?<=["'\`*_]<[\\w.:-]{1,60}[ \\t]{0,20}>)["'\`*_])(?=[ \\t]{0,100}[^\\s<>]{1,4500}[ \\t]{0,100}</[\\w.:-]{0,60}${KEY_NAME}>))`;
 const SIGN = `(?:${TYPE}|${TEXT_BLOCK}|:=|=>|[=:]|${TAG_END})[ \\t]{0,100}(?:[*_\\\\][ \\t]{0,100}){0,6}`;
 // The limit of a text in quotes. `findSensitive` extends a longer one to its closing quote, but judges only the run of
 // characters at its start.
@@ -157,8 +158,9 @@ const QUOTED = /(?:[([{][ \t]{0,20}){0,2}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000
 // The text of a Markdown link (`[<hash>](address)`, `[<hash>][name]`) is no value, also in quotes.
 const NO_LINK = /(?!(?:[$({][ \t]{0,20}){0,2}\[[^\]\n]{0,1000}\][([])/.source;
 const OPENING = /["'`]?[$({[]{0,3}(?:(?<=["'`$({[])[ \t]{1,20})?/.source;
-// The next field of a query (`&name=`) or an entity of HTML (`&amp;`).
-const NEXT = /&(?:[\w.-]{1,40}=|[a-z]{2,31}\d{0,2};)/.source;
+// The next field of a query (`&name=x`, `&name[x]=y`) or a common entity of HTML (`&amp;`, `&#38;`). With no value after
+// the `=`, or with another name before the `;`, it can be the end of a secret.
+const NEXT = /&(?:[\w.%[\]-]{1,40}=(?=[\w+/@#%~$[{-])|(?:amp|lt|gt|quot|apos|nbsp|#\d{1,7}|#x[\da-f]{1,6});)/.source;
 // A value goes on after a `&`, `*` or `$`, but not into such a next part or a hex number in code (`flags&0x9e37`).
 const VALUE_CHAR = `(?:[\\w+/!@#%^~-]|(?!${NEXT})[&*$](?=[\\w+/!@#%^~-])(?!0x[\\da-f]))`;
 // A short first part of a value: some letters and a dot (`hvs.<value>`), or the number of a bot and a colon.
@@ -167,11 +169,12 @@ const SHORT_PART = /(?:[\w-]{1,11}\.|(?<!\d)\d{8,10}:)/.source;
 // more than one short part, a part that ends in a label (`android.`), a value that starts with a few letters and a `/`,
 // and a last part that looks like a file ending.
 const SHORT_START = `(?:(?![\\w-]{0,11}${LABEL_END}\\.)(${SHORT_PART})(?![a-z]{2,10}/))?`;
-// The rest of a host name, with a path or a port after it.
-const HOST = /^[^/:]*\.[a-z]{2,24}(?:\/|:\d)/i;
+// A host name with a path or a port after it. A random value nearly always has a capital, so a host name with one is
+// not left out.
+const HOST = /^[a-z\d.-]+\.[a-z]{2,24}(?:\/|:\d)/;
 // It is no call.
 const UNQUOTED = `${SHORT_START}(${VALUE_CHAR}{12,}={0,2})(?![\\w+/!@#%^~-]|=*\\()`;
-const AFTER_DOTS = `${/((?:\.[\w+/!@#%^~-]+(?![\w+/!@#%^~(-]))*(?:\\[^\s"'`<>,;|(){}[\]]|:\d{1,5}\/)?)/.source}(?:(?!${NEXT})[^\\s"'\`<>,;|(){}[\\]]){0,4500}`;
+const AFTER_DOTS = `${/((?:\.[\w+/!@#%^~-]+(?![\w+/!@#%^~(-]))*(?:\\[^\s"'`<>,;|(){}[\]]|:\d{1,5}(?:\/|(?!\w)))?)/.source}(?:(?!${NEXT})[^\\s"'\`<>,;|(){}[\\]]){0,4500}`;
 
 // The parts of the pattern for a home folder. WSL has the drives of Windows under /mnt, and Windows has the files of
 // WSL under \\wsl$ or \\wsl.localhost. A separator can be doubled, as in a path inside JSON text or a log.
@@ -280,9 +283,12 @@ export const PATTERNS = [
         // A hash, a UUID, a file name (`main.<hash>.js`) and a host name (`www.<id>.com/x`) after a short part look the
         // same as a value, so they are left out.
         const text = plain + after;
-        return !FILE_END.test(text) && !HOST.test(text) && looksRandom(text.replace(FILE_ID, "")) ? 5 : 0;
+        return !FILE_END.test(text.replace(/:\d+$/, "")) && !HOST.test(short + text) && looksRandom(text.replace(FILE_ID, "")) ? 5 : 0;
       }
       if (plain) {
+        if (!looksRandom(plain) && HOST.test(plain + after)) {
+          return 0;
+        }
         // The parts between `&`, `*` and `$` are judged alone, so a value with only short parts is missed: as one, code such
         // as `a*b*c*d` or `$ONE$TWO` would be a find. A path after a mark makes no path of the text before it.
         // In quotes `$` is not joined, because there it starts the name of a variable in code.

@@ -4361,7 +4361,12 @@ test("a random value with a mark in it is found, and a next field, an entity and
     ["", `${TOK}=${VALUE}`, `&trace_id=${COMMIT} after`],
     ["", `${TOK}=${VALUE}`, "&amp;x=1"],
     // Also after the dots, and in a value that is longer than the limit.
-    ...["&x=1", "&amp;x=1"].flatMap((next) => [`.${VALUE}`, `.${"abc-".repeat(5_000)}`, "-abc".repeat(5_000)].map((rest) => ["", `${TOK}=${VALUE}${rest}`, next])),
+    ...["&x=1", "&amp;x=1", "&filter[status]=x", "&filter%5Bstatus%5D=x", "&#38;x", "&#x26;x"].flatMap((next) => [`.${VALUE}`, `.${"abc-".repeat(5_000)}`, "-abc".repeat(5_000)].map((rest) => ["", `${TOK}=${VALUE}${rest}`, next])),
+    // With no value after its `=`, or with another name before the `;`, it is the end of the value.
+    ["", `${TOK}=${VALUE}&tW8zB3nJ=`, " after"],
+    ["", `${TOK}=${VALUE}&tW8zB3nJ==`, " after"],
+    ["", `${TOK}=${VALUE}.x&tW8zB3nJ=`, "; x"],
+    ["", `${TOK}=${VALUE}&tWzBnJ`, "; x"],
     // Only after a `&` can a next field or an entity stand.
     ...["*", "$"].flatMap((mark) => [
       ["", `${TOK}=a${mark}${letters}`, "; x"],
@@ -4655,7 +4660,7 @@ test("a new find adds nothing when a secret of the first patterns covers its val
     ["https://x.io/a", "signed URL", `?${TOK}=${VALUE}`, " after"],
     // A next field of a query and an entity of HTML are no part of the value.
     ["https://x.io/a", "signed URL", `?${TOK}=${VALUE}`, "&x=1"],
-    ...["&trace_id=example", "&amp;", "&amp;x=1"].map((next) => [`${TOK}: `, "GitHub token", GH, next]),
+    ...["&trace_id=example", "&amp;", "&amp;x=1", "&filter[status]=x", "&filter%5Bstatus%5D=x", "&id=${id}", "&#38;", "&#x26;"].map((next) => [`${TOK}: `, "GitHub token", GH, next]),
     ["", KEY_KIND, `${API_KEY}: ${VALUE}`, " after"],
     ["", "connection string", `Password=${VALUE}`, " after"]
   ]) {
@@ -4723,6 +4728,11 @@ test("a value with a short first part before a dot, or a number and a colon, is 
     ["", `${TOK}: SG.abcdefghijkl.${VALUE}`, " after"],
     ["", `${TOK}: hvs.${VALUE}/${two}`, " after"],
     ["", `${TOK}: SG.${VALUE}.${two}/${VALUE}`, " after"],
+    // No host name: it has a capital or an `@`, or its first part is random.
+    ["", `${TOK}: SG.${VALUE}.abc/${two}`, " after"],
+    ["", `${TOK}=hvs.${VALUE}@db.example.com/x`, " after"],
+    ["", `${TOK}=hvs.${ONE_CASE}@db.example.com/x`, " after"],
+    ["", `${TOK}=${ONE_CASE}.example.com:8443/x`, " after"],
     ["", `${TOK}: hvs.${VALUE.slice(0, 7)}/${two}+${VALUE}`, " after"],
     ...["12345678", "123456789", "1234567890"].map((id) => ["", `${TOK}: ${id}:${VALUE}_${two}`, " after"]),
     ["", `${TOK}="hvs.${VALUE} ${"more words ".repeat(2_000)}"`, ", x"] // longer than the limit
@@ -4735,10 +4745,12 @@ test("a value with a short first part before a dot, or a number and a colon, is 
     ...[COMMIT, VALUE].map((id) => `${TOK}: commit:${id}`),
     `${TOK}: 20261115:${COMMIT}`,
     `${TOK}: 1234567:${VALUE}`,
-    ...[COMMIT, COMMIT.slice(0, 12), VALUE].map((id) => `${TOK}: main.${id}.js`),
+    ...[COMMIT, COMMIT.slice(0, 12), VALUE].flatMap((id) => [`${TOK}: main.${id}.js`, `${TOK}: main.${id}.js:12`]),
     `${TOK}: x.io/acme/${VALUE}`,
     // A host name with a random part.
-    ...[":8443/app", "/abc", "/"].flatMap((end) => [VALUE, "x9k2m4n7q8r1s"].flatMap((part) => [`${TOK}: abc.${part}.cloudfront.net${end}`, `${TOK}: www.${part}.com${end}`])),
+    ...[":8443/app", ":8443", "/abc", "/"].flatMap((end) =>
+      ["abc", "www", "my-long-service-name"].flatMap((name) => ["cloudfront.net", "com"].map((last) => `${TOK}: ${name}.x9k2m4n7q8r1s.${last}${end}`))
+    ),
     `${TOK}: lib.${COMMIT}\\keys\\a.pem`,
     `${TOK}: lib.${ID}:8443/app`,
     `${TOK} = ctx.oauth2AccessTokenV2`,
@@ -4759,7 +4771,8 @@ test("a hash after a placeholder is no find, and a value directly after a tag is
     ["<my-", `${TOK}>\t${VALUE}`, `</my-${TOK}>`],
     ...['"', "'"].flatMap((quote) => ["", " "].map((space) => ["<", `${TOK}>${space}${quote}${VALUE}${quote}`, `${space}</${TOK}>`])),
     ["<", `${TOK}>\`${VALUE}`, `\`</${TOK}>`],
-    ["<", `${TOK}> **${VALUE}**`, ` </${TOK}>`]
+    ["<", `${TOK}> **${VALUE}**`, ` </${TOK}>`],
+    ...["`", '"'].map((mark) => [`${mark}<`, `${TOK}> ${VALUE}`, ` </${TOK}>${mark}`])
   ]);
   NONE([
     `run --auth <${TOK}> ${COMMIT}`,
@@ -4768,6 +4781,10 @@ test("a hash after a placeholder is no find, and a value directly after a tag is
     `<${TOK}>\t${COMMIT}`,
     `<${TOK}> ${COMMIT} </b>`,
     `<${TOK}> ${COMMIT} <b>x</b> </${TOK}>`,
+    `run --auth <${TOK}> ${COMMIT} instead of </${TOK}>`,
+    `</${TOK}> ${COMMIT} </${TOK}>`,
+    `</my-${TOK} > ${COMMIT} </${TOK}>`,
+    ...["`", '"', "'", "*", "**", "_", "__"].flatMap((mark) => (mark[0] === "_" ? [" "] : [" ", ""]).map((space) => `${mark}<${TOK}>${mark}${space}${COMMIT}${space}${mark}</${TOK}>${mark}`)),
     ...["`", '"', "'", "*", "**", "_", "__", '\\"'].map((mark) => `${mark}<${TOK}>${mark} ${COMMIT}`),
     `"<${TOK}>" ${COMMIT} "x"`,
     `(<${TOK}>) ${COMMIT}`,
@@ -4793,12 +4810,12 @@ test("a text that repeats one short part is checked in little time", () => {
   const parts = ["a.", "a_", "eyJ-", "a", "_", "-", "a@a.", `${["a", "b.co"].join("@")} `, `${SECRET}:`, `${TOK}:`, "$", "(", "[", '"', "\\", "/", "\\/", "/a", "c:/users/", "\\\\wsl$\\a\\", "/mnt/c/"];
   parts.push("a-", ".b", "a@", "http://", "http://a:", `eyJ-${"a".repeat(10)}.`, "sk-", `${["Coo", "kie"].join("")}: a=`, PWD, `${PASS}=`, "_token", AUTH, `${AUTH}: ${BEARER}`, `${AUTH}: ${BASIC}`, `${AUTH}</td> `, `${AUTH}: <a>\n`);
   parts.push(...["=", "=\"", "='", `="${VALUE} `, `=${VALUE} `, `=${VALUE}:`, "={", "=[", "=a&", "=a*", "=a$", ":=", "=>", " *", "</b> ", ": a|", ": string|a", ": |\n ", ": |\n\n", " >", ": [\"a", ": 1234-", "=Xk9/", '="\\n', "=aaaaaaaaaaaa.", "=a.aaaaaaaaaaaa", ": 123456789:", `=a.${VALUE}`].map((end) => TOK + end));
-  parts.push(`<${TOK}> `, `<${TOK}> a`, `<${TOK}> ${VALUE} `, `<${TOK}> ${VALUE} </${TOK}>`, `<${TOK}> ${VALUE} </${TOK}`, `${TOK}> `);
+  parts.push(`<${TOK}> `, `<${TOK}> a`, `<${TOK}> ${VALUE} `, `<${TOK}> ${VALUE} </${TOK}>`, `<${TOK}> ${VALUE} </${TOK}`, `${TOK}> `, `</${TOK}> a `, `<${TOK}> \``, `${TOK}=${VALUE}&`, `${TOK}=${VALUE}&a[`, `${TOK}=my-service-name.a.`);
   for (const part of parts) {
     const used = ms(fill(part));
     assert.ok(used < 5_000, `${JSON.stringify(part)}: ${used} ms`);
   }
-  for (const text of [`${TOK}="${VALUE} ${fill(`${TOK}: x `)}"`, `${TOK}="${VALUE} ${fill(`${TOK}: x `)}`, `${TOK}=${VALUE}${fill(`-${TOK}:x`)}`, `${AUTH}: ${BEARER}${fill("|")}`, `${TOK}:${fill(" ")}`, `${TOK}${fill(" ")}:`, `c:/users${fill("/")}`]) {
+  for (const text of [`${TOK}="${VALUE} ${fill(`${TOK}: x `)}"`, `${TOK}="${VALUE} ${fill(`${TOK}: x `)}`, `${TOK}=${VALUE}${fill(`-${TOK}:x`)}`, `${AUTH}: ${BEARER}${fill("|")}`, `${TOK}:${fill(" ")}`, `${TOK}${fill(" ")}:`, `c:/users${fill("/")}`, ...["a", "&a", "&a[", "&#", ".a", "a.b-"].map((part) => `${TOK}: ${VALUE}.${fill(part)}`), `<${TOK}>${fill(" ")}`, `<${TOK}> ${fill("a")}`]) {
     const used = ms(text);
     assert.ok(used < 5_000, `${text.slice(0, 40)}: ${used} ms`);
   }
