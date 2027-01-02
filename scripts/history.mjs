@@ -80,8 +80,9 @@ const NEXT_FIELD = /(?<!(?:\\[^\\nrt]|(?<![A-Za-z])[A-Za-z]:\\)[^]{0,200})\\[nrt
 // A long one is also read with a letter or a digit next to it (`v<hash>`).
 const FILE_ID = /(?:[\da-f]-?){32,}|(?<![A-Za-z\d])[\da-f]+(?![A-Za-z\d])/gi;
 // The new key entry reads more names than the first one, and code uses them a lot, so the value has to look
-// random. A marker of this script does not cut a path, and it adds no letter to a value. A value in the query of
-// a link or in a connection string is no part of a path.
+// random. Some random values look like a name in code and are missed: about one in five of 16 random bytes in base64
+// or of 20 letters and digits, and about one in forty of 32 bytes. A marker of this script does not cut a path, and it
+// adds no letter to a value. A value in the query of a link or in a connection string is no part of a path.
 const looksRandom = (text) =>
   text
     .replace(OWN_MARKER, "_")
@@ -137,15 +138,18 @@ const NAME_END = /(?:[ \t]{0,20}(?:(?!(?<=[ \t])>[>=])["'`*_>)\]}\\]|<\/[a-z]\w{
 // Another name than `string` and `str` needs a space before the `=`: a log field (`token: session="<hash>"`) has none.
 // Before any other value only `string` and `str` count, because `token: text=<hash>` looks the same.
 const UNION = /(?:[ \t]?\|[ \t]?[\w.<>[\]]{1,40}){0,3}/.source;
-const LABEL = /[\w.<>[\]]{0,40}(?:commit|sha\d*|hash|id|rev|ref|md5|digest|checksum|etag|version|fingerprint)(?![\w.<>[\]])/.source;
+const LABEL_END = /(?:commit|sha\d*|hash|id|rev|ref|md5|digest|checksum|etag|version|fingerprint)/.source;
+const LABEL = `[\\w.<>[\\]]{0,40}${LABEL_END}(?![\\w.<>[\\]])`;
 const QUOTED_TYPE = `(?:\\*|&(?:'[a-z]\\w{0,20}[ \\t]{1,4})?)?(?!${LABEL})([a-z][\\w.<>[\\]]{0,40}${UNION})\\??(?=[ \\t]{1,20}=[ \\t*_\\\\([{]{0,100}["'\`])`;
 const TYPE = `\\??:[ \\t]{0,20}(?:${QUOTED_TYPE}|(?:string|str)${UNION})[ \\t]{0,20}=(?![=>])`;
 // The start of a text block in YAML, down to its first line. A comment can stand after the sign, and up to 10 empty
-// lines before that line. After an empty block that line is the next key.
+// lines before that line. After an empty block that line is the next key. Only the first line is read, so a value on a
+// later line is missed. A private key over more lines has its own pattern.
 const TEXT_BLOCK = /:[ \t]{0,20}[|>](?:[+-]\d?|\d[+-]?)?[ \t]{0,20}(?:(?<=[ \t])#[^\r\n]{0,200})?\r?\n(?:[ \t]{0,100}\r?\n){0,10}[ \t]{1,100}(?![ \t]|\S*[ \t]{0,20}:(?:\s|$))/.source;
 // The `>` of a tag (`<token>`) is a sign too, but not a `>` after a space with no `<` before the name (`if (token > x)`),
-// and not the end of an end tag after the name (`<b>token</b> x`).
-const TAG_END = `(?<=[^ \\t]>|<[\\w.:-]{1,60}[ \\t]{1,20}>)(?<!</(?!\\w{0,9}${KEY_NAME}>)[a-z]\\w{0,9}>)`;
+// and not the end of an end tag after the name (`<b>token</b> x`). The value has to follow directly: after a space or
+// a closing mark, the tag is a placeholder or a type (`--auth <token> <hash>`).
+const TAG_END = `(?<=[^ \\t]>|<[\\w.:-]{1,60}[ \\t]{1,20}>)(?<!</(?!\\w{0,9}${KEY_NAME}>)[a-z]\\w{0,9}>)(?!_{0,6}[ \\t"'\`*)\\]}>\\\\])`;
 const SIGN = `(?:${TYPE}|${TEXT_BLOCK}|:=|=>|[=:]|${TAG_END})[ \\t]{0,100}(?:[*_\\\\][ \\t]{0,100}){0,6}`;
 // The limit of a text in quotes. `findSensitive` extends a longer one to its closing quote, but judges only the run of
 // characters at its start.
@@ -156,8 +160,12 @@ const OPENING = /["'`]?[$({[]{0,3}(?:(?<=["'`$({[])[ \t]{1,20})?/.source;
 // A value goes on after a `&`, `*` or `$`, but not into the next field of a query (`&name=`), an entity of HTML (`&amp;`)
 // or a hex number in code (`flags&0x9e37`).
 const VALUE_CHAR = /(?:[\w+/!@#%^~-]|(?:&(?![\w.-]{1,40}=|[a-z]{2,31}\d{0,2};)|[*$])(?=[\w+/!@#%^~-])(?!0x[\da-f]))/.source;
+// A short first part of a value: some letters and a dot (`hvs.<value>`), or the number of a bot and a colon.
+const SHORT_PART = /(?:[\w-]{1,11}\.|(?<!\d)\d{8,10}:)/.source;
+// A label for a hash or an id (`sha.<hash>`) and the host of a link (`x.io/<id>`) are no such part.
+const SHORT_START = `(?:(?![\\w-]{0,11}${LABEL_END}\\.)(${SHORT_PART})(?![a-z]{2,10}/))?`;
 // It is no call.
-const UNQUOTED = `(${VALUE_CHAR}{12,}={0,2})(?![\\w+/!@#%^~-]|=*\\()`;
+const UNQUOTED = `${SHORT_START}(${VALUE_CHAR}{12,}={0,2})(?![\\w+/!@#%^~-]|=*\\()`;
 const AFTER_DOTS = /((?:\.[\w+/!@#%^~-]+(?![\w+/!@#%^~(-]))*(?:\\[^\s"'`<>,;|(){}[\]]|:\d{1,5}\/)?)[^\s"'`<>,;|(){}[\]]{0,4500}/.source;
 
 // The parts of the pattern for a home folder. WSL has the drives of Windows under /mnt, and Windows has the files of
@@ -239,8 +247,8 @@ export const PATTERNS = [
     re: /(?<![A-Za-z0-9])(?:password|passwd|secret[_-]?(?:access[_-]?)?key|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\.){8,}"|'(?:[^'\\\n]|\\.){8,}'|"[^"\n]{8,}"|'[^'\n]{8,}'|["']?[^\s"'`<>${}[\]()|,;][^\s"'`<>]{6,}[^\s"'`<>${}[\]()|,;])/gi
   },
   // The token of an `Authorization: Bearer` header. A bare `token` name is no pattern here:
-  // code names a variable that way, so an entry below reads it and judges the value. A lowercase `bearer` counts only after an `authorization` name,
-  // as in prose it is a plain word.
+  // code names a variable that way, so an entry below reads it and judges the value. A lowercase
+  // `bearer` counts only after an `authorization` name, as in prose it is a plain word.
   { kind: "bearer token", group: "secret", re: /(?:\bBearer|\bBEARER|\b(?:[Aa]uthorization|AUTHORIZATION)["']?[ \t]*[:=][ \t]*["']?bearer)[ \t]+[A-Za-z0-9._~+/-]{16,}=*/g },
   // The entries with `ok`: more names, signs and schemes than the ones above. A value of short parts or of words is left out,
   // because names in code and prose look the same.
@@ -259,15 +267,21 @@ export const PATTERNS = [
     group: "secret",
     re: new RegExp(`${KEY_NAME}${NAME_END}${SIGN}${NO_LINK}(?:${QUOTED}|${OPENING}${UNQUOTED}${AFTER_DOTS})`, "dgi"),
     stop: /[\s"'`<>,;|(){}[\]]/g,
-    ok: ([, type = "", double, single, plain, after]) => {
+    ok: ([, type = "", double, single, short, plain, after]) => {
       if (looksRandom(type)) {
         return 1;
+      }
+      if (short) {
+        // A hash, a UUID and a file name after a short part (`main.<hash>.js`) look the same as a value, so they
+        // are left out.
+        const text = plain + after;
+        return !FILE_END.test(text) && looksRandom(text.replace(FILE_ID, "")) ? 5 : 0;
       }
       if (plain) {
         // The parts between `&`, `*` and `$` are judged alone, so a value with only short parts is missed: as one, code such
         // as `a*b*c*d` or `$ONE$TWO` would be a find. A path after a mark makes no path of the text before it.
         // In quotes `$` is not joined, because there it starts the name of a variable in code.
-        return [plain, plain.split(/[*$]/, 1)[0], plain + after].some((text) => looksRandom(text)) ? 4 : 0;
+        return [plain, plain.split(/[*$]/, 1)[0], plain + after].some((text) => looksRandom(text)) ? 5 : 0;
       }
       const text = double ?? single;
       // After a string that ends at the name, only the run directly after the quote counts.
@@ -412,7 +426,7 @@ const OWN_MARKER = new RegExp(
 // Where a value ends that the limit in its pattern can have cut: at the closing quote on its line, when it has an
 // opening one, else at the first character that `stop` names.
 function endOfValue(text, start, end, stop) {
-  const quote = /(?<!\\)["'][$({[ \t]*$/.exec(text.slice(Math.max(0, start - 30), start))?.[0][0];
+  const quote = new RegExp(`(?<!\\\\)["'][$({[ \\t]*${SHORT_PART}?$`).exec(text.slice(Math.max(0, start - 45), start))?.[0][0];
   if (quote) {
     const close = new RegExp(`(?:[^${quote}\\\\\\n]|\\\\[^\\n])*${quote}`, "y");
     close.lastIndex = start;
@@ -485,7 +499,9 @@ export function findSensitive(text, terms = []) {
       }
       // Inside a value that was let pass, the whole of it is the find, for the reason above.
       const around = passed.find((outer) => outer.index <= match.index && match.index < outer.index + outer.value.length);
-      const index = around?.index ?? match.index;
+      // Else the lines before the value stay: without a line break, two quotes of other text could come onto one line.
+      const line = text.lastIndexOf("\n", start) + 1;
+      const index = around?.index ?? (line > match.index ? line + /^[ \t]*/.exec(text.slice(line, start))[0].length : match.index);
       finds.push({ kind, group, index, value: text.slice(index, Math.max(end, around ? around.index + around.value.length : 0)) });
     }
   }

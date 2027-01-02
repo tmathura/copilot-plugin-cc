@@ -4076,15 +4076,15 @@ test("an authorization header is found in a table, in HTML, in a hash and with o
     [`| _${AUTH}_ | `, `${BEARER}${VALUE}`, " |"],
     ["| __", `${AUTH}__ | __${BEARER.trim()}__ | ${VALUE}`, " |"],
     ['"', `${AUTH}": ["${BEARER.trim()}", "${VALUE}`, '"]'],
-    ["<b>", `${AUTH}</b>: <b>${BEARER.trim()}</b>\n  <code>${VALUE}`, "</code>"],
+    [`<b>${AUTH}</b>: <b>${BEARER.trim()}</b>\n  `, `<code>${VALUE}`, "</code>"],
     // A space of HTML, and a tag on more than one line.
     ["", `${AUTH}:&nbsp;${BEARER.trim()}&nbsp;${VALUE}`, "&nbsp;"],
-    ["<td>", `${AUTH}&#160;</td>\n<td>&#xA0;${BEARER.trim()}&#X20;${VALUE}`, "</td>"],
-    ["<td\n>", `${AUTH}</td\n><td\r\n  class="a"\r\n  id="b">${BEARER.trim()} <code\n>${VALUE}`, "</code>"],
+    [`<td>${AUTH}&#160;</td>\n`, `<td>&#xA0;${BEARER.trim()}&#X20;${VALUE}`, "</td>"],
+    [`<td\n>${AUTH}</td\n><td\r\n  class="a"\r\n  id="b">${BEARER.trim()} <code\n`, `>${VALUE}`, "</code>"],
     // The name in a header row.
     [`<tr><th>${AUTH}</th></tr>\n<tr><td>`, `${BEARER}${VALUE}`, "</td></tr>"],
     [`<h3>${AUTH}</h3>\n<p>`, `${BEARER}${VALUE}`, "</p>"],
-    ["<td>\n", `${AUTH}\n${" ".repeat(26)}</td>\n<td>${BEARER.trim()}\n${" ".repeat(26)}<b>${VALUE}`, "</b>"]
+    [`<td>\n${AUTH}\n${" ".repeat(26)}</td>\n<td>${BEARER.trim()}\n${" ".repeat(26)}`, `<b>${VALUE}`, "</b>"]
   ]);
   assertReplaced(KEY_KIND, [
     ["", `${AUTH}: ${BASIC}${base64("user:pass")}`, " after"], // no `=` at the end
@@ -4104,8 +4104,8 @@ test("an authorization header is found in a table, in HTML, in a hash and with o
     ["| ", `${AUTH} | ${BASIC}| ${base64("u:p")}`, " |"],
     ["", `${AUTH}:\u00a0${BASIC.trim()}\u00a0${base64("user:pass")}`, " after"],
     ["<td>", `${AUTH}</td><td>${BASIC.trim()}&#32;${base64("user:pass")}`, "</td>"],
-    ["<td>", `${AUTH}</td><td\n  class="a"\n  id="b">${BASIC}${base64("user:pass")}`, "</td>"],
-    ["<td>", `${AUTH}</td>\r\n<td><b>${BASIC.trim()}</b>\r\n  <code>${base64("user:pass")}`, "</code></td>"],
+    [`<td>${AUTH}</td><td\n  class="a"\n  `, `id="b">${BASIC}${base64("user:pass")}`, "</td>"],
+    [`<td>${AUTH}</td>\r\n<td><b>${BASIC.trim()}</b>\r\n  `, `<code>${base64("user:pass")}`, "</code></td>"],
     ["| ", `${AUTH} | ${BASIC}${base64("user:pass")}`, " |"],
     ["| ", `${AUTH} | **${BASIC.trim()}** \`${base64("user:pass")}`, "\` |"],
     ["<td>", `${AUTH}</td><td><b>${BASIC.trim()}</b> <code>${base64("user:pass")}`, "</code></td>"],
@@ -4423,12 +4423,12 @@ test("a random value is found after the signs of code and in a YAML text block",
     ["", `${TOK}: ${VALUE}`, " = pageStateFallback after"],
     ["", `${TOK}: ${VALUE} = "pageStateFallback"`, " after"],
     ["", `${TOK}: null|${VALUE} = "x"`, " after"],
-    ...["|", ">", "|-", ">+", "|2", "|2-", ">-2", "| "].map((sign) => ["", `${TOK}: ${sign}\n  ${VALUE}`, "\nnext: x"]),
-    ["", `${TOK}: |\r\n\t${VALUE}`, "\r\nnext: x"],
-    ...["\n", "\r\n"].map((end) => ["", `${TOK}: |- # note${end}  ${VALUE}`, `${end}next: x`]),
-    ["", `${TOK}: |\n  ${VALUE}:x`, "\nnext: x"],
+    ...["|", ">", "|-", ">+", "|2", "|2-", ">-2", "| "].map((sign) => [`${TOK}: ${sign}\n  `, VALUE, "\nnext: x"]),
+    [`${TOK}: |\r\n\t`, VALUE, "\r\nnext: x"],
+    ...["\n", "\r\n"].map((end) => [`${TOK}: |- # note${end}  `, VALUE, `${end}next: x`]),
+    [`${TOK}: |\n  `, `${VALUE}:x`, "\nnext: x"],
     // Empty lines before the first line.
-    ...["\n", "\r\n", "  \n", "\t\r\n", "\n".repeat(10)].map((lines) => ["", `${PASS}: |\n${lines}  ${VALUE}`, "\nnext: x"])
+    ...["\n", "\r\n", "  \n", "\t\r\n", "\n".repeat(10)].map((lines) => [`${PASS}: |\n${lines}  `, VALUE, "\nnext: x"])
   ]);
   NONE([
     `${TOK} := getToken2FromStore(x)`,
@@ -4701,6 +4701,63 @@ test("a new find inside a value that is let pass takes the whole value, so the c
   ]);
 });
 
+test("a find over more lines starts on the line of its value, so two quotes of other text stay on their own lines", () => {
+  const header = `<td>${AUTH}</td>\n\t<td>${BEARER.trim()}</td>\n  `;
+  assertReplaced(KEY_KIND, ["\n", "\r\n"].map((end) => [`${PASS}="${TOK}: |${end}  `, VALUE, ' b"']));
+  assertReplaced("bearer token", [[`${PASS}="${header}`, `<td>${VALUE}`, '</td> b"']]);
+  // Inside a value that is let pass, the whole of it is still the find.
+  assertReplaced(KEY_KIND, [["", `${SECRET}:abcdef,${TOK}:|\n  ${VALUE}`, " after"]]);
+});
+
+test("a value with a short first part before a dot, or a number and a colon, is found", () => {
+  const two = ["Qm47tr93", "Lw58Hy16"].join("");
+  assertReplaced(KEY_KIND, [
+    ["", `${TOK}: hvs.${VALUE}`, " after"],
+    ["", `${TOK}: hvs.${VALUE}.`, " Then"],
+    ["", `${TOK}=SG.${VALUE}.${two}${VALUE}`, "; x"],
+    ["", `${TOK}: SG.abcdefghijkl.${VALUE}`, " after"],
+    ["", `${TOK}: hvs.${VALUE.slice(0, 7)}/${two}+${VALUE}`, " after"],
+    ...["12345678", "123456789", "1234567890"].map((id) => ["", `${TOK}: ${id}:${VALUE}_${two}`, " after"]),
+    ["", `${TOK}="hvs.${VALUE} ${"more words ".repeat(2_000)}"`, ", x"] // longer than the limit
+  ]);
+  // A secret of the first patterns keeps its text.
+  assert.deepEqual(shown(`${TOK}: x.${GH}`), [["GitHub token", "secret", GH]]);
+  NONE([
+    ...["sha", "commit", "id", "v2", "hvs"].flatMap((label) => [COMMIT, ID].map((id) => `${TOK}: ${label}.${id}`)),
+    ...["sha256", "id", "trace_id", "etag"].map((label) => `${TOK}: ${label}.${VALUE}`),
+    ...[COMMIT, VALUE].map((id) => `${TOK}: commit:${id}`),
+    `${TOK}: 20261115:${COMMIT}`,
+    `${TOK}: 1234567:${VALUE}`,
+    ...[COMMIT, COMMIT.slice(0, 12), VALUE].map((id) => `${TOK}: main.${id}.js`),
+    `${TOK}: x.io/acme/${VALUE}`,
+    `${TOK}: lib.${COMMIT}\\keys\\a.pem`,
+    `${TOK}: lib.${ID}:8443/app`,
+    `${TOK} = ctx.oauth2AccessTokenV2`,
+    `${TOK} = ctx.oauth2AccessTokenV2.value;`,
+    `${TOK} = a.getToken2FromStore(x)`,
+    `${TOK} = a.${VALUE}(x)`,
+    `${TOK} = cfg.base64Url2Utf8Str16;`
+  ]);
+});
+
+test("a hash after a placeholder is no find, and a value directly after a tag is one", () => {
+  assertReplaced(KEY_KIND, [
+    ["<", `${TOK}>${VALUE}`, `</${TOK}>`],
+    ["<", `${TOK}>_${VALUE}`, `</${TOK}>`],
+    ["`<", `${TOK}>\`: ${VALUE}`, " after"]
+  ]);
+  NONE([
+    `run --auth <${TOK}> ${COMMIT}`,
+    `run --auth <${TOK} > ${COMMIT}`,
+    `Promise<Token> ${COMMIT}`,
+    `<${TOK}>\t${COMMIT}`,
+    ...["`", '"', "'", "*", "**", "_", "__", '\\"'].map((mark) => `${mark}<${TOK}>${mark} ${COMMIT}`),
+    `"<${TOK}>" ${COMMIT} "x"`,
+    `(<${TOK}>) ${COMMIT}`,
+    `[<${TOK}>] ${COMMIT}`
+  ]);
+});
+
 test("a value in quotes that is longer than the limit is replaced to its end", () => {
   const words = "more words ".repeat(2_000);
   const names = `${TOK}: x ${SECRET}: y `.repeat(2_000);
@@ -4718,7 +4775,7 @@ test("a text that repeats one short part is checked in little time", () => {
   const fill = (part, length = 65_536) => part.repeat(Math.ceil(length / part.length)).slice(0, length);
   const parts = ["a.", "a_", "eyJ-", "a", "_", "-", "a@a.", `${["a", "b.co"].join("@")} `, `${SECRET}:`, `${TOK}:`, "$", "(", "[", '"', "\\", "/", "\\/", "/a", "c:/users/", "\\\\wsl$\\a\\", "/mnt/c/"];
   parts.push("a-", ".b", "a@", "http://", "http://a:", `eyJ-${"a".repeat(10)}.`, "sk-", `${["Coo", "kie"].join("")}: a=`, PWD, `${PASS}=`, "_token", AUTH, `${AUTH}: ${BEARER}`, `${AUTH}: ${BASIC}`, `${AUTH}</td> `, `${AUTH}: <a>\n`);
-  parts.push(...["=", "=\"", "='", `="${VALUE} `, `=${VALUE} `, `=${VALUE}:`, "={", "=[", "=a&", "=a*", "=a$", ":=", "=>", " *", "</b> ", ": a|", ": string|a", ": |\n ", ": |\n\n", " >", ": [\"a", ": 1234-", "=Xk9/", '="\\n', "=aaaaaaaaaaaa."].map((end) => TOK + end));
+  parts.push(...["=", "=\"", "='", `="${VALUE} `, `=${VALUE} `, `=${VALUE}:`, "={", "=[", "=a&", "=a*", "=a$", ":=", "=>", " *", "</b> ", ": a|", ": string|a", ": |\n ", ": |\n\n", " >", ": [\"a", ": 1234-", "=Xk9/", '="\\n', "=aaaaaaaaaaaa.", "=a.aaaaaaaaaaaa", ": 123456789:", `=a.${VALUE}`].map((end) => TOK + end));
   for (const part of parts) {
     const used = ms(fill(part));
     assert.ok(used < 5_000, `${JSON.stringify(part)}: ${used} ms`);
@@ -4793,7 +4850,7 @@ test("each find has the line on which it starts, also after finds that became on
       ["email address", 6],
       ["GitHub token", 7],
       [KEY_KIND, 8],
-      [KEY_KIND, 9],
+      [KEY_KIND, 10],
       ["email address", 11]
     ]);
   }
