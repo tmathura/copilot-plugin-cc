@@ -461,10 +461,14 @@ function endOfValue(text, start, end, stop) {
 const ESCAPE = /(?:\\[nrt]|(?:\\u00|%)(?:[0-2][\dA-Fa-f]|3[A-Fa-f]|40|5[B-Eb-e]|60|7[B-Fb-f]))/.source;
 const HAS_ESCAPE = new RegExp(ESCAPE, "i");
 // An escape ends with a letter or a digit, so the `\b` at the start of a pattern does not match after it. The `\b` at the
-// end of a pattern stays.
+// end of a pattern stays. The value of a connection string ends at the next written line break or tab: else a hash in a
+// later field of a log on one line (`\nPWD=/app\nSHA=<hash>`) makes it look random.
 const AFTER_ESCAPE = PATTERNS.filter(({ re, ok }) => !ok && re.source.includes("\\b")).map((pattern) => ({
   ...pattern,
-  re: new RegExp(pattern.re.source.replace(/\\b(?!$)/g, `(?<=${ESCAPE})`), pattern.re.flags)
+  re: new RegExp(
+    pattern.re.source.replace(/\\b(?!$)/g, `(?<=${ESCAPE})`).replace("(?!\\[removed:)", "(?!\\[removed:|\\\\[nrt])"),
+    pattern.re.flags
+  )
 }));
 // What stands before the value in a match: the name, or the scheme and the user of a URL.
 const BEFORE_VALUE = /^(?:(?:authorization["']?[ \t]*[:=][ \t]*["']?)?bearer[ \t]+|[a-z\d+.-]+:\/\/[^:]*:|\w+=)?/i;
@@ -517,10 +521,11 @@ function findAfterEscape(text, known) {
       if (
         // The known finds count as markers, as in a cleaned text.
         allowed(kind, parts.map((part) => part.value).join("[removed: private term]")) ||
-        !parts.some((part) => hasText(part.value.slice(Math.max(0, match.index + start - part.index)))) ||
+        (parts.length > 1 && !parts.some((part) => hasText(part.value.slice(Math.max(0, match.index + start - part.index))))) ||
         // Prose (`\nBearer authentication-related`) and a file name (`C:\tPwd=notes.md`) look the same, so these values
-        // have to look random. About one in five short random values is missed.
-        (["bearer token", "connection string"].includes(kind) && !looksRandom(value.slice(start)))
+        // have to look random. About one in five short random values is missed. `looksRandom` reads a run of backslashes
+        // again from each one in it, and this value has no limit, so a run counts as two.
+        (["bearer token", "connection string"].includes(kind) && !looksRandom(value.slice(start).replace(/\\{3,}/g, "\\\\")))
       ) {
         continue;
       }

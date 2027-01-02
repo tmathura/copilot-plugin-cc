@@ -5016,6 +5016,28 @@ test("a new find after a written escape ends where its value ends, and has its o
   assert.equal(findSensitive(json("\\n"))[0].value, findSensitive(json(" "))[0].value);
 });
 
+test("a URL password of only punctuation is found after a written escape", () => {
+  const value = ["http://", "user:", "!$()*;~!$", "@"].join("");
+  assert.deepEqual(placed(`x %20${value}localhost y`), [["URL with a password", 5, value]]);
+});
+
+test("the value of a connection string after a written escape ends at the next written line break or tab", () => {
+  NONE([
+    `{"env":"CI=true\\n${PWD.toUpperCase()}/workspace/app\\nGITHUB_SHA=${COMMIT}\\nLANG=C"}`,
+    ...["\\n", "\\r", "\\t", "\\r\\n"].map((end) => `C:\\t${PWD}notes.md${end}COMMIT=${COMMIT}`)
+  ]);
+  for (const end of ["\\n", "\\r", "\\t"]) {
+    const before = `x \\n${PWD}notes.md${end}`;
+    assert.deepEqual(placed(`${before}${PWD}${VALUE}${end}LANG=C`), [["connection string", before.length, PWD + VALUE]], end);
+  }
+});
+
+test("a long run of backslashes in a connection string after a written escape is checked in little time", () => {
+  const text = `\\n${PWD}abcdef${"\\".repeat(262_144)}`;
+  const used = cpuMs(() => assert.deepEqual(findSensitive(text), []));
+  assert.ok(used < 10_000, `${used} ms`);
+});
+
 test("text after an escaped letter, and prose and names after a written escape, are no find", () => {
   NONE([
     ...["a", "1", "_", "%61", "%5F", "%G1", "\\u00g1", "\\u0061", "%C3%A5"].map((before) => `x ${before}${GH} y`),
