@@ -8,6 +8,8 @@ Built by `npm run history`. Do not edit.
 - [Issue #527: End the review gate when its review process cannot be stopped](issue-527.md), closed
 - [Issue #528: Keep three tests with a fixed time limit from failing on a slow computer](issue-528.md), closed
 - [Issue #529: Show why a review command failed in the review tests](issue-529.md), closed
+- [Issue #542: Find a token directly after a written line break](issue-542.md), open
+- [Issue #543: Find a secret in more tag and header forms](issue-543.md), open
 - [PR #510: \[#503\] Clean up a session's jobs in a detached process](pull-510.md), merged
 - [PR #512: \[#504\] Write each session variable once to the env file](pull-512.md), merged
 - [PR #514: \[#505\] Look twice before a missing pipe means an ended process](pull-514.md), merged
@@ -21,6 +23,7 @@ Built by `npm run history`. Do not edit.
 - [PR #535: \[#528\] Keep time-limited tests from failing on a slow computer](pull-535.md), merged
 - [PR #537: \[#529\] Show how the commands of a failed test ended](pull-537.md), merged
 - [PR #539: \[#527\] End the gate hook when its review cannot be stopped](pull-539.md), merged
+- [PR #541: \[#501\] Find more written forms of a secret](pull-541.md), merged
 - [Release v1.0.65](release-v1.0.65.md), published
 - [Release v1.0.66](release-v1.0.66.md), published
 - [Release v1.0.67](release-v1.0.67.md), published
