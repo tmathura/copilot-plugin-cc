@@ -27,5 +27,6 @@ Built by `npm run history`. Do not edit.
 - 2027-01-01: [Release run v1.0.74](release-run-v1.0.74.md), PR #539.
 - 2027-01-02: [#501 Find more forms of secrets in the sensitive-text check, and make it fast on repeated texts](ticket-501.md). Commit `f133a47`, PR #541, merged, not a release.
 - 2027-01-02: [#542 Find a token directly after a written line break](ticket-542.md). Commit `4f120eb`, PR #545, merged, not a release.
+- 2027-01-02: [#509 Stop the Codex server of a worktree when its ticket is cleaned up](ticket-509.md). Commit `2198f61`, PR #547, merged, not a release.
 
 The raw copies of this month: [list](../../github/2027/01/README.md).

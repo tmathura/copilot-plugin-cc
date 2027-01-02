@@ -7,12 +7,12 @@ state_reason: null
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2027-01-02T03:37:04Z"
-updated_at: "2027-01-02T07:58:00Z"
+updated_at: "2027-01-02T08:46:35Z"
 closed_at: null
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/543"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
-body_lines: [10,52]
+body_lines: [10,72]
 ---
 
 # Issue #543: Find a secret in more tag and header forms
@@ -67,6 +67,26 @@ The check finds a random value in each of these forms, or a comment in the code 
 
 **Scope change (2027-01-02):** the forms that the reviews of #542 found are added, because they are in the same patterns.
 
+
+## Plan comparison
+
+Codex and the Copilot CLI each made a plan from the text of this issue alone. Claude made a third one.
+
+**All plans agree:** failing tests first, with samples built from parts; `looksRandom` judges each new value; a limit in each part of the patterns; the header entries of today stay in front; a colour code counts as a start; a token that an email address covers becomes a secret; compare the old and the new script; no release.
+
+**Differences:**
+
+- **Where the tag forms go.** The Copilot CLI changes the parts of the present pattern for key names. Codex adds matching for wrappers and for pairs of tags. Taken: two entries of their own in the last search, so that the finds of today stay as they are.
+- **Which tags count.** The Copilot CLI takes a fixed list of tags that format text. Taken, because any other tag after the sign is a placeholder.
+- **The header.** Codex names a simpler option: only a bare key and `ApiKey`. The Copilot CLI takes each scheme of one word. Taken: each scheme of one word, because the value has to look random.
+- **After an escape.** The Copilot CLI changes the start of the header pattern itself. Codex uses the last search of #542. Taken: the last search, for the same reason as the tag forms.
+
+**Refactor:** the last search of #542 (`findAfterEscape`) runs for each text and uses `ok`. Its only caller is `findSensitive`.
+
+**Changed by the plan review:** all new forms go in the last search, because a new entry beside the present ones can change the text of a find of today. Fewer inline tags count, the header needs a `:` or `=`, and a value after an escape ends at the next written line break.
+
+Plan review: 2 rounds, Codex needs-attention, Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
+
 ***
 
 **Comment** by `tmathura`, 2027-01-02T07:58:00Z, https://github.com/tmathura/copilot-plugin-cc/issues/543#issuecomment-8302248361
@@ -106,3 +126,35 @@ fixed: Copilot CLI: the written forms of a colour code are not asked for
 fixed: Copilot CLI: the check whether a text has an escape does not see a colour code, and the code needs a limit
 
 fixed: Copilot CLI: tests are missing for prose, a long value, an ordinary email address and the cleaned text after an escape
+
+***
+
+**Comment** by `tmathura`, 2027-01-02T08:46:12Z, https://github.com/tmathura/copilot-plugin-cc/issues/543#issuecomment-8303033551
+
+Plan review round 2 (2027-01-02): Codex needs-attention, 5 findings; Copilot CLI needs-attention, 7 findings
+
+fixed: Codex: a new tag form can change a find of the search after an escape
+
+fixed: Codex: the header entry takes the name of a call in code as a value
+
+rejected: Codex: the change from an email address to a secret also covers the other escapes: by design: the issue expects a secret for each token in front of a host with a dot, also after an encoded slash
+
+fixed: Codex: no test has a Basic value after an escape that is no login
+
+fixed: Codex: the cause names the gaps in the tag pattern too broadly
+
+fixed: Copilot CLI: a new form over a value that is found already leaves the tag as a find
+
+rejected: Copilot CLI: a value that an entry of today lets pass must stay no find (part of the finding above): by design: the new forms judge it with looksRandom, as the entries with ok do today
+
+fixed: Copilot CLI: the change from an email address to a secret covers two kinds, but the cause is the same for each known token
+
+fixed: Copilot CLI: templates, placeholders and the header of AWS have no named tests
+
+fixed: Copilot CLI: tests are missing for quoted values, prose after a colour code, more forms of a colour code and a line with many of them
+
+fixed: Copilot CLI: the plan does not say which rule ends a value after a key name and an escape
+
+fixed: Copilot CLI: the entry for inline tags has to use the parts of the present pattern
+
+loop ended: no finding changed a requirement or a contract

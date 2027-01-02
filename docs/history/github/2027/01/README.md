@@ -25,6 +25,7 @@ Built by `npm run history`. Do not edit.
 - [PR #539: \[#527\] End the gate hook when its review cannot be stopped](pull-539.md), merged
 - [PR #541: \[#501\] Find more written forms of a secret](pull-541.md), merged
 - [PR #545: \[#542\] Find a token directly after a written escape](pull-545.md), merged
+- [PR #547: \[#509\] Stop the Codex server before a worktree is removed](pull-547.md), merged
 - [Release v1.0.65](release-v1.0.65.md), published
 - [Release v1.0.66](release-v1.0.66.md), published
 - [Release v1.0.67](release-v1.0.67.md), published
