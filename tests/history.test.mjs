@@ -4838,11 +4838,14 @@ test("a text that repeats one short part is checked in little time", () => {
   parts.push("a-", ".b", "a@", "http://", "http://a:", `eyJ-${"a".repeat(10)}.`, "sk-", `${["Coo", "kie"].join("")}: a=`, PWD, `${PASS}=`, "_token", AUTH, `${AUTH}: ${BEARER}`, `${AUTH}: ${BASIC}`, `${AUTH}</td> `, `${AUTH}: <a>\n`);
   parts.push(...["=", "=\"", "='", `="${VALUE} `, `=${VALUE} `, `=${VALUE}:`, "={", "=[", "=a&", "=a*", "=a$", ":=", "=>", " *", "</b> ", ": a|", ": string|a", ": |\n ", ": |\n\n", " >", ": [\"a", ": 1234-", "=Xk9/", '="\\n', "=aaaaaaaaaaaa.", "=a.aaaaaaaaaaaa", ": 123456789:", `=a.${VALUE}`].map((end) => TOK + end));
   parts.push(`<${TOK}> `, `<${TOK}> a`, `<${TOK}> ${VALUE} `, `<${TOK}> ${VALUE} </${TOK}>`, `<${TOK}> ${VALUE} </${TOK}`, `${TOK}> `, `</${TOK}> a `, `<${TOK}> \``, `${TOK}=${VALUE}&`, `${TOK}=${VALUE}&a[`, `${TOK}=my-service-name.a.`);
+  // A written escape alone, before a token, before one that is too short, and before a start with no value.
+  parts.push(...["\\n", "\\r", "\\t", "\\u000a", "%2F"].flatMap((escape) => ["", GH, GH.slice(0, 12), "http://", "http://a:", COOKIE, BEARER, PWD].map((end) => escape + end)));
+  parts.push(`\\n${GH} ${GH} `, `\\n${COOKIE}a=${GH}; b=${VALUE}\n`, `${SECRET}: "note \\n${WORD_TOKEN} tail" `);
   for (const part of parts) {
     const used = ms(fill(part));
     assert.ok(used < 5_000, `${JSON.stringify(part)}: ${used} ms`);
   }
-  for (const text of [`${TOK}="${VALUE} ${fill(`${TOK}: x `)}"`, `${TOK}="${VALUE} ${fill(`${TOK}: x `)}`, `${TOK}=${VALUE}${fill(`-${TOK}:x`)}`, `${AUTH}: ${BEARER}${fill("|")}`, `${TOK}:${fill(" ")}`, `${TOK}${fill(" ")}:`, `c:/users${fill("/")}`, ...["a", "&a", "&a[", "&#", ".a", "a.b-"].map((part) => `${TOK}: ${VALUE}.${fill(part)}`), `<${TOK}>${fill(" ")}`, `${TOK}="${fill(`${GH} `)}"`, fill(`${TOK}="x ${GH} `), `${TOK}="${fill(`${TOK}: x.${GH} `)}"`, `<${TOK}> ${fill("a")}`]) {
+  for (const text of [`${TOK}="${VALUE} ${fill(`${TOK}: x `)}"`, `${TOK}="${VALUE} ${fill(`${TOK}: x `)}`, `${TOK}=${VALUE}${fill(`-${TOK}:x`)}`, `${AUTH}: ${BEARER}${fill("|")}`, `${TOK}:${fill(" ")}`, `${TOK}${fill(" ")}:`, `c:/users${fill("/")}`, ...["a", "&a", "&a[", "&#", ".a", "a.b-"].map((part) => `${TOK}: ${VALUE}.${fill(part)}`), `<${TOK}>${fill(" ")}`, `${TOK}="${fill(`${GH} `)}"`, fill(`${TOK}="x ${GH} `), `${TOK}="${fill(`${TOK}: x.${GH} `)}"`, `<${TOK}> ${fill("a")}`, `${SECRET}: "note ${fill(`\\n${WORD_TOKEN} `)}"`, `\\n${COOKIE}${fill(`a=${GH}; `)}`, `\\n${COOKIE}${fill(`a=${GH}; b=${VALUE}; `)}`]) {
     const used = ms(text);
     assert.ok(used < 5_000, `${text.slice(0, 40)}: ${used} ms`);
   }
@@ -4916,6 +4919,113 @@ test("each find has the line on which it starts, also after finds that became on
       ["email address", 11]
     ]);
   }
+});
+
+// A written escape ends with a letter or a digit, so no word boundary stands between it and a token.
+const ESCAPES = ["\\n", "\\r", "\\t", "\\r\\n", "\\\\n", "\\u000a", "%2F", "%2f", "%0A", "%3D"];
+const COOKIE = ["Coo", "kie: "].join("");
+const WORD_TOKEN = ["gh", "p_", "abcdefghijkl".repeat(3)].join("");
+const AWS = ["AK", "IA", "ABCDEFGHIJKLMNOP"].join("");
+const LOGIN = ["http://", "user:", "hunter2pass", "@"].join("");
+const placed = (text) => findSensitive(text).map(({ kind, index, value }) => [kind, index, value]);
+
+for (const [kind, ...parts] of [
+  ["Anthropic key", "sk-", "ant-", "abc123DEF456ghi789JKL0"],
+  ["OpenAI key", "sk-", "proj-", "abc123DEF456ghi789JKL0"],
+  ["GitHub token", GH],
+  ["GitHub token", "github_", "pat_", "11ABCDEFG0abcdefghijkl_mnop"],
+  ["AWS key id", AWS],
+  ["Google key", "AI", "za", "SyA1234567890abcdefghijklmnopqrstuv"],
+  ["Slack token", "xo", "xb-", "123456789012-abcdefghij"],
+  ["JWT", "ey", "JhbGciOiJIUzI1NiJ9", ".ey", "JzdWIiOiIxMjM0NTY3ODkwIn0", ".abcdefghijklmnop"],
+  ["URL with a password", LOGIN],
+  ["cookie", COOKIE, "sid=", VALUE],
+  ["cookie", "Set-", COOKIE, "sid=", VALUE],
+  ["connection string", PWD, VALUE],
+  ["bearer token", BEARER, VALUE],
+  ["bearer token", AUTH, ": bear", "er ", VALUE]
+]) {
+  test(`a value directly after a written escape is found: ${kind}, ${parts[0].slice(0, 7)}`, () => {
+    const value = parts.join("");
+    for (const escape of ESCAPES) {
+      const text = `see ${escape}${value}${value === LOGIN ? "localhost" : ""} now`;
+      const finds = findSensitive(text);
+      const last = finds.at(-1);
+      assert.deepEqual(finds.map((find) => [find.kind, find.group]).at(-1), [kind, "secret"], escape);
+      assert.equal(last.index + last.value.length, text.indexOf(value) + value.length, escape);
+      assert.ok(!redacted(text).includes(value.slice(-8)), escape);
+      assert.deepEqual(findSensitive(redacted(text)), [], escape);
+    }
+  });
+}
+
+test("a find of the first patterns stays the same after a written escape", () => {
+  const user = ["jane", "localhost.example.io"].join("@");
+  for (const [before, kind, value, after] of [
+    ["x \\nSet-", "cookie", `${COOKIE}sid=${VALUE}`, " y"],
+    [`x \\n${BEARER}`, "GitHub token", GH, " y"],
+    ["x ", "email address", `%2F${GH}@corp.example.io`, " y"],
+    [["x %2F", "http://", "jane:"].join(""), "email address", user, " y"],
+    ["x \\", "URL with a password", `n${LOGIN}`, "localhost y"],
+    ["x \\n", KEY_KIND, `${["Pass", "word"].join("")}=${VALUE}`, " y"]
+  ]) {
+    assert.deepEqual(placed(before + value + after), [[kind, before.length, value]], before);
+  }
+});
+
+test("a secret next to a find of the first patterns is found after a written escape", () => {
+  for (const [kind, ...parts] of [
+    ["cookie", [`${COOKIE}a=`], ["GitHub token", GH], [`; b=${VALUE}`]],
+    ["cookie", [`${COOKIE}a=`], ["GitHub token", GH], ["; b="], ["email address", EMAIL], [`; c=${VALUE}`]],
+    ["URL with a password", [["http://", "user:"].join("")], ["GitHub token", GH], ["!hunter2pass@"]]
+  ]) {
+    const start = "x %2F";
+    let index = start.length;
+    const expected = parts.map((part) => {
+      const [own, value] = part.length === 2 ? part : [kind, part[0]];
+      index += value.length;
+      return [own, index - value.length, value];
+    });
+    const text = `${start}${expected.map((find) => find[2]).join("")}${kind === "cookie" ? "" : "localhost"} y`;
+    assert.deepEqual(placed(text), expected, kind);
+    assert.deepEqual(findSensitive(redacted(text)), [], kind);
+  }
+});
+
+test("a new find after a written escape ends where its value ends, and has its own line", () => {
+  const key = ["-----BEGIN ", "PRIVATE KEY-----\nMIIEow\n", "-----END ", "PRIVATE KEY-----"].join("");
+  assert.deepEqual(placed(`\\n${COOKIE}a=${key}\nb=${VALUE}`), [["private key", 2 + COOKIE.length + 2, key]]);
+  const first = `${COOKIE}sid=${VALUE}; a=`;
+  assert.deepEqual(placed(`\\n${first}${key}\nb=${VALUE}`).map(([kind, , value]) => [kind, value]), [["cookie", first], ["private key", key]]);
+
+  // The value that is let pass stays: only the token in it is the find.
+  const around = `${SECRET}: "note \\n${WORD_TOKEN} tail"`;
+  assert.equal(redacted(around), `${SECRET}: "note \\n[removed: GitHub token] tail"`);
+  assert.deepEqual(findSensitive(redacted(around)), []);
+
+  const text = `${EMAIL}\n\u{1F600} \\n${GH}\n\n${GH} %2F${AWS}\n\\t${GH}`;
+  assert.deepEqual(findSensitive(text).map(({ kind, line, index }) => [kind, line, index]), [
+    ["email address", 1, 0],
+    ["GitHub token", 2, text.indexOf(GH)],
+    ["GitHub token", 4, text.indexOf(`${GH} %`)],
+    ["AWS key id", 4, text.indexOf(AWS)],
+    ["GitHub token", 5, text.lastIndexOf(GH)]
+  ]);
+
+  const json = (space) => `{"log":"x${space}${COOKIE}a=1; sid=${VALUE}; b=2","next":"y; c=3"}`;
+  assert.equal(findSensitive(json("\\n"))[0].value, findSensitive(json(" "))[0].value);
+});
+
+test("text after an escaped letter, and prose and names after a written escape, are no find", () => {
+  NONE([
+    ...["a", "1", "_", "%61", "%5F", "%G1", "\\u00g1", "\\u0061", "%C3%A5"].map((before) => `x ${before}${GH} y`),
+    "p%C3%A5sk-och-midsommar-firande",
+    ...["\\n", "\\t", "%2F"].flatMap((escape) => [
+      `x ${escape}${AWS}x y`,
+      `x ${escape}${BEARER}authentication-related words`,
+      `C:${escape}${PWD}notes.md`
+    ])
+  ]);
 });
 
 // ---------------------------------------------------------------------------------------------

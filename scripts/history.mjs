@@ -455,8 +455,83 @@ function endOfValue(text, start, end, stop) {
   return stop.exec(text)?.index ?? text.length;
 }
 
-export function findSensitive(text, terms = []) {
+// A written escape: `\n`, `\r`, `\t`, or `\u00` or `%` with the two digits of a character that is no letter, no digit and
+// no `_`. An encoded letter is a part of a word, as in `p%C3%A5sk-och-midsommar`. Missed on purpose: other escapes (`\b`,
+// `\f`, `\x0a`) and a `%` that is encoded itself (`%252F`).
+const ESCAPE = /(?:\\[nrt]|(?:\\u00|%)(?:[0-2][\dA-Fa-f]|3[A-Fa-f]|40|5[B-Eb-e]|60|7[B-Fb-f]))/.source;
+const HAS_ESCAPE = new RegExp(ESCAPE, "i");
+// An escape ends with a letter or a digit, so the `\b` at the start of a pattern does not match after it. The `\b` at the
+// end of a pattern stays.
+const AFTER_ESCAPE = PATTERNS.filter(({ re, ok }) => !ok && re.source.includes("\\b")).map((pattern) => ({
+  ...pattern,
+  re: new RegExp(pattern.re.source.replace(/\\b(?!$)/g, `(?<=${ESCAPE})`), pattern.re.flags)
+}));
+// What stands before the value in a match: the name, or the scheme and the user of a URL.
+const BEFORE_VALUE = /^(?:(?:authorization["']?[ \t]*[:=][ \t]*["']?)?bearer[ \t]+|[a-z\d+.-]+:\/\/[^:]*:|\w+=)?/i;
+const hasText = (text) => /[\p{L}\p{N}]/u.test(text);
+
+// Finds that overlap become one find over the whole span. It is a secret when one of them is,
+// so a private word can never hide a secret, and no part of either stays in the text.
+function joinFinds(text, finds) {
+  finds.sort((a, b) => a.index - b.index || b.value.length - a.value.length);
+  const kept = [];
+  for (const find of finds) {
+    const last = kept[kept.length - 1];
+    if (last && find.index < last.index + last.value.length) {
+      const end = Math.max(last.index + last.value.length, find.index + find.value.length);
+      if (find.group === "secret" && last.group !== "secret") {
+        last.kind = find.kind;
+        last.group = "secret";
+      }
+      last.value = text.slice(last.index, end);
+    } else {
+      kept.push({ ...find, line: (last?.line ?? 1) + text.slice(last?.index ?? 0, find.index).split("\n").length - 1 });
+    }
+  }
+  return kept;
+}
+
+// The secrets directly after a written escape. The owner acknowledges a find by the hash of its text, so only the text
+// outside the finds that are `known` is new. What a private find covers stays private (a token in an email address).
+function findAfterEscape(text, known) {
   const finds = [];
+  for (const { kind, group, re, trim } of AFTER_ESCAPE) {
+    let at = 0;
+    for (const match of text.matchAll(re)) {
+      if (match.groups && match.groups.rest === undefined) {
+        continue;
+      }
+      const value = trim ? trim(match[0]) : match[0];
+      const end = match.index + value.length;
+      while (at < known.length && known[at].index + known[at].value.length <= match.index) {
+        at += 1;
+      }
+      const parts = [];
+      let from = match.index;
+      for (let next = at; next < known.length && known[next].index < end; next += 1) {
+        parts.push({ kind, group, index: from, value: text.slice(from, known[next].index) });
+        from = known[next].index + known[next].value.length;
+      }
+      parts.push({ kind, group, index: from, value: text.slice(from, end) });
+      const start = BEFORE_VALUE.exec(value)[0].length;
+      if (
+        // The known finds count as markers, as in a cleaned text.
+        allowed(kind, parts.map((part) => part.value).join("[removed: private term]")) ||
+        !parts.some((part) => hasText(part.value.slice(Math.max(0, match.index + start - part.index)))) ||
+        // Prose (`\nBearer authentication-related`) and a file name (`C:\tPwd=notes.md`) look the same, so these values
+        // have to look random. About one in five short random values is missed.
+        (["bearer token", "connection string"].includes(kind) && !looksRandom(value.slice(start)))
+      ) {
+        continue;
+      }
+      finds.push(parts.filter((part) => hasText(part.value)));
+    }
+  }
+  return finds.flat();
+}
+
+export function findSensitive(text, terms = []) {
+  let finds = [];
   // The secrets that `allowed` let pass.
   const passed = [];
   for (const { kind, group, re, trim } of PATTERNS.filter((pattern) => !pattern.ok)) {
@@ -527,6 +602,10 @@ export function findSensitive(text, terms = []) {
       finds.push({ kind, group, index, value: text.slice(index, Math.max(end, around ? around.index + around.value.length : 0)) });
     }
   }
+  if (HAS_ESCAPE.test(text)) {
+    finds = joinFinds(text, finds);
+    finds = finds.concat(findAfterEscape(text, finds));
+  }
   // An empty word would match at every position, with no end. The search runs on the text
   // itself: a lower-case copy can have another length, so its indexes would be wrong.
   // A word inside a marker that this script writes is no find: else a listed word such as
@@ -542,24 +621,7 @@ export function findSensitive(text, terms = []) {
       finds.push({ kind: "private term", group: "private", index: match.index, value: match[0] });
     }
   }
-  // Finds that overlap become one find over the whole span. It is a secret when one of them is,
-  // so a private word can never hide a secret, and no part of either stays in the text.
-  finds.sort((a, b) => a.index - b.index || b.value.length - a.value.length);
-  const kept = [];
-  for (const find of finds) {
-    const last = kept[kept.length - 1];
-    if (last && find.index < last.index + last.value.length) {
-      const end = Math.max(last.index + last.value.length, find.index + find.value.length);
-      if (find.group === "secret" && last.group !== "secret") {
-        last.kind = find.kind;
-        last.group = "secret";
-      }
-      last.value = text.slice(last.index, end);
-    } else {
-      kept.push({ ...find, line: (last?.line ?? 1) + text.slice(last?.index ?? 0, find.index).split("\n").length - 1 });
-    }
-  }
-  return kept;
+  return joinFinds(text, finds);
 }
 
 export function redact(text, finds) {
