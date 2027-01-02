@@ -608,8 +608,9 @@ export function findSensitive(text, terms = []) {
     }
   }
   if (HAS_ESCAPE.test(text)) {
-    finds = joinFinds(text, finds);
-    finds = finds.concat(findAfterEscape(text, finds));
+    // Only a joined copy is `known`: the last join needs the finds as they are, else a find with a private word can get
+    // another kind.
+    finds = finds.concat(findAfterEscape(text, joinFinds(text, [...finds])));
   }
   // An empty word would match at every position, with no end. The search runs on the text
   // itself: a lower-case copy can have another length, so its indexes would be wrong.

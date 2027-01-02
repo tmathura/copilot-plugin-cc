@@ -4973,6 +4973,16 @@ test("a find of the first patterns stays the same after a written escape", () =>
   }
 });
 
+test("a find that a private word is a part of stays the same with a written escape in the text", () => {
+  const start = ["C:/Us", "ers/+"].join("");
+  const number = ["415", "555", "0199"].join("");
+  const text = `${start}${number} 1234`;
+  for (const end of ["", " \\n"]) {
+    const finds = findSensitive(text + end, [`${start}${number} `]);
+    assert.deepEqual(finds.map(({ kind, index, value }) => [kind, index, value]), [["private term", 0, text]], end);
+  }
+});
+
 test("a secret next to a find of the first patterns is found after a written escape", () => {
   for (const [kind, ...parts] of [
     ["cookie", [`${COOKIE}a=`], ["GitHub token", GH], [`; b=${VALUE}`]],
