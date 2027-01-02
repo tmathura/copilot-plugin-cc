@@ -466,7 +466,7 @@ const HAS_ESCAPE = new RegExp(ESCAPE, "i");
 const AFTER_ESCAPE = PATTERNS.filter(({ re, ok }) => !ok && re.source.includes("\\b")).map((pattern) => ({
   ...pattern,
   re: new RegExp(
-    pattern.re.source.replace(/\\b(?!$)/g, `(?<=${ESCAPE})`).replace("(?!\\[removed:)", "(?!\\[removed:|\\\\[nrt])"),
+    pattern.re.source.replace(/\\b(?!$)/g, `(?<=${ESCAPE})`).replace("(?!\\[removed:)", "(?!\\[removed:|\\\\(?:[nrt]|u000[9ad])|%0[9ad])"),
     pattern.re.flags
   )
 }));

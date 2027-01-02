@@ -5024,9 +5024,9 @@ test("a URL password of only punctuation is found after a written escape", () =>
 test("the value of a connection string after a written escape ends at the next written line break or tab", () => {
   NONE([
     `{"env":"CI=true\\n${PWD.toUpperCase()}/workspace/app\\nGITHUB_SHA=${COMMIT}\\nLANG=C"}`,
-    ...["\\n", "\\r", "\\t", "\\r\\n"].map((end) => `C:\\t${PWD}notes.md${end}COMMIT=${COMMIT}`)
+    ...["\\n", "\\r", "\\t", "\\r\\n", "%0A", "%0D", "%09", "\\u000a", "\\u000d", "\\u0009"].map((end) => `C:\\t${PWD}notes.md${end}COMMIT=${COMMIT}`)
   ]);
-  for (const end of ["\\n", "\\r", "\\t"]) {
+  for (const end of ["\\n", "\\r", "\\t", "%0A", "%0D", "%09", "\\u000a", "\\u000d", "\\u0009"]) {
     const before = `x \\n${PWD}notes.md${end}`;
     assert.deepEqual(placed(`${before}${PWD}${VALUE}${end}LANG=C`), [["connection string", before.length, PWD + VALUE]], end);
   }
