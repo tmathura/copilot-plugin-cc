@@ -2,13 +2,13 @@
 kind: "issue"
 number: 509
 title: "Stop the Codex server of a worktree when its ticket is cleaned up"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-31T21:50:02Z"
-updated_at: "2027-01-02T07:18:34Z"
-closed_at: null
+updated_at: "2027-01-02T09:21:25Z"
+closed_at: "2027-01-02T09:21:04Z"
 url: "https://github.com/tmathura/copilot-plugin-cc/issues/509"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 body_text: true
@@ -44,10 +44,10 @@ After the cleanup of a ticket, no Codex server of its worktree runs, and the wor
 
 ## Acceptance criteria
 
-- [ ] After a cleanup, no Codex server of that worktree runs, and those of other folders still run. The PR says how this was tried.
-- [ ] `git worktree remove` ends with exit 0 on Windows after a Codex review in the worktree.
-- [ ] The cleanup works when Codex is not installed or has no server.
-- [ ] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
+- [x] After a cleanup, no Codex server of that worktree runs, and those of other folders still run. The PR says how this was tried.
+- [x] `git worktree remove` ends with exit 0 on Windows after a Codex review in the worktree.
+- [x] The cleanup works when Codex is not installed or has no server.
+- [x] `npm test`, `npm run build`, `npm run check-version` and `claude plugin validate .` pass.
 
 ## Plan comparison
 

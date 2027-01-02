@@ -94,7 +94,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #506: Give a slow taskkill more time on Windows](issue-506.md), closed
 - [Issue #507: Report a damaged job list instead of an empty one](issue-507.md), closed
 - [Issue #508: Stop a review with no changes before Copilot starts](issue-508.md), closed
-- [Issue #509: Stop the Codex server of a worktree when its ticket is cleaned up](issue-509.md), open
+- [Issue #509: Stop the Codex server of a worktree when its ticket is cleaned up](issue-509.md), closed
 - [PR #176: Bump actions/setup-node from 6.3.0 to 7.2.0](pull-176.md), closed
 - [PR #178: Bump @types/node from 25.9.9 to 26.6.12](pull-178.md), closed
 - [PR #211: Bump typescript from 6.0.3 to 7.1.2](pull-211.md), closed
