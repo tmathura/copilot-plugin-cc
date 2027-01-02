@@ -84,7 +84,8 @@ If a command fails twice, stop and report.
 ## Cleanup
 
 Run this after the PR is merged, or to drop a ticket. Run `ExitWorktree` (`keep`) first if the
-session is inside the worktree.
+session is inside the worktree. Then end the Codex server of each worktree that you remove, also of an export
+worktree: "Clean-up checks" in `.claude/skills/workflow-common/reviewers/codex.md` has the command.
 
 ```bash
 MAIN="$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"
@@ -100,5 +101,5 @@ git -C "$MAIN" fetch --prune
   says so. The one exception is the export worktree `$WT_ROOT/export-<n>-history` and its branch
   `export/<n>-history` (`EXPORT.md`): it holds only command output, so remove it with `--force`, with
   no question.
-- On Windows the folder can stay behind, empty and locked by VS Code. The worktree is still removed
-  from git. Go on, and tell the user to delete the folder later.
+- On Windows the folder can stay behind, empty and locked by a program that still runs in it, such as
+  VS Code. The worktree is still removed from git. Go on, and tell the user to delete the folder later.
