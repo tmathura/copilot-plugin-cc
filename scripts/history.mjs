@@ -12,6 +12,7 @@
 // write failed (run the command again to finish a write that stopped). Exit 4: `export` found a
 // secret that is public on GitHub and wrote no history file. Exit 5: `export --export-base`
 // found a change that the command did not generate.
+import { isUtf8 } from "node:buffer";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -49,8 +50,151 @@ const COOKIE_PAIR = /([^\s=;,]{1,200})=((?:"[^"\n]{0,200}"|\[[^\]\n]{0,200}\]|[^
 // The attributes of a cookie in a `Set-Cookie` header. They are no secret.
 const COOKIE_ATTRIBUTE = /^(?:Expires|Max-Age|Domain|Path|SameSite|Priority)$/i;
 
+// It needs a letter and a digit, because a UUID of digits only is a sample or an empty id.
+const UUID = /(?=[\d-]{0,35}[a-f])(?=[a-f-]{0,35}\d)[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/gi;
+// In a made-up sample each letter and each digit is the same as the one before, the next one, or a
+// start again (`abc123def456`, `a1b2c3a1b2c3`).
+const inOrder = (chars, starts) =>
+  [...chars].every((char, at) => at === 0 || starts.includes(char) || [0, 1].includes(char.charCodeAt() - chars.charCodeAt(at - 1)));
+const isSample = (part) => inOrder(part.toLowerCase().replace(/[^a-z]/g, ""), "a") && inOrder(part.replace(/\D/g, ""), "01");
+const isOneCaseRandom = (part) =>
+  part.length >= 12 && /^(?:[a-z\d]+|[A-Z\d]+)$/.test(part) && /[a-z]/i.test(part) && part.match(/\d+/g)?.length > 2 && !isSample(part);
+const isMixedCase = (part) => /[a-z]/.test(part) && /[A-Z]/.test(part) && /\d/.test(part) && !isSample(part);
+// How often a new piece of the text starts, from 0 (never) to 1 (at each character).
+const changeRate = (part, pieces) => (part.match(pieces).length - 1) / (part.length - 1);
+// A name in code has a small letter, a capital and a digit too (`base64ToUtf8String`), but it is mostly made
+// of short words with a vowel. A random value is not.
+const isMostlyWords = (part) => {
+  const words = part.match(/[A-Z]?[a-z]{2,}|[A-Z]{3,}/g) ?? [];
+  return words.filter((word) => word.length > 2 && /[aeiou]/i.test(word)).join("").length / part.length >= 0.4;
+};
+const hasFewWords = (part) =>
+  part.length >= 14 && !isMostlyWords(part) && changeRate(part, /[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+/g) >= 0.3;
+// In a path or a link, a UUID or a hash is the name of a file or a commit. A written `\n`, `\r` or `\t` makes no path,
+// but `keys\new.pem` is one, because it ends as a file name.
+const PATH = /\/|\\[^\\nrt]|(?<![A-Za-z])[A-Za-z]:\\|%2[Ff]/;
+const FILE_END = /\.[A-Za-z][A-Za-z\d]{0,9}$/;
+// A written line break or tab with a next field after it (`KEY=<hash>\nURL=https://x.io`). After a folder it is the
+// start of a folder name (`C:\data\run=1`). The limit keeps a long value fast.
+const NEXT_FIELD = /(?<!(?:\\[^\\nrt]|(?<![A-Za-z])[A-Za-z]:\\)[^]{0,200})\\[nrt](?=[\w.-]+=)/;
+// A long one is also read with a letter or a digit next to it (`v<hash>`).
+const FILE_ID = /(?:[\da-f]-?){32,}|(?<![A-Za-z\d])[\da-f]+(?![A-Za-z\d])/gi;
+// The new key entry reads more names than the first one, and code uses them a lot, so the value has to look
+// random. Some random values look like a name in code and are missed: about one in five of 16 random bytes in base64
+// or of 20 letters and digits, and about one in forty of 32 bytes. A marker of this script does not cut a path, and it
+// adds no letter to a value. A value in the query of a link or in a connection string is no part of a path.
+const looksRandom = (text) =>
+  text
+    .replace(OWN_MARKER, "_")
+    .split(/\\*[\s"'`<>()[\]{}?&;,|]+/)
+    .flatMap((piece) => (PATH.test(piece) ? piece.split(NEXT_FIELD) : piece))
+    .some((piece) => {
+      // When only its end makes it a path, the text before the last backslash can be a value (`<hash>\nexample.com`).
+      const from = PATH.test(piece) ? 0 : FILE_END.test(piece) ? piece.lastIndexOf("\\") : -1;
+      const rest = from < 0 ? piece : piece.slice(0, from) + piece.slice(from).replace(FILE_ID, "");
+      return (
+        (rest.match(UUID) ?? []).some((id) => !isSample(id)) ||
+        rest.split(/[^\w!^/+#@%~-]+/).some((run) => {
+          // A random value can have marks in it, so its parts are also read as one. A list of short codes
+          // (`RS256/ES256`) has no part that looks random itself. But it has no `!` or `^`.
+          const joined = run.replace(/[^A-Za-z\d]/g, "");
+          const isOne =
+            (/[!^]/.test(run) && !run.includes("/")) ||
+            run.split(/[^A-Za-z\d]+/).some((part) => part.length >= 7 && isMixedCase(part) && !isMostlyWords(part));
+          return (
+            (isOne && isMixedCase(joined) && hasFewWords(joined)) ||
+            run.split(/[^A-Za-z\d!^]+/).some(
+              (part) =>
+                isOneCaseRandom(part) ||
+                (isMixedCase(part) &&
+                  // A mark at the end can be the end of a sentence.
+                  ((part.length >= 12 && /[!^]+[A-Za-z\d]/.test(part)) ||
+                    hasFewWords(part) ||
+                    (part.length >= 24 && changeRate(part, /[a-z]+|[A-Z]+|\d+/g) >= 0.45)))
+            )
+          );
+        })
+      );
+    });
+
+// What can stand around the scheme of an authorization header, also in a table, in HTML and in code. The
+// limits keep a long line fast. A line can end only before or after a tag: the look around is one group,
+// so a line break matches in one way only.
+const MARK = /[ \t\u00a0"'`*_\\[\]]|&(?:nbsp|#(?:32|160|x20|xa0));|(?=(?<=>\s{0,100})|\s{1,100}<)[\r\n]/.source;
+const SEPARATOR = /[|:=,>]|<[^<>]{0,100}>/.source;
+const HEADER = `(?<![A-Za-z0-9])authorization(?:${MARK}){0,100}(?:${SEPARATOR})(?:${MARK}|${SEPARATOR}){0,100}`;
+// What stands between the scheme and its value. After the end of a row or a block, the text is no value of it.
+const GAP = `(?:${MARK}|(?!</(?:tr|p|li|div|table|h[1-6])\\b)(?:${SEPARATOR})){1,100}`;
+
+// The parts of the pattern for a key name with a value that looks random. The limits for marks and spaces (up to 6 marks
+// after a name, up to 20 spaces before each) keep a long line with many key names fast. More marks or spaces are missed.
+const KEY_NAME = /(?:password|passwd|secret|(?<!PublicKey)token|(?:api|private|access|secret)[_-]?key)(?<!\[removed: [^\]\n]{0,40})/.source;
+// The marks that close the name. An end tag (`</b>`) is one too, but not the `>` of `token >= x` or `token >> x`.
+const NAME_END = /(?:[ \t]{0,20}(?:(?!(?<=[ \t])>[>=])["'`*_>)\]}\\]|<\/[a-z]\w{0,9}>)){0,6}[ \t]*/.source;
+// A type before the sign (`token?: string | null =`). Before a value in quotes each name counts, but not a label for a
+// hash or an id (`token: trace_id = "<hash>"`), so a type that ends in such a word (`Guid`) is missed. A mark or a short
+// word can stand around it (`&'static str`, `*string`, `String?`). The value itself can stand there
+// (`token: <value> = "x"`), so it is a group.
+// Another name than `string` and `str` needs a space before the `=`: a log field (`token: session="<hash>"`) has none.
+// Before any other value only `string` and `str` count, because `token: text=<hash>` looks the same.
+const UNION = /(?:[ \t]?\|[ \t]?[\w.<>[\]]{1,40}){0,3}/.source;
+const LABEL_END = /(?:commit|sha\d*|hash|id|rev|ref|md5|digest|checksum|etag|version|fingerprint)/.source;
+const LABEL = `[\\w.<>[\\]]{0,40}${LABEL_END}(?![\\w.<>[\\]])`;
+const QUOTED_TYPE = `(?:\\*|&(?:'[a-z]\\w{0,20}[ \\t]{1,4})?)?(?!${LABEL})([a-z][\\w.<>[\\]]{0,40}${UNION})\\??(?=[ \\t]{1,20}=[ \\t*_\\\\([{]{0,100}["'\`])`;
+const TYPE = `\\??:[ \\t]{0,20}(?:${QUOTED_TYPE}|(?:string|str)${UNION})[ \\t]{0,20}=(?![=>])`;
+// The start of a text block in YAML, down to its first line. A comment can stand after the sign, and up to 10 empty
+// lines before that line. After an empty block that line is the next key. Only the first line is read, so a value on a
+// later line is missed. A private key over more lines has its own pattern.
+const TEXT_BLOCK = /:[ \t]{0,20}[|>](?:[+-]\d?|\d[+-]?)?[ \t]{0,20}(?:(?<=[ \t])#[^\r\n]{0,200})?\r?\n(?:[ \t]{0,100}\r?\n){0,10}[ \t]{1,100}(?![ \t]|\S*[ \t]{0,20}:(?:\s|$))/.source;
+// The `>` of a tag (`<token>`) is a sign too, but not a `>` after a space with no `<` before the name (`if (token > x)`),
+// and not the end of an end tag after the name (`<b>token</b> x`). The value has to follow directly: after a space or
+// a closing mark, the tag is a placeholder or a type (`--auth <token> <hash>`). It is none when one value and then an end
+// tag follow, unless it is an end tag itself or stands in marks of its own (`**<token>**`).
+const TAG_END = `(?<=[^ \\t]>|<[\\w.:-]{1,60}[ \\t]{1,20}>)(?<!</(?!\\w{0,9}${KEY_NAME}>)[a-z]\\w{0,9}>)(?:(?!_{0,6}[ \\t"'\`*)\\]}>\\\\])|(?<!</[\\w.:-]{1,60}[ \\t]{0,20}>)(?!(?<=["'\`*_]<[\\w.:-]{1,60}[ \\t]{0,20}>)["'\`*_])(?=[ \\t]{0,100}[^\\s<>]{1,4500}[ \\t]{0,100}</[\\w.:-]{0,60}${KEY_NAME}>))`;
+const SIGN = `(?:${TYPE}|${TEXT_BLOCK}|:=|=>|[=:]|${TAG_END})[ \\t]{0,100}(?:[*_\\\\][ \\t]{0,100}){0,6}`;
+// The limit of a text in quotes. `findSensitive` extends a longer one to its closing quote, but judges only the run of
+// characters at its start.
+const QUOTED = /(?:[([{][ \t]{0,20}){0,2}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000})"|(?<!\\)'((?:[^'\\\n]|\\[^\n]){0,3000})')/.source;
+// The text of a Markdown link (`[<hash>](address)`, `[<hash>][name]`) is no value, also in quotes.
+const NO_LINK = /(?!(?:[$({][ \t]{0,20}){0,2}\[[^\]\n]{0,1000}\][([])/.source;
+const OPENING = /["'`]?[$({[]{0,3}(?:(?<=["'`$({[])[ \t]{1,20})?/.source;
+// The next field of a query (`&name=x`, `&name[x]=y`) or a common entity of HTML (`&amp;`, `&#38;`). With no value after
+// the `=`, or with another name before the `;`, it can be the end of a secret.
+const NEXT = /&(?:[\w.%[\]-]{1,40}=(?=[\w+/@#%~$[{-])|(?:amp|lt|gt|quot|apos|nbsp|#\d{1,7}|#x[\da-f]{1,6});)/.source;
+// A value goes on after a `&`, `*` or `$`, but not into such a next part or a hex number in code (`flags&0x9e37`).
+const VALUE_CHAR = `(?:[\\w+/!@#%^~-]|(?!${NEXT})[&*$](?=[\\w+/!@#%^~-])(?!0x[\\da-f]))`;
+// A short first part of a value: some letters and a dot (`hvs.<value>`), or the number of a bot and a colon.
+const SHORT_PART = /(?:[\w-]{1,11}\.|(?<!\d)\d{8,10}:)/.source;
+// A label for a hash or an id (`sha.<hash>`) and the host of a link (`x.io/<id>`) are no such part. Missed on purpose:
+// more than one short part, a part that ends in a label (`android.`), a value that starts with a few letters and a `/`,
+// and a last part that looks like a file ending.
+const SHORT_START = `(?:(?![\\w-]{0,11}${LABEL_END}\\.)(${SHORT_PART})(?![a-z]{2,10}/))?`;
+// A host name with a path or a port after it. A random value nearly always has a capital, so a host name with one is
+// not left out.
+const HOST = /^[a-z\d.-]+\.[a-z]{2,24}(?:\/|:\d)/;
+// It is no call.
+const UNQUOTED = `${SHORT_START}(${VALUE_CHAR}{12,}={0,2})(?![\\w+/!@#%^~-]|=*\\()`;
+const AFTER_DOTS = `${/((?:\.[\w+/!@#%^~-]+(?![\w+/!@#%^~(-]))*(?:\\[^\s"'`<>,;|(){}[\]]|:\d{1,5}(?:\/|(?!\w)))?)/.source}(?:(?!${NEXT})[^\\s"'\`<>,;|(){}[\\]]){0,4500}`;
+
+// The parts of the pattern for a home folder. WSL has the drives of Windows under /mnt, and Windows has the files of
+// WSL under \\wsl$ or \\wsl.localhost. A separator can be doubled, as in a path inside JSON text or a log.
+// A run of separators is read only from the first one that can start a path: else a long run costs a lot of time.
+const SLASHES = /(?<!(?:^|[^\w.])[\\/])[\\/]+/.source;
+const WSL = /(?:[Ww][Ss][Ll](?:\$|\.[Ll][Oo][Cc][Aa][Ll][Hh][Oo][Ss][Tt])[\\/]+[\w.-]+[\\/]+)?/.source;
+const MOUNT = `${WSL}(?:(?:mnt[\\\\/]+)?[a-z][\\\\/]+)?`;
+const DRIVE_USERS = `(?:[A-Za-z]:|${SLASHES}${WSL}(?:mnt[\\\\/]+[a-z]|c))[\\\\/]+users`;
+// Before a second home folder (`c:/users//home/<name>`) a small `users` is no find, because the name is in that one.
+const SECOND_HOME = `[\\\\/]+(?:(?<=[\\\\/]{2})${MOUNT}|[A-Za-z]:[\\\\/]+)(?:Users|home)[\\\\/]`;
+
+// In code, a string can end after the `=` or `:` of a key name (`"name=" + other`). Then its closing
+// quote reads as the opening quote of a value that starts with one of these.
+const AFTER_STRING = /^[\s.,;:)\]}+|&?=<>/*%"'\\-]/;
+
 // A secret stops an export, because it is already public. A private detail is only replaced.
-// `trim` cuts a match to the part that is the find.
+// `trim` cuts a match to the part that is the find. A match with an empty `rest` is no find: `rest` is optional so that
+// the search goes on after a long run of characters, and does not read it again from each character in it.
+// An entry with `ok` is searched after the others: `ok` judges the match in place of `allowed`, and gives the number of
+// the group that holds the value, or 0 when it is no find. `stop` is what ends a value that is longer than the limit in its pattern.
 export const PATTERNS = [
   // The whole block, so the key itself is replaced and its hash names this one key. A block with
   // no end line is taken to the end of the text: a key line can have any form (indented, quoted,
@@ -66,8 +210,8 @@ export const PATTERNS = [
   { kind: "AWS key id", group: "secret", re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g },
   { kind: "Google key", group: "secret", re: /\bAIza[0-9A-Za-z_-]{35}\b/g },
   { kind: "Slack token", group: "secret", re: /\bxox[baprs]-[A-Za-z0-9-]{10,}/g },
-  { kind: "JWT", group: "secret", re: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g },
-  { kind: "URL with a password", group: "secret", re: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@/gi },
+  { kind: "JWT", group: "secret", re: /\beyJ[A-Za-z0-9_-]{10,}(?<rest>\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})?/g },
+  { kind: "URL with a password", group: "secret", re: /\b[a-z][a-z0-9+.-]*(?<rest>:\/\/[^\s/:@]+:[^\s/@]+@)?/gi },
   {
     kind: "signed URL",
     group: "secret",
@@ -110,17 +254,99 @@ export const PATTERNS = [
     // in prose are not part of it; punctuation inside it is (`ab$cd,efgh`).
     re: /(?<![A-Za-z0-9])(?:password|passwd|secret[_-]?(?:access[_-]?)?key|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\.){8,}"|'(?:[^'\\\n]|\\.){8,}'|"[^"\n]{8,}"|'[^'\n]{8,}'|["']?[^\s"'`<>${}[\]()|,;][^\s"'`<>]{6,}[^\s"'`<>${}[\]()|,;])/gi
   },
-  // The token of an `Authorization: Bearer` header. A bare `token` name is no pattern: code
-  // names a variable that way. A lowercase `bearer` counts only after an `authorization` name,
-  // as in prose it is a plain word.
+  // The token of an `Authorization: Bearer` header. A bare `token` name is no pattern here:
+  // code names a variable that way, so an entry below reads it and judges the value. A lowercase
+  // `bearer` counts only after an `authorization` name, as in prose it is a plain word.
   { kind: "bearer token", group: "secret", re: /(?:\bBearer|\bBEARER|\b(?:[Aa]uthorization|AUTHORIZATION)["']?[ \t]*[:=][ \t]*["']?bearer)[ \t]+[A-Za-z0-9._~+/-]{16,}=*/g },
-  { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
+  // The entries with `ok`: more names, signs and schemes than the ones above. A value of short parts or of words is left out,
+  // because names in code and prose look the same.
+  // The name can be the end of another one (`dbPassword`, `my-token`). A text in quotes is read whole, so a
+  // space or a dot in it hides nothing. Any other value is no call, and it ends before a next field.
+  // The parts after its dots are read too (`name.<value>`), but not the name of a call. The backslash or the port
+  // after them is read with them, so that `looksRandom` sees a path (`name.<hash>\keys`, `host.<hash>:8443/app`).
+  // A name inside a marker of this script is no key, and a PublicKeyToken is the public id of a .NET library.
+  // An escaped quote opens no such text: in JSON inside JSON that text would hold the next fields too.
+  // The limit at the end keeps a long line with many key names fast. Values can be lined up in a column, so many
+  // spaces can stand before one.
+  // A value in the query of a link with no quotes (`token: https://x.io/a?code=<value>`) is left out: an id there
+  // (`trace_id=<hash>`) looks the same. A query field that has a key name itself is found.
+  {
+    kind: "password or key value",
+    group: "secret",
+    re: new RegExp(`${KEY_NAME}${NAME_END}${SIGN}${NO_LINK}(?:${QUOTED}|${OPENING}${UNQUOTED}${AFTER_DOTS})`, "dgi"),
+    stop: new RegExp(`[\\s"'\`<>,;|(){}[\\]]|${NEXT}`, "gi"),
+    ok: ([, type = "", double, single, short, plain, after]) => {
+      if (looksRandom(type)) {
+        return 1;
+      }
+      if (short) {
+        // A hash, a UUID, a file name (`main.<hash>.js`) and a host name (`www.<id>.com/x`) after a short part look the
+        // same as a value, so they are left out.
+        const text = plain + after;
+        return !FILE_END.test(text.replace(/:\d+$/, "")) && !HOST.test(short + text) && looksRandom(text.replace(FILE_ID, "")) ? 5 : 0;
+      }
+      if (plain) {
+        if (!looksRandom(plain) && HOST.test(plain + after)) {
+          return 0;
+        }
+        // The parts between `&`, `*` and `$` are judged alone, so a value with only short parts is missed: as one, code such
+        // as `a*b*c*d` or `$ONE$TWO` would be a find. A path after a mark makes no path of the text before it.
+        // In quotes `$` is not joined, because there it starts the name of a variable in code.
+        return [plain, plain.split(/[*$]/, 1)[0], plain + after].some((text) => looksRandom(text)) ? 5 : 0;
+      }
+      const text = double ?? single;
+      // After a string that ends at the name, only the run directly after the quote counts.
+      // The marker of a home folder path stands for text that began like that.
+      const code = AFTER_STRING.test(text) || /^\\?\[removed: home folder path/.test(text);
+      const found =
+        looksRandom(code ? text.trimStart().match(/^[^\s"'`<>${}[\]()|,;]*/)[0] : text) ||
+        // Text with only the characters of a password is no code, so its short parts are also read as one,
+        // but not when it is mostly words, or when each part is a word or a short code (`RS256&ES256`).
+        (/^[\w+!@#%^~.&*-]+$/.test(text) &&
+          text.split(/[^A-Za-z\d]+/).some((part) => part && !/^(?:(?:[A-Z]?[a-z]+|[A-Z]+)\d*[A-Za-z]?|\d+)$/.test(part)) &&
+          !isMostlyWords(text.replace(/[^A-Za-z\d]/g, "")) &&
+          looksRandom(text.replace(/[&*]/g, "!")));
+      return found ? (double === undefined ? 3 : 2) : 0;
+    }
+  },
+  // The header in a table, in HTML or in a hash. A header name with no sign after it (`authorization token <value>`) is left
+  // out, because prose is written like that.
+  {
+    kind: "bearer token",
+    group: "secret",
+    re: new RegExp(`${HEADER}(?:bearer|token)${GAP}([A-Za-z0-9._~+/-]{16,}=*)`, "dgi"),
+    ok: (match) => Number(looksRandom(match[1]))
+  },
+  {
+    kind: "password or key value",
+    group: "secret",
+    re: new RegExp(`${HEADER}basic${GAP}([A-Za-z0-9+/]{4,}={0,2})(?![A-Za-z0-9+/=])`, "dgi"),
+    // Prose and words in code can read as base64, but not as base64 of a name, a colon and a password.
+    // A token of Azure DevOps has no name before the colon, and a key can be the name with no password. A number
+    // and a short code can read as a name, a colon and a sign or two. The text of `echo` ends with a line break.
+    ok: (match) => {
+      const bytes = Buffer.from(match[1], "base64");
+      // Old programs write the text in Latin-1. Of its signs only the letters count: with the others, words such as
+      // `textOverflow` read as a login.
+      const text = bytes.toString(isUtf8(bytes) ? "utf8" : "latin1");
+      if (!isUtf8(bytes) && !/^[ -~\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff]*(?:\r?\n)?$/.test(text)) {
+        return 0;
+      }
+      const isLogin = /^(?:[^\p{C}:]+:(?:[^\p{L}\p{N}\p{C}]*[\p{L}\p{N}]\P{C}*|\P{C}{4,})|[^\p{C}:]{16,}:|:\P{C}{8,})(?:\r?\n)?$/u.test(text);
+      return Number(isLogin && /\D/.test(match[1]) && bytes.toString("base64") === match[1]);
+    }
+  },
+  { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+(?<rest>@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})?/g },
   { kind: "phone number", group: "private", re: /(?<![\w+])\+\d[\d ().-]{7,}\d/g },
   {
     kind: "home folder path",
     group: "private",
-    // A separator can be doubled, as in a path inside JSON text or a log.
-    re: /(?<![\w.])(?:[A-Za-z]:[\\/]+|[\\/]+[a-z][\\/]+|[\\/]+)(?:Users|home)[\\/]+[^\\/\s"'`<>:|*?()[\]{},;]+/g
+    // A small `users` counts only after a drive (`C:`, `/mnt/c`, `/c`). `/users/<name>` with no drive, or after another
+    // letter (`/v/users/list`), is left out, because it is the usual form of a web address.
+    re: new RegExp(
+      `(?<![\\w.])(?:(?:[A-Za-z]:[\\\\/]+|${SLASHES}${MOUNT})(?:Users|home)|${DRIVE_USERS}(?!${SECOND_HOME}))[\\\\/]+[^\\\\/\\s"'\`<>:|*?()[\\]{},;]+`,
+      "g"
+    )
   }
 ];
 
@@ -208,9 +434,32 @@ const OWN_MARKER = new RegExp(
   "g"
 );
 
+// An empty text too. A capital inside a word can be a part of a random value.
+const isPlainWords = (text) => !/[^A-Za-z\s.,:]|[a-z][A-Z]|[A-Z]{2}/.test(text);
+
+// The rest of a text in quotes, for each quote.
+const TO_QUOTE = { '"': /(?:[^"\\\n]|\\[^\n])*"/y, "'": /(?:[^'\\\n]|\\[^\n])*'/y };
+
+// Where a value ends that the limit in its pattern can have cut: at the closing quote on its line, when it has an
+// opening one, else at the first character that `stop` names.
+function endOfValue(text, start, end, stop) {
+  const quote = new RegExp(`(?<!\\\\)["'][$({[ \\t]*${SHORT_PART}?$`).exec(text.slice(Math.max(0, start - 45), start))?.[0][0];
+  if (quote) {
+    const close = TO_QUOTE[quote];
+    close.lastIndex = start;
+    if (close.test(text)) {
+      return close.lastIndex;
+    }
+  }
+  stop.lastIndex = end;
+  return stop.exec(text)?.index ?? text.length;
+}
+
 export function findSensitive(text, terms = []) {
   const finds = [];
-  for (const { kind, group, re, trim } of PATTERNS) {
+  // The secrets that `allowed` let pass.
+  const passed = [];
+  for (const { kind, group, re, trim } of PATTERNS.filter((pattern) => !pattern.ok)) {
     const search = new RegExp(re.source, re.flags);
     // A value that is let pass can hold a key with its own name (`secret: "use api_key=..."`).
     // Then the whole outer value is the find: removing only the inner key could move the end of
@@ -218,6 +467,9 @@ export function findSensitive(text, terms = []) {
     let outer = null;
     let match;
     while ((match = search.exec(text)) !== null) {
+      if (match.groups && match.groups.rest === undefined) {
+        continue;
+      }
       const value = trim ? trim(match[0]) : match[0];
       const inside = outer !== null && match.index < outer.index + outer.value.length;
       if (!allowed(kind, value, text.charAt(match.index + value.length))) {
@@ -226,12 +478,53 @@ export function findSensitive(text, terms = []) {
       } else if (kind === "password or key value") {
         if (!inside) {
           outer = { index: match.index, value };
+          passed.push(outer);
         } else if (match.index + value.length > outer.index + outer.value.length) {
           // A value let pass inside it that runs past its end makes the outer span longer.
-          outer = { index: outer.index, value: text.slice(outer.index, match.index + value.length) };
+          outer.value = text.slice(outer.index, match.index + value.length);
         }
         search.lastIndex = match.index + 1;
+      } else if (group === "secret") {
+        passed.push({ index: match.index, value });
       }
+    }
+  }
+  const secrets = finds.filter((find) => find.group === "secret");
+  for (const { kind, group, re, stop, ok } of PATTERNS.filter((pattern) => pattern.ok)) {
+    const search = new RegExp(re.source, re.flags);
+    // A value that starts inside a long value ends where that one ends, so the end is looked for once.
+    let longEnd = 0;
+    let match;
+    while ((match = search.exec(text)) !== null) {
+      // A value can hold another key, also one whose own value goes on after the end of this one.
+      search.lastIndex = match.index + 1;
+      const number = ok(match);
+      if (number === 0) {
+        continue;
+      }
+      const [start] = match.indices[number];
+      let end = match.index + match[0].length;
+      // A value that ends with its closing quote is complete.
+      if (stop && end > longEnd && !/["']/.test(text[end - 1])) {
+        longEnd = endOfValue(text, start, end, stop);
+      }
+      end = Math.max(end, longEnd);
+      // The owner acknowledges a find by the hash of its text. So a find that only starts earlier than one of the first
+      // entries is left out, also with plain words before that one in the value. Any other text there can be a part of a
+      // secret, so then the find grows. The marks after that one can be the end of a sentence, of bold text or of a quote.
+      const covers = (find) => {
+        const last = find.index + find.value.length;
+        return find.index < end && start < last && !/[^\s.:!?*_\\"']/.test(text.slice(last, end)) && isPlainWords(text.slice(start, find.index));
+      };
+      if (secrets.some(covers)) {
+        continue;
+      }
+      // Inside a value that was let pass, the whole of it is the find, for the reason above.
+      const around = passed.find((outer) => outer.index <= match.index && match.index < outer.index + outer.value.length);
+      // Else the lines before the value stay: without a line break, two quotes of other text could come onto one line.
+      const line = text.lastIndexOf("\n", start) + 1;
+      const index = around?.index ?? (line > match.index ? line + /^[ \t]*/.exec(text.slice(line, start))[0].length : match.index);
+      finds.push({ kind, group, index, value: text.slice(index, Math.max(end, around ? around.index + around.value.length : 0)) });
     }
   }
   // An empty word would match at every position, with no end. The search runs on the text
@@ -263,7 +556,7 @@ export function findSensitive(text, terms = []) {
       }
       last.value = text.slice(last.index, end);
     } else {
-      kept.push({ ...find, line: text.slice(0, find.index).split("\n").length });
+      kept.push({ ...find, line: (last?.line ?? 1) + text.slice(last?.index ?? 0, find.index).split("\n").length - 1 });
     }
   }
   return kept;
