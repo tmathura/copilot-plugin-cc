@@ -108,7 +108,7 @@ const looksRandom = (text) =>
                 isOneCaseRandom(part) ||
                 (isMixedCase(part) &&
                   // A mark at the end can be the end of a sentence.
-                  ((part.length >= 12 && /[!^]+[A-Za-z\d]/.test(part)) ||
+                  ((part.length >= 12 && /[!^][A-Za-z\d]/.test(part)) ||
                     hasFewWords(part) ||
                     (part.length >= 24 && changeRate(part, /[a-z]+|[A-Z]+|\d+/g) >= 0.45)))
             )

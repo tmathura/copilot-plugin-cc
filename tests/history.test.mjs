@@ -5032,10 +5032,12 @@ test("the value of a connection string after a written escape ends at the next w
   }
 });
 
-test("a long run of backslashes in a connection string after a written escape is checked in little time", () => {
-  const text = `\\n${PWD}abcdef${"\\".repeat(262_144)}`;
-  const used = cpuMs(() => assert.deepEqual(findSensitive(text), []));
-  assert.ok(used < 10_000, `${used} ms`);
+test("a long run of one mark in a connection string after a written escape is checked in little time", () => {
+  for (const mark of ["\\", "!"]) {
+    const text = `\\n${PWD}aB3dE5${mark.repeat(262_144)}`;
+    const used = cpuMs(() => assert.deepEqual(findSensitive(text), []));
+    assert.ok(used < 10_000, `${mark}: ${used} ms`);
+  }
 });
 
 test("text after an escaped letter, and prose and names after a written escape, are no find", () => {
